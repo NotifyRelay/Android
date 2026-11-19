@@ -225,6 +225,8 @@ class DesktopMediaControlPort(
                 playing = snapshot?.playing == true,
                 nowMs = readAt,
             )
+        // 本轮读数显著偏离推算值时立即补发：等固定间隔会让对端错位一整个周期
+        val drifted = playbackPosition.driftedThisRound
         if (snapshot == null) playbackPosition.reset()
         val mapped =
             snapshot?.let {
@@ -265,16 +267,20 @@ class DesktopMediaControlPort(
         } else if (currentDeviceState == null) {
             sessionState.value = null
         }
-        publishLocalState(mapped)
+        publishLocalState(mapped, force = drifted)
     }
 
     /**
      * 上报本机会话。
      *
-     * 触发条件：曲目签名变化（换曲）或距上次上报已满 [PUSH_INTERVAL_MS]；
-     * 会话结束只上报一次结束标记。进度不单独触发上报。
+     * 触发条件：曲目签名变化（换曲）、距上次上报已满 [PUSH_INTERVAL_MS]，
+     * 或本轮读数显著偏离推算值（[force]，见 PlaybackDriftGuard）；
+     * 会话结束只上报一次结束标记。
      */
-    private fun publishLocalState(mapped: MediaSessionSnapshot?) {
+    private fun publishLocalState(
+        mapped: MediaSessionSnapshot?,
+        force: Boolean = false,
+    ) {
         if (!isSendEnabled()) {
             if (localStatePublished) {
                 publishEnd()
@@ -296,7 +302,7 @@ class DesktopMediaControlPort(
         val now = System.currentTimeMillis()
         val changed = signature != lastPushedTrack
         val due = now - lastPushedAt >= PUSH_INTERVAL_MS
-        if (!changed && !due) return
+        if (!changed && !due && !force) return
 
         val content = buildMediaFullContent(mapped)
         var enqueued = false

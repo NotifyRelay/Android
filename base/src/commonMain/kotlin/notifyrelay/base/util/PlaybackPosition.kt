@@ -49,6 +49,16 @@ class PlaybackPositionTracker {
     private var lastReportedPositionMs = -1L
 
     /**
+     * 本轮读数是否显著偏离推算值。
+     *
+     * 每轮 [estimate] 重新计算：读数与「按上次基准推算到本轮时刻」的位置比较，
+     * 超过 [PlaybackDriftGuard.DRIFT_THRESHOLD_MS] 即置位。
+     * 调用方据此在本轮立即补发，而不必等到下个轮询周期。
+     */
+    var driftedThisRound: Boolean = false
+        private set
+
+    /**
      * 推算 [nowMs] 时刻的播放位置。
      *
      * @param reportedPositionMs 本轮读到的位置（毫秒）；未知为负数
@@ -61,6 +71,7 @@ class PlaybackPositionTracker {
         playing: Boolean,
         nowMs: Long,
     ): Long {
+        driftedThisRound = false
         if (reportedPositionMs < 0L) {
             reset()
             return -1L
@@ -73,6 +84,16 @@ class PlaybackPositionTracker {
             lastReportedPositionMs = reportedPositionMs
             return anchorPositionMs
         }
+
+        // 偏离判定用「按上次基准推算到本轮时刻」的位置：读数与它比较才能反映
+        // 平台是否自己跳了位置，而不是把正常的经过时间算成偏离。
+        val predicted =
+            if (anchorAtMs > 0L) {
+                anchorPositionMs + (nowMs - anchorAtMs).coerceAtLeast(0L)
+            } else {
+                anchorPositionMs
+            }
+        driftedThisRound = PlaybackDriftGuard.needsResync(reportedPositionMs, predicted)
 
         if (!playing) {
             // 暂停：读数变化即为跳转（用户拖动进度条），直接采用——
@@ -111,5 +132,6 @@ class PlaybackPositionTracker {
         anchorPositionMs = -1L
         anchorAtMs = 0L
         lastReportedPositionMs = -1L
+        driftedThisRound = false
     }
 }

@@ -15,6 +15,7 @@ import com.xzyht.notifyrelay.feature.media.PlaybackStatePosition
 import com.xzyht.notifyrelay.feature.media.lyric.LyricResolver
 import com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService
 import notifyrelay.base.log.Logger
+import notifyrelay.base.util.PlaybackDriftGuard
 
 class MediaSessionMonitorService(
     private val service: NotificationListenerService,
@@ -35,6 +36,16 @@ class MediaSessionMonitorService(
     // 去重：跟踪最后一个元数据哈希值，避免重复处理
     private var lastMetadataHash: Int = 0
     private var lastComputedIsPlaying: Boolean? = null
+
+    /**
+     * 上次采样时的位置与时刻，用于判断本轮读数是否显著偏离推算值。
+     *
+     * 平台给出的位置自带上报时刻，稳态下按经过时间推进即可对齐；
+     * 偏差说明播放器自己跳了位置（缓冲跳段、变速、切章），此时应跳过去重直接上报，
+     * 而不是等下一次元数据变化或哈希恰好不同。
+     */
+    private var lastSampledPositionMs: Long = -1L
+    private var lastSampledAtMs: Long = 0L
 
     // 防抖令牌
     private val updateToken = Any()
@@ -189,7 +200,20 @@ class MediaSessionMonitorService(
                 positionMs = sampledPosition,
             )
 
-        if (metadataHash == lastMetadataHash) {
+        // 平台读数显著偏离推算值：本轮必须上报，不受去重拦截。
+        // 推算按上次采样的位置与时刻线性外推，只在本轮确实在播放时才有意义。
+        val playingNow = playbackState?.state == PlaybackState.STATE_PLAYING
+        val predicted =
+            if (lastSampledPositionMs >= 0L && lastSampledAtMs > 0L && playingNow) {
+                lastSampledPositionMs + (System.currentTimeMillis() - lastSampledAtMs).coerceAtLeast(0L)
+            } else {
+                -1L
+            }
+        val drifted = PlaybackDriftGuard.needsResync(sampledPosition, predicted)
+        lastSampledPositionMs = sampledPosition
+        lastSampledAtMs = System.currentTimeMillis()
+
+        if (metadataHash == lastMetadataHash && !drifted) {
             return
         }
         lastMetadataHash = metadataHash
