@@ -4,8 +4,9 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.os.Handler
+import com.xzyht.notifyrelay.feature.media.MediaSampleKey
+import com.xzyht.notifyrelay.feature.media.PlaybackStatePosition
 import notifyrelay.base.log.Logger
-import java.util.Objects
 
 /**
  * 媒体控制器注册表：管理活跃 [MediaController] 的注册/注销、去重、主控制器选择，
@@ -80,14 +81,18 @@ internal class MediaControllerRegistry(
                                             val artHash = (meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART))?.hashCode() ?: 0
                                             // 与宿主同一口径：播放态参与去重，
                                             // 暂停/恢复不改变元数据，只改状态
+                                            // 位置也参与判定：拖动进度条不改元数据，只改位置，
+                                            // 不纳入的话跳转会被判为重复而整条丢弃
                                             val currentHash =
-                                                Objects.hash(
-                                                    meta.getString(MediaMetadata.METADATA_KEY_TITLE),
-                                                    meta.getString(MediaMetadata.METADATA_KEY_ARTIST),
-                                                    primary.packageName,
-                                                    meta.getLong(MediaMetadata.METADATA_KEY_DURATION),
-                                                    artHash,
-                                                    state?.state,
+                                                MediaSampleKey.of(
+                                                    title = meta.getString(MediaMetadata.METADATA_KEY_TITLE),
+                                                    artist = meta.getString(MediaMetadata.METADATA_KEY_ARTIST),
+                                                    packageName = primary.packageName,
+                                                    durationMs = meta.getLong(MediaMetadata.METADATA_KEY_DURATION),
+                                                    artHash = artHash,
+                                                    playbackState = state?.state,
+                                                    positionMs =
+                                                        PlaybackStatePosition.estimate(state, System.currentTimeMillis()),
                                                 )
                                             if (currentHash != getLastMetadataHash()) {
                                                 onMetadataUpdate(primary)

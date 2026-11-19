@@ -56,6 +56,16 @@ commonMain 的 `device/` 子包承载跨平台编排，Android 与桌面共用�
 
 相似度判定是独立的通道：`should_deduplicate` 按「应用名指向同一应用 + 标题与正文加权相似度 ≥ 0.8」判定，`find_similar_candidate` 接受一批候选并单次返回首个命中下标，使跨语言调用次数与候选数量解耦。
 
+## 实时状态合并
+
+超级岛与媒体共用一套收发合并（`state_merge`），键为「设备 uuid + 特征」；媒体固定用 `media_global`，因此同一对设备同一时刻只有一条媒体状态。
+
+发送端首次推送发 FULL（全量），其后只发 delta（`changes` 里只含变化的字段）。接收端按「缺失即沿用上次全量」合并，因此**差量的字段集就是一次推送能更新的全部范围**。
+
+这条约束意味着新增需要同步的字段时，`diff_island`（发送）与 `merge_island`（接收）必须成对修改：只改接收端会等不到该字段下发，只改发送端会被接收端丢弃，两种都是静默失败——症状为「该字段永远停在首次 FULL 的值」而非报错。展示字段（`title` / `text` / `param_v2_raw` / `coverUrl` / `isPlaying`）与进度三元组（`timerWhen` / `timerTotal` / `timerSystemCurrent`）都在其列。
+
+接收端会丢弃过期与乱序包（按 `ts`），结束包不参与丢弃。无基线时向对端请求重发 FULL。
+
 <a id="locking"></a>
 
 ## 锁与阻塞边界

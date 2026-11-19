@@ -10,11 +10,11 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
+import com.xzyht.notifyrelay.feature.media.MediaSampleKey
 import com.xzyht.notifyrelay.feature.media.PlaybackStatePosition
 import com.xzyht.notifyrelay.feature.media.lyric.LyricResolver
 import com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService
 import notifyrelay.base.log.Logger
-import java.util.Objects
 
 class MediaSessionMonitorService(
     private val service: NotificationListenerService,
@@ -174,8 +174,20 @@ class MediaSessionMonitorService(
 
         // 播放态参与去重：暂停/恢复不改变元数据，只改状态，
         // 不纳入就会一直沿用上一次的「播放中」判断。
+        // 位置同样参与：拖动进度条不改变任何元数据字段，只改位置，
+        // 不纳入的话跳转会被判为重复而整条丢弃，接收端永远看不到新进度。
         val playbackState = controller.playbackState
-        val metadataHash = Objects.hash(rawTitle, rawArtist, pkg, duration, artHash, playbackState?.state)
+        val sampledPosition = PlaybackStatePosition.estimate(playbackState, System.currentTimeMillis())
+        val metadataHash =
+            MediaSampleKey.of(
+                title = rawTitle,
+                artist = rawArtist,
+                packageName = pkg,
+                durationMs = duration,
+                artHash = artHash,
+                playbackState = playbackState?.state,
+                positionMs = sampledPosition,
+            )
 
         if (metadataHash == lastMetadataHash) {
             return
@@ -183,8 +195,7 @@ class MediaSessionMonitorService(
         lastMetadataHash = metadataHash
 
         // 歌词字段映射：歌词位于 title（多数应用）还是 artist（如 fnos 音乐）
-        // 播放中按速度推进到此刻；快照本身不会随播放前进
-        val position = PlaybackStatePosition.estimate(playbackState, System.currentTimeMillis())
+        val position = sampledPosition
         val mediaId = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID) ?: ""
         val recognition =
             lyricResolver.resolve(pkg, rawTitle ?: "", rawArtist ?: "", duration, mediaId, position)

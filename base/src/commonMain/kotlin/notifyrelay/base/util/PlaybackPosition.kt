@@ -75,17 +75,18 @@ class PlaybackPositionTracker {
         }
 
         if (!playing) {
-            // 暂停：位置冻结在「本轮读数」与「播放中已推算到的位置」中较大者。
-            // 读数可能因平台未刷新而落后，直接采用会让位置回退。
-            // 冻结后 anchorAtMs 归零，使 reached 恒等于 anchorPositionMs：
-            // 否则每轮都会按「当前时刻 - 基准时刻」继续外推，位置一直前移。
-            val reached =
-                if (anchorAtMs > 0L) {
+            // 暂停：读数变化即为跳转（用户拖动进度条），直接采用——
+            // 取「较大者」只能前进不能后退，往回拖会被丢弃。
+            // 读数未变说明平台尚未刷新，沿用基准时刻推算到的位置，避免回退。
+            val frozen =
+                if (reportedPositionMs != lastReportedPositionMs) {
+                    reportedPositionMs
+                } else if (anchorAtMs > 0L) {
                     anchorPositionMs + (nowMs - anchorAtMs).coerceAtLeast(0L)
                 } else {
                     anchorPositionMs
                 }
-            val frozen = maxOf(reached, reportedPositionMs)
+            // 冻结：anchorAtMs 归零表示不再外推，否则重复调用会让位置一直前移
             anchorPositionMs = frozen
             anchorAtMs = 0L
             lastReportedPositionMs = reportedPositionMs
