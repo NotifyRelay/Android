@@ -66,14 +66,42 @@ class PlaybackPositionTracker {
             return -1L
         }
 
-        // 读数变化或本轮未在播放：以本次读数为准重建基准
-        if (reportedPositionMs != lastReportedPositionMs || !playing || anchorPositionMs < 0L) {
+        if (anchorPositionMs < 0L) {
+            // 首次读数：建立基准
+            anchorPositionMs = reportedPositionMs
+            anchorAtMs = nowMs
+            lastReportedPositionMs = reportedPositionMs
+            return anchorPositionMs
+        }
+
+        if (!playing) {
+            // 暂停：位置冻结在「本轮读数」与「播放中已推算到的位置」中较大者。
+            // 读数可能因平台未刷新而落后，直接采用会让位置回退。
+            // 冻结后 anchorAtMs 归零，使 reached 恒等于 anchorPositionMs：
+            // 否则每轮都会按「当前时刻 - 基准时刻」继续外推，位置一直前移。
+            val reached =
+                if (anchorAtMs > 0L) {
+                    anchorPositionMs + (nowMs - anchorAtMs).coerceAtLeast(0L)
+                } else {
+                    anchorPositionMs
+                }
+            val frozen = maxOf(reached, reportedPositionMs)
+            anchorPositionMs = frozen
+            anchorAtMs = 0L
+            lastReportedPositionMs = reportedPositionMs
+            return frozen
+        }
+
+        // 从暂停恢复：基准位置已是当前位置，从此刻重新计时
+        if (anchorAtMs <= 0L) anchorAtMs = nowMs
+
+        // 播放中读数变化（跳转、换曲）：从新读数重新计时
+        if (reportedPositionMs != lastReportedPositionMs) {
             anchorPositionMs = reportedPositionMs
             anchorAtMs = nowMs
             lastReportedPositionMs = reportedPositionMs
         }
 
-        if (!playing) return anchorPositionMs
         return (anchorPositionMs + (nowMs - anchorAtMs)).coerceAtLeast(0L)
     }
 

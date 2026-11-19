@@ -47,7 +47,8 @@ class PlaybackPositionTest {
     fun trackerStopsWhilePaused() {
         val tracker = PlaybackPositionTracker()
         tracker.estimate(10_000L, true, 1_000L)
-        // 暂停：钉在当次读数，不再随时钟推进
+        // 暂停：取「读数」与「已推算位置」中较大者。
+        // 此处平台给出了更新的读数 20s，位置在此钉住，不再随时钟推进。
         assertEquals(20_000L, tracker.estimate(20_000L, false, 7_000L))
         assertEquals(20_000L, tracker.estimate(20_000L, false, 30_000L))
     }
