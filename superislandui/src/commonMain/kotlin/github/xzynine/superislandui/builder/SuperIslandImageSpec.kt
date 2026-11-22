@@ -29,6 +29,9 @@ object SuperIslandImageSpec {
     /** 图片资源 key 前缀（规范要求） */
     const val PIC_KEY_PREFIX = "miui.focus.pic_"
 
+    /** 封面图资源 key：媒体大岛左侧图标、小岛图标与息屏图标共用 */
+    const val PIC_COVER = "miui.focus.pic_cover"
+
     /** 允许出现在图片链接中的 scheme 白名单（含结尾冒号） */
     private val ALLOWED_PIC_SCHEMES = setOf("https:", "data:", "content:", "file:")
 

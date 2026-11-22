@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.feature.notification.superisland.media
 
 import android.content.Context
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
+import github.xzynine.superislandui.builder.SuperIslandImageSpec
 import github.xzynine.superislandui.builder.SuperIslandParamBuilder
 import github.xzynine.superislandui.json.toOrgJsonString
 import github.xzynine.superislandui.model.components.MediaProgress
@@ -9,6 +10,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 object MediaCapsulePresenter {
+    /** 封面图资源 key（大岛左侧、小岛与息屏图标共用） */
+    const val PIC_COVER = SuperIslandImageSpec.PIC_COVER
+
     fun show(
         context: Context,
         sourceId: String,
@@ -57,7 +61,7 @@ object MediaCapsulePresenter {
                             "picInfo",
                             buildJsonObject {
                                 put("type", 1)
-                                put("pic", "miui.focus.pic_cover")
+                                put("pic", PIC_COVER)
                             },
                         )
                         // 短文本（iconText 为空）时左侧为纯专辑图，不放文字
@@ -93,7 +97,7 @@ object MediaCapsulePresenter {
                     "picInfo",
                     buildJsonObject {
                         put("type", 1)
-                        put("pic", "miui.focus.pic_cover")
+                        put("pic", PIC_COVER)
                     },
                 )
             }
@@ -111,14 +115,19 @@ object MediaCapsulePresenter {
                     put("title", title)
                     put("content", text)
                 },
-            ).buildParamV2()
+            )
+            // 息屏显示：aodTitle 必传；aodPic 缺省时系统回退应用图标，
+            // 故指向 miui.focus.pics 中已有的封面资源，不额外复制一份图片数据。
+            .aodTitle(title)
+            .aodPic(PIC_COVER)
+            .buildParamV2()
             .toOrgJsonString()
     }
 
     private fun buildDefaultPicMap(coverUrl: String?): Map<String, String>? {
         if (coverUrl.isNullOrBlank()) return null
         return mapOf(
-            "miui.focus.pic_cover" to coverUrl,
+            PIC_COVER to coverUrl,
             "miui.focus.pic_app_icon" to coverUrl,
         )
     }

@@ -28,7 +28,7 @@
 | `feature/notification/superisland/floating` | `FloatingWindowManager` / `FloatingWindowContainer` / `FloatingComposeContainer` / `FloatingWindowLifecycleOwner` / `ComposeFloatingView` / `ParamIslandCompose` | 悬浮窗管理与 Compose 渲染（`FloatingWindowLifecycleOwner` 为两套 LifecycleOwner 的唯一实现） |
 | `feature/notification/superisland/intent` | `NotificationIntentFactory` | 通知意图与渠道工厂；`needClickIntent` 的唯一判定处 |
 | `feature/notification/superisland/list` | `SuperIslandListManager` / `FloatingReplicaListModeManager` | 列表模式状态与通道薄壳 |
-| `feature/notification/superisland/media` | `MediaCapsulePresenter` / `LyricsSplitter` | 媒体胶囊展示与歌词拆分（拆分逻辑单一来源） |
+| `feature/notification/superisland/media` | `MediaCapsulePresenter` / `LyricsSplitter` | 媒体胶囊展示与歌词拆分（拆分逻辑单一来源）；媒体载荷的息屏字段（`aodTitle` / `aodPic`）在 `MediaCapsulePresenter` 构建，`aodPic` 复用封面资源 key |
 | `feature/notification/superisland/notification` | `NotificationGenerator`（编排门面）/ `MediaReplicaNotifier` / `GeneralReplicaNotifier` / `ReplicaIconCache` / `ReplicaScrollUpdater` / `ReplicaSmallIconInjector` / `LiveUpdatesNotificationManager` / `LiveUpdatesProgressStyleBuilder` / `LiveUpdatesIconLoader` | 实况通知生成；`LiveUpdatesNotificationManager.dismiss(sourceId, ctx?)` 为 Live Updates 撤回唯一入口 |
 | `feature/notification/superisland/pipeline` | `SuperIslandDisplayPipeline` + `DisplayRequest` / `Channel` | 三通道（浮窗/列表/通知）共享的「展示一跳」：版本与竞态双守卫、标题回退、注入模式迁移、指纹与跳过刷新、LU/复刻二路发送 |
 | `feature/notification/superisland/replica` | `FloatingReplicaManager`（展示+关闭统一门面）/ `FloatingReplicaWindowManager`（纯 overlay 宿主）/ `FloatingReplicaNotificationManager`（通知通道薄壳）/ `ReplicaTtlRegistry`（两组 TTL）/ `ReplicaNotificationCloser`（取消通知副作用）/ `ReplicaDisplayCache`（通道切换时的展示内容重建来源）/ `ReplicaErrorHandling`（包内异常吞没 helper） | 悬浮岛镜像副本（多窗口/列表模式）；状态与副作用分离 |

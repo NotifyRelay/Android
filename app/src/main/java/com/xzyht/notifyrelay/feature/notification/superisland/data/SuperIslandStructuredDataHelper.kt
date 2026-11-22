@@ -44,8 +44,8 @@ object SuperIslandStructuredDataHelper {
     private const val MAX_REPLICA_PIC_PER_IMAGE_BYTES = 48 * 1024
     private const val MAX_REPLICA_PIC_TOTAL_BYTES = 224 * 1024
 
-    // 超级岛封面图资源 key
-    private const val PIC_COVER = "miui.focus.pic_cover"
+    // 超级岛封面图资源 key（大岛左侧、小岛与息屏图标共用）
+    private const val PIC_COVER = SuperIslandImageSpec.PIC_COVER
 
     // PNG 超限时的 JPEG 兜底压缩质量档位（从高到低逐级试探，直到满足单张上限）
     private val JPEG_FALLBACK_QUALITIES = intArrayOf(85, 70, 55, 40)
@@ -236,6 +236,8 @@ object SuperIslandStructuredDataHelper {
                     }.focusType(SuperIslandParamBuilder.FOCUS_V3_TYPE)
                     .ticker(title ?: "")
                     .aodTitle(title ?: "")
+                    // 息屏图标：不传时系统回退应用图标，故指向 pics 中已有的封面资源
+                    .aodPic(PIC_COVER)
                     .component(
                         "baseInfo",
                         buildJsonObject {
