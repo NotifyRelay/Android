@@ -50,8 +50,6 @@ internal fun SuperIslandCard(
     interactiveEnabled: Boolean = false,
     regions: SnapshotStateMap<String, java.awt.Rectangle>? = null,
 ) {
-    val contentKey =
-        entry.title.orEmpty() + "\u0001" + entry.text.orEmpty() + "\u0001" + entry.paramV2Raw.orEmpty()
     val paramV2 = remember(entry.paramV2Raw) { parseParamV2OrNull(entry.paramV2Raw) }
     // 仅摘要类（如手电筒）不展开：与 Android FloatingWindowManager 的 summaryOnly 同口径
     val summaryOnly =
@@ -62,7 +60,7 @@ internal fun SuperIslandCard(
     val expansion = SuperIslandExpansionHolder.stateFor(entry.sourceKey)
     // 不在 onDispose 里释放：录制器重建也会触发释放，计时随之归零。
     // 状态跟随条目本身，由 Store 在条目被移除时清理。
-    val expanded = expansion.isExpanded(summaryOnly, contentKey)
+    val expanded = expansion.isExpanded(summaryOnly)
 
     val regionKey = "super-" + entry.sourceKey
     DisposableEffect(regionKey) {

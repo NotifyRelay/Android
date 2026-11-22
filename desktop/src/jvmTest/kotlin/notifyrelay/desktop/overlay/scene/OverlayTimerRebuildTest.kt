@@ -14,6 +14,7 @@ import notifyrelay.desktop.overlay.SuperIslandExpansionHolder
 import notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -63,15 +64,37 @@ class OverlayTimerRebuildTest {
 
         val rebuilds = runWithRebuilds { DesktopOverlayStore.superIslands["k"]?.let { SuperIslandCard(entry = it) } }
 
-        // 用与渲染一致的内容标识查询：首次调用会登记计时
-        val contentKey =
-            entry.title.orEmpty() + "" + entry.text.orEmpty() + "" + entry.paramV2Raw.orEmpty()
-        val state = SuperIslandExpansionHolder.stateFor("k")
-        // 等过一个完整收起周期，确保计时确实推进
+        // 展开态由持有者按墙钟推进：等过一个完整收起周期即可判定
         Thread.sleep(ReplicaTiming.EXPANDED_DURATION_MS + 500)
-        val stillExpanded = state.isExpanded(summaryOnly = false, contentKey = contentKey)
+        val state = SuperIslandExpansionHolder.stateFor("k")
+        val stillExpanded = state.isExpanded(summaryOnly = false)
         println("TIMER rebuilds=" + rebuilds + " superIslandExpanded=" + stillExpanded)
         assertFalse(stillExpanded, "重建不应阻止超级岛收起")
+    }
+
+    @Test
+    fun expansionStateIsReadOnlyDuringComposition() {
+        DesktopOverlayStore.putSuperIsland(
+            SuperIslandEntry(
+                sourceKey = "ro",
+                deviceName = "手机",
+                title = "标题",
+                text = "正文",
+                paramV2Raw = null,
+                pics = null,
+            ),
+        )
+        val state = SuperIslandExpansionHolder.stateFor("ro")
+
+        // 等巡检登记为新内容：展开由 tick 推进，组合侧只读
+        Thread.sleep(500)
+        val first = state.isExpanded(summaryOnly = false)
+        // 反复读取不应改变展开态
+        repeat(5) {
+            assertEquals(first, state.isExpanded(summaryOnly = false), "重复读取不应改变展开态")
+        }
+        println("READONLY first=" + first)
+        assertTrue(first, "条目到达后应处于展开态")
     }
 
     /**

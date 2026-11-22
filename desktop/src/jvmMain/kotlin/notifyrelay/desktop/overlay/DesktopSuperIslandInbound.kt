@@ -80,13 +80,18 @@ internal object DesktopSuperIslandInbound {
         )
     }
 
-    /** 读取 pics 映射；缺失或空时返回 null。 */
+    /**
+     * 读取 pics 映射；无有效值时返回 null。
+     *
+     * 空白值与缺失同义，与 core 归一及 [stringField] 同一口径：
+     * 保留空白会占用兜底图标的取值顺序。
+     */
     private fun parsePics(root: JsonObject): Map<String, String>? {
         val pics = root["pics"] as? JsonObject ?: return null
         val map = mutableMapOf<String, String>()
         pics.forEach { (k, v) ->
             val s = (v as? JsonPrimitive)?.jsonPrimitive?.content
-            if (!s.isNullOrEmpty()) map[k] = s
+            if (!s.isNullOrBlank()) map[k] = s
         }
         return map.ifEmpty { null }
     }

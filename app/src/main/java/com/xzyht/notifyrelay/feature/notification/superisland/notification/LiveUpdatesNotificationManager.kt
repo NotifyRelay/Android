@@ -250,12 +250,14 @@ object LiveUpdatesNotificationManager {
             )
 
         // 设置状态栏关键文本，优先使用处理后的标题（预计时间），然后是处理后的内容
+        // 逐级回退到标题与应用名：空白与缺失同义，否则只含空白的字段会占住位置，
+        // 预置的兜底文本就没有机会生效
         val shortText =
             when {
-                processedTitle.isNotEmpty() -> processedTitle
-                processedContent.isNotEmpty() -> processedContent
-                title?.isNotEmpty() == true -> title
-                appName?.isNotEmpty() == true -> appName
+                processedTitle.isNotBlank() -> processedTitle
+                processedContent.isNotBlank() -> processedContent
+                title?.isNotBlank() == true -> title
+                appName?.isNotBlank() == true -> appName
                 else -> " "
             }
         notificationBuilder.setShortCriticalText(shortText)

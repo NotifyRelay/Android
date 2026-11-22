@@ -240,10 +240,11 @@ internal object LiveUpdatesIconLoader {
                     paramV2.baseInfo?.content,
                 )
 
+            // 空白与缺失同义：只含空白的字段不应占住位置
             val shortText =
                 when {
-                    processedTitle.isNotEmpty() -> processedTitle
-                    processedContent.isNotEmpty() -> processedContent
+                    processedTitle.isNotBlank() -> processedTitle
+                    processedContent.isNotBlank() -> processedContent
                     else -> " "
                 }
             updatedBuilder.setShortCriticalText(shortText)

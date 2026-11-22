@@ -18,6 +18,12 @@ internal const val BUSINESS_MEDIA = "media"
  * 数据层写入，窗口读取并渲染；双方不直接持有对方实例。
  */
 internal object DesktopOverlayStore {
+    init {
+        // 超级岛超时回收与展开收起都由 OverlayClock 推进：
+        // 挂在组合树的 LaunchedEffect 会随录制器重建被中断，条目就再也不会被清理。
+        OverlayClock.register { now -> pruneSuperIslands(now) }
+    }
+
     /** 各设备的媒体会话，键为设备 uuid；本机用 [LOCAL_KEY]。 */
     val mediaSessions = mutableStateMapOf<String, MediaSessionSnapshot>()
 

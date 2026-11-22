@@ -66,6 +66,8 @@ commonMain 的 `device/` 子包承载跨平台编排，Android 与桌面共用�
 
 接收端会丢弃过期与乱序包（按 `ts`），结束包不参与丢弃。无基线时向对端请求重发 FULL。
 
+入站归一（`parse_superisland_inbound`）把**空白与缺失视为同义**：`title`、`text`、`paramV2Raw` 与 `pics` 的每项值都按 `trim().is_empty()` 判空，无值时输出 `null` 或省略该项。下游按「非空白才展示」，若这里保留空白串，预置的兜底文本与图标就会被占位而无法生效。读取侧必须同口径（桌面端 `parsePics` 判 `isNullOrBlank`），否则判据在传递中丢失。
+
 <a id="locking"></a>
 
 ## 锁与阻塞边界
