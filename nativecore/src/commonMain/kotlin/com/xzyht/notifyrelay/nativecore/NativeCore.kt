@@ -293,7 +293,7 @@ object NativeCore {
      *
      * 判定顺序：自身通知 → 启用条目命中 → 标题或正文为空。
      *
-     * @param entries 启用条目，按「关键词, 包名」成对展开为扁平序列
+     * @param entries 启用条目的扁平序列 `[关键词, 包名, ...]`，由调用方一次性展开
      */
     fun shouldForwardLocalNotification(
         filterSelf: Boolean,
@@ -302,14 +302,9 @@ object NativeCore {
         appName: String,
         title: String,
         text: String,
-        entries: List<Pair<String, String>>,
+        entries: List<String>,
     ): Boolean? {
-        val c = coreRef.value ?: return null
-        val flat = ArrayList<String>(entries.size * 2)
-        entries.forEach { (keyword, entryPackage) ->
-            flat.add(keyword)
-            flat.add(entryPackage)
-        }
+        coreRef.value ?: return null
         return com.xzyht.notifyrelay.core.ffi.shouldForwardLocalNotification(
             filterSelf,
             filterNoTitleOrText,
@@ -317,9 +312,22 @@ object NativeCore {
             appName,
             title,
             text,
-            flat,
+            entries,
         )
     }
+
+    /**
+     * 包名或应用名含自身标识即为自身通知。
+     *
+     * 纯字符串判定，不读 core 实例，因此没有未就绪分支。平台侧需要以同一口径做
+     * 捷径判定时走本入口，不另存自身标识常量。
+     */
+    fun isSelfNotification(
+        packageName: String,
+        appName: String,
+    ): Boolean =
+        com.xzyht.notifyrelay.core.ffi
+            .isSelfNotification(packageName, appName)
 
     /**
      * 通知历史记录键：时间 + 包名 + 来源设备。

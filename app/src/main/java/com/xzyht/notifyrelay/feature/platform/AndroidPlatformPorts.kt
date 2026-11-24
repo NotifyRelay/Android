@@ -30,17 +30,20 @@ class AndroidInstalledPackagesPort(
 /**
  * 本机应用显示名端口：经包管理器取应用名，失败回落包名。
  *
- * 结果按包名缓存：通知监听热路径每条通知都会取一次标签，包名与应用名在进程生命周期内不变。
+ * 只缓存查询成功的结果：通知监听热路径每条通知都会取一次标签，而包名与应用名在进程
+ * 生命周期内不变。失败回落值（包名本身）不缓存——包管理器瞬时失败或应用标签尚未就绪时
+ * 缓存它会让该包名永远取不到真实应用名。
  */
 class AndroidAppLabelPort(
     private val context: Context,
 ) : AppLabelPort {
     private val labels = mutableMapOf<String, String>()
 
-    override fun labelOf(packageName: String): String =
-        synchronized(labels) {
-            labels.getOrPut(packageName) {
-                runCatching { AppListHelper.getApplicationLabel(context, packageName) }.getOrDefault(packageName)
-            }
-        }
+    override fun labelOf(packageName: String): String {
+        synchronized(labels) { labels[packageName] }?.let { return it }
+        val label = runCatching { AppListHelper.getApplicationLabel(context, packageName) }.getOrNull()
+        if (label.isNullOrEmpty()) return packageName
+        synchronized(labels) { labels[packageName] = label }
+        return label
+    }
 }

@@ -152,14 +152,15 @@ object NotificationProcessor {
                 val waitMs = 15_000L
                 delay(waitMs)
 
-                val localList = NotificationRepository.getNotificationsByDevice("本机")
+                val localDevice = InboundNotificationProcessor.localDevice()
+                val localList = NotificationRepository.getNotificationsByDevice(localDevice)
 
                 val normalizedPendingTitle = normalizeTitle(result.title)
                 val pendingText = result.text
                 val duplicateFound =
                     localList.any { nr ->
                         try {
-                            nr.device == "本机" && normalizeTitle(nr.title) == normalizedPendingTitle && (nr.text ?: "") == pendingText
+                            nr.device == localDevice && normalizeTitle(nr.title) == normalizedPendingTitle && (nr.text ?: "") == pendingText
                         } catch (_: Exception) {
                             false
                         }

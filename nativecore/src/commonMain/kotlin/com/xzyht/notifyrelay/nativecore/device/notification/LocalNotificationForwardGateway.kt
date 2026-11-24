@@ -11,6 +11,7 @@ import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.data.filter.LocalFilterRepository
 import notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
+import notifyrelay.domain.feature.notification.filter.toCoreEntries
 
 /**
  * 本机通知转发网关（平台无关，两平台共用）。
@@ -118,8 +119,7 @@ object LocalNotificationForwardGateway {
      */
     private suspend fun shouldForward(notification: LocalNotification): Boolean {
         val port = notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry.current ?: return true
-        val entries =
-            LocalFilterRepository.enabledEntries().map { entry -> entry.keyword to entry.packageName }
+        val entries = LocalFilterRepository.enabledEntries().toCoreEntries()
         return port.shouldForward(
             filterSelf = LocalFilterRepository.filterSelf,
             filterNoTitleOrText = LocalFilterRepository.filterNoTitleOrText,

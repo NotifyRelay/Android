@@ -11,6 +11,7 @@ import notifyrelay.data.filter.LocalFilterRepository
 import notifyrelay.domain.feature.appslist.AppLabelPortRegistry
 import notifyrelay.domain.feature.notification.filter.FilterEntry
 import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
+import notifyrelay.domain.feature.notification.filter.toCoreEntries
 
 /**
  * 本机通知过滤判定（Android 侧）。
@@ -20,9 +21,6 @@ import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
  * 只在平台侧可读的标志），以及为通知监听服务的同步回调提供的阻塞兜底。
  */
 object BackendLocalFilter {
-    /** 自身应用标识，与 core `notify_forward::SELF_INDICATOR` 同义：用于判断是否需要取应用名。 */
-    private const val SELF_INDICATOR = "notifyrelay"
-
     /** 过滤本应用通知。 */
     var filterSelf: Boolean
         get() = LocalFilterRepository.filterSelf
@@ -125,10 +123,11 @@ object BackendLocalFilter {
         val port = LocalForwardPortRegistry.current ?: return true
         val filterSelf = LocalFilterRepository.filterSelf
         // 自身判定同时看包名与应用名：应用名取通知所属应用的显示名。
-        // 包名已含自身标识时不必再查标签，标签查询会落到包管理器。
-        val isSelfPackage = sbn.packageName.contains(SELF_INDICATOR, ignoreCase = true)
+        // 包名已含自身标识时判定必然命中，不必再查标签——标签查询会落到包管理器。
+        // 标识与命中口径取 core，平台侧不另存一份。
+        val isSelfPackage = port.isSelfNotification(sbn.packageName, "")
         val appName = if (filterSelf && !isSelfPackage) AppLabelPortRegistry.current?.labelOf(sbn.packageName).orEmpty() else ""
-        val entries = LocalFilterRepository.enabledEntries().map { entry -> entry.keyword to entry.packageName }
+        val entries = LocalFilterRepository.enabledEntries().toCoreEntries()
         return port.shouldForward(
             filterSelf = filterSelf,
             filterNoTitleOrText = LocalFilterRepository.filterNoTitleOrText,

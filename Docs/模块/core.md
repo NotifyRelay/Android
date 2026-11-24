@@ -37,10 +37,10 @@ commonMain 的 `device/` 子包承载跨平台编排，Android 与桌面共用�
 | `device/appsync/AppListSyncManagerCore` / `IconSyncManagerCore` | 应用列表与图标的请求/响应编排 |
 | `device/appsync/IconCodecPort` | 图标编解码端口 |
 | `device/appsync/ChatSendGateway` | 聊天测试报文构造与广播 |
-| `device/appsync/InboundNotificationProcessor` | 入站通知解析、检定、落库与裁剪；判定唯一入口为 `isDuplicate()`，候选整体一次传入 core |
-| `device/notification/LocalNotificationForwardGateway` | 两平台共用的本机通知出站网关，平台差异经参数表达；已入库检定为重复时整条终止（不落库、不广播、不上屏） |
+| `device/appsync/InboundNotificationProcessor` | 入站通知解析、检定、落库与裁剪；判定入口 `isDuplicate()`，候选整体一次传入 core |
+| `device/notification/LocalNotificationForwardGateway` | 两平台共用的本机通知出站网关，平台差异经参数表达；检定为重复时整条终止 |
 | `device/filter/NativeFilterBridge` | 过滤能力端口，四方法直通 `NativeCore` |
-| `device/filter/LocalForwardBridge` | `LocalForwardPort` 的 core 实现；未就绪时返回 null，调用方 fail-open |
+| `device/filter/LocalForwardBridge` | `LocalForwardPort` 的 core 实现；未就绪返回 null，调用方放行 |
 | `device/service/**` | 配对、设备目录与快照、在线设备缓存、回调适配与安装 |
 
 `device/service/callback/` 把单一 `CoreCallbacks` 拆成配对、数据、设备事件与心跳四组处理器；`RustCallbackInstaller` 负责装配，`CoreCallbacksAdapter` 负责音频与日志的转交。
@@ -49,13 +49,13 @@ commonMain 的 `device/` 子包承载跨平台编排，Android 与桌面共用�
 
 | core 模块 | 内容 | 出口 |
 |---|---|---|
-| `notify_forward` | 是否应转发（匹配口径见 [Agent Note](../../.agents/notes/implemented/architecture/2026-11-24-notification-rules-in-core.md)）、记录键、两种报文、标题括注归一 | `shouldForwardLocalNotification` / `notificationRecordKey` / `buildLocalNotificationPayload` / `buildChatPayload` / `normalizeNotificationTitle` |
+| `notify_forward` | 是否应转发（口径见 [Agent Note](../../.agents/notes/implemented/architecture/2026-11-24-notification-rules-in-core.md)）、记录键、两种报文、标题归一、自身判定 | `shouldForwardLocalNotification` / `notificationRecordKey` / `buildLocalNotificationPayload` / `buildChatPayload` / `normalizeNotificationTitle` / `isSelfNotification` |
 | `placeholder_queue` | 锁屏延迟复刻占位的存活窗口、匹配口径与过期清理 | `placeholderAdd` / `placeholderRemoveMatching` / `placeholderIsPresent` / `placeholderClearExpired` / `placeholderClear` |
 | `pairing_auth` | 认证状态与公钥变更判定 | `evaluatePresentedKey` / `completePairingWithLongTermKeys` |
 
-两种报文经有序拼接输出；新增字段必须插入契约位置，不启用 `preserve_order`。
+两种报文有序拼接输出，新增字段须插入契约位置。
 
-`evaluatePresentedKey` 返回 `unpaired` / `matched` / `changed`；`changed` 覆盖「公钥不一致」与「对端未出示公钥」，两者都要求重新配对。
+`evaluatePresentedKey` 返回 `unpaired` / `matched` / `changed`；`changed`（公钥不一致或对端未出示）要求重新配对，入口自行加载持久化。`completePairingWithLongTermKeys` 的返回值是「密钥已派生且认证态已生效」，末尾重写库行失败降级为告警。
 
 ## 去重存储
 

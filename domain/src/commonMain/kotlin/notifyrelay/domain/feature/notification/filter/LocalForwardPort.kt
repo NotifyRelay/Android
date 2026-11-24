@@ -14,7 +14,7 @@ interface LocalForwardPort {
      *
      * 判定顺序：自身通知 → 启用条目命中 → 标题或正文为空。
      *
-     * @param entries 启用条目，按「关键词, 包名」成对传入
+     * @param entries 启用条目的扁平序列 `[关键词, 包名, ...]`，由 [toCoreEntries] 展开
      * @return 是否转发；核心不可用时返回 null
      */
     fun shouldForward(
@@ -24,7 +24,7 @@ interface LocalForwardPort {
         appName: String,
         title: String,
         text: String,
-        entries: List<Pair<String, String>>,
+        entries: List<String>,
     ): Boolean?
 
     /**
@@ -33,6 +33,32 @@ interface LocalForwardPort {
      * 占位匹配与被动去重都以此口径比较标题。
      */
     fun normalizeTitle(title: String): String?
+
+    /**
+     * 包名或应用名含自身标识即为自身通知。
+     *
+     * 纯字符串判定，不读核心实例，始终返回值。平台侧需要以同一口径做捷径判定
+     * （如包名已命中时跳过应用名查询）时调用本方法，不另存自身标识常量。
+     */
+    fun isSelfNotification(
+        packageName: String,
+        appName: String,
+    ): Boolean
+}
+
+/**
+ * 把过滤条目展开为 core 判定入口要求的扁平序列 `[关键词, 包名, ...]`。
+ *
+ * 两侧均可为空串；条目顺序不影响判定。展开只做一次，调用方直接把结果传给
+ * [LocalForwardPort.shouldForward]，不再逐条构造中间对象。
+ */
+fun Collection<FilterEntry>.toCoreEntries(): List<String> {
+    val flat = ArrayList<String>(size * 2)
+    forEach { entry ->
+        flat.add(entry.keyword)
+        flat.add(entry.packageName)
+    }
+    return flat
 }
 
 /** [LocalForwardPort] 的注册点。 */

@@ -126,17 +126,6 @@ object LocalFilterRepository : LocalFilterPort {
         }
     }
 
-    /** 已启用的包名过滤集合。 */
-    suspend fun getEnabledPackageFilters(): Set<String> = enabledEntries().filter { it.keyword.isBlank() && it.packageName.isNotBlank() }.map { it.packageName }.toSet()
-
-    /** 设置包名条目启用状态。 */
-    suspend fun setPackageEnabled(
-        packageName: String,
-        enabled: Boolean,
-    ) {
-        setEntryEnabled(FilterEntry("", packageName), enabled)
-    }
-
     private suspend fun rowsCached(): List<FilterEntryEntity> =
         saveLock.withLock {
             cachedRows?.let { return@withLock it }
