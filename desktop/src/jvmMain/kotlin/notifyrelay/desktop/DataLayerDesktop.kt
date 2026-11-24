@@ -1,6 +1,7 @@
 package notifyrelay.desktop
 
 import com.xzyht.notifyrelay.nativecore.device.appsync.IconCodecPortRegistry
+import com.xzyht.notifyrelay.nativecore.device.filter.LocalForwardBridge
 import com.xzyht.notifyrelay.nativecore.device.filter.NativeFilterBridge
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -26,6 +27,7 @@ import notifyrelay.domain.feature.appslist.RemoteAppsPortRegistry
 import notifyrelay.domain.feature.media.AudioRelayPortRegistry
 import notifyrelay.domain.feature.media.MediaControlPortRegistry
 import notifyrelay.domain.feature.notification.filter.LocalFilterPortRegistry
+import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import notifyrelay.domain.feature.notification.filter.NativeFilterPortRegistry
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 import notifyrelay.domain.feature.notification.history.NotificationHistoryPortRegistry
@@ -127,6 +129,7 @@ object DataLayerDesktop {
             FormFactorPortRegistry.install(DesktopFormFactorPort)
             InstalledPackagesPortRegistry.install(DesktopInstalledPackagesPort)
             NativeFilterPortRegistry.install(NativeFilterBridge)
+            LocalForwardPortRegistry.install(LocalForwardBridge)
             IconCodecPortRegistry.install(DesktopIconCodecPort)
 
             // 有数据源的端口：通知历史与超级岛历史直接读 Room

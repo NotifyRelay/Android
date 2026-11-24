@@ -1,11 +1,7 @@
 package com.xzyht.notifyrelay.nativecore.device.appsync
 
+import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.SendGateway
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
@@ -14,8 +10,9 @@ import notifyrelay.domain.feature.notification.chat.ChatMemory
 /**
  * 聊天测试报文的构造与发送。
  *
- * 报文五字段（`packageName` / `appName` / `title` / `text` / `time`）与字段顺序为对端解析契约，
- * 不可改动；发送经 [SendGateway] 统一入队（加密、限流、重试、去重由 Rust 承担）。
+ * 报文五字段（`packageName` / `appName` / `title` / `text` / `time`）与字段顺序由 Rust core
+ * `buildChatPayload` 产出，为对端解析契约；发送经 [SendGateway] 统一入队
+ * （加密、限流、重试、去重由 Rust 承担）。
  */
 object ChatSendGateway {
     private const val TAG = "MessageSender"
@@ -26,10 +23,10 @@ object ChatSendGateway {
     /** 报文中的通知标题。 */
     private const val TITLE = "聊天测试"
 
-    private val json = Json { encodeDefaults = false }
-
     /**
      * 发送聊天测试消息并记录到聊天记忆。
+     *
+     * core 未就绪时不构造报文：发送队列由同一核心提供，缺失时入队必然失败。
      *
      * @param localPackageName 本机应用包名（对应报文 `packageName` 字段）。
      * @param message 消息内容。
@@ -49,16 +46,17 @@ object ChatSendGateway {
         }
 
         val raw =
-            json.encodeToString(
-                JsonObject.serializer(),
-                buildJsonObject {
-                    put("packageName", localPackageName)
-                    put("appName", APP_NAME)
-                    put("title", TITLE)
-                    put("text", message)
-                    put("time", JsonPrimitive(System.currentTimeMillis()))
-                },
+            NativeCore.buildChatPayload(
+                packageName = localPackageName,
+                appName = APP_NAME,
+                title = TITLE,
+                text = message,
+                time = System.currentTimeMillis(),
             )
+        if (raw == null) {
+            Logger.w(TAG, "Rust 未就绪，聊天消息未发送")
+            return
+        }
 
         allDevices.forEach { device: DeviceInfo ->
             if (!SendGateway.enqueueNotification(device, raw, deviceManager, "聊天")) {

@@ -15,8 +15,9 @@ import notifyrelay.domain.feature.device.model.PendingPairing
  * - 取消待处理配对（同时清理 core 侧配对码）；
  * - 配对码校验通过后，用**长期** ECDH 密钥完成密钥交换并登记设备目标。
  *
- * 说明：密钥派生与持有全部在 core（`NativeCore.deriveSharedSecret()` + Keystore），
- * 平台端只在 [authenticatedDeviceTable] 中记录 `isAccepted` / `publicKey` 用于「公钥变更需重新配对」判定。
+ * 密钥派生、认证状态与「公钥变更需重新配对」判定的唯一实现在 core
+ * （`completePairingWithLongTermKeys` / `evaluatePresentedKey`）；
+ * 平台侧的 [authenticatedDeviceTable] 只是 core 快照与平台侧拒绝集合的投影，不再自持判定口径。
  */
 class PairingCoordinator(
     private val registry: DeviceTargetRegistry,
@@ -53,6 +54,8 @@ class PairingCoordinator(
     /**
      * 使用长期 ECDH 密钥完成标准密钥交换（配对码校验通过后调用）。
      *
+     * core 侧写认证状态与落库；成功后平台侧只需投影到内存表、登记重连目标并请求快照刷新。
+     *
      * @param uuid 远端设备 UUID
      * @param remoteLtPubKey 远端长期 ECDH 公钥 Base64
      * @param displayName 设备显示名称
@@ -70,7 +73,7 @@ class PairingCoordinator(
                 Logger.e(TAG, "Rust core 上下文不可用，长期密钥配对失败: $uuid")
                 return false
             }
-            if (!NativeCore.deriveSharedSecret(uuid, remoteLtPubKey)) {
+            if (!NativeCore.completePairingWithLongTermKeys(uuid, remoteLtPubKey, displayName, lastIp.orEmpty())) {
                 Logger.e(TAG, "长期密钥派生失败: $uuid")
                 return false
             }

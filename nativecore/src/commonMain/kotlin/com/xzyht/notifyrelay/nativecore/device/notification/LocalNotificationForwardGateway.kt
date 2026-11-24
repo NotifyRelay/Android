@@ -1,12 +1,11 @@
 package com.xzyht.notifyrelay.nativecore.device.notification
 
+import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.SendGateway
 import com.xzyht.notifyrelay.nativecore.device.appsync.InboundNotificationProcessor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import notifyrelay.base.log.Logger
 import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.repository.DatabaseRepository
@@ -17,27 +16,23 @@ import notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
  * 本机通知转发网关（平台无关，两平台共用）。
  *
  * 平台侧负责采集本机通知并给出「应用名 / 原始标识 / 标题 / 内容」，本网关统一负责：
- * 1. **匹配应用包名**：按 [LocalNotification.resolvePackage] 决定是否用应用显示名反查已同步的远端应用列表；
- * 2. **过滤**：经 [LocalFilterRepository.shouldForward] 判定是否转发；
- * 3. **构造**：组装 `DATA_NOTIFICATION` 明文；
+ * 1. **过滤**：经 core 的 `shouldForwardLocalNotification` 判定是否转发；
+ * 2. **匹配应用包名**：按 [LocalNotification.resolvePackage] 决定是否用应用显示名反查已同步的远端应用列表；
+ * 3. **构造**：由 core 组装 `DATA_NOTIFICATION` 明文字段与顺序；
  * 4. **广播**：发往全部已认证设备；可选按本机标识落库。
+ *
+ * 判定、记录键与报文构造的唯一实现在 Rust core；本类只保留需要平台资源的编排
+ * （数据库读写、设备端口、已认证设备集合）。
  *
  * 两平台差异全部经参数显式表达，不在此处分支：
  * - Android 侧通知已带包名，故不反查；且入站前已由通知库落库，故不重复落库。
  * - Windows 侧应用标识为 AUMID，需要按应用名反查安卓包名；采集层无独立落库，需本网关落库。
- *
- * 字段消费：core `parse_notification_inbound` 只归一 `packageName`/`appName`/`title`/`text`/`time`；
- * 对端（Windows `NotificationService`）在归一之后仍从原始 payload 读取
- * `notificationKey`/`notificationType`/`appIcon`/`isLocked` 等字段，故新增报文按完整字段集写入。
  *
  * 范围约束：本网关**只发送新增通知**。本应用不是镜像通知，不承担撤回语义，
  * 不发起任何非用户触发的移除操作。
  */
 object LocalNotificationForwardGateway {
     private const val TAG = "LocalNotification"
-
-    /** 通知类型：新增。 */
-    const val TYPE_NEW = "New"
 
     private val json = Json { encodeDefaults = false }
 
@@ -65,8 +60,7 @@ object LocalNotificationForwardGateway {
     /**
      * 用应用显示名反查已同步应用的包名。
      *
-     * 对应 Windows `RemoteAppRepository.FindPackageByAppName`：应用名精确匹配，
-     * 取不到时返回 null（调用方回落到原始标识）。
+     * 应用名精确匹配，取不到时返回 null（调用方回落到原始标识）。
      */
     suspend fun resolvePackageName(appName: String): String? {
         if (appName.isBlank()) return null
@@ -92,8 +86,8 @@ object LocalNotificationForwardGateway {
         persistLocally: Boolean = false,
         existingKey: String? = null,
     ): Boolean {
-        // 过滤用原始标识：与 Windows 一致（ShouldForward 收到的是 appPackage 而非解析结果）
-        if (!LocalFilterRepository.shouldForward(notification.rawPackage, notification.appName, notification.title, notification.text)) {
+        // 过滤用原始标识：与 Windows 一致（判定收到的是采集到的标识而非解析结果）
+        if (!shouldForward(notification)) {
             Logger.d(TAG, "本机通知被过滤: " + notification.appName)
             return false
         }
@@ -112,11 +106,29 @@ object LocalNotificationForwardGateway {
         }
         InboundNotificationProcessor.markContentSeen(notification.appName, notification.title, notification.text)
 
-        val raw = buildNewPayload(notification, packageName)
+        val raw = buildNewPayload(notification, packageName) ?: return false
         if (persistLocally) persist(raw)
         broadcast(raw, deviceManager)
         Logger.i(TAG, "已转发本机通知: " + notification.appName + " → " + packageName)
         return true
+    }
+
+    /**
+     * 经 core 判定是否转发；core 未就绪时放行（fail-open），与过滤配置的既有口径一致。
+     */
+    private suspend fun shouldForward(notification: LocalNotification): Boolean {
+        val port = notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry.current ?: return true
+        val entries =
+            LocalFilterRepository.enabledEntries().map { entry -> entry.keyword to entry.packageName }
+        return port.shouldForward(
+            filterSelf = LocalFilterRepository.filterSelf,
+            filterNoTitleOrText = LocalFilterRepository.filterNoTitleOrText,
+            packageName = notification.rawPackage,
+            appName = notification.appName,
+            title = notification.title,
+            text = notification.text,
+            entries = entries,
+        ) ?: true
     }
 
     /**
@@ -143,29 +155,21 @@ object LocalNotificationForwardGateway {
             )
         }.getOrDefault(false)
 
-    /** 组装新增通知报文。 */
+    /** 由 core 组装新增通知报文；core 未就绪时返回 null（不发送）。 */
     private fun buildNewPayload(
         notification: LocalNotification,
         packageName: String,
-    ): String {
-        val now = notification.time
-        return json.encodeToString(
-            JsonObject.serializer(),
-            buildJsonObject {
-                put("type", "DATA_NOTIFICATION")
-                put("notificationKey", notification.notificationKey)
-                put("time", now)
-                put("timeStamp", now.toString())
-                put("notificationType", TYPE_NEW)
-                put("packageName", packageName)
-                put("appName", notification.appName)
-                put("title", notification.title)
-                put("text", notification.text)
-                if (notification.appIcon.isNotEmpty()) put("appIcon", notification.appIcon)
-                put("isLocked", notification.isLocked)
-            },
+    ): String? =
+        NativeCore.buildLocalNotificationPayload(
+            notificationKey = notification.notificationKey,
+            time = notification.time,
+            packageName = packageName,
+            appName = notification.appName,
+            title = notification.title,
+            text = notification.text,
+            appIcon = notification.appIcon,
+            isLocked = notification.isLocked,
         )
-    }
 
     /**
      * 以本机标识写入通知历史。

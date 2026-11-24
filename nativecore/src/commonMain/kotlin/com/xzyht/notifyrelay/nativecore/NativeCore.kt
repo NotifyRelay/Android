@@ -77,11 +77,6 @@ object NativeCore {
 
     fun hasKeypair(): Boolean = coreRef.value?.ecdhHasKeypair() ?: false
 
-    fun deriveSharedSecret(
-        peerUuid: String,
-        peerPubKey: String,
-    ): Boolean = coreRef.value?.ecdhDeriveSharedSecret(peerUuid, peerPubKey) ?: false
-
     fun migrateSharedSecret(
         deviceUuid: String,
         secret: ByteArray,
@@ -291,6 +286,149 @@ object NativeCore {
         com.xzyht.notifyrelay.core.ffi
             .findSimilarCandidate(newAppName, newTitle, newText, candidates)
             .toInt()
+    // ======== 本机转发判定与报文构造（core 为唯一实现）=======
+
+    /**
+     * 本机通知是否应转发给对端；core 未就绪时返回 null，调用方按 fail-open 处理。
+     *
+     * 判定顺序：自身通知 → 启用条目命中 → 标题或正文为空。
+     *
+     * @param entries 启用条目，按「关键词, 包名」成对展开为扁平序列
+     */
+    fun shouldForwardLocalNotification(
+        filterSelf: Boolean,
+        filterNoTitleOrText: Boolean,
+        packageName: String,
+        appName: String,
+        title: String,
+        text: String,
+        entries: List<Pair<String, String>>,
+    ): Boolean? {
+        val c = coreRef.value ?: return null
+        val flat = ArrayList<String>(entries.size * 2)
+        entries.forEach { (keyword, entryPackage) ->
+            flat.add(keyword)
+            flat.add(entryPackage)
+        }
+        return com.xzyht.notifyrelay.core.ffi.shouldForwardLocalNotification(
+            filterSelf,
+            filterNoTitleOrText,
+            packageName,
+            appName,
+            title,
+            text,
+            flat,
+        )
+    }
+
+    /**
+     * 通知历史记录键：时间 + 包名 + 来源设备。
+     *
+     * 纯字符串拼接，不读 core 实例，因此没有未就绪分支。
+     */
+    fun notificationRecordKey(
+        time: Long,
+        packageName: String,
+        deviceUuid: String,
+    ): String =
+        com.xzyht.notifyrelay.core.ffi
+            .notificationRecordKey(time, packageName, deviceUuid)
+
+    /** 构造 `DATA_NOTIFICATION` 新增报文；字段与顺序为对端解析契约。 */
+    @Suppress("LongParameterList")
+    fun buildLocalNotificationPayload(
+        notificationKey: String,
+        time: Long,
+        packageName: String,
+        appName: String,
+        title: String,
+        text: String,
+        appIcon: String,
+        isLocked: Boolean,
+    ): String? =
+        com.xzyht.notifyrelay.core.ffi.buildLocalNotificationPayload(
+            notificationKey,
+            time,
+            packageName,
+            appName,
+            title,
+            text,
+            appIcon,
+            isLocked,
+        )
+
+    /** 构造聊天测试报文；五字段与顺序为对端解析契约。 */
+    fun buildChatPayload(
+        packageName: String,
+        appName: String,
+        title: String,
+        text: String,
+        time: Long,
+    ): String? =
+        com.xzyht.notifyrelay.core.ffi
+            .buildChatPayload(packageName, appName, title, text, time)
+
+    /** 去掉形如 `(xxx)` 的首个串首括注前缀并 trim。 */
+    fun normalizeNotificationTitle(title: String): String? =
+        com.xzyht.notifyrelay.core.ffi
+            .normalizeNotificationTitle(title)
+
+    // ======== 配对认证状态 ========
+
+    /** 对端出示的长期公钥与已锁定公钥的关系：unpaired / matched / changed。 */
+    fun evaluatePresentedKey(
+        deviceUuid: String,
+        presentedKey: String,
+    ): String? = coreRef.value?.evaluatePresentedKey(deviceUuid, presentedKey)
+
+    /** 用长期密钥完成配对：派生共享密钥、写入认证状态并立即落库。 */
+    fun completePairingWithLongTermKeys(
+        deviceUuid: String,
+        remoteLtPubKey: String,
+        displayName: String,
+        lastIp: String,
+    ): Boolean = coreRef.value?.completePairingWithLongTermKeys(deviceUuid, remoteLtPubKey, displayName, lastIp) ?: false
+
+    // ======== 锁屏延迟复刻占位 ========
+
+    /** 登记占位；`ttlMs` 非正时按默认存活时长。 */
+    fun placeholderAdd(
+        title: String,
+        text: String,
+        packageName: String,
+        ttlMs: Long = 0L,
+    ) {
+        coreRef.value?.placeholderAdd(title, text, packageName, ttlMs)
+    }
+
+    /**
+     * 移除全部匹配占位，返回被移除条目的扁平序列 `[标题, 正文, ...]`。
+     *
+     * 调用方按返回的标题写去重标记：占位与入参标题可能只在括注前缀上不同。
+     */
+    fun placeholderRemoveMatching(
+        title: String,
+        text: String,
+        packageName: String,
+    ): List<String> = coreRef.value?.placeholderRemoveMatching(title, text, packageName) ?: emptyList()
+
+    /** 是否存在匹配占位；顺带清理过期项。 */
+    fun placeholderIsPresent(
+        title: String,
+        text: String,
+        packageName: String,
+    ): Boolean = coreRef.value?.placeholderIsPresent(title, text, packageName) ?: false
+
+    /** 清理过期占位。 */
+    fun placeholderClearExpired() {
+        coreRef.value?.placeholderClearExpired()
+    }
+
+    /** 清空全部占位。 */
+    fun placeholderClear() {
+        coreRef.value?.placeholderClear()
+    }
+
     // ======== Filter ========
 
     fun setFilterConfig(configJson: String): Int = coreRef.value?.setFilterConfig(configJson) ?: -1

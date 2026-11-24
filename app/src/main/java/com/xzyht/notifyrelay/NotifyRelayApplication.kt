@@ -15,6 +15,7 @@ import com.xzyht.notifyrelay.feature.platform.AndroidAppLabelPort
 import com.xzyht.notifyrelay.feature.platform.AndroidFormFactorPort
 import com.xzyht.notifyrelay.feature.platform.AndroidInstalledPackagesPort
 import com.xzyht.notifyrelay.nativecore.device.appsync.IconCodecPortRegistry
+import com.xzyht.notifyrelay.nativecore.device.filter.LocalForwardBridge
 import com.xzyht.notifyrelay.nativecore.device.filter.NativeFilterBridge
 import notifyrelay.base.log.installLoggerFileSink
 import notifyrelay.data.DataLayerAndroid
@@ -27,6 +28,7 @@ import notifyrelay.domain.feature.appslist.RemoteAppsPortRegistry
 import notifyrelay.domain.feature.media.AudioRelayPortRegistry
 import notifyrelay.domain.feature.media.MediaControlPortRegistry
 import notifyrelay.domain.feature.notification.filter.LocalFilterPortRegistry
+import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import notifyrelay.domain.feature.notification.filter.NativeFilterPortRegistry
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 import notifyrelay.domain.feature.notification.history.NotificationHistoryPortRegistry
@@ -57,6 +59,7 @@ class NotifyRelayApplication : Application() {
         InstalledPackagesPortRegistry.install(AndroidInstalledPackagesPort(this))
         AppLabelPortRegistry.install(AndroidAppLabelPort(this))
         NativeFilterPortRegistry.install(NativeFilterBridge)
+        LocalForwardPortRegistry.install(LocalForwardBridge)
         IconCodecPortRegistry.install(AndroidAppIconCodecPort(this))
 
         AppIconPortRegistry.install(AndroidAppIconPort(this))

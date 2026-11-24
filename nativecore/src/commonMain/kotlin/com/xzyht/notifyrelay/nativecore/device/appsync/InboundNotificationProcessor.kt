@@ -198,12 +198,16 @@ object InboundNotificationProcessor {
         NativeCore.contentDedup(CONTENT_DEDUP_CLEAR, "", "", "")
     }
 
-    /** 记录键：时间 + 包名 + 来源设备，与 Android 侧同构。 */
+    /**
+     * 记录键：时间 + 包名 + 来源设备。键口径的唯一实现在 Rust core。
+     *
+     * 拼接不依赖核心实例，始终返回键；调用方不得自行拼接另一套口径。
+     */
     fun buildKey(
         time: Long,
         packageName: String,
         deviceUuid: String,
-    ): String = time.toString() + packageName + deviceUuid
+    ): String = NativeCore.notificationRecordKey(time, packageName, deviceUuid)
 
     /** 本机设备标识。 */
     fun localDevice(): String = LOCAL_DEVICE

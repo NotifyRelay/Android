@@ -128,20 +128,17 @@ class PairingCallbackHandler(
             return
         }
 
-        val alreadyAuthed =
-            synchronized(host.authenticatedDeviceTable) {
-                host.authenticatedDeviceTable[uuid]?.isAccepted == true
-            }
-        if (!alreadyAuthed) {
-            host.sendReject()
-            return
-        }
-
-        synchronized(host.authenticatedDeviceTable) {
-            val existingAuth = host.authenticatedDeviceTable[uuid]
-            if (existingAuth != null && existingAuth.publicKey != pubKey) {
+        // 认证状态与「公钥变更」判定的唯一实现在 core：
+        // 未配对 → 拒绝；公钥与已锁定值不一致 → 视为换钥，要求重新配对。
+        when (NativeCore.evaluatePresentedKey(uuid, pubKey)) {
+            "matched" -> Unit
+            "changed" -> {
                 host.sendReject()
                 Logger.w(TAG, "已认证设备公钥变化，要求重新配对: $uuid")
+                return
+            }
+            else -> {
+                host.sendReject()
                 return
             }
         }

@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.PermissionHelper
-import notifyrelay.base.util.TextUtils
 import notifyrelay.domain.feature.notification.chat.ChatMemory
+import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 
 /**
@@ -23,6 +23,9 @@ import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
  */
 object NotificationProcessor {
     private const val TAG = "NotificationProcessor"
+
+    /** 标题归一：口径的唯一实现在 core；core 未就绪时原样使用。 */
+    private fun normalizeTitle(title: String?): String = LocalForwardPortRegistry.current?.normalizeTitle(title ?: "") ?: (title ?: "")
 
     data class NotificationInput(
         val header: String?,
@@ -151,12 +154,12 @@ object NotificationProcessor {
 
                 val localList = NotificationRepository.getNotificationsByDevice("本机")
 
-                val normalizedPendingTitle = TextUtils.normalizeTitle(result.title)
+                val normalizedPendingTitle = normalizeTitle(result.title)
                 val pendingText = result.text
                 val duplicateFound =
                     localList.any { nr ->
                         try {
-                            nr.device == "本机" && TextUtils.normalizeTitle(nr.title) == normalizedPendingTitle && (nr.text ?: "") == pendingText
+                            nr.device == "本机" && normalizeTitle(nr.title) == normalizedPendingTitle && (nr.text ?: "") == pendingText
                         } catch (_: Exception) {
                             false
                         }

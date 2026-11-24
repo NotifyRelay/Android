@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.sync.builder
 
 import android.content.Context
 import com.xzyht.notifyrelay.nativecore.device.appsync.ChatSendGateway
+import com.xzyht.notifyrelay.nativecore.device.appsync.InboundNotificationProcessor
 import com.xzyht.notifyrelay.nativecore.device.notification.LocalNotificationForwardGateway
 import notifyrelay.base.util.PermissionHelper
 import notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
@@ -65,10 +66,7 @@ object ChatMessageBuilder {
             deviceManager = deviceManager,
             persistLocally = false,
             // 通知库已按「时间 + 包名 + 本机」落库，检定需排除本条自身
-            existingKey = time.toString() + packageName + LOCAL_DEVICE,
+            existingKey = InboundNotificationProcessor.buildKey(time, packageName, InboundNotificationProcessor.localDevice()),
         )
     }
-
-    /** 通知库写入本机记录时使用的设备标识。 */
-    private const val LOCAL_DEVICE = "本机"
 }

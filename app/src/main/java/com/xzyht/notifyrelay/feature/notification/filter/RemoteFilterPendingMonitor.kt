@@ -7,7 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.TextUtils
+import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -33,6 +33,9 @@ internal class RemoteFilterPendingMonitor(
         val sendTime: Long,
         val context: Context,
     )
+
+    /** 标题归一：口径的唯一实现在 core；core 未就绪时原样使用。 */
+    private fun normalizeTitle(title: String?): String = LocalForwardPortRegistry.current?.normalizeTitle(title ?: "") ?: (title ?: "")
 
     private val pendingNotifications = mutableListOf<PendingNotification>()
 
@@ -91,7 +94,7 @@ internal class RemoteFilterPendingMonitor(
     ): List<PendingNotification> =
         synchronized(pendingNotifications) {
             cancelMatchingLocked { pending ->
-                TextUtils.normalizeTitle(pending.title) == normalizedTitle &&
+                normalizeTitle(pending.title) == normalizedTitle &&
                     pending.text == pendingText &&
                     pending.packageName == packageName
             }

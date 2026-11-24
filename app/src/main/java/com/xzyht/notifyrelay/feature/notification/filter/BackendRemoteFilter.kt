@@ -9,9 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.TextUtils
 import notifyrelay.data.filter.RemoteFilterRepository
-import notifyrelay.domain.feature.notification.filter.RemoteFilterPlaceholderQueue
+import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import notifyrelay.shared.ui.common.DebugFlags
 import org.json.JSONObject
 
@@ -21,9 +20,8 @@ import org.json.JSONObject
  * 过滤决策委托给 Rust NativeCore
  *
  * 拆分后本 object 仅作为外部调用门面（facade）：
- * - 延迟复刻占位队列 → [RemoteFilterPlaceholderQueue]
+ * - 延迟复刻占位队列 → Rust core 的占位状态（存活窗口、标题归一与匹配口径的唯一实现）
  * - 待撤回监控队列与超时协程 → [RemoteFilterPendingMonitor]
- * 内部数据类与逻辑一字未改，仅搬迁至对应文件。
  *
  * 「已入库检定」不在本类：唯一判定处为 [InboundNotificationProcessor.isDuplicate]，
  * 由 [com.xzyht.notifyrelay.sync.notification.NotificationProcessor] 在入口调用。
@@ -32,15 +30,12 @@ object BackendRemoteFilter {
     // 结构化协程作用域，替代 GlobalScope
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // 延迟复刻占位队列（用于锁屏延迟复刻的占位，15s 可被本机入队取消）
-    private val placeholders = RemoteFilterPlaceholderQueue()
-
     // 待监控的通知撤回队列 + 超时监控协程
     private val pendingMonitor =
         RemoteFilterPendingMonitor(
             scope = scope,
             onDedupCache = { title, text -> onTimeoutSeen(title, text) },
-            onClearExpiredPlaceholders = { placeholders.clearExpired() },
+            onClearExpiredPlaceholders = { NativeCore.placeholderClearExpired() },
         )
 
     /**
@@ -49,7 +44,7 @@ object BackendRemoteFilter {
     fun clearPending() {
         InboundNotificationProcessor.clearContentWindow()
         pendingMonitor.clear()
-        placeholders.clear()
+        NativeCore.placeholderClear()
     }
 
     /**
@@ -185,6 +180,8 @@ object BackendRemoteFilter {
 
     /**
      * 添加占位（用于锁屏延迟复刻场景）。
+     *
+     * 存活窗口与匹配口径由 core 持有；此处只按去重开关决定是否登记。
      */
     fun addPlaceholder(
         title: String,
@@ -193,18 +190,18 @@ object BackendRemoteFilter {
         ttl: Long = 15_000L,
     ) {
         if (!port().enableDedup) return
-        placeholders.add(title, text, packageName, ttl)
+        NativeCore.placeholderAdd(title, text, packageName, ttl)
     }
 
     /**
-     * 移除匹配的占位（通常由本机入队触发），返回是否有移除项。
+     * 移除匹配的占位（通常由本机入队触发），返回被移除条目的扁平序列 `[标题, 正文, ...]`。
      * 保持基线语义：只移除占位、不写去重缓存（写缓存仅在 [onLocalNotificationEnqueued] 路径）。
      */
     fun removePlaceholderMatching(
         title: String?,
         text: String?,
         packageName: String,
-    ): Boolean = placeholders.removeMatching(title, text, packageName)
+    ): List<String> = NativeCore.placeholderRemoveMatching(title ?: "", text ?: "", packageName)
 
     /**
      * 检查占位是否仍然存在（并清理过期项）
@@ -213,7 +210,7 @@ object BackendRemoteFilter {
         title: String?,
         text: String?,
         packageName: String,
-    ): Boolean = placeholders.isPresent(title, text, packageName)
+    ): Boolean = NativeCore.placeholderIsPresent(title ?: "", text ?: "", packageName)
 
     /**
      * 被动匹配：当本机通知入队（已完成本地过滤并写入历史/内存）时调用。
@@ -228,12 +225,13 @@ object BackendRemoteFilter {
         context: Context,
     ) {
         if (!port().enableDedup) return
-        val normalizedPendingTitle = TextUtils.normalizeTitle(title ?: "")
+        val normalizedPendingTitle = normalizeTitle(title)
         val pendingText = text ?: ""
-        // 先处理占位匹配（用于延迟复刻的占位）——在单独的锁上操作以避免并发问题
-        placeholders.removeMatching(title, text, packageName) { ph ->
-            // 命中占位（阻止延迟复刻）：将其标记为内容已见
-            InboundNotificationProcessor.markContentSeen("", ph.title, ph.text)
+        // 先处理占位匹配（用于延迟复刻的占位）
+        // 标记用占位自身的标题：匹配只要求归一后相同，原文可能带括注前缀
+        val removedPlaceholders = NativeCore.placeholderRemoveMatching(title ?: "", pendingText, packageName)
+        removedPlaceholders.chunked(2).forEach { matched ->
+            InboundNotificationProcessor.markContentSeen("", matched[0], matched[1])
         }
 
         // 再处理已发送但在可撤回期的通知
@@ -245,6 +243,9 @@ object BackendRemoteFilter {
         // 对于命中的通知，把本地这条记录记入内容窗口，避免短时间内再次复刻
         matches.forEach { InboundNotificationProcessor.markContentSeen("", it.title, it.text) }
     }
+
+    /** 标题归一：口径的唯一实现在 core；core 未就绪时原样使用。 */
+    fun normalizeTitle(title: String?): String = LocalForwardPortRegistry.current?.normalizeTitle(title ?: "") ?: (title ?: "")
 
     /**
      * 添加待监控的通知

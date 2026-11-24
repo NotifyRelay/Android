@@ -8,15 +8,21 @@ import com.xzyht.notifyrelay.feature.device.model.NotificationTextReader
 import kotlinx.coroutines.runBlocking
 import notifyrelay.base.log.Logger
 import notifyrelay.data.filter.LocalFilterRepository
+import notifyrelay.domain.feature.appslist.AppLabelPortRegistry
 import notifyrelay.domain.feature.notification.filter.FilterEntry
+import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 
 /**
  * 本机通知过滤判定（Android 侧）。
  *
- * 条目与开关的读写位于公共端 [LocalFilterRepository]；本类只保留依赖通知对象的判定，
- * 以及为通知监听服务的同步回调提供的阻塞兜底。
+ * 条目与开关的读写位于公共端 [LocalFilterRepository]；「是否应转发」的规则由 Rust core
+ * 判定，本类只负责从 [StatusBarNotification] 取出判定所需字段（含常驻、重要性等
+ * 只在平台侧可读的标志），以及为通知监听服务的同步回调提供的阻塞兜底。
  */
 object BackendLocalFilter {
+    /** 自身应用标识，与 core `notify_forward::SELF_INDICATOR` 同义：用于判断是否需要取应用名。 */
+    private const val SELF_INDICATOR = "notifyrelay"
+
     /** 过滤本应用通知。 */
     var filterSelf: Boolean
         get() = LocalFilterRepository.filterSelf
@@ -81,6 +87,9 @@ object BackendLocalFilter {
     /**
      * 判断本机通知是否应该被转发（suspend 版本，热路径仅一次查询）。
      *
+     * 自身通知、启用条目命中与标题或正文为空由 Rust core 判定；常驻与重要性为无
+     * 依赖通知对象与服务查询，仍在平台侧先行短路。
+     *
      * @param isFromPeriodicCheck 是否来自定时检查，避免调试日志刷屏
      */
     suspend fun shouldForward(
@@ -88,14 +97,6 @@ object BackendLocalFilter {
         context: Context,
         isFromPeriodicCheck: Boolean = false,
     ): Boolean {
-        if (LocalFilterRepository.filterSelf && sbn.packageName == context.packageName) return false
-
-        // 单次查询：基于同一份 rows 派生 enabled 与 all，避免热路径上重复查询
-        val rows = LocalFilterRepository.enabledEntries()
-        val enabledEntries = rows
-        val enabledPackageFilters = enabledEntries.filter { it.keyword.isBlank() && it.packageName.isNotBlank() }.map { it.packageName }.toSet()
-        if (enabledPackageFilters.contains(sbn.packageName)) return false
-
         val flags = sbn.notification.flags
         val title = NotificationTextReader.getStringCompat(sbn.notification.extras, "android.title") ?: ""
         // 使用 getNotificationTextWithVerifyCode 读取文本，优先读取 verify_code 字段
@@ -105,48 +106,10 @@ object BackendLocalFilter {
             Logger.v("NotifyRelay-Filter", "shouldForward: packageName='" + sbn.packageName + "', titlePreview='" + titlePreview + "'")
         }
 
-        // 持久化/前台服务过滤，包含服务相关关键词
+        // 持久化/前台服务过滤
         if (LocalFilterRepository.filterOngoing) {
             val isOngoing = sbn.isOngoing || (flags and Notification.FLAG_ONGOING_EVENT) != 0 || (flags and 0x00000200) != 0
             if (isOngoing) return false
-        }
-
-        // 使用统一的启用过滤条目进行匹配：
-        // - entry.keyword 非空 且 packageName 为空 -> 只匹配文本（任意应用）
-        // - entry.keyword 为空 且 packageName 非空 -> 只匹配包名
-        // - 两者均非空 -> 同时匹配才命中
-        // 关键字按空格分词后可跨标题/内容匹配：keyword = "米家 手表" 时，
-        // title 包含 "米家" 且 text 包含 "手表" 也视为命中。
-        fun keywordMatchesAcrossFields(
-            keyword: String,
-            title: String,
-            text: String,
-        ): Boolean {
-            val kw = keyword.trim()
-            if (kw.isEmpty()) return false
-            if (!kw.contains(' ')) return title.contains(kw, true) || text.contains(kw, true)
-
-            val tokens = kw.split(Regex("\\s+")).map { it.trim() }.filter { it.isNotEmpty() }
-            if (tokens.isEmpty()) return false
-            for (token in tokens) {
-                if (!title.contains(token, true) && !text.contains(token, true)) return false
-            }
-            return true
-        }
-
-        for (entry in enabledEntries) {
-            val kw = entry.keyword.trim()
-            val pkg = entry.packageName.trim()
-
-            val kwMatches = kw.isNotEmpty() && keywordMatchesAcrossFields(kw, title, text)
-            val pkgMatches = pkg.isNotEmpty() && sbn.packageName == pkg
-
-            // 仅关键字
-            if (kw.isNotEmpty() && pkg.isEmpty() && kwMatches) return false
-            // 仅包名
-            if (kw.isEmpty() && pkg.isNotEmpty() && pkgMatches) return false
-            // 同时存在 -> 要同时匹配
-            if (kw.isNotEmpty() && pkg.isNotEmpty() && kwMatches && pkgMatches) return false
         }
 
         if (LocalFilterRepository.filterImportanceNone) {
@@ -158,11 +121,23 @@ object BackendLocalFilter {
             }
         }
 
-        if (LocalFilterRepository.filterNoTitleOrText) {
-            if (title.isBlank() || text.isBlank()) return false
-        }
-
-        return true
+        // 自身通知、启用条目命中与空字段：唯一实现在 core。
+        val port = LocalForwardPortRegistry.current ?: return true
+        val filterSelf = LocalFilterRepository.filterSelf
+        // 自身判定同时看包名与应用名：应用名取通知所属应用的显示名。
+        // 包名已含自身标识时不必再查标签，标签查询会落到包管理器。
+        val isSelfPackage = sbn.packageName.contains(SELF_INDICATOR, ignoreCase = true)
+        val appName = if (filterSelf && !isSelfPackage) AppLabelPortRegistry.current?.labelOf(sbn.packageName).orEmpty() else ""
+        val entries = LocalFilterRepository.enabledEntries().map { entry -> entry.keyword to entry.packageName }
+        return port.shouldForward(
+            filterSelf = filterSelf,
+            filterNoTitleOrText = LocalFilterRepository.filterNoTitleOrText,
+            packageName = sbn.packageName,
+            appName = appName,
+            title = title,
+            text = text,
+            entries = entries,
+        ) ?: true
     }
 
     /**
