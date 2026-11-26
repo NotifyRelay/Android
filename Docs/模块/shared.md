@@ -6,11 +6,11 @@ KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目�
 
 | 源包 | 内容 |
 |---|---|
-| `ui/navigation` | `Navigator`、`Route`（含 `SettingsDeveloperMode`）、`rememberNavigator` |
+| `ui/navigation` | `Navigator`、`Route`（含 `SettingsDeveloperMode` 与 `FileTransfers`）、`rememberNavigator` |
 | `ui/screen` | `MainScreen`、`DeviceListScreen`、`HistoryScreen`、`DeviceForwardScreen`、`SettingsScreen` 及其 Port（`MainScreenPort`、`SettingsPort`、`DeviceListPort`） |
 | `ui/pages`、`ui/dialog`、`ui/guide`、`ui/common` | 各功能页、对话框与公共组件（`ScrollableTopAppBarPage`、`DoubleClickConfirmButton`、`NotifyRelayTheme`、`deviceIconFontFamily`、`DebugFlags` 等）；`pages/history/SuperIslandHistoryScreen`、`pages/superisland/SuperIslandHistoryCards`+`SuperIslandHistoryFormatters`、`pages/chat/ChatTest`、`pages/SuperIslandSettings`、`ui/screen/DeveloperModeScreen` 均为公共页面，平台专属动作经槽位注入 |
 | `ui/viewmodel` | `RemoteFilterViewModel`、`NotificationHistoryViewModel`、`SuperIslandHistoryViewModel`、`DevicePortsViewModel`、`AppIconViewModel`、`LocalAppsViewModel`、`RemoteAppsViewModel`、`AppPickerViewModel`、`AudioRelayViewModel`、`MediaControlViewModel`、`SuperIslandSettingsViewModel` |
-| `ui/port` | 界面能力端口：`ToastPort`、`ClipboardPort`、`IntentLaunchPort`、`ThemePort`、`SystemBarPort`、`BitmapPort`、`PreferencePort`、`ImageDecodePort` |
+| `ui/port` | 界面能力端口：`ToastPort`、`ClipboardPort`、`IntentLaunchPort`、`ThemePort`、`SystemBarPort`、`BitmapPort`、`PreferencePort`、`ImageDecodePort`、`ClipboardSyncPort`、`FileSharePort` |
 | `feature/appslist` | `AppIconPort`、`LocalAppsPort`、`PinnedAppsPort` 及其 Registry，`SharedAppIcon` |
 | `feature/device/pairing` | `PairingViewModel`、`PairingDependencies` |
 | `feature/notification/superisland` | `ComposeFloatingView`、`ReplicaDisplayCache`、`LocalSuperIslandTracker` |

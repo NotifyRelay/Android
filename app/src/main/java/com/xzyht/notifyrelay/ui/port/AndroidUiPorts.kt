@@ -14,6 +14,7 @@ import com.xzyht.notifyrelay.feature.image.AndroidImageDecodePort
 import com.xzyht.notifyrelay.feature.notification.history.AndroidNotificationActionPort
 import com.xzyht.notifyrelay.feature.preference.AndroidPreferencePort
 import com.xzyht.notifyrelay.feature.settings.AndroidSettingsPort
+import com.xzyht.notifyrelay.feature.share.FileSharePortHolder
 import com.xzyht.notifyrelay.feature.ui.AndroidMainScreenPort
 import com.xzyht.notifyrelay.ui.activity.MainActivity
 import notifyrelay.base.util.ClipboardUtils
@@ -30,6 +31,7 @@ import notifyrelay.shared.ui.port.ClipboardPort
 import notifyrelay.shared.ui.port.IntentLaunchPort
 import notifyrelay.shared.ui.port.LocalBitmapPort
 import notifyrelay.shared.ui.port.LocalClipboardPort
+import notifyrelay.shared.ui.port.LocalFileSharePort
 import notifyrelay.shared.ui.port.LocalImageDecodePort
 import notifyrelay.shared.ui.port.LocalIntentLaunchPort
 import notifyrelay.shared.ui.port.LocalPreferencePort
@@ -142,6 +144,7 @@ fun ProvideAndroidUiPorts(content: @Composable () -> Unit) {
         LocalPreferencePort provides AndroidPreferencePort,
         LocalNotificationActionPort provides AndroidNotificationActionPort(context),
         LocalImageDecodePort provides AndroidImageDecodePort(context),
+        LocalFileSharePort provides (FileSharePortHolder.port ?: error("FileSharePort 未初始化")),
         content = content,
     )
 }

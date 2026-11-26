@@ -79,10 +79,20 @@ class MainActivity : FragmentActivity() {
             return
         }
 
+        // 通知点击带 navigate=file_transfers 时进入传输页
+        val navigateToFileTransfers =
+            intent?.getStringExtra("navigate") ==
+                com.xzyht.notifyrelay.feature.share.FileTransferService.NAVIGATE_FILE_TRANSFERS
+
         setContent {
             ProvideAndroidUiPorts {
                 ProvidePairingDependencies {
                     val navigator = rememberNavigator(Route.Main)
+                    if (navigateToFileTransfers) {
+                        androidx.compose.runtime.LaunchedEffect(Unit) {
+                            navigator.push(Route.FileTransfers)
+                        }
+                    }
                     MainActivityContent(navigator)
                 }
             }

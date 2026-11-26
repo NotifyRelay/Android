@@ -454,11 +454,7 @@ object NativeCore {
 
     fun removeDeviceSession(uuid: String): Int = coreRef.value?.removeDeviceSession(uuid) ?: -1
 
-    // ======== FTP credential derivation ========
-
-    fun deriveFtpCredentials(sharedSecretB64: String): String? =
-        com.xzyht.notifyrelay.core.ffi
-            .deriveFtpCredentials(sharedSecretB64)
+    // ======== 密码工具 ========
 
     fun derivePasswordHash(password: String): String? =
         com.xzyht.notifyrelay.core.ffi
@@ -521,6 +517,27 @@ object NativeCore {
         payloadJson: String,
         nowMs: Long,
     ): String? = coreRef.value?.clipboardOnReceived(payloadJson, nowMs)
+
+    // ======== 文件通道 ========
+
+    /**
+     * 发送一批文件。Rust 内部完成上限校验、必要时归档、帧编码与分块服务。
+     *
+     * @param kind `clipboard` 或 `file`
+     * @param filesJson `[{"name","path","size","mime"}]`
+     * @return JSON：`{ok,xid,transferId,errorCode?,message?}`；核心未就绪时返回 null
+     */
+    fun fileSendOffer(
+        targetUuid: String,
+        kind: String,
+        filesJson: String,
+    ): String? = coreRef.value?.fileSendOffer(targetUuid, kind, filesJson)
+
+    /** 取消一笔传输；核心未就绪时返回 false。 */
+    fun fileCancel(xid: UInt): Boolean = coreRef.value?.fileCancel(xid) ?: false
+
+    /** 进行中传输快照 JSON 数组；核心未就绪时返回 null。 */
+    fun fileSnapshot(): String? = coreRef.value?.fileSnapshot()
 
     // ======== App sync (app list & icons) ========
 
@@ -725,6 +742,9 @@ object NativeCore {
         offlineCheckIntervalMs: Long = 5000,
         reconnectIntervalSecs: Long = 10,
         reconnectMaxRetries: Int = 5,
+        downloadDir: String = "",
+        cacheDir: String = "",
+        totalMemoryBytes: Long = 0L,
     ): Boolean {
         val c = coreRef.value ?: return false
         val queue =
@@ -739,6 +759,9 @@ object NativeCore {
                 offlineCheckIntervalMs.toULong(),
                 reconnectIntervalSecs.toULong(),
                 reconnectMaxRetries.toUInt(),
+                downloadDir,
+                cacheDir,
+                totalMemoryBytes.toULong(),
             )
         if (queue.toLong() == 0L) {
             AppLogger.e(TAG, "startCore 启动失败，返回句柄: $queue")

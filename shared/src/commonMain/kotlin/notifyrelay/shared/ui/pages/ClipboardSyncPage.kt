@@ -78,7 +78,7 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
         Text(
             text =
                 "说明：内容未变、来自对端的回环内容与过于频繁的改动会被自动忽略；" +
-                    "超过 2MB 的图片改为文件传输。",
+                    "超过 2MB 的文本或图片改为文件传输，接收的文件保存到下载目录。",
             style = textStyles.body2,
             color = colorScheme.onSurfaceSecondary,
         )

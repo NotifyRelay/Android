@@ -465,6 +465,9 @@ private fun DesktopRoot(
                 containerColor = MiuixTheme.colorScheme.background,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
             ) { paddingValues ->
+                notifyrelay.shared.ui.dialog.ShareTargetDialogHost(
+                    queryPort = devicePortsProvider.query(),
+                )
                 AppNavDisplay(
                     navigator = navigator,
                     modifier = Modifier.padding(paddingValues),
@@ -502,6 +505,10 @@ private fun DesktopRoot(
                                 onSendMessage = { input -> sendChatMessage(devicePortsProvider, input) },
                             )
                         }
+                    }
+                    entry<Route.FileTransfers> {
+                        notifyrelay.shared.ui.pages
+                            .FileTransferPage()
                     }
                     entry<Route.Settings> { SettingsScreen(showOverlayEntry = true) }
                     entry<Route.SettingsRemoteFilter> { SettingsRemoteFilterScreen() }

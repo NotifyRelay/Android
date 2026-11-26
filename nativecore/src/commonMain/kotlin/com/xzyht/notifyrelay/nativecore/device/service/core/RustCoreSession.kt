@@ -116,6 +116,9 @@ class RustCoreSession {
         name: String,
         battery: Int,
         tcpPort: Int,
+        downloadDir: String = "",
+        cacheDir: String = "",
+        totalMemoryBytes: Long = 0L,
     ): Int? {
         if (!NativeCore.isReady()) return null
         if (publicKey.isEmpty()) {
@@ -139,6 +142,9 @@ class RustCoreSession {
                     deviceType = DEVICE_TYPE,
                     tcpPort = tcpPort.toShort(),
                     pubkey = publicKey,
+                    downloadDir = downloadDir,
+                    cacheDir = cacheDir,
+                    totalMemoryBytes = totalMemoryBytes,
                 )
             if (!started) {
                 coreStarted.set(false)

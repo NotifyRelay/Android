@@ -279,6 +279,13 @@ class DesktopDeviceManager(
         }
         // core 以符号区分充电/放电：正=充电、负=放电
         val battery = BatteryLevel.signedPercent()
+        // 文件通道目录与内存预算随 start_core 一次性注入
+        val downloadDir =
+            notifyrelay.desktop.platform.DesktopFileSharePort
+                .downloadDir()
+        val cacheDir =
+            notifyrelay.desktop.platform.DesktopFileSharePort
+                .cacheDir()
         val started =
             NativeCore.startCore(
                 uuid = uuid,
@@ -287,6 +294,9 @@ class DesktopDeviceManager(
                 deviceType = "pc",
                 tcpPort = DEFAULT_PORT.toShort(),
                 pubkey = pubkey,
+                downloadDir = downloadDir.absolutePath,
+                cacheDir = cacheDir.absolutePath,
+                totalMemoryBytes = Runtime.getRuntime().maxMemory(),
             )
         Logger.i(TAG, "core 启动: " + started + ", uuid=" + uuid)
 

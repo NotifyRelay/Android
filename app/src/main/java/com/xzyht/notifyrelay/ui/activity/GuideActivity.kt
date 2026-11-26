@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import com.xzyht.notifyrelay.ui.common.SetupSystemBars
 import com.xzyht.notifyrelay.ui.guide.GuideScreen
-import notifyrelay.base.log.Logger
 import notifyrelay.base.util.GuidePermissionRequester
 import notifyrelay.base.util.PermissionHelper
 import notifyrelay.base.util.ThemeSettingsManager
@@ -32,7 +31,6 @@ class GuideActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val isFirstLaunch = Storage.getBoolean("isFirstLaunch", true, Storage.PrefsType.GENERAL)
         val fromInternal = intent.getBooleanExtra("fromInternal", false)
-        val fromftp = intent.getBooleanExtra("fromftp", false)
         val reauthExtra = intent.getBooleanExtra("reauth", false)
         // 调试用：强制指定引导分支（full=完整流程 / reauth=重授权 / consent=需重新同意），优先级高于自动判定。
         val forceBranch = intent.getStringExtra("forceBranch")
@@ -118,11 +116,6 @@ class GuideActivity : ComponentActivity() {
                             Storage.PrefsType.GENERAL,
                         )
 
-                        if (fromftp) {
-                            // 如果是从 FTP 请求跳转过来的，尝试重新启动 FTP 服务
-                            Logger.d("GuideActivity", "从 FTP 请求跳转，尝试重新启动 FTP 服务")
-                        }
-
                         startActivity(Intent(this@GuideActivity, MainActivity::class.java))
                         finish()
                     },
@@ -136,10 +129,9 @@ class GuideActivity : ComponentActivity() {
         // 当从系统设置页面返回时，刷新权限状态
         GuideScreen.refreshTrigger++
 
-        // 检查是否从 FTP 请求跳转过来，并且已经获取了文件管理权限
-        val fromftp = intent.getBooleanExtra("fromftp", false)
-        if (fromftp && PermissionHelper.checkManageExternalStoragePermission(this)) {
-            Logger.d("GuideActivity", "从 FTP 请求跳转，已经获取文件管理权限，尝试重新启动 FTP 服务")
+        // 从存储授权跳转回来且已获取文件管理权限：直接进入主界面
+        val fromStorageGrant = intent.getBooleanExtra("fromStorageGrant", false)
+        if (fromStorageGrant && PermissionHelper.checkManageExternalStoragePermission(this)) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
         }

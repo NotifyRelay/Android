@@ -242,6 +242,32 @@ fun ClipboardSyncPage() {
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
+        // 应用内发送文件：与系统分享走同一条分流与目标选择
+        val picker =
+            androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts
+                    .OpenMultipleDocuments(),
+            ) { uris ->
+                if (uris.isNullOrEmpty()) return@rememberLauncherForActivityResult
+                val intake =
+                    com.xzyht.notifyrelay.feature.share.ShareIntakeParser.ShareIntake(
+                        text = null,
+                        uris = uris,
+                        mimeTypes = uris.mapNotNull { context.contentResolver.getType(it) },
+                    )
+                com.xzyht.notifyrelay.feature.share
+                    .ShareIntakeRouter(context) {
+                        com.xzyht.notifyrelay.feature.share.FileSharePortHolder.port
+                            ?: error("FileSharePort 未初始化")
+                    }.route(intake)
+            }
+        Button(
+            onClick = { picker.launch(arrayOf("*/*")) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("发送文件")
+        }
+
         Text(
             text = "注意：",
             style = textStyles.body1,

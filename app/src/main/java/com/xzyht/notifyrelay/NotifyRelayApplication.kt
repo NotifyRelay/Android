@@ -73,6 +73,17 @@ class NotifyRelayApplication : Application() {
         SuperIslandConfigPortRegistry.install(AndroidSuperIslandConfigPort(this))
         NotificationHistoryPortRegistry.install(AndroidNotificationHistoryPort(this))
         SuperIslandHistoryPortRegistry.install(AndroidSuperIslandHistoryPort(this))
+
+        // 文件通道：端口实例兼作 core 事件监听，落在进程级持有者上供剪贴板链路复用
+        val fileSharePort =
+            com.xzyht.notifyrelay.feature.share.AndroidFileSharePort(this) { kind, path ->
+                com.xzyht.notifyrelay.feature.share.ShareClipboardWriter
+                    .write(this, kind, path)
+            }
+        com.xzyht.notifyrelay.feature.share.FileSharePortHolder
+            .install(fileSharePort)
+        com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListenerRegistry
+            .install(fileSharePort)
     }
 
     /** 装载日志级别与调试开关初值。 */

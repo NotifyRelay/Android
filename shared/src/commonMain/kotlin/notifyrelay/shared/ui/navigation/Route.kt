@@ -24,6 +24,13 @@ sealed interface Route : NavKey {
     data object History : Route
 
     /**
+     * 文件传输页面
+     * File transfer page
+     */
+    @Serializable
+    data object FileTransfers : Route
+
+    /**
      * 设置页面
      * Settings page
      */

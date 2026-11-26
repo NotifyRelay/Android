@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.feature.device.service
 
+import android.app.ActivityManager
 import android.content.Context
 import com.xzyht.notifyrelay.feature.appslist.sync.AppListSyncManager
 import com.xzyht.notifyrelay.feature.device.service.audio.AudioRelayController
@@ -7,6 +8,7 @@ import com.xzyht.notifyrelay.feature.device.service.callback.AndroidDataMessageP
 import com.xzyht.notifyrelay.feature.device.service.statequery.StateQueryResponder
 import com.xzyht.notifyrelay.feature.device.service.system.LegacyDeviceMigrator
 import com.xzyht.notifyrelay.feature.device.service.system.SystemStateMonitor
+import com.xzyht.notifyrelay.feature.share.DownloadDirResolver
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.DeviceTargetRegistry
 import com.xzyht.notifyrelay.nativecore.device.ProtocolSender
@@ -373,8 +375,29 @@ class DeviceConnectionManager(
 
         // 统一启动核心：TCP、心跳调度、离线检测、发送队列、已知设备扫描、重连状态机
         val battery = SystemStateMonitor.signedBatteryLevel(context)
-        rustSession.startCore(uuid, localPublicKey, getLocalDisplayName(), battery, listenPort)?.let {
-            systemStateMonitor.seedSignedBattery(it)
+        // 文件通道的落盘目录、临时目录与内存预算在 start_core 内一次性注入
+        val downloadDir = DownloadDirResolver.resolve(context)
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memoryInfo = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memoryInfo)
+        rustSession
+            .startCore(
+                uuid,
+                localPublicKey,
+                getLocalDisplayName(),
+                battery,
+                listenPort,
+                downloadDir = downloadDir.path,
+                cacheDir = DownloadDirResolver.cacheDir(context).absolutePath,
+                totalMemoryBytes = memoryInfo.totalMem,
+            )?.let {
+                systemStateMonitor.seedSignedBattery(it)
+            }
+        if (downloadDir.fallback) {
+            notifyrelay.base.log.Logger.w(
+                "DeviceConnectionManager",
+                "未授予存储权限，接收文件回退到应用目录: " + downloadDir.path,
+            )
         }
 
         // 旧设备表迁移与平台存储清理（需在本机 uuid 已进入 Rust 后才可保证落盘）

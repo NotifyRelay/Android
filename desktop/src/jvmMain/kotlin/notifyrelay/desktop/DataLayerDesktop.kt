@@ -79,6 +79,11 @@ object DataLayerDesktop {
     var clipboardSync: notifyrelay.desktop.platform.DesktopClipboardSyncPort? = null
         private set
 
+    /** 文件通道端口实例：镜像 core 事件，分享入口尚未接入。 */
+    @Volatile
+    var fileShare: notifyrelay.desktop.platform.DesktopFileSharePort? = null
+        private set
+
     /** 叠加层数据观察作用域（媒体会话等）。 */
     private val overlayScope =
         kotlinx.coroutines.CoroutineScope(
@@ -213,6 +218,11 @@ object DataLayerDesktop {
                 notifyrelay.desktop.platform.DesktopClipboardSyncPort(
                     { onlineDevices() },
                 )
+
+            // 文件通道：桌面端只接收与展示，分享入口尚未接入
+            fileShare = notifyrelay.desktop.platform.DesktopFileSharePort()
+            com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListenerRegistry
+                .install(fileShare!!)
 
             // 置顶应用由公共仓库承担，端口直接暴露其状态流
             PinnedAppsPortRegistry.install(DesktopPinnedAppsPort)

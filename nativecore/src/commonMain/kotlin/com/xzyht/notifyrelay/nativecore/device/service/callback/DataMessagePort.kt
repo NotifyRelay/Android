@@ -48,12 +48,6 @@ interface DataMessagePort {
         payload: String,
     )
 
-    /** FTP 控制指令。 */
-    fun onFtp(
-        deviceUuid: String,
-        payload: String,
-    )
-
     /** 剪贴板报文。 */
     fun onClipboard(payload: String)
 
@@ -106,11 +100,6 @@ object NoopDataMessagePort : DataMessagePort {
     ) = Unit
 
     override fun onMediaControl(
-        deviceUuid: String,
-        payload: String,
-    ) = Unit
-
-    override fun onFtp(
         deviceUuid: String,
         payload: String,
     ) = Unit

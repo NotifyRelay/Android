@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.device.service.callback
 
-import android.os.Build
 import com.xzyht.notifyrelay.feature.appslist.launch.AppLaunchManager
 import com.xzyht.notifyrelay.feature.appslist.sync.AppListSyncManager
 import com.xzyht.notifyrelay.feature.appslist.sync.IconSyncManager
@@ -9,16 +8,11 @@ import com.xzyht.notifyrelay.feature.media.MediaControlUtil
 import com.xzyht.notifyrelay.feature.media.RemoteMediaSessionManager
 import com.xzyht.notifyrelay.nativecore.device.service.callback.DataMessagePort
 import com.xzyht.notifyrelay.nativecore.device.service.callback.DeviceCallbackHost
-import com.xzyht.notifyrelay.sync.FtpServerManager
-import com.xzyht.notifyrelay.sync.FtpServerManager.StartResult
 import com.xzyht.notifyrelay.sync.notification.NotificationProcessor
 import com.xzyht.notifyrelay.sync.notification.StatusProcessor
 import com.xzyht.notifyrelay.sync.notification.SuperIslandProcessor
-import com.xzyht.notifyrelay.ui.activity.GuideActivity
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.IntentUtils
-import notifyrelay.base.util.PermissionHelper
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import org.json.JSONObject
 
@@ -91,11 +85,6 @@ class AndroidDataMessagePort(
         deviceUuid: String,
         payload: String,
     ) = handleMediaControl(deviceUuid, payload)
-
-    override fun onFtp(
-        deviceUuid: String,
-        payload: String,
-    ) = handleFtp(deviceUuid, payload)
 
     override fun onClipboard(payload: String) {
         ClipboardProcessor.process(context, ClipboardProcessor.ClipboardInput("DATA_CLIPBOARD", payload, ""))
@@ -192,80 +181,6 @@ class AndroidDataMessagePort(
             host.resolveDevice(remoteUuid)?.let { replyToDevice(it, "DATA_STATUS", raw) }
         } catch (e: Exception) {
             Logger.e(TAG, "sendMediaControlResponse", e)
-        }
-    }
-
-    /** FTP：仅接受设备类型为 pc 的对端请求（启动/停止本机 FTP 服务）。 */
-    private fun handleFtp(
-        uuid: String,
-        text: String,
-    ) {
-        val isPc =
-            synchronized(host.authenticatedDeviceTable) {
-                host.authenticatedDeviceTable[uuid]?.deviceType?.lowercase() == "pc"
-            }
-        if (!isPc) return
-        host.callbackScope.launch {
-            try {
-                val json = JSONObject(text)
-                when (json.optString("action", "")) {
-                    "start" -> handleFtpStart(uuid, json)
-                    "stop" -> {
-                        FtpServerManager.stop()
-                        val raw = JSONObject().apply { put("action", "stopped") }.toString()
-                        host.resolveDevice(uuid)?.let { replyToDevice(it, "DATA_FTP", raw) }
-                    }
-                }
-            } catch (e: Exception) {
-                Logger.e(TAG, "DATA_FTP", e)
-            }
-        }
-    }
-
-    private fun handleFtpStart(
-        uuid: String,
-        json: JSONObject,
-    ) {
-        val pcUser: String? = if (json.has("username")) json.optString("username") else null
-        val pcPass: String? = if (json.has("password")) json.optString("password") else null
-        val result = FtpServerManager.start(host.localDisplayName(), context, pcUser, pcPass)
-        when (result.status) {
-            StartResult.SUCCESS, StartResult.ALREADY_RUNNING -> {
-                result.serverInfo?.let { info ->
-                    val raw =
-                        JSONObject()
-                            .apply {
-                                put("action", "started")
-                                put("ipAddress", info.ipAddress)
-                                put("port", info.port)
-                            }.toString()
-                    host.resolveDevice(uuid)?.let { replyToDevice(it, "DATA_FTP", raw) }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !PermissionHelper.checkManageExternalStoragePermission(context)) {
-                        val intent = IntentUtils.createIntent(context, GuideActivity::class.java)
-                        intent.putExtra("fromftp", true)
-                        intent.putExtra("fromInternal", true)
-                        IntentUtils.startActivity(context, intent, true)
-                    }
-                }
-            }
-            else -> {
-                val err =
-                    when (result.status) {
-                        StartResult.PERMISSION_DENIED -> "PERMISSION_DENIED"
-                        StartResult.PORT_IN_USE -> "PORT_IN_USE"
-                        StartResult.CONFIG_ERROR -> "CONFIG_ERROR"
-                        else -> "FAILED"
-                    }
-                val raw =
-                    JSONObject()
-                        .apply {
-                            put("originalHeader", "DATA_FTP")
-                            put("action", "start")
-                            put("result", "error")
-                            put("errorCode", err)
-                        }.toString()
-                host.resolveDevice(uuid)?.let { replyToDevice(it, "DATA_STATUS", raw) }
-            }
         }
     }
 

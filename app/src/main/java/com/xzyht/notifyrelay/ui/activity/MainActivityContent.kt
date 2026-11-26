@@ -84,6 +84,9 @@ internal fun MainActivityContent(navigator: Navigator) {
         CompositionLocalProvider(
             LocalNavigator provides navigator,
         ) {
+            notifyrelay.shared.ui.dialog.ShareTargetDialogHost(
+                queryPort = devicePortsViewModel().queryPort(),
+            )
             AppNavDisplay(navigator = navigator) {
                 entry<Route.Main> {
                     MainScreen(
@@ -120,6 +123,10 @@ internal fun MainActivityContent(navigator: Navigator) {
                             },
                         )
                     }
+                }
+                entry<Route.FileTransfers> {
+                    notifyrelay.shared.ui.pages
+                        .FileTransferPage()
                 }
                 entry<Route.Settings> { SettingsScreen() }
                 entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen(navigator) }
