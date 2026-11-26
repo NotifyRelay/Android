@@ -31,6 +31,9 @@ internal object ComFileOpenDialog {
     /** FOS_PICKFOLDERS：选择文件夹而非文件。 */
     private const val FOS_PICKFOLDERS = 0x00000020
 
+    /** FOS_ALLOWMULTISELECT：允许多选；结果经 IFileOpenDialog::GetResults 取。 */
+    private const val FOS_ALLOWMULTISELECT = 0x00000200
+
     /** SIGDN_FILESYSPATH：以文件系统路径返回显示名。 */
     private const val SIGDN_FILESYSPATH = 0x80058000L
 
@@ -50,6 +53,13 @@ internal object ComFileOpenDialog {
     /** 虚表下标：IFileDialog::GetResult。 */
     private const val IDX_GET_RESULT = 20
 
+    /** 虚表下标：IFileOpenDialog::GetResults（IID 为 IFileOpenDialog 专有）。 */
+    private const val IDX_GET_RESULTS = 27
+
+    /** 虚表下标：IShellItemArray::GetCount / GetItemAt。 */
+    private const val IDX_ARRAY_GET_COUNT = 7
+    private const val IDX_ARRAY_GET_ITEM_AT = 8
+
     /** 虚表下标：IShellItem::GetDisplayName。 */
     private const val IDX_GET_DISPLAY_NAME = 5
 
@@ -57,7 +67,7 @@ internal object ComFileOpenDialog {
     private const val IDX_RELEASE = 2
 
     /**
-     * 弹出文件打开对话框。
+     * 弹出文件打开对话框，返回选中的单个路径。
      *
      * @param title 对话框标题
      * @param pickFolder 为 true 时选择文件夹而非文件
@@ -68,8 +78,25 @@ internal object ComFileOpenDialog {
         title: String,
         pickFolder: Boolean = false,
         initialPath: String? = null,
-    ): String? {
-        if (!isWindows()) return null
+    ): String? = openMultiple(title, pickFolder, initialPath).firstOrNull()
+
+    /**
+     * 弹出文件打开对话框，允许多选。
+     *
+     * 单选结果与 [open] 同源：多选关闭时 GetResults 返回一项。
+     *
+     * @param title 对话框标题
+     * @param pickFolder 为 true 时选择文件夹而非文件
+     * @param initialPath 初始定位路径
+     * @return 选中的完整路径列表；取消或失败时为空列表
+     */
+    fun openMultiple(
+        title: String,
+        pickFolder: Boolean = false,
+        initialPath: String? = null,
+        multiSelect: Boolean = true,
+    ): List<String> {
+        if (!isWindows()) return emptyList()
         var dialog: Pointer? = null
         var comInitialized = false
         try {
@@ -79,7 +106,7 @@ internal object ComFileOpenDialog {
                 comInitialized = true
             }
 
-            dialog = createFileOpenDialog() ?: return null
+            dialog = createFileOpenDialog() ?: return emptyList()
 
             // IFileDialog::SetTitle
             callWideString(dialog, IDX_SET_TITLE, title)
@@ -88,6 +115,7 @@ internal object ComFileOpenDialog {
             val options = functionAt(dialog, IDX_GET_OPTIONS).invokeInt(arrayOf(dialog))
             var next = options or FOS_FORCEFILESYSTEM
             next = if (pickFolder) next or FOS_PICKFOLDERS else next or FOS_FILEMUSTEXIST
+            if (multiSelect) next = next or FOS_ALLOWMULTISELECT
             functionAt(dialog, IDX_SET_OPTIONS).invokeInt(arrayOf(dialog, next))
 
             // 初始定位：IFileDialog::SetFolder(12)，参数为目录的 IShellItem
@@ -100,29 +128,44 @@ internal object ComFileOpenDialog {
 
             // IModalWindow::Show；取消返回非 S_OK
             if (functionAt(dialog, IDX_SHOW).invokeInt(arrayOf(dialog, null)) != 0) {
-                return null
+                return emptyList()
             }
 
-            // IFileDialog::GetResult -> IShellItem
-            val itemRef = PointerByReference()
-            if (functionAt(dialog, IDX_GET_RESULT).invokeInt(arrayOf(dialog, itemRef)) != 0) {
-                return null
+            // IFileOpenDialog::GetResults -> IShellItemArray
+            val arrayRef = PointerByReference()
+            if (functionAt(dialog, IDX_GET_RESULTS).invokeInt(arrayOf(dialog, arrayRef)) != 0) {
+                return emptyList()
             }
-            val item = itemRef.value ?: return null
+            val array = arrayRef.value ?: return emptyList()
             return try {
-                readDisplayName(item)
+                readAllPaths(array)
             } finally {
-                release(item)
+                release(array)
             }
         } catch (e: Throwable) {
             Logger.w(TAG, "文件对话框调用失败", e)
-            return null
+            return emptyList()
         } finally {
             dialog?.let { release(it) }
             if (comInitialized) {
                 runCatching { Ole32.INSTANCE.CoUninitialize() }
             }
         }
+    }
+
+    /** 读出 IShellItemArray 中全部选中项的路径；不可用的项跳过。 */
+    private fun readAllPaths(array: Pointer): List<String> {
+        val count = functionAt(array, IDX_ARRAY_GET_COUNT).invokeInt(arrayOf(array))
+        if (count <= 0) return emptyList()
+        val paths = mutableListOf<String>()
+        for (index in 0 until count) {
+            val itemRef = PointerByReference()
+            if (functionAt(array, IDX_ARRAY_GET_ITEM_AT).invokeInt(arrayOf(array, index, itemRef)) != 0) continue
+            val item = itemRef.value ?: continue
+            runCatching { readDisplayName(item) }.getOrNull()?.let(paths::add)
+            release(item)
+        }
+        return paths
     }
 
     /** 经 CoCreateInstance 创建 IFileOpenDialog。 */

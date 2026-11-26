@@ -85,7 +85,34 @@ class MainActivity : FragmentActivity() {
                 com.xzyht.notifyrelay.feature.share.FileTransferService.NAVIGATE_FILE_TRANSFERS
 
         setContent {
-            ProvideAndroidUiPorts {
+            // 本机文件选取：系统文档选择器，结果与系统分享走同一条分流
+            val filePickerLauncher =
+                androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts
+                        .OpenMultipleDocuments(),
+                ) { uris ->
+                    if (uris.isNullOrEmpty()) return@rememberLauncherForActivityResult
+                    val intake =
+                        com.xzyht.notifyrelay.feature.share.ShareIntakeParser.ShareIntake(
+                            text = null,
+                            uris = uris,
+                            mimeTypes = uris.mapNotNull { this.contentResolver.getType(it) },
+                        )
+                    com.xzyht.notifyrelay.feature.share
+                        .ShareIntakeRouter(this) {
+                            com.xzyht.notifyrelay.feature.share.FileSharePortHolder.port
+                                ?: error("FileSharePort 未初始化")
+                        }.route(intake)
+                }
+            val filePicker =
+                androidx.compose.runtime.remember(filePickerLauncher) {
+                    object : notifyrelay.shared.ui.port.FilePickerPort {
+                        override fun pickFilesToShare() {
+                            filePickerLauncher.launch(arrayOf("*/*"))
+                        }
+                    }
+                }
+            ProvideAndroidUiPorts(filePicker = filePicker) {
                 ProvidePairingDependencies {
                     val navigator = rememberNavigator(Route.Main)
                     if (navigateToFileTransfers) {

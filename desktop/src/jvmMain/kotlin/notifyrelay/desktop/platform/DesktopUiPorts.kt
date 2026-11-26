@@ -2,6 +2,7 @@ package notifyrelay.desktop.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import notifyrelay.base.util.decodeImageBitmap
 import notifyrelay.data.Storage
@@ -11,6 +12,7 @@ import notifyrelay.shared.ui.port.IntentLaunchPort
 import notifyrelay.shared.ui.port.LocalBitmapPort
 import notifyrelay.shared.ui.port.LocalClipboardPort
 import notifyrelay.shared.ui.port.LocalClipboardSyncPort
+import notifyrelay.shared.ui.port.LocalFilePickerPort
 import notifyrelay.shared.ui.port.LocalFileSharePort
 import notifyrelay.shared.ui.port.LocalIntentLaunchPort
 import notifyrelay.shared.ui.port.LocalScrcpyPort
@@ -136,9 +138,17 @@ private object DesktopBitmapPort : notifyrelay.shared.ui.port.BitmapPort {
     override fun decodeByteArray(bytes: ByteArray): ImageBitmap? = decodeImageBitmap(bytes)
 }
 
-/** 为 [content] 提供桌面端全部界面端口。 */
+/**
+ * 为 [content] 提供桌面端全部界面端口。
+ *
+ * @param showWindow 把主窗口带到前台；文件选取与拖放共用
+ */
 @Composable
-fun ProvideDesktopUiPorts(content: @Composable () -> Unit) {
+fun ProvideDesktopUiPorts(
+    showWindow: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val filePicker = remember(showWindow) { DesktopFilePickerPort(showWindow) }
     CompositionLocalProvider(
         LocalToastPort provides DesktopToastPort,
         LocalClipboardPort provides DesktopClipboardPort,
@@ -148,6 +158,7 @@ fun ProvideDesktopUiPorts(content: @Composable () -> Unit) {
         LocalBitmapPort provides DesktopBitmapPort,
         LocalClipboardSyncPort provides DataLayerDesktop.clipboardSync,
         LocalFileSharePort provides DataLayerDesktop.fileShare,
+        LocalFilePickerPort provides filePicker,
         LocalScrcpyPort provides DesktopScrcpyPort,
         content = content,
     )

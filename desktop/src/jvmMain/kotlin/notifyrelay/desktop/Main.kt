@@ -423,7 +423,7 @@ fun main(args: Array<String>) {
             }
 
             CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
-                ProvideDesktopUiPorts {
+                ProvideDesktopUiPorts(showWindow = { windowController.showWindow() }) {
                     ProvideDesktopExtraPorts(onFinish = { windowController.hideWindow() }) {
                         // 配对依赖：配对对话框与设备列表共用同一个握手等待器实例
                         ProvideDesktopPairingDependencies(deviceManager.handshakeWaiters) {
