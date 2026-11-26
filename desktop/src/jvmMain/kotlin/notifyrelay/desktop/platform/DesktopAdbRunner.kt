@@ -170,9 +170,23 @@ internal object DesktopAdbRunner {
      *
      * @return 设备列表；命令失败返回空列表
      */
-    fun devices(adbPath: String): List<Device> {
-        val result = run(adbPath, listOf("devices", "-l")) ?: return emptyList()
-        return result.stdout
+    fun devices(adbPath: String): List<Device> = devicesOrNull(adbPath).orEmpty()
+
+    /**
+     * 枚举 adb 设备，区分「命令失败」与「确实没有设备」。
+     *
+     * 常驻轮询据此保留上一次设备表：adb 可执行文件缺失或命令超时不应被当作设备全部下线。
+     *
+     * @return 设备列表；命令无法执行时返回 null
+     */
+    fun devicesOrNull(adbPath: String): List<Device>? {
+        val result = run(adbPath, listOf("devices", "-l"))
+        return result?.stdout?.let(::parseDevices)
+    }
+
+    /** 解析 `adb devices -l` 输出。 */
+    internal fun parseDevices(stdout: String): List<Device> =
+        stdout
             .lineSequence()
             .drop(1)
             .map { it.trim() }
@@ -189,7 +203,6 @@ internal object DesktopAdbRunner {
                         .orEmpty()
                 Device(serial, state, model)
             }.toList()
-    }
 
     /** 指定序列号是否在线。 */
     fun isOnline(

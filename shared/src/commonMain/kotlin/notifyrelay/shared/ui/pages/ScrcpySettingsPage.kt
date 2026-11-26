@@ -251,6 +251,13 @@ private fun ScrcpySettingsContent(modifier: Modifier = Modifier) {
         )
 
         SwitchPreference(
+            title = "自动建立无线 adb",
+            summary = "设备连上时自动建立无线 adb；关闭后仅在启动投屏时按需连接",
+            checked = settings.adbAutoConnect,
+            onCheckedChange = { update(settings.copy(adbAutoConnect = it)) },
+        )
+
+        SwitchPreference(
             title = "允许启用无线调试",
             summary = "无可用 adb 连接时，对 USB 设备启用 tcpip 后重连（会重启对端 adbd）",
             checked = settings.adbTcpipModeEnabled,

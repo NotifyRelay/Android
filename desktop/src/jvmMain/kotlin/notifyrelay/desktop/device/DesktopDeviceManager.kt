@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.desktop.platform.BatteryLevel
+import notifyrelay.desktop.platform.DesktopAdbService
 import notifyrelay.desktop.platform.PowerStatusMonitor
 import notifyrelay.domain.feature.device.model.AuthInfo
 import notifyrelay.domain.feature.device.model.DeviceInfo
@@ -56,6 +57,7 @@ class DesktopDeviceManager(
             onSnapshotRefreshed = { projection ->
                 syncAuthenticated(projection)
                 autoRequestAppListForNewDevices(projection)
+                onDevicesRefreshed(projection)
             },
         )
 
@@ -131,6 +133,14 @@ class DesktopDeviceManager(
     }
 
     override fun triggerDeviceListRefresh() = snapshotStore.requestRefresh()
+
+    /**
+     * 按设备 UUID 取其当前 IP；取不到时返回 null。
+     *
+     * 供 adb 自动无线连接寻址：与 Windows 端从 Session / RemoteIpAddress / IpAddresses
+     * 三个来源取 IP 同口径，桌面端以 core 快照里的 IP 为唯一来源。
+     */
+    fun ipOf(uuid: String): String? = snapshotStore.currentInfo(uuid)?.ip?.takeIf { it.isNotBlank() }
 
     // ==================== DeviceCallbackHost 实现（供 Rust 回调处理器使用） ====================
 
@@ -339,6 +349,31 @@ class DesktopDeviceManager(
         // 已不在线的设备允许下次重新触发
         autoRequestedDevices.retainAll(online.toSet())
     }
+
+    /**
+     * 设备快照刷新后驱动 adb 侧动作。
+     *
+     * 与 Windows 端 `NetworkService.HandleHandshakeAsync` 同口径：设备建立连接（含重连）
+     * 时按该设备配置尝试建立无线 adb。每台设备只在「本次上线」时触发一次，
+     * 离线后重新上线允许再次触发。
+     */
+    private fun onDevicesRefreshed(projection: Map<String, DeviceSnapshot>) {
+        val online =
+            projection.values
+                .filter { it.paired }
+                .map { it.uuid }
+                .filter { it != localUuid }
+                .toSet()
+        for (uuid in online) {
+            if (!adbHandshakeTriggered.add(uuid)) continue
+            DesktopAdbService.onDeviceConnected(uuid)
+        }
+        // 已不在线的设备允许下次上线重新触发
+        adbHandshakeTriggered.retainAll(online)
+    }
+
+    /** 已由握手路径触发过无线 adb 的设备，避免每次快照刷新重复触发。 */
+    private val adbHandshakeTriggered = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     /** 从快照投影同步已认证设备表。 */
     private fun syncAuthenticated(projection: Map<String, DeviceSnapshot>) {

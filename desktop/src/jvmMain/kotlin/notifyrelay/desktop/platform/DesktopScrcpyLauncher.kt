@@ -42,16 +42,22 @@ object DesktopScrcpyLauncher {
         val directory = File(path).parentFile ?: return
         val companion = File(directory, "adb.exe")
         if (companion.exists()) {
-            Storage.putString(KEY_ADB_PATH, companion.absolutePath)
+            setAdbPath(companion.absolutePath)
         }
     }
 
     /** 读取已保存的 adb 路径。 */
     fun adbPath(): String = Storage.getString(KEY_ADB_PATH, "")
 
-    /** 保存 adb 路径。 */
+    /**
+     * 保存 adb 路径并让常驻服务立即切换。
+     *
+     * 对齐 Windows 端 `ScrcpyPathResolver.PickLocationAsync`：换路径后重新拉起 server
+     * 并重建监控，避免沿用一个由旧路径建立、现已失效的设备表。
+     */
     fun setAdbPath(path: String) {
         Storage.putString(KEY_ADB_PATH, path)
+        DesktopAdbService.restart(path)
     }
 
     /** 解析可执行文件路径并校验存在性；缺失时返回 null。 */

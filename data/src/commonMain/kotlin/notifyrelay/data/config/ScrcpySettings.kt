@@ -56,6 +56,8 @@ data class ScrcpySettings(
     val devicePreference: ScrcpyDevicePreference = ScrcpyDevicePreference.AUTO,
     /** 允许对 USB 设备启用 tcpip 以建立无线 adb（按设备配置）。 */
     val adbTcpipModeEnabled: Boolean = false,
+    /** 设备连上时自动建立无线 adb（按设备配置）。 */
+    val adbAutoConnect: Boolean = true,
     /** 启动前若设备锁屏则自动解锁（按设备配置）。 */
     val unlockBeforeLaunch: Boolean = false,
     /** 解锁密码缓存分钟数；0 表示每次都要输入。 */
@@ -155,6 +157,8 @@ object ScrcpySettingsStore {
                 }.getOrDefault(d.devicePreference),
             adbTcpipModeEnabled =
                 Storage.getBoolean(unlockKey(deviceUuid, "adb_tcpip_mode"), d.adbTcpipModeEnabled, Storage.PrefsType.SCRCPY),
+            adbAutoConnect =
+                Storage.getBoolean(unlockKey(deviceUuid, "adb_auto_connect"), d.adbAutoConnect, Storage.PrefsType.SCRCPY),
         )
     }
 
@@ -194,5 +198,6 @@ object ScrcpySettingsStore {
         Storage.putString(unlockKey(deviceUuid, "commands"), settings.unlockCommands, Storage.PrefsType.SCRCPY)
         Storage.putString(unlockKey(deviceUuid, "device_preference"), settings.devicePreference.name, Storage.PrefsType.SCRCPY)
         Storage.putBoolean(unlockKey(deviceUuid, "adb_tcpip_mode"), settings.adbTcpipModeEnabled, Storage.PrefsType.SCRCPY)
+        Storage.putBoolean(unlockKey(deviceUuid, "adb_auto_connect"), settings.adbAutoConnect, Storage.PrefsType.SCRCPY)
     }
 }

@@ -19,6 +19,23 @@ internal object DesktopAdbDeviceResolver {
     /** 无线 adb 失败冷却（键为设备 UUID）：本次连接期间失败后不再重试。 */
     private val wirelessCooldown = ConcurrentHashMap<String, Boolean>()
 
+    /**
+     * tcpip 生效后的监控重建回调。
+     *
+     * `adb tcpip` 会重启对端 adbd，设备表随之失效；由 [DesktopAdbService] 注册，
+     * 用于清空差分基准并重读设备表。以回调注入而非直接引用，解开解析器与服务的双向依赖。
+     */
+    @Volatile
+    private var restartMonitor: () -> Unit = {}
+
+    /** 注册监控重建回调。 */
+    fun setRestartMonitor(callback: () -> Unit) {
+        restartMonitor = callback
+    }
+
+    /** 通知监控重建（`adb tcpip` 之后调用）。 */
+    fun notifyMonitorStale() = restartMonitor()
+
     /** 清除失败冷却（USB 重新连接时调用）。 */
     fun clearCooldown(deviceUuid: String) {
         wirelessCooldown.remove(deviceUuid)
@@ -70,7 +87,10 @@ internal object DesktopAdbDeviceResolver {
                 }
             if (usb != null && !isCoolingDown(deviceUuid)) {
                 Logger.d(TAG, "对 USB 设备启用 tcpip: " + usb.serial)
-                if (DesktopAdbRunner.enableTcpip(adbPath, usb.serial) && DesktopAdbRunner.connect(adbPath, deviceIp)) {
+                val tcpipOk = DesktopAdbRunner.enableTcpip(adbPath, usb.serial)
+                // tcpip 已重启对端 adbd：设备表基准失效，成败都要重建后再比较
+                if (tcpipOk) notifyMonitorStale()
+                if (tcpipOk && DesktopAdbRunner.connect(adbPath, deviceIp)) {
                     all = DesktopAdbRunner.devices(adbPath)
                     candidates = matchCandidates(adbPath, all, deviceUuid, deviceName)
                 } else {
@@ -164,6 +184,8 @@ internal object DesktopAdbDeviceResolver {
             wirelessCooldown[deviceUuid] = true
             return false
         }
+        // tcpip 已重启对端 adbd：清空监控差分基准并重读设备表
+        notifyMonitorStale()
         // adbd 重启需要短暂等待
         runCatching { Thread.sleep(200) }
         val ok = DesktopAdbRunner.connect(adbPath, host) && !DesktopAdbRunner.androidId(adbPath, serial).isNullOrEmpty()

@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import notifyrelay.desktop.device.DesktopDeviceManager
 import notifyrelay.desktop.device.DesktopDevicePortsProvider
 import notifyrelay.desktop.device.DesktopScrcpyScreen
+import notifyrelay.desktop.platform.DesktopAdbService
 import notifyrelay.desktop.platform.DesktopDeveloperContent
 import notifyrelay.desktop.platform.DesktopDeviceListPort
 import notifyrelay.desktop.platform.DesktopNotificationActionPort
@@ -161,12 +162,19 @@ fun main() {
     // Rust 核心自检：确认 JNA 能加载本机动态库
     println("[核心自检] " + CoreSelfCheck.run())
 
+    // adb 常驻服务先于设备管理启动：设备上线事件与握手都要经它建立无线 adb。
+    // 与 Windows 端开机即启动 adb server 并常驻监控同口径
+    DesktopAdbService.start()
+
     // 设备管理先于 UI 创建：列表页依赖 core 的设备快照
     val deviceManager = DesktopDeviceManager()
     deviceManager.start()
 
     // 通知历史、应用列表与图标的请求链路均取该管理器（与 Android 的 scanDeviceList 同口径）
     DataLayerDesktop.registerDeviceManager(deviceManager)
+
+    // adb 自动无线连接按设备 UUID 取 IP：设备快照是桌面端唯一的寻址来源
+    DesktopAdbService.setIpProvider { uuid -> deviceManager.ipOf(uuid) }
 
     // 窗口图标由 :shared 的矢量图标即时栅格化（与 Android 共用同一份资源）
     val iconImages =
@@ -194,6 +202,7 @@ fun main() {
                     }
                     DesktopWindowPlacement.saveMaximized(mainMaximized.value)
                     deviceManager.stopPowerMonitor()
+                    DesktopAdbService.stop()
                     DataLayerDesktop.clipboardSync?.stop()
                     DataLayerDesktop.mediaControl?.stop()
                     DataLayerDesktop.localNotificationRelay?.stop()
