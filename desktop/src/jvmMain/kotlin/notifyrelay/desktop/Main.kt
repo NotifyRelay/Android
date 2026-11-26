@@ -124,7 +124,7 @@ private fun applyDistributionLibraryPath() {
 }
 
 /** 桌面端入口。 */
-fun main() {
+fun main(args: Array<String>) {
     applyDistributionLibraryPath()
 
     // 应用标识：未用 Nucleus 插件打包时由系统属性提供，供系统媒体中心与自启解析 AUMID
@@ -132,9 +132,25 @@ fun main() {
     System.setProperty("nucleus.app.name", "NotifyRelay")
     System.setProperty("nucleus.app.aumid", "NotifyRelay.Desktop")
 
-    // 单实例：已有实例在运行时请求其显示窗口并退出，避免多进程共用同一份数据与端口
+    // 日志文件通道先于一切业务逻辑安装：启动早期的失败原因也要能落盘。
+    // 目录与数据层一致（~/.notifyrelay），便于整体打包取证。
+    notifyrelay.base.log.installLoggerFileSink(
+        java.io.File(System.getProperty("user.home"), ".notifyrelay/logs").absolutePath,
+    )
+    // 原生日志回调紧跟文件通道安装：两端的 Rust 库共用同一全局 logger，
+    // 安装后所有记录都经平台 Logger 落盘
+    wtf.magma.audio.SMTCLoader
+        .installLogger()
+
+    // 共享目标激活：入口程序把共享路径作为启动参数转交，先于其它业务取出
+    val sharedPaths =
+        notifyrelay.desktop.platform.DesktopShareActivation
+            .pathsOf(args)
+
+    // 单实例：已有实例在运行时把本次共享路径转交过去并退出，
+    // 避免多进程共用同一份数据与端口
     if (!notifyrelay.desktop.platform.DesktopSingleInstance
-            .acquire()
+            .acquire(sharedPaths)
     ) {
         notifyrelay.base.log.Logger
             .i("DesktopSingle", "已有实例在运行，已请求其显示窗口")
@@ -149,12 +165,6 @@ fun main() {
         .apply {
             isDaemon = true
         }.start()
-
-    // 日志文件通道先于一切业务逻辑安装：启动早期的失败原因也要能落盘。
-    // 目录与数据层一致（~/.notifyrelay），便于整体打包取证。
-    notifyrelay.base.log.installLoggerFileSink(
-        java.io.File(System.getProperty("user.home"), ".notifyrelay/logs").absolutePath,
-    )
 
     // 数据层先初始化：偏好、历史等公共端 UI 均经 Storage 与端口读取
     DataLayerDesktop.initialize()
@@ -221,8 +231,22 @@ fun main() {
 
         // 重复启动时的窗口唤起：报文来自监听线程，需投递到事件线程
         LaunchedEffect(windowController) {
-            notifyrelay.desktop.platform.DesktopSingleInstance.onActivate = {
-                javax.swing.SwingUtilities.invokeLater { windowController.showWindow() }
+            notifyrelay.desktop.platform.DesktopSingleInstance.onActivate = { paths ->
+                javax.swing.SwingUtilities.invokeLater {
+                    windowController.showWindow()
+                    // 二次启动可能夹带共享批次：主实例直接登记待发送
+                    if (paths.isNotEmpty()) {
+                        notifyrelay.desktop.platform.DesktopToastHost.show(
+                            "收到 " + paths.size + " 个待发送文件，请选择目标设备",
+                            notifyrelay.desktop.platform.DesktopToastHost.Duration.SHORT,
+                        )
+                        DataLayerDesktop.fileShare?.sharePaths(paths)
+                    }
+                }
+            }
+            // 首个实例也可能由共享面板启动：启动时直接把批次交给文件通道
+            if (sharedPaths.isNotEmpty()) {
+                DataLayerDesktop.fileShare?.sharePaths(sharedPaths)
             }
         }
 
@@ -368,6 +392,36 @@ fun main() {
                     }
                 }
 
+            // 分享确认发送后进入传输页：进度与失败原因只在该页展示
+            LaunchedEffect(navigator) {
+                var seen = DataLayerDesktop.fileShare?.sentCount?.value ?: 0
+                DataLayerDesktop.fileShare?.sentCount?.collect { count ->
+                    if (count > seen) {
+                        seen = count
+                        // 已在传输页时不再压栈：重复压栈会让同一路由出现在栈里多次
+                        if (navigator.backStack.lastOrNull() != Route.FileTransfers) {
+                            navigator.push(Route.FileTransfers)
+                        }
+                    }
+                }
+            }
+
+            // 对端发来文件时提示一次：桌面端常驻托盘，用户可能不在传输页
+            LaunchedEffect(navigator) {
+                DataLayerDesktop.fileShare?.inboundEvents?.collect { item ->
+                    val text =
+                        when (item.state) {
+                            notifyrelay.shared.ui.port.TransferState.COMPLETED -> "已接收 " + item.fileName
+                            notifyrelay.shared.ui.port.TransferState.FAILED -> "接收失败 " + item.fileName
+                            else -> "正在接收 " + item.fileName
+                        }
+                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                        text,
+                        notifyrelay.desktop.platform.DesktopToastHost.Duration.SHORT,
+                    )
+                }
+            }
+
             CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
                 ProvideDesktopUiPorts {
                     ProvideDesktopExtraPorts(onFinish = { windowController.hideWindow() }) {
@@ -379,30 +433,38 @@ fun main() {
                                 LocalDevicePortsProvider provides devicePortsProvider,
                                 LocalNavigator provides navigator,
                             ) {
-                                DesktopRoot(
-                                    navigator = navigator,
-                                    darkTheme = darkTheme,
-                                    devicePortsProvider = devicePortsProvider,
-                                    window = window,
-                                    titleIcon = iconImages.minByOrNull { abs(it.getWidth(null) - 32) },
-                                    title = "NotifyRelay",
-                                    initiallyMaximized = savedMaximized,
-                                    initialRestoreBounds = savedBounds,
-                                    onMaximizedChanged = { maximized, normalBounds ->
-                                        mainMaximized.value = maximized
-                                        DesktopWindowPlacement.saveMaximized(maximized)
-                                        DesktopWindowPlacement.saveBounds(normalBounds)
+                                // 窗口级拖放：拖入文件即进入同一条文件通道待发送批次
+                                notifyrelay.desktop.platform.DesktopFileDropArea(
+                                    onFiles = { paths ->
+                                        DataLayerDesktop.fileShare?.sharePaths(paths)
+                                        windowController.showWindow()
                                     },
-                                    onGeometrySettled = { bounds ->
-                                        if (!mainMaximized.value) {
-                                            DesktopWindowPlacement.saveBounds(bounds)
-                                        }
-                                    },
-                                    onMinimize = {
-                                        window.extendedState = window.extendedState or java.awt.Frame.ICONIFIED
-                                    },
-                                    onClose = { windowController.onCloseRequest() },
-                                )
+                                ) {
+                                    DesktopRoot(
+                                        navigator = navigator,
+                                        darkTheme = darkTheme,
+                                        devicePortsProvider = devicePortsProvider,
+                                        window = window,
+                                        titleIcon = iconImages.minByOrNull { abs(it.getWidth(null) - 32) },
+                                        title = "NotifyRelay",
+                                        initiallyMaximized = savedMaximized,
+                                        initialRestoreBounds = savedBounds,
+                                        onMaximizedChanged = { maximized, normalBounds ->
+                                            mainMaximized.value = maximized
+                                            DesktopWindowPlacement.saveMaximized(maximized)
+                                            DesktopWindowPlacement.saveBounds(normalBounds)
+                                        },
+                                        onGeometrySettled = { bounds ->
+                                            if (!mainMaximized.value) {
+                                                DesktopWindowPlacement.saveBounds(bounds)
+                                            }
+                                        },
+                                        onMinimize = {
+                                            window.extendedState = window.extendedState or java.awt.Frame.ICONIFIED
+                                        },
+                                        onClose = { windowController.onCloseRequest() },
+                                    )
+                                }
                             }
                         }
                     }
@@ -508,7 +570,7 @@ private fun DesktopRoot(
                     }
                     entry<Route.FileTransfers> {
                         notifyrelay.shared.ui.pages
-                            .FileTransferPage()
+                            .FileTransferPage(onBack = { navigator.pop() })
                     }
                     entry<Route.Settings> { SettingsScreen(showOverlayEntry = true) }
                     entry<Route.SettingsRemoteFilter> { SettingsRemoteFilterScreen() }

@@ -1,11 +1,14 @@
 import org.gradle.api.tasks.PathSensitivity
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.io.File
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
+    // MSIX 打包：渲染图标、写清单、makeappx 打包并可选签名
+    id("de.stefan-oltmann.gradle-msix-plugin") version "0.3.0"
 }
 
 kotlin {
@@ -93,6 +96,7 @@ val smtcRustBuild =
         // 只声明动态库为输出：target/release 下含 deps/build 等中间产物，
         // 声明整目录会让 Gradle 每次判定「输出被外部修改」而无法缓存
         outputs.file(smtcRustDir.resolve("target/release/smtc_jni.dll")).withPropertyName("smtcLib")
+        outputs.file(smtcRustDir.resolve("target/release/notifyrelay-share-entry.exe")).withPropertyName("shareEntry")
         workingDir = smtcRustDir
         // crates.io 直连不可达，走 rsproxy 镜像（与本项目其他 Rust 构建一致）。
         // 镜像配置经环境变量 CARGO_NET_* 传入：命令行 --config 的引号会被 Gradle 剥掉。
@@ -100,7 +104,7 @@ val smtcRustBuild =
         environment("CARGO_REGISTRIES_CRATES_IO_PROTOCOL", "sparse")
         environment("CARGO_SOURCE_CRATES_IO_REPLACE_WITH", "rsproxy-sparse")
         environment("CARGO_SOURCE_RSPROXY_SPARSE_REGISTRY", "sparse+https://rsproxy.cn/index/")
-        // 用 cargo 默认 target 目录：与仓库自身 .gitignore 及手工构建一致，避免两处产物
+        // cargo 默认 target 目录
         commandLine(
             "cargo",
             "build",
@@ -133,7 +137,7 @@ val deviceBatteryBuild =
         environment("CARGO_REGISTRIES_CRATES_IO_PROTOCOL", "sparse")
         environment("CARGO_SOURCE_CRATES_IO_REPLACE_WITH", "rsproxy-sparse")
         environment("CARGO_SOURCE_RSPROXY_SPARSE_REGISTRY", "sparse+https://rsproxy.cn/index/")
-        // 用 cargo 默认 target 目录：与仓库自身 .gitignore 及手工构建一致，避免两处产物
+        // cargo 默认 target 目录
         commandLine(
             "cargo",
             "build",
@@ -216,7 +220,11 @@ val prepareDistributableNatives =
         dependsOn(smtcRustBuild)
         dependsOn(deviceBatteryBuild)
         from(rustHostLibDir) { include("*.dll") }
-        from(smtcLibDir) { include("*.dll") }
+        // 共享入口可执行程序与 smtc 库同目录产出，随原生库一同进入应用镜像
+        from(smtcLibDir) {
+            include("*.dll")
+            include("notifyrelay-share-entry.exe")
+        }
         from(deviceBatteryLibDir) { include("*.dll") }
     }
 
@@ -242,10 +250,12 @@ tasks
         inputs
             .files(
                 fileTree(rustHostLibDir) { include("*.dll", "*.so", "*.dylib") },
-                fileTree(smtcLibDir) { include("*.dll", "*.so", "*.dylib") },
+                fileTree(smtcLibDir) { include("*.dll", "*.so", "*.dylib", "notifyrelay-share-entry.exe") },
                 fileTree(deviceBatteryLibDir) { include("*.dll", "*.so", "*.dylib") },
             ).withPropertyName("nativeLibraries")
-            .withPathSensitivity(PathSensitivity.NAME_ONLY)
+            // 按内容判定：文件名不变而内容更新（重新编译原生库）时必须重打包，
+            // NAME_ONLY 会让镜像保留上一次的二进制
+            .withPathSensitivity(PathSensitivity.RELATIVE)
     }
 
 tasks
@@ -274,6 +284,59 @@ val generateIconIco =
         }
     }
 
+// ===== MSIX 分发 =====
+// 打包与签名由 de.stefan-oltmann.gradle-msix-plugin 完成，清单模板额外声明共享目标与启动任务。
+// 签名参数：本地用固定测试证书，CI/发布用 -PmsixPfx / -PmsixPassword 覆盖。
+val msixPfx: String =
+    (project.findProperty("msixPfx") as String?)
+        ?: "C:/Users/Public/NotifyRelay/NotifyRelayTest.pfx"
+val msixPassword: String = (project.findProperty("msixPassword") as String?) ?: "NotifyRelayTest"
+// MSIX 版本为四段且每段不超过 65535：前三段取自 versionName，第四段固定为 0。
+val msixVersion: String by lazy {
+    val props = Properties()
+    rootProject.file("version.properties").inputStream().use { props.load(it) }
+    val parts =
+        props
+            .getProperty("versionName", "1.0.0")
+            .split(".")
+            .mapNotNull { it.toIntOrNull() }
+            .take(3)
+    (parts + List(3 - parts.size) { 0 }).joinToString(".") { it.coerceIn(0, 65535).toString() } + ".0"
+}
+
+msix {
+    packageName.set("NotifyRelay")
+    // MSIX 图标源：带底色与文字的矢量图；.ico 与窗口图标用 app_icon.svg
+    svgIcon.set(
+        layout.projectDirectory.file(
+            "../shared/src/commonMain/composeResources/drawable/app_icon_tile.svg",
+        ),
+    )
+    // 证书在仓库外；缺失时跳过签名
+    File(msixPfx).takeIf { it.isFile }?.let { pfx ->
+        signingPfx.set(pfx)
+        signingPassword.set(msixPassword)
+    }
+    manifest {
+        templateFile.set(layout.projectDirectory.file("msix/AppxManifest.template.xml"))
+        identityName.set("NotifyRelay.Desktop")
+        publisher.set("CN=NotifyRelay")
+        // 安装用 Add-AppxPackage -ForceUpdateFromAnyVersion 覆盖同标识包
+        version.set(msixVersion)
+        processorArchitecture.set("x64")
+        displayName.set("NotifyRelay")
+        publisherDisplayName.set("NotifyRelay")
+        description.set("跨设备通知与文件同步")
+        backgroundColor.set("transparent")
+        // 共享面板激活的是清单里的 Executable：由它读取激活参数再拉起主程序
+        appExecutable.set("app\\resources\\notifyrelay-share-entry.exe")
+        appId.set("NotifyRelay")
+        targetDeviceFamilyName.set("Windows.Desktop")
+        targetDeviceFamilyMinVersion.set("10.0.19041.0")
+        targetDeviceFamilyMaxVersionTested.set("10.0.26100.0")
+        languages.set(listOf("zh-CN", "en-US"))
+    }
+}
 // 原生库经 System.loadLibrary 载入，JDK 24+ 默认对未具名模块的原生访问告警；
 // 显式放行以消除 "A restricted method in java.lang.System has been called" 警告。
 val nativeAccessArgs = listOf("--enable-native-access=ALL-UNNAMED")
@@ -305,6 +368,11 @@ tasks.withType<Test>().configureEach {
 compose.desktop {
     application {
         mainClass = "notifyrelay.desktop.MainKt"
+        // release 分发是 MSIX 的输入；Compose 自带的 ProGuard 规则与当前依赖版本不匹配
+        // （报 Compose 类成员缺失），会挡住打包。桌面端不做混淆，release 直接沿用未处理产物。
+        buildTypes.release.proguard {
+            isEnabled.set(false)
+        }
         // 打包产物同样需要放行原生访问；库搜索路径指向随包分发的资源目录（$APPDIR 由启动器替换）
         jvmArgs += nativeAccessArgs
         jvmArgs +=
@@ -313,7 +381,8 @@ compose.desktop {
                 "-Dstderr.encoding=UTF-8",
             )
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            // Windows 端以 MSIX 分发（createMsix），jpackage 安装器只保留另外两个平台
+            targetFormats(TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "NotifyRelay"
             packageVersion = "1.0.0"
             appResourcesRootDir.set(distributableAppResources)

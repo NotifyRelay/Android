@@ -1,13 +1,77 @@
 package notifyrelay.shared.ui.port
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import java.io.File
+
 /**
- * core 文件通道事件的解析入口。
+ * 文件通道事件的字段读取与清单序列化。
  *
- * 平台侧只负责取 JSON 字段，事件名到 [TransferState] 与 [ShareKind] 的映射、
- * 缺省展示文本与传输项构造全部在此，两端共用同一份口径。
+ * 两端只负责把 core 的事件 JSON 与平台文件信息交进来，解析与编码只有一份实现。
  */
 object FileTransferEvents {
-    /** 事件名是否为“已结束”。 */
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** 解析一条 core 事件；字段缺失或不是 JSON 时返回 null。 */
+    fun parse(
+        deviceUuid: String,
+        event: String,
+        data: String,
+    ): TransferItem? {
+        val obj = runCatching { json.parseToJsonElement(data) as? JsonObject }.getOrNull() ?: return null
+        val xid = (obj["xid"] as? JsonPrimitive)?.longOrNull?.toUInt() ?: return null
+        if (xid == 0u) return null
+        val kind = shareKindOf((obj["kind"] as? JsonPrimitive)?.contentOrNull ?: "")
+        return itemOf(
+            xid = xid,
+            peer = (obj["peer"] as? JsonPrimitive)?.contentOrNull.norEmpty(deviceUuid),
+            kind = kind,
+            fileName = (obj["fileName"] as? JsonPrimitive)?.contentOrNull ?: "",
+            done = (obj["done"] as? JsonPrimitive)?.longOrNull ?: 0L,
+            total = (obj["total"] as? JsonPrimitive)?.longOrNull ?: 0L,
+            event = event,
+            errorCode = (obj["errorCode"] as? JsonPrimitive)?.contentOrNull,
+            path = (obj["path"] as? JsonPrimitive)?.contentOrNull,
+            direction =
+                if ((obj["direction"] as? JsonPrimitive)?.contentOrNull == "out") {
+                    TransferDirection.OUTBOUND
+                } else {
+                    TransferDirection.INBOUND
+                },
+        )
+    }
+
+    /**
+     * 由平台文件信息生成 core 需要的清单。
+     *
+     * 路径与大小取磁盘上的实测值；文件不存在时该条被跳过。
+     */
+    fun filesJson(files: List<ShareFile>): String =
+        buildJsonArray {
+            files.forEach { file ->
+                val target = File(file.sourceRef)
+                if (!target.isFile) return@forEach
+                add(
+                    buildJsonObject {
+                        put("name", file.displayName)
+                        put("path", target.absolutePath)
+                        put("size", target.length())
+                        put("mime", file.mimeType)
+                    },
+                )
+            }
+        }.toString()
+
+    /** 分享来源类型到 core 的 kind 字段。 */
+    fun coreKindOf(kind: ShareKind): String = if (kind == ShareKind.FILE) "file" else "clipboard"
+
+    /** 事件名是否为「已结束」。 */
     fun isTerminal(event: String): Boolean = event == "completed" || event == "failed" || event == "canceled"
 
     /** 事件名映射到传输状态；未识别的事件按 [TransferState.FAILED] 处理。 */
@@ -48,4 +112,32 @@ object FileTransferEvents {
             "archive_failed" -> "归档失败"
             else -> "未知原因（" + code + "）"
         }
+
+    /** 由字段构造传输项，缺省展示文本在此统一。 */
+    fun itemOf(
+        xid: UInt,
+        peer: String,
+        kind: ShareKind,
+        fileName: String,
+        done: Long,
+        total: Long,
+        event: String,
+        errorCode: String?,
+        path: String?,
+        direction: TransferDirection = TransferDirection.INBOUND,
+    ): TransferItem =
+        TransferItem(
+            xid = xid,
+            peerName = peer,
+            kind = kind,
+            fileName = fileName.ifEmpty { labelOf(kind) },
+            done = done,
+            total = total,
+            state = stateOf(event),
+            errorCode = errorCode?.takeIf { it.isNotEmpty() },
+            path = path?.takeIf { it.isNotEmpty() },
+            direction = direction,
+        )
 }
+
+private fun String?.norEmpty(fallback: String): String = if (this.isNullOrEmpty()) fallback else this

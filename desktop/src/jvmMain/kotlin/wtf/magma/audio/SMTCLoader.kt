@@ -1,6 +1,21 @@
 package wtf.magma.audio
 
 /**
+ * Rust 日志回调。
+ *
+ * 方法签名为 `(ILjava/lang/String;)V`，与 Rust 侧的调用描述符一致；
+ * 不可替换为 `(Int, String) -> Unit` 或 `BiConsumer`，前者编译成 `invoke`，
+ * 后者因泛型擦除成 `(Ljava/lang/Object;Ljava/lang/Object;)V`。
+ */
+fun interface NativeLogSink {
+    /** 接收一条日志。 */
+    fun accept(
+        level: Int,
+        message: String,
+    )
+}
+
+/**
  * SMTC Rust JNI 桥的 Java 侧声明。
  *
  * **包名、类名与方法名不可改动**：Rust 侧（`desktop/smtc-rust/src/jni.rs`）导出的符号名是
@@ -96,6 +111,53 @@ object SMTCLoader {
      */
     @JvmStatic
     external fun getCoverBase64(): String
+
+    /**
+     * 安装日志回调。
+     *
+     * Rust 侧的 `log` 记录经该回调交给 [sink]；签名为 `(Int, String) -> Unit`，
+     * 其中第一个参数是 `log::Level` 的数值。
+     */
+    @JvmStatic
+    external fun installLogCallback(sink: NativeLogSink?)
+
+    /** 安装把 Rust 日志写入 [notifyrelay.base.log.Logger] 的回调；重复调用无副作用。 */
+    fun installLogger() {
+        if (!available) return
+        if (!logInstalled.compareAndSet(false, true)) return
+        runCatching {
+            installLogCallback(NativeLogSink { level, message -> logToPlatform(level, message) })
+        }.onFailure {
+            notifyrelay.base.log.Logger
+                .w(TAG, "安装 Rust 日志回调失败", it)
+        }
+    }
+
+    /** 按 Rust 日志级别转发到平台日志。 */
+    private fun logToPlatform(
+        level: Int,
+        message: String,
+    ) {
+        when (level) {
+            1 ->
+                notifyrelay.base.log.Logger
+                    .e(TAG, message)
+            2, 3 ->
+                notifyrelay.base.log.Logger
+                    .w(TAG, message)
+            4 ->
+                notifyrelay.base.log.Logger
+                    .i(TAG, message)
+            else ->
+                notifyrelay.base.log.Logger
+                    .d(TAG, message)
+        }
+    }
+
+    /** 是否已安装日志回调。 */
+    private val logInstalled =
+        java.util.concurrent.atomic
+            .AtomicBoolean(false)
 
     /**
      * 启动系统声音采集（WASAPI 回环）。

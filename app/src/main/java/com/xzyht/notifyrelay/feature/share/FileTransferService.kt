@@ -11,20 +11,25 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.ui.activity.MainActivity
+import notifyrelay.shared.ui.port.TransferDirection
 import notifyrelay.shared.ui.port.TransferItem
 import notifyrelay.shared.ui.port.TransferState
 
 /**
  * 文件通道的前台服务。
  *
- * 传输状态由通知承担：进行中显示进度与取消动作，完成后显示落盘路径与「打开传输页」。
- * 首个传输开始时启动，全部结束后自行停止。
+ * 传输状态由通知承担：进行中显示进度与取消动作；结束时转入完结通知并常驻，
+ * 直到用户点开或主动清除。完结通知的正文是落盘路径，点击用系统文件管理器打开所在目录。
+ * 前台服务在传输结束时停止，完结通知不依赖服务存活。
  */
 class FileTransferService : Service() {
     companion object {
         private const val TAG = "FileTransfer"
         private const val CHANNEL_ID = "file_transfer"
         private const val NOTIFICATION_ID = 0x4F1
+
+        /** 完结通知 id：与前台通知分开，前台服务停止时不会连带清除。 */
+        private const val DONE_NOTIFICATION_ID = 0x4F2
         private const val EXTRA_NAVIGATE = "navigate"
         const val NAVIGATE_FILE_TRANSFERS = "file_transfers"
 
@@ -108,7 +113,7 @@ class FileTransferService : Service() {
         return START_STICKY
     }
 
-    /** 更新通知内容；全部结束时停止服务。 */
+    /** 更新通知内容；结束时转入完结通知并停止前台服务。 */
     fun update(item: TransferItem?) {
         current = item
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -117,10 +122,18 @@ class FileTransferService : Service() {
             stopSelf()
             return
         }
-        manager.notify(NOTIFICATION_ID, buildNotification(item))
         if (item.state == TransferState.COMPLETED || item.state == TransferState.FAILED) {
+            // 只有接收需要留下完结通知：用户要据此找到落盘文件。
+            // 发送的结果界面里已有记录，再留一条通知只会堆噪
+            if (item.direction == TransferDirection.INBOUND) {
+                // 前台通知随服务停止会被系统收回，完结通知用独立 id 先发出去
+                manager.notify(DONE_NOTIFICATION_ID, buildNotification(item))
+            }
+            manager.cancel(NOTIFICATION_ID)
             stopSelf()
+            return
         }
+        manager.notify(NOTIFICATION_ID, buildNotification(item))
     }
 
     private fun ensureChannel() {
@@ -136,56 +149,109 @@ class FileTransferService : Service() {
     }
 
     private fun buildNotification(item: TransferItem?): Notification {
-        val openIntent =
-            Intent(this, MainActivity::class.java).apply {
-                putExtra(EXTRA_NAVIGATE, NAVIGATE_FILE_TRANSFERS)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
-        val contentIntent =
-            PendingIntent.getActivity(
-                this,
-                0,
-                openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
+        val running = item != null && !isFinished(item)
         val builder =
             NotificationCompat
                 .Builder(this, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentIntent(contentIntent)
-                .setOngoing(item?.state == TransferState.RUNNING)
+                .setSmallIcon(
+                    if (item?.direction == TransferDirection.INBOUND) {
+                        android.R.drawable.stat_sys_download_done
+                    } else {
+                        android.R.drawable.stat_sys_upload_done
+                    },
+                ).setContentIntent(contentIntentOf(item))
+                .setOngoing(running)
                 .setOnlyAlertOnce(true)
+                // 完结通知可被用户清除；进行中的前台通知不可清除
+                .setAutoCancel(!running)
         if (item == null) {
             builder.setContentTitle("文件传输").setContentText("准备中")
-        } else {
-            builder.setContentTitle(item.fileName.ifEmpty { "文件传输" })
-            builder.setContentText(describe(item))
-            if (item.total > 0) {
-                val progress = ((item.done * 100) / item.total).toInt().coerceIn(0, 100)
-                builder.setProgress(100, progress, false)
-            }
-            if (item.state == TransferState.RUNNING || item.state == TransferState.PENDING) {
-                val cancelIntent =
-                    Intent(this, FileTransferService::class.java)
-                        .setAction(ACTION_CANCEL)
-                        .putExtra(EXTRA_XID, item.xid.toLong())
-                val flags =
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                builder.addAction(
-                    0,
-                    "取消",
-                    PendingIntent.getService(this, 1, cancelIntent, flags),
-                )
-            }
+            return builder.build()
+        }
+        builder.setContentTitle(item.fileName.ifEmpty { "文件传输" })
+        builder.setContentText(describe(item))
+        if (running && item.total > 0) {
+            val progress = ((item.done * 100) / item.total).toInt().coerceIn(0, 100)
+            builder.setProgress(100, progress, false)
+        }
+        // 完结通知把落盘路径放进展开态：点开与展开都能确认文件落在哪
+        if (!running) {
+            val dir = landingPathOf(item)
+            if (dir.isNotEmpty()) builder.setStyle(NotificationCompat.BigTextStyle().bigText(dir))
+        }
+        if (running) {
+            val cancelIntent =
+                Intent(this, FileTransferService::class.java)
+                    .setAction(ACTION_CANCEL)
+                    .putExtra(EXTRA_XID, item.xid.toLong())
+            val flags =
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            builder.addAction(
+                0,
+                "取消",
+                PendingIntent.getService(this, 1, cancelIntent, flags),
+            )
         }
         return builder.build()
     }
 
-    private fun describe(item: TransferItem): String =
-        when (item.state) {
-            TransferState.PENDING -> item.peerName + " 等待接收"
-            TransferState.RUNNING -> item.peerName + " 传输中"
-            TransferState.COMPLETED -> item.peerName + " 已完成"
-            TransferState.FAILED -> item.peerName + " 失败：" + (item.errorCode ?: "未知")
+    /** 传输是否已结束（成功或失败）。 */
+    private fun isFinished(item: TransferItem): Boolean = item.state == TransferState.COMPLETED || item.state == TransferState.FAILED
+
+    /**
+     * 点击通知的去向。
+     *
+     * 接收完成后直接进 DocumentsUI 的目标目录，与「文件已保存」的语义一致；
+     * 进行中的通知进入应用的文件传输页。
+     */
+    private fun contentIntentOf(item: TransferItem?): PendingIntent {
+        val dir = item?.takeIf { isFinished(it) && it.direction == TransferDirection.INBOUND }?.let(::landingPathOf).orEmpty()
+        val intent =
+            if (dir.isNotEmpty()) {
+                DownloadDirOpener.intentFor(this, dir)
+                    ?: Intent(this, MainActivity::class.java).apply {
+                        putExtra(EXTRA_NAVIGATE, NAVIGATE_FILE_TRANSFERS)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    }
+            } else {
+                Intent(this, MainActivity::class.java).apply {
+                    putExtra(EXTRA_NAVIGATE, NAVIGATE_FILE_TRANSFERS)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+            }
+        return PendingIntent.getActivity(
+            this,
+            if (dir.isEmpty()) 0 else 2,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    /** 接收完成后通知与点击指向的目录：文件所在目录，缺失时退回落盘根目录。 */
+    private fun landingPathOf(item: TransferItem): String {
+        val file = item.path
+        if (!file.isNullOrEmpty()) {
+            java.io
+                .File(file)
+                .parentFile
+                ?.absolutePath
+                ?.let { return it }
         }
+        return DownloadDirResolver.resolve(this).path
+    }
+
+    /** 通知正文：先写方向与对端，再写状态。 */
+    private fun describe(item: TransferItem): String {
+        val peer =
+            when (item.direction) {
+                TransferDirection.OUTBOUND -> "发送给 " + item.peerName
+                TransferDirection.INBOUND -> "接收自 " + item.peerName
+            }
+        return when (item.state) {
+            TransferState.PENDING -> peer + " 等待确认"
+            TransferState.RUNNING -> peer + " 传输中"
+            TransferState.COMPLETED -> peer + " 已完成，点击打开所在目录"
+            TransferState.FAILED -> peer + " 失败：" + (item.errorCode ?: "未知")
+        }
+    }
 }

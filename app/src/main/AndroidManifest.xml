@@ -157,9 +157,11 @@
             android:excludeFromRecents="true"
             android:taskAffinity="" />
 
-        <!-- 外部分享入口：文本/单图走剪贴板通道，其余进入文件通道 -->
+        <!-- 外部分享入口：文本/单图走剪贴板通道，其余进入文件通道。
+             label 决定系统分享面板里的条目名，缺省会退回应用名 -->
         <activity
             android:name=".ui.activity.ShareIntakeActivity"
+            android:label="@string/share_target_label"
             android:exported="true"
             android:theme="@style/TransparentTheme"
             android:launchMode="singleTask"

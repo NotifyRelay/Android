@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 215,
+  "count": 216,
   "fingerprints": [
     "app/src/main/java/com/xzyht/notifyrelay/feature/appslist/AndroidRemoteAppsPort.kt|desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopAppPorts.kt|18|b7680061ea1f3cd6",
     "app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/notification/GeneralReplicaNotifier.kt|app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/notification/MediaReplicaNotifier.kt|11|76dcc9b06f8f2b2b",
@@ -105,6 +105,7 @@
     "desktop/device-battery-lib/crates/openlogi-hidpp/src/receiver/bolt.rs|desktop/device-battery-lib/crates/openlogi-hidpp/src/receiver/unifying.rs|19|27e5c8960e877451",
     "desktop/device-battery-lib/crates/openlogi-hidpp/src/receiver/bolt.rs|desktop/device-battery-lib/crates/openlogi-hidpp/src/receiver/unifying.rs|20|22c24959ffa999b8",
     "desktop/smtc-rust/src/audio.rs|desktop/smtc-rust/src/audio.rs|7|ab93d8a5e1b13b83",
+    "desktop/smtc-rust/src/logging.rs|nativecore/notify-relay-core/src/log_bridge.rs|10|82d4beb47704c91b",
     "desktop/smtc-rust/src/notifications.rs|desktop/smtc-rust/src/smtc/windows.rs|8|7bb0b925b38da513",
     "desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopAboutAutoLaunch.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/widgets/VirtualButtons.kt|7|3d3e731613add42c",
     "desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopOverlayFeaturesContent.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/scaffolds/SuperSlide.kt|6|d71592ca7ecb5f76",

@@ -1,19 +1,23 @@
 package notifyrelay.shared.ui.dialog
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
 import notifyrelay.shared.ui.port.LocalFileSharePort
 
 /**
  * 分享目标选择弹窗的挂载点。
  *
- * 读取 [LocalFileSharePort] 的待处理批次，非空即渲染 [ShareTargetDialog]。
+ * 订阅 [notifyrelay.shared.ui.port.FileSharePort.pending] 后渲染 [ShareTargetDialog]：
+ * 批次可能在挂载之后才写入（共享面板、窗口拖放），必须经状态订阅触发重组。
  * 挂载在两端组合根的导航容器外层，冷启动从外部分享进入时同样可见。
  */
 @Composable
 fun ShareTargetDialogHost(queryPort: DeviceQueryPort) {
     val port = LocalFileSharePort.current ?: return
-    if (port.pending.value != null) {
+    val pending by port.pending.collectAsState()
+    if (pending != null) {
         ShareTargetDialog(queryPort = queryPort)
     }
 }

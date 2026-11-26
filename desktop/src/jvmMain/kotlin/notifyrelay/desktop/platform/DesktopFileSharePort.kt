@@ -1,28 +1,29 @@
 package notifyrelay.desktop.platform
 
+import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferClient
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListener
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 import notifyrelay.base.log.Logger
 import notifyrelay.shared.ui.port.FileTransferEvents
 import notifyrelay.shared.ui.port.ShareFile
 import notifyrelay.shared.ui.port.ShareKind
 import notifyrelay.shared.ui.port.SharedFileSharePort
-import notifyrelay.shared.ui.port.TransferItem
 import java.io.File
 
 /**
  * 桌面端文件通道端口。
  *
- * 分享入口尚未接入：发起分享只给出提示，[pending] 恒为 null。
- * 传输列表镜像 core 事件，接收侧按 core 的落盘结果工作。
- * 端口同时是 core 的文件通道事件监听方。
+ * 窗口拖放与 MSIX 共享目标激活共用同一条待发送批次；
+ * 待发送批次的登记、发起与取消由 [SharedFileSharePort] 统一实现。
  */
 class DesktopFileSharePort :
-    SharedFileSharePort(),
+    SharedFileSharePort(
+        sendOffer = { targetUuid, kind, filesJson ->
+            FileTransferClient.sendOffer(targetUuid, kind, filesJson)
+        },
+        cancelTransfer = { xid -> FileTransferClient.cancel(xid) },
+        // 设备名取自设备管理器快照；查不到时保留 uuid，便于按日志定位
+        deviceNameOf = { uuid -> notifyrelay.desktop.DataLayerDesktop.deviceNameOf(uuid) },
+    ),
     FileTransferEventListener {
     companion object {
         private const val TAG = "DesktopFileShare"
@@ -40,21 +41,53 @@ class DesktopFileSharePort :
             if (!dir.exists()) dir.mkdirs()
             return dir
         }
+
+        /** 按扩展名给出 MIME；未知时按二进制处理。 */
+        fun mimeOf(name: String): String =
+            when (name.substringAfterLast('.', "").lowercase()) {
+                "png" -> "image/png"
+                "jpg", "jpeg" -> "image/jpeg"
+                "gif" -> "image/gif"
+                "webp" -> "image/webp"
+                "txt" -> "text/plain"
+                "md" -> "text/markdown"
+                "json" -> "application/json"
+                "zip" -> "application/zip"
+                "pdf" -> "application/pdf"
+                "mp4" -> "video/mp4"
+                "mp3" -> "audio/mpeg"
+                else -> "application/octet-stream"
+            }
     }
 
-    override fun requestShare(
-        kind: ShareKind,
-        files: List<ShareFile>,
-    ) {
-        Logger.w(TAG, "桌面端分享入口尚未接入，忽略 " + files.size + " 项内容")
-        DesktopToastHost.show("桌面端分享入口尚未接入", DesktopToastHost.Duration.SHORT)
-    }
-
-    override fun confirm(targetUuid: String) = Unit
-
-    override fun cancelTransfer(xid: UInt) {
-        com.xzyht.notifyrelay.nativecore.NativeCore
-            .fileCancel(xid)
+    /**
+     * 接收一批外部路径（窗口拖放或共享目标）。
+     *
+     * 目录展开一层；不存在的路径与目录内的非文件项忽略。
+     */
+    fun sharePaths(paths: List<String>) {
+        val sources =
+            paths
+                .map(::File)
+                .flatMap { file ->
+                    if (file.isDirectory) file.listFiles()?.toList().orEmpty() else listOf(file)
+                }.filter { it.isFile }
+        if (sources.isEmpty()) {
+            Logger.w(TAG, "没有可发送的文件")
+            return
+        }
+        Logger.i(TAG, "接收 " + sources.size + " 个待发送文件")
+        requestShare(
+            ShareKind.FILE,
+            sources.map {
+                ShareFile(
+                    displayName = it.name,
+                    mimeType = mimeOf(it.name),
+                    sourceRef = it.absolutePath,
+                    sizeBytes = it.length(),
+                )
+            },
+        )
     }
 
     override fun openDownloadDir() {
@@ -70,30 +103,6 @@ class DesktopFileSharePort :
         event: String,
         data: String,
     ) {
-        val json = runCatching { Json.parseToJsonElement(data) as? JsonObject }.getOrNull() ?: return
-        val xid = json.longOf("xid")?.toUInt() ?: return
-        if (xid == 0u) return
-        val kind = FileTransferEvents.shareKindOf(json.stringOf("kind") ?: "")
-        upsertTransfer(
-            TransferItem(
-                xid = xid,
-                peerName = json.stringOf("peer")?.takeIf { it.isNotEmpty() } ?: deviceUuid,
-                kind = kind,
-                fileName =
-                    json.stringOf("fileName")?.takeIf { it.isNotEmpty() }
-                        ?: FileTransferEvents.labelOf(kind),
-                done = json.longOf("done") ?: 0L,
-                total = json.longOf("total") ?: 0L,
-                state = FileTransferEvents.stateOf(event),
-                errorCode = json.stringOf("errorCode")?.takeIf { it.isNotEmpty() },
-                path = json.stringOf("path")?.takeIf { it.isNotEmpty() },
-            ),
-        )
+        FileTransferEvents.parse(deviceUuid, event, data)?.let(::upsertTransfer)
     }
 }
-
-/** 取顶层字符串字段；缺失或非字符串返回 null。 */
-private fun JsonObject.stringOf(field: String): String? = (this[field] as? JsonPrimitive)?.contentOrNull
-
-/** 取顶层整数字段；缺失或非整数返回 null。 */
-private fun JsonObject.longOf(field: String): Long? = (this[field] as? JsonPrimitive)?.longOrNull

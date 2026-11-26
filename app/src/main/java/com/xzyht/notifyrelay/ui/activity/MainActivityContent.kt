@@ -126,7 +126,7 @@ internal fun MainActivityContent(navigator: Navigator) {
                 }
                 entry<Route.FileTransfers> {
                     notifyrelay.shared.ui.pages
-                        .FileTransferPage()
+                        .FileTransferPage(onBack = { navigator.pop() })
                 }
                 entry<Route.Settings> { SettingsScreen() }
                 entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen(navigator) }

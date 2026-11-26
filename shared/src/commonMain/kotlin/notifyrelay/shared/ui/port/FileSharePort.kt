@@ -47,6 +47,15 @@ enum class TransferState {
     FAILED,
 }
 
+/** 传输方向。 */
+enum class TransferDirection {
+    /** 本机发出。 */
+    OUTBOUND,
+
+    /** 本机接收。 */
+    INBOUND,
+}
+
 /** 传输列表的一项；字段与 core 的 on_file_event 数据契约一致。 */
 data class TransferItem(
     val xid: UInt,
@@ -58,6 +67,8 @@ data class TransferItem(
     val state: TransferState,
     val errorCode: String?,
     val path: String?,
+    /** 方向；由 core 事件里的 direction 字段给出，缺失时为接收。 */
+    val direction: TransferDirection = TransferDirection.INBOUND,
 )
 
 /** 分享与文件通道的界面端口；由宿主实现后注入。 */
@@ -67,6 +78,12 @@ interface FileSharePort {
 
     /** 进行中与最近完成的传输。 */
     val transfers: StateFlow<List<TransferItem>>
+
+    /** 已发起发送的计数；宿主据此进入传输页。 */
+    val sentCount: StateFlow<Int>
+
+    /** 入站传输事件流：对端发来新批次或某笔入站传输状态变化时发出。 */
+    val inboundEvents: kotlinx.coroutines.flow.SharedFlow<TransferItem>
 
     /** 发起一次分享；需要选择目标设备时写入 [pending]。 */
     fun requestShare(
