@@ -10,9 +10,9 @@ import notifyrelay.overlay.api.BatteryDevice
 /**
  * 电池设备枚举门面。
  *
- * 经 UniFFI 生成的 [BatteryLib] 绑定访问原生库；枚举本身是阻塞的 HID IO
- * （每次可能耗时数百毫秒），调用方须在后台线程使用。
- * 原生库不可用时 [available] 为 false，各方法返回空结果，不抛异常。
+ * 经 UniFFI 生成的 [BatteryLib] 绑定访问原生库。原生库自带 Tokio 运行时，
+ * [BatteryLib.enumerateDevices] 是阻塞调用：HID IO 耗时数百毫秒到数秒，
+ * 调用方须切到后台线程。原生库不可用时 [available] 为 false，各方法返回空结果，不抛异常。
  */
 internal object BatteryNative {
     private const val TAG = "BatteryNative"
