@@ -63,18 +63,23 @@ class DesktopFileSharePort :
     /**
      * 接收一批外部路径（窗口拖放或共享目标）。
      *
-     * 目录展开一层；不存在的路径与目录内的非文件项忽略。
+     * 每项可为 `file:` URI 或绝对路径；目录展开一层，其余非文件项忽略。
+     * 没有可用文件时不登记批次，并在主窗口提示。
      */
     fun sharePaths(paths: List<String>) {
+        val candidates = paths.mapNotNull(::localFileOf)
         val sources =
-            paths
-                .map(::File)
+            candidates
                 .flatMap { file ->
                     if (file.isDirectory) file.listFiles()?.toList().orEmpty() else listOf(file)
                 }.filter { it.isFile }
         if (sources.isEmpty()) {
-            Logger.w(TAG, "没有可发送的文件")
+            Logger.w(TAG, "没有可发送的文件：来源 " + paths.size + " 项，均非本地文件")
+            DesktopToastHost.show("没有可发送的文件", DesktopToastHost.Duration.SHORT)
             return
+        }
+        if (sources.size < candidates.size) {
+            Logger.w(TAG, "忽略 " + (candidates.size - sources.size) + " 个非文件条目")
         }
         Logger.i(TAG, "接收 " + sources.size + " 个待发送文件")
         requestShare(
@@ -105,4 +110,17 @@ class DesktopFileSharePort :
     ) {
         FileTransferEvents.parse(deviceUuid, event, data)?.let(::upsertTransfer)
     }
+}
+
+/**
+ * 把一项外部来源折成本地文件。
+ *
+ * @param raw `file:` URI 或绝对路径
+ * @return 本地文件或目录；空白项与非本机 URI 返回 null
+ */
+internal fun localFileOf(raw: String): File? {
+    val text = raw.trim()
+    if (text.isEmpty()) return null
+    if (!text.startsWith("file:", ignoreCase = true)) return File(text)
+    return runCatching { File(java.net.URI(text)) }.getOrNull()
 }
