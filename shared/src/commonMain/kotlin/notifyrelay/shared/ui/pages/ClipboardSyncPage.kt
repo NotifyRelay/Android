@@ -2,7 +2,6 @@ package notifyrelay.shared.ui.pages
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -31,8 +30,6 @@ import notifyrelay.shared.ui.port.LocalToastPort
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 剪贴板同步模式；Fcitx5 只在宿主提供配对端口时出现。 */
@@ -105,7 +102,7 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
     ) {
         if (fcitx == null) {
             // 桌面端：只有 core 驱动的同步开关，没有 Fcitx5 与配对
-            SwitchPreference(
+            top.yukonga.miuix.kmp.preference.SwitchPreference(
                 title = "剪贴板同步",
                 summary = "开启后本机与已连接的设备之间自动同步剪贴板文本与图片",
                 checked = enabled,
@@ -146,7 +143,7 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
                         else -> colorScheme.onSurfaceSecondary
                     },
             )
-            WindowDropdownPreference(
+            top.yukonga.miuix.kmp.preference.WindowDropdownPreference(
                 title = "同步模式",
                 summary =
                     when {
@@ -199,32 +196,33 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
                         onCodeChange = { pairingCode = it },
                         enabled = pairingState != "配对中...",
                     )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                if (pairingCode.length != 6) {
-                                    toast?.short("请输入 6 位配对码")
-                                    return@Button
-                                }
-                                pairingState = "配对中..."
-                                fcitx.requestPairing(pairingCode) { success ->
-                                    scope.launch(Dispatchers.Main) {
-                                        if (success) {
-                                            fcitxPaired = true
-                                            pairingState = "配对成功"
-                                            toast?.short("Fcitx5 配对成功")
-                                        } else {
-                                            pairingState = "配对失败，请重试"
-                                            toast?.short("Fcitx5 配对失败")
+                    androidx.compose.foundation.layout
+                        .Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    if (pairingCode.length != 6) {
+                                        toast?.short("请输入 6 位配对码")
+                                        return@Button
+                                    }
+                                    pairingState = "配对中..."
+                                    fcitx.requestPairing(pairingCode) { success ->
+                                        scope.launch(Dispatchers.Main) {
+                                            if (success) {
+                                                fcitxPaired = true
+                                                pairingState = "配对成功"
+                                                toast?.short("Fcitx5 配对成功")
+                                            } else {
+                                                pairingState = "配对失败，请重试"
+                                                toast?.short("Fcitx5 配对失败")
+                                            }
                                         }
                                     }
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text("配对")
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text("配对")
+                            }
                         }
-                    }
                     if (pairingState.isNotEmpty()) {
                         Text(text = pairingState, style = textStyles.body2, color = colorScheme.onSurfaceSecondary)
                     }

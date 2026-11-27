@@ -206,9 +206,10 @@ kotlin.sourceSets
     .kotlin
     .srcDir(batteryUniffiOutDir.resolve("jvmMain/kotlin"))
 
-// ===== 可分发包（createDistributable / runDistributable）的原生库 =====
+// ===== MSIX 应用镜像的原生库 =====
 // 三个 Rust 动态库不随 jar 分发：复制进应用镜像的 app/resources，
 // 启动参数再把 JNA 与 System.loadLibrary 的搜索路径指向该目录。
+// 镜像只作为 createMsix 的输入产出，Windows 端不提供其他分发形式。
 val distributableAppResources = layout.buildDirectory.dir("distributable/appResources")
 
 val prepareDistributableNatives =
@@ -228,11 +229,10 @@ val prepareDistributableNatives =
         from(deviceBatteryLibDir) { include("*.dll") }
     }
 
+// 只接 release 镜像：debug 镜像与 jpackage 安装器在本模块不产出
 tasks
     .matching {
-        it.name.startsWith("createDistributable") ||
-            it.name.startsWith("package") ||
-            it.name == "runDistributable" ||
+        it.name == "createReleaseDistributable" ||
             it.name == "suggestRuntimeModules" ||
             it.name == "prepareAppResources"
     }.configureEach { dependsOn(prepareDistributableNatives) }
@@ -243,9 +243,7 @@ tasks
 // 这里把「原生库文件本身」显式声明为打包任务的输入，内容一变即触发重新打包。
 tasks
     .matching {
-        it.name.startsWith("createDistributable") ||
-            it.name.startsWith("package") ||
-            it.name == "prepareAppResources"
+        it.name == "createReleaseDistributable" || it.name == "prepareAppResources"
     }.configureEach {
         inputs
             .files(
@@ -258,10 +256,8 @@ tasks
             .withPathSensitivity(PathSensitivity.RELATIVE)
     }
 
-tasks
-    .matching {
-        it.name.startsWith("createDistributable") || it.name.startsWith("package")
-    }.configureEach { dependsOn(generateIconIco) }
+// 任务由 Compose 插件在 compose.desktop 配置块之后创建：此处只能延迟匹配
+tasks.matching { it.name == "createReleaseDistributable" }.configureEach { dependsOn(generateIconIco) }
 
 // ===== 应用图标 =====
 // 图标源是矢量文件 src/jvmMain/resources/app_icon.svg：运行期按需要尺寸即时栅格化，
@@ -337,6 +333,73 @@ msix {
         languages.set(listOf("zh-CN", "en-US"))
     }
 }
+
+// ===== 部署 =====
+// 同标识同版本的包会被 Add-AppxPackage 拒绝（0x80073CFB），而版本号取自 version.properties
+// 的前三段、开发期不会每次都改，因此部署一律先卸载再安装。
+//
+// 只在 Windows 上成立：Linux CI 上既没有 pwsh 也没有 PowerShell 部署命令，
+// 任务因此改为「非 Windows 直接跳过」，而不是调用外部脚本。
+val deployMsix =
+    tasks.register("deployMsix") {
+        description = "构建并安装 MSIX：先卸载同标识旧包，再安装新包（非 Windows 跳过）"
+        group = "distribution"
+        dependsOn("createMsix")
+        val msixFile = layout.buildDirectory.file("NotifyRelay.msix")
+        // 安装是外部副作用，不参与增量判定
+        outputs.upToDateWhen { false }
+        doLast {
+            if (!System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) {
+                logger.lifecycle("deployMsix: 仅 Windows 支持，已跳过")
+                return@doLast
+            }
+            val msix = msixFile.get().asFile
+            require(msix.isFile) { "MSIX 产物缺失：" + msix.absolutePath }
+            // 运行中的进程会占用应用镜像里的原生库，卸载前先停掉
+            runProcess(listOf("taskkill", "/IM", "NotifyRelay.exe", "/F"), ignoreFailure = true)
+            // 卸载同标识旧包；未安装时 PowerShell 的管道为空，不产生动作
+            runProcess(
+                listOf(
+                    "powershell",
+                    "-NoProfile",
+                    "-Command",
+                    uninstallCommand,
+                ),
+                ignoreFailure = true,
+            )
+            // 卸载是异步完成的，紧接着安装会撞上「正在更新」错误
+            Thread.sleep(1200)
+            runProcess(listOf("powershell", "-NoProfile", "-Command", "Add-AppxPackage -Path '" + msix.absolutePath + "'"))
+            logger.lifecycle("deployMsix: 已安装 " + msix.absolutePath)
+        }
+    }
+
+/**
+ * 卸载同标识包的 PowerShell 命令。
+ *
+ * 只用不带变量的命令形式：Gradle 的 Kotlin 脚本模板会吞掉字面 `$`，
+ * 而 `Get-AppxPackage` 的输出对象可直接作为参数传给 `Remove-AppxPackage`。
+ */
+val uninstallCommand: String =
+    "Get-AppxPackage -Name 'NotifyRelay.Desktop' | Remove-AppxPackage -ErrorAction SilentlyContinue"
+
+/** 执行一条外部命令；[ignoreFailure] 为 true 时忽略非零退出码。 */
+fun runProcess(
+    command: List<String>,
+    ignoreFailure: Boolean = false,
+) {
+    val process =
+        ProcessBuilder(command)
+            .redirectErrorStream(true)
+            .start()
+    val output = process.inputStream.bufferedReader().readText()
+    val code = process.waitFor()
+    if (output.isNotBlank()) logger.lifecycle(output.trim())
+    if (code != 0 && !ignoreFailure) {
+        throw GradleException("命令失败（退出码 " + code + "）：" + command.joinToString(" "))
+    }
+}
+
 // 原生库经 System.loadLibrary 载入，JDK 24+ 默认对未具名模块的原生访问告警；
 // 显式放行以消除 "A restricted method in java.lang.System has been called" 警告。
 val nativeAccessArgs = listOf("--enable-native-access=ALL-UNNAMED")
@@ -381,8 +444,10 @@ compose.desktop {
                 "-Dstderr.encoding=UTF-8",
             )
         nativeDistributions {
-            // Windows 端以 MSIX 分发（createMsix），jpackage 安装器只保留另外两个平台
-            targetFormats(TargetFormat.Dmg, TargetFormat.Deb)
+            // Windows 端只以 MSIX 分发：不产出任何 jpackage 安装器。
+            // AppImage 是「应用目录」本身，也是 createReleaseDistributable 的产物格式，
+            // 作为 createMsix 的输入存在，不作为对外分发形式。
+            targetFormats(TargetFormat.AppImage)
             packageName = "NotifyRelay"
             packageVersion = "1.0.0"
             appResourcesRootDir.set(distributableAppResources)
