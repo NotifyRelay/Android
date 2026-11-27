@@ -14,11 +14,13 @@ import notifyrelay.shared.ui.port.LocalClipboardPort
 import notifyrelay.shared.ui.port.LocalClipboardSyncPort
 import notifyrelay.shared.ui.port.LocalFilePickerPort
 import notifyrelay.shared.ui.port.LocalFileSharePort
+import notifyrelay.shared.ui.port.LocalFileTransferHistoryPort
 import notifyrelay.shared.ui.port.LocalIntentLaunchPort
 import notifyrelay.shared.ui.port.LocalScrcpyPort
 import notifyrelay.shared.ui.port.LocalSystemBarPort
 import notifyrelay.shared.ui.port.LocalThemePort
 import notifyrelay.shared.ui.port.LocalToastPort
+import notifyrelay.shared.ui.port.StoredFileTransferHistoryPort
 import notifyrelay.shared.ui.port.SystemBarPort
 import notifyrelay.shared.ui.port.ThemeBaseIndex
 import notifyrelay.shared.ui.port.ThemePort
@@ -158,6 +160,7 @@ fun ProvideDesktopUiPorts(
         LocalBitmapPort provides DesktopBitmapPort,
         LocalClipboardSyncPort provides DataLayerDesktop.clipboardSync,
         LocalFileSharePort provides DataLayerDesktop.fileShare,
+        LocalFileTransferHistoryPort provides StoredFileTransferHistoryPort,
         LocalFilePickerPort provides filePicker,
         LocalScrcpyPort provides DesktopScrcpyPort,
         content = content,

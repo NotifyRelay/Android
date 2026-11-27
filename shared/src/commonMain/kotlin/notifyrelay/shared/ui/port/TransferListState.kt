@@ -32,6 +32,12 @@ class TransferListState {
             }
     }
 
+    /** 按 (xid, 对端) 找现有条目；不存在返回 null。 */
+    fun find(
+        xid: UInt,
+        peerName: String,
+    ): TransferItem? = state.value.firstOrNull { it.xid == xid && it.peerName == peerName }
+
     /** 清空。 */
     fun clear() {
         state.value = emptyList()

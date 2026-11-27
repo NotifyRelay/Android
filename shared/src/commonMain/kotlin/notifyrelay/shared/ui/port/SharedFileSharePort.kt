@@ -100,12 +100,24 @@ abstract class SharedFileSharePort(
      * 对端名按 uuid 反查；查不到时保留 uuid，便于按日志定位。
      */
     protected fun upsertTransfer(item: TransferItem): TransferItem {
+        val peerName = deviceNameOf(item.peerName) ?: item.peerName
+        // 终态与队列事件不带文件名：沿用同一笔传输先前事件给出的名字，避免标题退回类型名
+        val existing = transferList.find(item.xid, peerName)
+        val fileName =
+            item.fileName.takeIf { it != FileTransferEvents.labelOf(item.kind) }
+                ?: existing?.fileName
+                ?: item.fileName
         val resolved =
             item.copy(
                 direction = if (item.xid in outboundXids) TransferDirection.OUTBOUND else item.direction,
-                peerName = deviceNameOf(item.peerName) ?: item.peerName,
+                peerName = peerName,
+                fileName = fileName,
             )
         transferList.upsert(resolved)
+        // 终态写入历史：进行中的条目只留在内存列表，库里的每一行都已有结论
+        if (resolved.state == TransferState.COMPLETED || resolved.state == TransferState.FAILED) {
+            StoredFileTransferHistoryPort.record(resolved.xid.toLong(), resolved)
+        }
         // 只对入站批次发信号：出站已有发起方的即时反馈，重复提示会吵
         if (resolved.direction == TransferDirection.INBOUND) inboundSignal.tryEmit(resolved)
         return resolved

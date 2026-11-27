@@ -1,30 +1,41 @@
 package notifyrelay.shared.ui.screen
 
 import androidx.compose.runtime.Composable
+import notifyrelay.shared.ui.common.DebugFlags
+import notifyrelay.shared.ui.navigation.HistoryTabs
 import notifyrelay.shared.ui.navigation.Navigator
+import notifyrelay.shared.ui.pages.history.FileTransferHistoryScreen
+import notifyrelay.shared.ui.pages.history.NotificationHistoryScreen
+import notifyrelay.shared.ui.pages.history.SuperIslandHistoryScreen
 
 /**
  * 历史页面屏幕。
  *
- * 三个子页签由调用方注入；容器样式见 [TabbedScreen]。
+ * 子页签依次为「通知」「超级岛」「文件传输」；开发者在开发者选项里打开聊天测试后，
+ * 末尾再追加「聊天测试」。容器样式见 [TabbedScreen]。
  *
- * @param notificationHistory 通知历史子页。
- * @param superIslandHistory 超级岛历史子页。
- * @param chatTest 聊天测试子页。
+ * @param navigator 当前导航器。
+ * @param chatTest 聊天测试子页；仅在开关开启时渲染。
  */
 @Composable
 fun HistoryScreen(
     navigator: Navigator,
-    notificationHistory: @Composable () -> Unit,
-    superIslandHistory: @Composable () -> Unit,
     chatTest: @Composable () -> Unit,
 ) {
-    val tabTitles = listOf("通知历史", "超级岛历史", "聊天测试")
-    TabbedScreen(tabTitles) { page ->
+    val chatTestEnabled = DebugFlags.CHAT_TEST_ENABLED.value
+    val tabTitles =
+        if (chatTestEnabled) {
+            listOf("通知", "超级岛", "文件传输", "聊天测试")
+        } else {
+            listOf("通知", "超级岛", "文件传输")
+        }
+
+    TabbedScreen(tabTitles, requestedTab = HistoryTabs.requestedTab) { page ->
         when (page) {
-            0 -> notificationHistory()
-            1 -> superIslandHistory()
-            2 -> chatTest()
+            HistoryTabs.NOTIFICATIONS -> NotificationHistoryScreen()
+            HistoryTabs.SUPER_ISLAND -> SuperIslandHistoryScreen()
+            HistoryTabs.FILE_TRANSFERS -> FileTransferHistoryScreen()
+            HistoryTabs.CHAT_TEST -> chatTest()
         }
     }
 }

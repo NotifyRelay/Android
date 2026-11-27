@@ -117,10 +117,10 @@ class MainActivity : FragmentActivity() {
                     val navigator = rememberNavigator(Route.Main)
                     if (navigateToFileTransfers) {
                         androidx.compose.runtime.LaunchedEffect(Unit) {
-                            // 已在传输页时不再压栈：重复压栈会让同一路由出现在栈里多次
-                            if (navigator.backStack.lastOrNull() != Route.FileTransfers) {
-                                navigator.push(Route.FileTransfers)
-                            }
+                            // 传输历史是历史大页的子页签，不再压栈独立路由
+                            notifyrelay.shared.ui.navigation.HistoryTabs.request(
+                                notifyrelay.shared.ui.navigation.HistoryTabs.FILE_TRANSFERS,
+                            )
                         }
                     }
                     MainActivityContent(navigator)

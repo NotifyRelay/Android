@@ -1,9 +1,16 @@
 package notifyrelay.shared.ui.dialog
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,22 +24,25 @@ import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
 import notifyrelay.shared.ui.common.bytesToReadable
 import notifyrelay.shared.ui.port.LocalFileSharePort
 import notifyrelay.shared.ui.port.ShareFile
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Close2
+import top.yukonga.miuix.kmp.icon.extended.Forward
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /**
  * 分享目标选择弹窗。
  *
- * 设备列表取自已配对全集：在线项可点，离线项显示但不可点。
- * 目标设备单选，确认后由端口发起文件通道传输。
+ * 设备列表取自已配对全集：在线项可选，离线项显示但不可选。
+ * 目标设备单选，未选中时发送按钮禁用，确认后由端口发起文件通道传输。
  */
 @Composable
 fun ShareTargetDialog(
     queryPort: DeviceQueryPort,
-    modifier: Modifier = Modifier,
 ) {
     val port = LocalFileSharePort.current ?: return
     val pending by port.pending.collectAsState()
@@ -42,27 +52,14 @@ fun ShareTargetDialog(
     val share = pending ?: return
     val rows = pairedRows(queryPort, devices)
 
-    WindowBottomSheet(
+    NotifyRelayDialog(
         show = true,
-        modifier = modifier,
         title = "选择目标设备",
-        startAction = null,
-        endAction = null,
-        backgroundColor = BottomSheetDefaults.backgroundColor(),
-        enableWindowDim = true,
-        cornerRadius = BottomSheetDefaults.cornerRadius,
-        sheetMaxWidth = BottomSheetDefaults.maxWidth,
+        summary = null,
         onDismissRequest = {
             selected = null
             port.cancelPending()
         },
-        onDismissFinished = null,
-        outsideMargin = BottomSheetDefaults.outsideMargin,
-        insideMargin = BottomSheetDefaults.insideMargin,
-        defaultWindowInsetsPadding = true,
-        dragHandleColor = BottomSheetDefaults.dragHandleColor(),
-        allowDismiss = true,
-        enableNestedScroll = true,
     ) {
         DialogBody(
             summary = describeShare(share.files),
@@ -82,7 +79,7 @@ fun ShareTargetDialog(
     }
 }
 
-/** 弹窗主体：摘要、设备项与底部操作。 */
+/** 弹窗主体：分享摘要、设备单选列表与底部操作。 */
 @Composable
 private fun DialogBody(
     summary: String,
@@ -94,7 +91,9 @@ private fun DialogBody(
 ) {
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
-    Column {
+    val scrollState = rememberScrollState()
+
+    Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = summary,
             style = textStyles.body2,
@@ -107,52 +106,66 @@ private fun DialogBody(
                 style = textStyles.body2,
                 color = colorScheme.onSurfaceSecondary,
             )
-        }
-        rows.forEach { (device, online) -> DeviceRow(device, online, selected, onSelect) }
-        Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-            TextButton(text = "取消", onClick = onCancel, modifier = Modifier.fillMaxWidth())
-            TextButton(
-                text = "发送",
-                onClick = { if (selected != null) onConfirm() },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-/** 单个设备项：离线项不响应点击。 */
-@Composable
-private fun DeviceRow(
-    device: DeviceInfo,
-    online: Boolean,
-    selected: String?,
-    onSelect: (String) -> Unit,
-) {
-    val colorScheme = MiuixTheme.colorScheme
-    val textStyles = MiuixTheme.textStyles
-    val picked = selected == device.uuid
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .then(
-                    if (online) {
-                        Modifier.clickable { onSelect(device.uuid) }
-                    } else {
+        } else {
+            Card {
+                Column(
+                    modifier =
                         Modifier
-                    },
-                ).padding(vertical = 10.dp),
-    ) {
-        Text(
-            text = device.displayName + if (picked) "  ✓" else "",
-            style = textStyles.body2,
-            color = if (online) colorScheme.onBackground else colorScheme.onSurfaceSecondary,
-        )
-        Text(
-            text = if (online) "在线" else "离线",
-            style = textStyles.body2,
-            color = colorScheme.onSurfaceSecondary,
-        )
+                            .fillMaxWidth()
+                            .heightIn(max = 280.dp)
+                            .verticalScroll(scrollState),
+                ) {
+                    rows.forEach { (device, online) ->
+                        RadioButtonPreference(
+                            title = device.displayName,
+                            summary = if (online) "在线" else "离线",
+                            selected = selected == device.uuid,
+                            enabled = online,
+                            onClick = { onSelect(device.uuid) },
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Button(
+                onClick = onCancel,
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Close2,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    text = "取消",
+                    style = textStyles.button,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            Button(
+                onClick = onConfirm,
+                enabled = selected != null,
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Forward,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    text = "发送",
+                    style = textStyles.button,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
     }
 }
 

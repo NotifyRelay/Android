@@ -1,0 +1,81 @@
+package notifyrelay.shared.ui.pages.history
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import notifyrelay.shared.ui.common.DoubleClickConfirmButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.FloatingToolbar
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ToolbarPosition
+import top.yukonga.miuix.kmp.theme.Colors
+
+/**
+ * 历史类页面的统一外壳：内容区 + 右下角「清除」悬浮按钮。
+ *
+ * 通知、超级岛与文件传输三个历史页共用同一套外壳与清除交互，
+ * 差异只在 [showClearAction] 的显示条件与内容本身。
+ *
+ * @param showClearAction 是否显示清除按钮；列表为空时为 false。
+ * @param onClear 确认清除后的回调。
+ * @param colorScheme 当前配色。
+ * @param contentPadding 内容区内边距。
+ * @param content 页面内容。
+ */
+@Composable
+fun HistoryClearScaffold(
+    showClearAction: Boolean,
+    onClear: () -> Unit,
+    colorScheme: Colors,
+    contentPadding: Dp = 16.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Scaffold(
+        containerColor = colorScheme.background,
+        floatingToolbar = {
+            if (showClearAction) {
+                FloatingToolbar(
+                    color = colorScheme.primary,
+                    cornerRadius = 20.dp,
+                    showDivider = false,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        DoubleClickConfirmButton(
+                            text = "清除",
+                            confirmText = "确认?",
+                            onClick = {},
+                            onConfirm = onClear,
+                            colors = ButtonDefaults.buttonColorsPrimary(),
+                            confirmColors = ButtonDefaults.buttonColors(color = colorScheme.error),
+                            textColor = colorScheme.onPrimary,
+                            confirmTextColor = colorScheme.onError,
+                        )
+                    }
+                }
+            }
+        },
+        floatingToolbarPosition = ToolbarPosition.BottomEnd,
+        content = { paddingValues ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .padding(contentPadding),
+                content = content,
+            )
+        },
+    )
+}

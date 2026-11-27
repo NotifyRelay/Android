@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import notifyrelay.data.database.dao.AppConfigDao
 import notifyrelay.data.database.dao.AppDao
 import notifyrelay.data.database.dao.AppDeviceDao
+import notifyrelay.data.database.dao.FileTransferHistoryDao
 import notifyrelay.data.database.dao.FilterListDao
 import notifyrelay.data.database.dao.NotificationRecordDao
 import notifyrelay.data.database.dao.SuperIslandHistoryDao
@@ -16,6 +17,7 @@ import notifyrelay.data.database.entity.AppConfigEntity
 import notifyrelay.data.database.entity.AppDeviceEntity
 import notifyrelay.data.database.entity.AppEntity
 import notifyrelay.data.database.entity.BlackListEntryEntity
+import notifyrelay.data.database.entity.FileTransferHistoryEntity
 import notifyrelay.data.database.entity.FilterEntryEntity
 import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.entity.PackageGroupEntity
@@ -42,6 +44,8 @@ import notifyrelay.data.database.entity.WhiteListEntryEntity
  * v8: 名单类配置从app_config移出为独立表（black_list_entries、white_list_entries、filter_entries、package_groups、package_group_items），镜像过滤默认包名入库
  * v9: devices 表退役，数据转存到 device_migration 供应用层一次性交给 Rust
  * v10: super_island_history.picMap 的 JSON 列拆为 super_island_history_images 关联表
+ * v11: 新增 file_transfer_history 表
+ * v12: file_transfer_history 新增 doneBytes 字段
  */
 
 @Database(
@@ -60,8 +64,9 @@ import notifyrelay.data.database.entity.WhiteListEntryEntity
         FilterEntryEntity::class,
         PackageGroupEntity::class,
         PackageGroupItemEntity::class,
+        FileTransferHistoryEntity::class,
     ],
-    version = 10,
+    version = 12,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -81,4 +86,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun superIslandMirrorFilterDao(): SuperIslandMirrorFilterDao
 
     abstract fun filterListDao(): FilterListDao
+
+    abstract fun fileTransferHistoryDao(): FileTransferHistoryDao
 }

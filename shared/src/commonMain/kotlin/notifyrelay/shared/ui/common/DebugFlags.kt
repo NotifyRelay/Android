@@ -26,11 +26,15 @@ object DebugFlags {
      */
     val OVERLAY_REGION_DEBUG: MutableState<Boolean> = mutableStateOf(false)
 
+    /** 聊天测试页：开启后在历史大页末尾追加「聊天测试」页签，关闭时不出现。 */
+    val CHAT_TEST_ENABLED: MutableState<Boolean> = mutableStateOf(false)
+
     /** 从偏好装载初值；[read] 以（键, 默认值）读取布尔偏好。 */
     fun load(read: (String, Boolean) -> Boolean) {
         DEBUG_UI_ENABLED.value = read(KEY_DEBUG_UI_ENABLED, false)
         FILTERED_NOTIFICATION_LOG_ENABLED.value = read(KEY_FILTERED_NOTIFICATION_LOG_ENABLED, true)
         OVERLAY_REGION_DEBUG.value = read(KEY_OVERLAY_REGION_DEBUG, false)
+        CHAT_TEST_ENABLED.value = read(KEY_CHAT_TEST_ENABLED, false)
         Logger.enableFilteredNotificationLog = FILTERED_NOTIFICATION_LOG_ENABLED.value
     }
 
@@ -62,6 +66,15 @@ object DebugFlags {
         write(KEY_OVERLAY_REGION_DEBUG, enabled)
     }
 
+    /** 写入聊天测试页开关并持久化。 */
+    fun setChatTestEnabled(
+        enabled: Boolean,
+        write: (String, Boolean) -> Unit,
+    ) {
+        CHAT_TEST_ENABLED.value = enabled
+        write(KEY_CHAT_TEST_ENABLED, enabled)
+    }
+
     /** 调试 UI 开关的偏好键。 */
     const val KEY_DEBUG_UI_ENABLED = "debug_ui_enabled"
 
@@ -70,4 +83,7 @@ object DebugFlags {
 
     /** 叠加层可点击区域调试开关的偏好键。 */
     const val KEY_OVERLAY_REGION_DEBUG = "overlay_region_debug"
+
+    /** 聊天测试页开关的偏好键。 */
+    const val KEY_CHAT_TEST_ENABLED = "chat_test_enabled"
 }

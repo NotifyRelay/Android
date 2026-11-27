@@ -396,16 +396,15 @@ fun main(args: Array<String>) {
                     }
                 }
 
-            // 分享确认发送后进入传输页：进度与失败原因只在该页展示
+            // 分享确认发送后切到历史大页的「文件传输」子页：进度、方向与失败原因都在那里
             LaunchedEffect(navigator) {
                 var seen = DataLayerDesktop.fileShare?.sentCount?.value ?: 0
                 DataLayerDesktop.fileShare?.sentCount?.collect { count ->
                     if (count > seen) {
                         seen = count
-                        // 已在传输页时不再压栈：重复压栈会让同一路由出现在栈里多次
-                        if (navigator.backStack.lastOrNull() != Route.FileTransfers) {
-                            navigator.push(Route.FileTransfers)
-                        }
+                        navigator.popUntil { it is Route.Main }
+                        val historyTab = notifyrelay.shared.ui.navigation.HistoryTabs
+                        historyTab.request(historyTab.FILE_TRANSFERS)
                     }
                 }
             }
@@ -574,10 +573,7 @@ private fun DesktopRoot(
                             )
                         }
                     }
-                    entry<Route.FileTransfers> {
-                        notifyrelay.shared.ui.pages
-                            .FileTransferPage(onBack = { navigator.pop() })
-                    }
+
                     entry<Route.Settings> { SettingsScreen(showOverlayEntry = true) }
                     entry<Route.SettingsRemoteFilter> { SettingsRemoteFilterScreen() }
                     entry<Route.SettingsLocalFilter> { SettingsLocalFilterScreen() }

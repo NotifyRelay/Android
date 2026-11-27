@@ -2,8 +2,6 @@ package notifyrelay.shared.ui.screen
 
 import androidx.compose.runtime.Composable
 import notifyrelay.shared.ui.navigation.Navigator
-import notifyrelay.shared.ui.pages.history.NotificationHistoryScreen
-import notifyrelay.shared.ui.pages.history.SuperIslandHistoryScreen
 import notifyrelay.shared.ui.screen.devicelist.DeviceListScreenContent
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -40,9 +38,9 @@ fun DeviceListTabContent(
 }
 
 /**
- * 历史页签内容：通知历史、超级岛历史与聊天测试三个子页。
+ * 历史页签内容：通知、超级岛、文件传输三个子页，聊天测试开启时追加第四个。
  *
- * 前两个子页两端同源；聊天测试依赖平台的消息发送能力，由调用方注入。
+ * 前三个子页两端同源；聊天测试依赖平台的消息发送能力，由调用方注入。
  *
  * @param navigator 当前导航器。
  * @param chatTest 聊天测试子页。
@@ -52,10 +50,5 @@ fun HistoryTabContent(
     navigator: Navigator,
     chatTest: @Composable () -> Unit,
 ) {
-    HistoryScreen(
-        navigator,
-        notificationHistory = { NotificationHistoryScreen() },
-        superIslandHistory = { SuperIslandHistoryScreen() },
-        chatTest = chatTest,
-    )
+    HistoryScreen(navigator, chatTest = chatTest)
 }
