@@ -66,5 +66,9 @@ kotlin {
             // 超级岛公共 UI（音乐控制页复用媒体浮窗 MediaIslandCompose）
             implementation(project(":superislandui"))
         }
+
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
     }
 }

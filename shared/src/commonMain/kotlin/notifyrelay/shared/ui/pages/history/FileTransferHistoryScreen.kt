@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import notifyrelay.base.util.TimestampFormatter
+import notifyrelay.shared.ui.common.FileTypeIcon
 import notifyrelay.shared.ui.common.bytesToReadable
 import notifyrelay.shared.ui.pages.rememberDeleteSwipeWidth
 import notifyrelay.shared.ui.port.FileTransferEvents
@@ -181,6 +183,8 @@ private fun TransferCard(
         pressFeedbackType = PressFeedbackType.Tilt,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            FileTypeIcon(path = title, iconSize = 20.dp)
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = title,
                 style = textStyles.title3,
