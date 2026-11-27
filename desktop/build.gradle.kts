@@ -280,13 +280,296 @@ val generateIconIco =
         }
     }
 
+// ===== MSIX 签名证书派生 =====
+// 证书与清单 Publisher 同源：先由 Android 签名私钥派生证书，再读回它的 Subject 写入清单。
+// signtool 要求两者逐字节一致，字段顺序与缩写都以读回结果为准；
+// Publisher 绑定派生任务的输出文件，缺少派生结果时打包直接失败，不回退到手写值。
+
+/** 派生出的签名证书，同时作为打包的签名输入。 */
+val msixSigningPfx = layout.buildDirectory.file("msix-signing.pfx")
+
+/** 派生证书 Subject 的回写位置，清单 Publisher 取自此处。 */
+val msixPublisherFile = layout.buildDirectory.file("msix-publisher.txt")
+
+/** 派生证书的公钥部分（DER 编码），随发行包发布供安装前导入受信任根。 */
+val msixSigningCer = layout.buildDirectory.file("msix-signing.cer")
+
+/** 派生证书的口令。 */
+val msixSigningPassword = "NotifyRelayMsix"
+
+/**
+ * 待签证书的 Subject 字段表，每行一个 `name=value`。
+ *
+ * 取自 Android 签名密钥库中该别名证书的持有者信息：两端对外身份同一份来源，
+ * 不另写一份 DN。MSIX 的 Publisher 按 DN 语法校验，值里不能出现 `/ # + , " < > ;`，
+ * 故这些字符换成连字符（`github/xzy-nine` → `github-xzy-nine`）。
+ */
+fun signingSubjectFields(): List<String> {
+    val keystore = signingKeystore ?: error("未找到 Android 签名密钥库")
+    val owner =
+        runProcess(
+            listOf(
+                findTool("keytool"),
+                "-J-Duser.language=en",
+                "-list",
+                "-v",
+                "-keystore",
+                keystore,
+                "-storepass",
+                signingValue("STORE_PASSWORD"),
+                "-alias",
+                signingValue("KEY_ALIAS"),
+            ),
+        ).lineSequence()
+            .firstOrNull { it.startsWith("Owner:") }
+            ?.substringAfter("Owner:")
+            ?.trim()
+            ?: error("密钥库证书缺少 Owner 信息")
+    return owner
+        .split(",")
+        .map { it.trim().replace("/", "-").replace("#", "-") }
+        .filter { it.contains('=') }
+}
+
+/** 证书序列号：固定值，使同一密钥库每次派生出同一张证书；openssl 以 `0x` 前缀表示十六进制。 */
+val msixCertSerial: String = "0x4E6F7469667952656C6179"
+
+/** 证书生效时间（UTC），固定值。 */
+val msixCertNotBefore: String = "20250101000000Z"
+
+/** 证书失效时间（UTC），固定值。 */
+val msixCertNotAfter: String = "20501231235959Z"
+
+val deriveMsixSigningCert =
+    tasks.register("deriveMsixSigningCert") {
+        description = "由 Android 签名私钥派生 MSIX 签名证书并回读 Publisher"
+        group = "distribution"
+        val pfxFile = msixSigningPfx
+        val publisherFile = msixPublisherFile
+        val password = msixSigningPassword
+        inputs.property("subjectFromKeystore", true)
+        inputs.property("password", password)
+        // 取 Provider：配置阶段不解析密钥库，缺签名材料的构建（如仅编译、Lint）不受影响
+        inputs.property("keystore", providers.provider { signingKeystore.orEmpty() })
+        inputs.property("alias", providers.provider { signingValue("KEY_ALIAS") })
+        outputs.file(pfxFile)
+        outputs.file(publisherFile)
+        outputs.file(msixSigningCer)
+        doLast {
+            val keytool = findTool("keytool")
+            val openssl = findTool("openssl")
+            val subjectFields = signingSubjectFields()
+            val work = pfxFile.get().asFile.parentFile
+            work.mkdirs()
+            val keyPem = File(work, "msix-key.pem")
+            val certPem = File(work, "msix-cert.pem")
+            val configFile = File(work, "msix-req.cnf")
+            val intermediate = File(work, "msix-intermediate.p12")
+
+            runProcess(
+                listOf(
+                    keytool,
+                    "-importkeystore",
+                    "-srckeystore",
+                    signingKeystore ?: error("未找到 Android 签名密钥库"),
+                    "-srcstoretype",
+                    "PKCS12",
+                    "-srcstorepass",
+                    signingValue("STORE_PASSWORD"),
+                    "-srcalias",
+                    signingValue("KEY_ALIAS"),
+                    "-srckeypass",
+                    signingValue("KEY_PASSWORD"),
+                    "-destkeystore",
+                    intermediate.absolutePath,
+                    "-deststoretype",
+                    "PKCS12",
+                    "-deststorepass",
+                    password,
+                    "-destkeypass",
+                    password,
+                    "-destalias",
+                    signingValue("KEY_ALIAS"),
+                    "-noprompt",
+                ),
+            )
+            runProcess(
+                listOf(
+                    openssl,
+                    "pkcs12",
+                    "-in",
+                    intermediate.absolutePath,
+                    "-nocerts",
+                    "-nodes",
+                    "-passin",
+                    "pass:" + password,
+                    "-out",
+                    keyPem.absolutePath,
+                ),
+            )
+
+            configFile.writeText(opensslReqConfig(subjectFields))
+            // 序列号与有效期固定：openssl 默认取随机序列号与当前时间，会让同一密钥库
+            // 每次派生出不同指纹的证书，已导入信任存储的旧证书随之失效。
+            // 固定这两项后，派生结果只由密钥库内容决定。
+            runProcess(
+                listOf(
+                    openssl,
+                    "req",
+                    "-x509",
+                    "-new",
+                    "-key",
+                    keyPem.absolutePath,
+                    "-sha256",
+                    "-set_serial",
+                    msixCertSerial,
+                    "-not_before",
+                    msixCertNotBefore,
+                    "-not_after",
+                    msixCertNotAfter,
+                    "-config",
+                    configFile.absolutePath,
+                    "-out",
+                    certPem.absolutePath,
+                ),
+            )
+            runProcess(
+                listOf(
+                    openssl,
+                    "pkcs12",
+                    "-export",
+                    "-inkey",
+                    keyPem.absolutePath,
+                    "-in",
+                    certPem.absolutePath,
+                    "-out",
+                    pfxFile.get().asFile.absolutePath,
+                    "-passout",
+                    "pass:" + password,
+                ),
+            )
+
+            // 读回证书的实际 Subject：字段顺序由 openssl 编码决定，Publisher 照它写
+            val subject =
+                runProcess(
+                    listOf(openssl, "x509", "-in", certPem.absolutePath, "-noout", "-subject", "-nameopt", "RFC2253"),
+                ).substringAfter("subject=").trim()
+            publisherFile.get().asFile.writeText(subject)
+            // 公钥部分是 DER 编码：Windows 双击即可导入受信任根，不含私钥
+            runProcess(
+                listOf(openssl, "x509", "-in", certPem.absolutePath, "-outform", "DER", "-out", msixSigningCer.get().asFile.absolutePath),
+            )
+
+            keyPem.delete()
+            intermediate.delete()
+            logger.lifecycle("MSIX 签名证书已派生，Publisher=" + subject)
+        }
+    }
+
+// 证书与 Publisher 都是打包的输入；插件的 signingPfxFile 为 @InputFile，
+// Gradle 在执行 createMsix 前会校验其存在，故必须在任务图里排到派生之后
+tasks.matching { it.name == "createMsix" || it.name == "createAppxManifest" }.configureEach {
+    dependsOn(deriveMsixSigningCert)
+}
+
+/**
+ * 把证书 Subject 的 `ST=` 换成 MSIX 的 `S=`。
+ *
+ * openssl 用 `ST` 表示省/州，MSIX 的 Publisher 正则只接受 `S`。
+ */
+fun toMsixPublisher(subject: String): String =
+    subject.split(",").joinToString(", ") { field ->
+        val trimmed = field.trim()
+        if (trimmed.startsWith("ST=")) "S=" + trimmed.removePrefix("ST=") else trimmed
+    }
+
+/**
+ * 生成 openssl 的证书请求配置。
+ *
+ * @param subjectFields 每行一个 `name=value` 的 Subject 字段表
+ */
+fun opensslReqConfig(subjectFields: List<String>): String =
+    buildString {
+        appendLine("[req]")
+        appendLine("distinguished_name = dn")
+        appendLine("x509_extensions = v3")
+        appendLine("prompt = no")
+        appendLine()
+        appendLine("[dn]")
+        subjectFields.forEach { appendLine(it) }
+        appendLine()
+        appendLine("[v3]")
+        appendLine("basicConstraints = critical,CA:FALSE")
+        appendLine("subjectKeyIdentifier = hash")
+        appendLine("keyUsage = critical,digitalSignature")
+        appendLine("extendedKeyUsage = codeSigning")
+    }
+
+/** 仓库根的 `local.properties`。 */
+val localProperties: Properties by lazy {
+    Properties().apply {
+        rootProject
+            .file("local.properties")
+            .takeIf { it.isFile }
+            ?.inputStream()
+            ?.use { load(it) }
+    }
+}
+
+/**
+ * Android 签名密钥库路径：`KEYSTORE_PATH` 环境变量优先，其次 `local.properties`。
+ *
+ * 配置值可以是密钥库文件，也可以是存放 `PublicHub` 的目录。
+ */
+val signingKeystore: String? by lazy {
+    val configured =
+        System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+            ?: localProperties.getProperty("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    configured?.let { path ->
+        val file = File(path)
+        val resolved =
+            if (file.isDirectory) {
+                file
+                    .listFiles()
+                    ?.firstOrNull { it.isFile && (it.name == "PublicHub.jks" || it.name == "PublicHub") }
+            } else {
+                file
+            }
+        (resolved ?: file).absolutePath
+    }
+}
+
+/** 与密钥库同目录的 `signing.local.properties`。 */
+val signingLocalProperties: Properties by lazy {
+    val file = signingKeystore?.let { File(it).parentFile }?.resolve("signing.local.properties")
+    Properties().apply {
+        file?.takeIf { it.isFile }?.inputStream()?.use { load(it) }
+    }
+}
+
+/**
+ * 密钥库口令、私钥口令与别名：环境变量优先，其次 `signing.local.properties`。
+ *
+ * @param key 环境变量名，同时是属性键名
+ */
+fun signingValue(key: String): String =
+    System.getenv(key)?.takeIf { it.isNotBlank() }
+        ?: signingLocalProperties.getProperty(key)
+        ?: error("缺少 " + key)
+
+/** 解析外部工具路径；openssl 优先取 Git for Windows 自带的那份。 */
+fun findTool(name: String): String {
+    val windows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+    if (windows && name == "openssl") {
+        listOf("C:/Program Files/Git/usr/bin/openssl.exe", "C:/Program Files (x86)/Git/usr/bin/openssl.exe")
+            .firstOrNull { File(it).isFile }
+            ?.let { return it }
+    }
+    return name + if (windows) ".exe" else ""
+}
+
 // ===== MSIX 分发 =====
 // 打包与签名由 de.stefan-oltmann.gradle-msix-plugin 完成，清单模板额外声明共享目标与启动任务。
-// 签名参数：本地用固定测试证书，CI/发布用 -PmsixPfx / -PmsixPassword 覆盖。
-val msixPfx: String =
-    (project.findProperty("msixPfx") as String?)
-        ?: "C:/Users/Public/NotifyRelay/NotifyRelayTest.pfx"
-val msixPassword: String = (project.findProperty("msixPassword") as String?) ?: "NotifyRelayTest"
 // MSIX 版本为四段且每段不超过 65535：前三段取自 versionName，第四段固定为 0。
 val msixVersion: String by lazy {
     val props = Properties()
@@ -308,16 +591,14 @@ msix {
             "../shared/src/commonMain/composeResources/drawable/app_icon_tile.svg",
         ),
     )
-    // 证书在仓库外；缺失时跳过签名
-    File(msixPfx).takeIf { it.isFile }?.let { pfx ->
-        signingPfx.set(pfx)
-        signingPassword.set(msixPassword)
-    }
+    // 证书由 deriveMsixSigningCert 在打包前派生
+    signingPfx.set(msixSigningPfx)
+    signingPassword.set(msixSigningPassword)
     manifest {
         templateFile.set(layout.projectDirectory.file("msix/AppxManifest.template.xml"))
         identityName.set("NotifyRelay.Desktop")
-        publisher.set("CN=NotifyRelay")
-        // 安装用 Add-AppxPackage -ForceUpdateFromAnyVersion 覆盖同标识包
+        // Publisher 与签名证书 Subject 必须逐字节一致：取派生任务回读的结果
+        publisher.set(providers.fileContents(msixPublisherFile).asText.map { toMsixPublisher(it.trim()) })
         version.set(msixVersion)
         processorArchitecture.set("x64")
         displayName.set("NotifyRelay")
@@ -383,11 +664,11 @@ val deployMsix =
 val uninstallCommand: String =
     "Get-AppxPackage -Name 'NotifyRelay.Desktop' | Remove-AppxPackage -ErrorAction SilentlyContinue"
 
-/** 执行一条外部命令；[ignoreFailure] 为 true 时忽略非零退出码。 */
+/** 执行一条外部命令并返回标准输出；[ignoreFailure] 为 true 时忽略非零退出码。 */
 fun runProcess(
     command: List<String>,
     ignoreFailure: Boolean = false,
-) {
+): String {
     val process =
         ProcessBuilder(command)
             .redirectErrorStream(true)
@@ -398,6 +679,7 @@ fun runProcess(
     if (code != 0 && !ignoreFailure) {
         throw GradleException("命令失败（退出码 " + code + "）：" + command.joinToString(" "))
     }
+    return output
 }
 
 // 原生库经 System.loadLibrary 载入，JDK 24+ 默认对未具名模块的原生访问告警；

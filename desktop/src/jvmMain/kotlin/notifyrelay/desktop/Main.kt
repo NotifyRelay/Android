@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,13 +29,17 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import dev.nucleusframework.darkmodedetector.isSystemInDarkMode
-import kotlinx.coroutines.launch
+import github.xzynine.checkupdata.CheckUpdateManager
+import github.xzynine.checkupdata.download.SystemDownloader
+import github.xzynine.checkupdata.model.ReleaseInfo
+import notifyrelay.base.log.Logger
 import notifyrelay.desktop.device.DesktopDeviceManager
 import notifyrelay.desktop.device.DesktopDevicePortsProvider
 import notifyrelay.desktop.device.DesktopScrcpyScreen
 import notifyrelay.desktop.platform.DesktopAdbService
 import notifyrelay.desktop.platform.DesktopDeveloperContent
 import notifyrelay.desktop.platform.DesktopDeviceListPort
+import notifyrelay.desktop.platform.DesktopMsixUpdater
 import notifyrelay.desktop.platform.DesktopNotificationActionPort
 import notifyrelay.desktop.platform.DesktopOverlayBalanceContent
 import notifyrelay.desktop.platform.DesktopOverlayBatteryContent
@@ -83,6 +86,7 @@ import notifyrelay.shared.ui.screen.SettingsRemoteFilterScreen
 import notifyrelay.shared.ui.screen.SettingsScreen
 import notifyrelay.shared.ui.screen.SettingsSuperIslandScreen
 import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
+import notifyrelay.shared.ui.update.UpdatePlatform
 import notifyrelay.shared.ui.viewmodel.LocalDevicePortsProvider
 import notifyrelay.shared.ui.viewmodel.remoteFilterViewModel
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -463,6 +467,7 @@ fun main(args: Array<String>) {
                                             window.extendedState = window.extendedState or java.awt.Frame.ICONIFIED
                                         },
                                         onClose = { windowController.onCloseRequest() },
+                                        onQuit = { windowController.exit() },
                                     )
                                 }
                             }
@@ -489,6 +494,7 @@ private fun DesktopRoot(
     title: String,
     onMinimize: () -> Unit,
     onClose: () -> Unit,
+    onQuit: () -> Unit,
     initiallyMaximized: Boolean,
     initialRestoreBounds: java.awt.Rectangle?,
     onMaximizedChanged: (Boolean, java.awt.Rectangle) -> Unit,
@@ -583,18 +589,26 @@ private fun DesktopRoot(
                     }
                     entry<Route.SettingsAbout> {
                         SettingsAboutScreen {
-                            val aboutScope = rememberCoroutineScope()
-                            var checking by remember { mutableStateOf(false) }
-                            val versionName = notifyrelay.desktop.BuildInfo.VERSION_NAME
+                            val versionName = BuildInfo.VERSION_NAME
                             val updateManager =
                                 remember {
-                                    github.xzynine.checkupdata.CheckUpdateManager(
-                                        java.io
-                                            .File(
-                                                System.getProperty("user.home"),
-                                                ".notifyrelay/cache",
-                                            ).absolutePath,
-                                    )
+                                    CheckUpdateManager(DesktopMsixUpdater.cacheRoot().absolutePath)
+                                }
+                            // 更新编排与界面均来自 :shared，桌面端只提供 MSIX 的筛选、下载与安装
+                            val updatePlatform =
+                                remember {
+                                    object : UpdatePlatform {
+                                        override val currentVersion: String = versionName
+
+                                        override fun manager(): CheckUpdateManager = updateManager
+
+                                        override fun assetFilter(): (ReleaseInfo.ReleaseAsset) -> Boolean = { asset -> asset.name.endsWith(".msix", ignoreCase = true) }
+
+                                        override fun download(
+                                            release: ReleaseInfo,
+                                            proxyUrl: String,
+                                        ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetFilter())
+                                    }
                                 }
                             val iconBitmap =
                                 remember {
@@ -611,28 +625,10 @@ private fun DesktopRoot(
                                                 ).toComposeImageBitmap()
                                         }
                                 }
-                            notifyrelay.shared.ui.screen.DesktopAboutContent(
-                                versionName = versionName,
+                            notifyrelay.shared.ui.screen.AboutScreen(
+                                versionSummary = "版本 " + versionName,
                                 appIcon = iconBitmap,
-                                isCheckingUpdate = checking,
-                                onCheckUpdate = {
-                                    if (!checking) {
-                                        checking = true
-                                        aboutScope.launch {
-                                            runCatching {
-                                                updateManager.checkUpdate(
-                                                    owner = "NotifyRelay",
-                                                    repo = "Android",
-                                                    currentVersion = versionName,
-                                                    rule =
-                                                        github.xzynine.checkupdata.version
-                                                            .VersionRule.STABLE,
-                                                )
-                                            }
-                                            checking = false
-                                        }
-                                    }
-                                },
+                                updatePlatform = updatePlatform,
                                 onOpenDirectory = {
                                     notifyrelay.desktop.platform.DesktopLogActions
                                         .openDirectory()
@@ -641,9 +637,8 @@ private fun DesktopRoot(
                                     notifyrelay.desktop.platform.DesktopLogActions
                                         .exportArchive()
                                 },
-                                autoLaunchSlot = {
-                                    notifyrelay.desktop.platform.DesktopAboutAutoLaunch()
-                                },
+                                autoLaunchSlot = { notifyrelay.desktop.platform.DesktopAboutAutoLaunch() },
+                                onDownloaded = { result -> installMsix(result.fileName, versionName, onQuit) },
                             )
                         }
                     }
@@ -674,6 +669,31 @@ private fun DesktopRoot(
                 }
             }
         }
+    }
+}
+
+/**
+ * 安装已下载的 MSIX 包。
+ *
+ * 下载由 :shared 的更新编排完成，本函数只负责拉起安装脚本并在成功后退出应用：
+ * 镜像里的原生库被占用，脚本必须等本进程退出后才能卸载旧包。
+ *
+ * @param fileName 下载器落盘的文件名
+ * @param versionName 当前版本，仅用于日志
+ * @param onQuit 退出应用；由主线程执行，与托盘「退出」同一条清理路径
+ */
+private fun installMsix(
+    fileName: String,
+    versionName: String,
+    onQuit: () -> Unit,
+) {
+    Logger.i("DesktopUpdate", "开始安装 " + fileName + "（当前 " + versionName + "）")
+    val msix = DesktopMsixUpdater.downloadedFile(fileName)
+    DesktopToastHost.show("下载完成，正在安装", DesktopToastHost.Duration.LONG)
+    if (DesktopMsixUpdater.install(msix)) {
+        javax.swing.SwingUtilities.invokeLater(onQuit)
+    } else {
+        DesktopToastHost.show("安装失败，请手动安装 " + msix.absolutePath, DesktopToastHost.Duration.LONG)
     }
 }
 

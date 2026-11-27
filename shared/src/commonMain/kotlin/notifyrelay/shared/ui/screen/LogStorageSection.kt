@@ -2,7 +2,6 @@ package notifyrelay.shared.ui.screen
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -11,9 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import notifyrelay.base.log.LogFileStore
 import notifyrelay.base.log.LogStorageInfo
@@ -79,69 +76,6 @@ fun LogStorageSection(
             title = "导出日志",
             summary = "打包全部分片，便于反馈问题",
             onClick = onExport,
-        )
-    }
-}
-
-/**
- * 桌面端关于页内容：版本信息、平台专有区块与日志存储。
- *
- * Android 的关于页内容由 :app 提供（含更新检查等平台能力），
- * 桌面端在此复用公共组件，避免两端各写一份界面。
- *
- * @param autoLaunchSlot 平台专有区块（桌面端注入开机自启开关）；null 时不渲染
- */
-@Composable
-fun DesktopAboutContent(
-    versionName: String,
-    onOpenDirectory: () -> Unit,
-    onExport: () -> Unit,
-    appIcon: ImageBitmap? = null,
-    onCheckUpdate: (() -> Unit)? = null,
-    isCheckingUpdate: Boolean = false,
-    refreshKey: Int = 0,
-    autoLaunchSlot: (@Composable () -> Unit)? = null,
-) {
-    val colorScheme = MiuixTheme.colorScheme
-    val textStyles = MiuixTheme.textStyles
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        AboutHeader(appIcon)
-        Spacer(modifier = Modifier.height(8.dp))
-        // 版本信息同时是开发者模式的激活入口：连续点击 5 次激活
-        ArrowPreference(
-            title = "版本信息",
-            summary = "版本 " + versionName,
-            onClick = rememberDeveloperModeActivation(),
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-
-        onCheckUpdate?.let {
-            ArrowPreference(
-                title = "检测更新",
-                summary = if (isCheckingUpdate) "检查中..." else "点击检查是否有新版本",
-                onClick = it,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
-
-        autoLaunchSlot?.invoke()
-
-        LogStorageSection(
-            onOpenDirectory = onOpenDirectory,
-            onExport = onExport,
-            refreshKey = refreshKey,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "© 2026 Notify Relay",
-            style = textStyles.body2,
-            color = colorScheme.onSurfaceSecondary,
-            modifier =
-                Modifier
-                    .padding(24.dp)
-                    .align(Alignment.CenterHorizontally),
         )
     }
 }
