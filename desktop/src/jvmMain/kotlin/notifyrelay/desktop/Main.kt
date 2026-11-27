@@ -143,7 +143,7 @@ fun main(args: Array<String>) {
     )
     // 原生日志回调紧跟文件通道安装：两端的 Rust 库共用同一全局 logger，
     // 安装后所有记录都经平台 Logger 落盘
-    wtf.magma.audio.SMTCLoader
+    notifyrelay.desktop.platform.WinBridgeNative
         .installLogger()
 
     // 共享目标激活：入口程序把共享路径作为启动参数转交，先于其它业务取出
@@ -368,7 +368,7 @@ fun main(args: Array<String>) {
                 )
                 // 剪贴板同步：默认开启；窗口就绪后才能取到 HWND 注册系统剪贴板事件
                 DataLayerDesktop.clipboardSync?.start(windowController.nativeHandle())
-                // 媒体会话读取：SMTC 桥只提供读取接口，按固定间隔取快照
+                // 媒体会话读取：原生桥只提供读取接口，按固定间隔取快照
                 DataLayerDesktop.mediaControl?.start()
                 // 本机通知采集：WinRT 桥轮询，新增通知经公共网关转发
                 DataLayerDesktop.localNotificationRelay?.start()

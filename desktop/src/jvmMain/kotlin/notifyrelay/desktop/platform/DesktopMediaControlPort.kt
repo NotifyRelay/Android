@@ -27,7 +27,7 @@ import notifyrelay.domain.feature.media.lyric.SongRecognizer
  * 桌面端媒体控制端口。
  *
  * 与 Windows 端分工一致：
- * - **本机会话读取**：经 SMTC Rust 桥（`desktop/smtc-rust`）取标题、艺术家、进度与播放态，周期刷新；
+ * - **本机会话读取**：经 `desktop/winbridge` 取标题、艺术家、进度与播放态，周期刷新；
  * - **控制下发**：远端的播放/暂停/切歌指令以系统媒体键注入（[DesktopMediaKeySender]），
  *   由当前持有会话的应用响应；
  * - **状态上报**：本机会话按「换曲」与固定周期经 Rust 合并引擎推给在线设备；
@@ -52,7 +52,7 @@ class DesktopMediaControlPort(
         /** 本机会话在分设备表里的键。 */
         const val LOCAL_KEY = "local"
 
-        /** 会话轮询间隔：SMTC 桥只提供读取接口，无变更事件，故周期取快照。 */
+        /** 会话轮询间隔：原生桥只提供读取接口，无变更事件，故周期取快照。 */
         const val POLL_INTERVAL_MS = 1_000L
 
         /**
@@ -69,7 +69,7 @@ class DesktopMediaControlPort(
     /** 本机会话的单曲识别器：与接收侧同一套口径，歌词在标题时不会误判换歌。 */
     private val recognizer = SongRecognizer()
 
-    /** 本机播放位置推算：SMTC 只给快照，播放中需按经过时间推进（与安卓共用公共实现）。 */
+    /** 本机播放位置推算：原生桥只给快照，播放中需按经过时间推进（与安卓共用公共实现）。 */
     private val playbackPosition = PlaybackPositionTracker()
 
     /**
@@ -180,8 +180,8 @@ class DesktopMediaControlPort(
     /** 启动本机会话轮询。 */
     fun start() {
         if (pollJob != null) return
-        if (!SMTCLoaderAvailable()) {
-            Logger.w(TAG, "SMTC 桥不可用，媒体会话不刷新")
+        if (!WinBridgeNative.available) {
+            Logger.w(TAG, "WinBridge 不可用，媒体会话不刷新")
             return
         }
         pollJob =
@@ -217,7 +217,7 @@ class DesktopMediaControlPort(
     private fun refresh() {
         val snapshot = DesktopMediaSessionSource.read()
         val readAt = System.currentTimeMillis()
-        // SMTC 的位置是快照：按经过时间推进到本次读数时刻，
+        // 原生桥的位置是快照：按经过时间推进到本次读数时刻，
         // 否则每轮上报都会把接收端的基准重置回旧位置
         val estimatedPosition =
             playbackPosition.estimate(
@@ -364,6 +364,4 @@ class DesktopMediaControlPort(
             }
         }.toString()
     }
-
-    private fun SMTCLoaderAvailable(): Boolean = wtf.magma.audio.SMTCLoader.available
 }

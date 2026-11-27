@@ -80,24 +80,25 @@ kotlin {
 // 把其所在目录加入 jvm 运行与测试的库搜索路径。
 val rustHostLibDir = rootProject.projectDir.resolve("nativecore/notify-relay-core/build/target/release")
 
-// SMTC Rust 桥（子模块 desktop/smtc-rust）：JNI 动态库，供桌面端读取系统媒体会话。
+// WinBridge（子模块 desktop/winbridge）：Windows 原生实现，经 UniFFI 向桌面端提供媒体会话、
+// 本机通知、系统声音采集与共享目标入口。
 // 与 notify-relay-core 的 hostRustBuild 同方式，只构建 host 目标（该库仅 Windows 有实际实现）。
-val smtcRustDir = project.projectDir.resolve("smtc-rust")
-val smtcRustBuild =
-    tasks.register<Exec>("smtcRustBuild") {
-        description = "构建 SMTC Rust JNI 库（本机 host 目标，供桌面端读取系统媒体会话）"
+val winbridgeDir = project.projectDir.resolve("winbridge")
+val winbridgeBuild =
+    tasks.register<Exec>("winbridgeBuild") {
+        description = "构建 WinBridge 库（本机 host 目标，供桌面端读取系统媒体会话、本机通知与系统声音）"
         group = "rust"
         doFirst {
-            require(smtcRustDir.exists()) { "SMTC Rust 子模块未同步，请执行 git submodule update --init" }
+            require(winbridgeDir.exists()) { "WinBridge 子模块未同步，请执行 git submodule update --init" }
         }
-        inputs.dir(smtcRustDir.resolve("src"))
-        inputs.file(smtcRustDir.resolve("Cargo.toml"))
-        inputs.file(smtcRustDir.resolve("Cargo.lock"))
+        inputs.dir(winbridgeDir.resolve("src"))
+        inputs.file(winbridgeDir.resolve("Cargo.toml"))
+        inputs.file(winbridgeDir.resolve("Cargo.lock"))
         // 只声明动态库为输出：target/release 下含 deps/build 等中间产物，
         // 声明整目录会让 Gradle 每次判定「输出被外部修改」而无法缓存
-        outputs.file(smtcRustDir.resolve("target/release/smtc_jni.dll")).withPropertyName("smtcLib")
-        outputs.file(smtcRustDir.resolve("target/release/notifyrelay-share-entry.exe")).withPropertyName("shareEntry")
-        workingDir = smtcRustDir
+        outputs.file(winbridgeDir.resolve("target/release/winbridge.dll")).withPropertyName("winbridgeLib")
+        outputs.file(winbridgeDir.resolve("target/release/notifyrelay-share-entry.exe")).withPropertyName("shareEntry")
+        workingDir = winbridgeDir
         // crates.io 直连不可达，走 rsproxy 镜像（与本项目其他 Rust 构建一致）。
         // 镜像配置经环境变量 CARGO_NET_* 传入：命令行 --config 的引号会被 Gradle 剥掉。
         environment("CARGO_NET_OFFLINE", "false")
@@ -113,11 +114,11 @@ val smtcRustBuild =
     }
 
 // 该库参与 :desktop 的编译与运行：先构建，再把产物目录并入库搜索路径。
-tasks.named("compileKotlinJvm") { dependsOn(smtcRustBuild) }
-val smtcLibDir = smtcRustDir.resolve("target/release")
+tasks.named("compileKotlinJvm") { dependsOn(winbridgeBuild) }
+val winbridgeLibDir = winbridgeDir.resolve("target/release")
 
 // 设备电池 Rust 库（子模块 desktop/device-battery-lib）：C ABI 动态库，供桌面端枚举电池设备电量。
-// 与 smtc-rust 同方式，只构建 host 目标（HID++ 实现仅 Windows 有实际后端）。
+// 与 winbridge 同方式，只构建 host 目标（HID++ 实现仅 Windows 有实际后端）。
 val deviceBatteryDir = project.projectDir.resolve("device-battery-lib")
 val deviceBatteryBuild =
     tasks.register<Exec>("deviceBatteryBuild") {
@@ -206,6 +207,57 @@ kotlin.sourceSets
     .kotlin
     .srcDir(batteryUniffiOutDir.resolve("jvmMain/kotlin"))
 
+// WinBridge 绑定生成：与电池库同一条链路，产出 jvmMain 目录结构，
+// 生成物作为独立 Kotlin 源码目录参与 :desktop 编译，不进入版本库。
+val winbridgeUniffiConfig = winbridgeDir.resolve("uniffi.toml")
+val winbridgeUniffiOutDir =
+    layout.buildDirectory
+        .dir("generated/uniffi-winbridge")
+        .get()
+        .asFile
+
+val uniffiWinbridgeBindgen =
+    tasks.register<Exec>("uniffiWinbridgeBindgen") {
+        description = "由 WinBridge 生成 UniFFI Kotlin 绑定（需 gobley-uniffi-bindgen）"
+        group = "rust"
+        dependsOn(winbridgeBuild)
+        val hostLibFile = winbridgeLibDir.resolve("winbridge.dll")
+        inputs.file(winbridgeUniffiConfig)
+        inputs.file(winbridgeDir.resolve("Cargo.lock"))
+        // 动态库是真正的输入：Rust 侧导出面变化时其内容随之改变，
+        // 未声明会导致本任务被判定 UP-TO-DATE 而沿用旧绑定。
+        inputs.file(hostLibFile)
+        outputs.dir(winbridgeUniffiOutDir)
+        doFirst {
+            require(hostLibFile.exists()) { "WinBridge 产物缺失：$hostLibFile（请先执行 :desktop:winbridgeBuild）" }
+            winbridgeUniffiOutDir.deleteRecursively()
+            winbridgeUniffiOutDir.mkdirs()
+        }
+        commandLine(
+            "gobley-uniffi-bindgen",
+            "--library",
+            "--config",
+            winbridgeUniffiConfig.absolutePath,
+            "--out-dir",
+            winbridgeUniffiOutDir.absolutePath,
+            hostLibFile.absolutePath,
+        )
+    }
+
+tasks.named("compileKotlinJvm") { dependsOn(uniffiWinbridgeBindgen) }
+tasks.matching { it.name.startsWith("runKtlintCheckOver") }.configureEach {
+    dependsOn(uniffiWinbridgeBindgen)
+}
+
+kotlin.sourceSets
+    .getByName("commonMain")
+    .kotlin
+    .srcDir(winbridgeUniffiOutDir.resolve("commonMain/kotlin"))
+kotlin.sourceSets
+    .getByName("jvmMain")
+    .kotlin
+    .srcDir(winbridgeUniffiOutDir.resolve("jvmMain/kotlin"))
+
 // ===== MSIX 应用镜像的原生库 =====
 // 三个 Rust 动态库不随 jar 分发：复制进应用镜像的 app/resources，
 // 启动参数再把 JNA 与 System.loadLibrary 的搜索路径指向该目录。
@@ -218,11 +270,11 @@ val prepareDistributableNatives =
         group = "distribution"
         into(distributableAppResources.map { it.dir("common") })
         dependsOn(":core:hostRustBuild")
-        dependsOn(smtcRustBuild)
+        dependsOn(winbridgeBuild)
         dependsOn(deviceBatteryBuild)
         from(rustHostLibDir) { include("*.dll") }
-        // 共享入口可执行程序与 smtc 库同目录产出，随原生库一同进入应用镜像
-        from(smtcLibDir) {
+        // 共享入口可执行程序与 WinBridge 库同目录产出，随原生库一同进入应用镜像
+        from(winbridgeLibDir) {
             include("*.dll")
             include("notifyrelay-share-entry.exe")
         }
@@ -248,7 +300,7 @@ tasks
         inputs
             .files(
                 fileTree(rustHostLibDir) { include("*.dll", "*.so", "*.dylib") },
-                fileTree(smtcLibDir) { include("*.dll", "*.so", "*.dylib", "notifyrelay-share-entry.exe") },
+                fileTree(winbridgeLibDir) { include("*.dll", "*.so", "*.dylib", "notifyrelay-share-entry.exe") },
                 fileTree(deviceBatteryLibDir) { include("*.dll", "*.so", "*.dylib") },
             ).withPropertyName("nativeLibraries")
             // 按内容判定：文件名不变而内容更新（重新编译原生库）时必须重打包，
@@ -688,7 +740,7 @@ val nativeAccessArgs = listOf("--enable-native-access=ALL-UNNAMED")
 
 // 全部原生库产物目录：JNA 与 System.loadLibrary 各自按名字查找，故都要在搜索路径上。
 val nativeLibPath =
-    listOf(rustHostLibDir, smtcLibDir, deviceBatteryLibDir)
+    listOf(rustHostLibDir, winbridgeLibDir, deviceBatteryLibDir)
         .joinToString(File.pathSeparator) { it.absolutePath }
 
 tasks.withType<JavaExec>().configureEach {
