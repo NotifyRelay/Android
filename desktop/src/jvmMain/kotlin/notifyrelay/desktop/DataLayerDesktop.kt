@@ -79,6 +79,11 @@ object DataLayerDesktop {
     var clipboardSync: notifyrelay.desktop.platform.DesktopClipboardSyncPort? = null
         private set
 
+    /** 文件通道端口实例：镜像 core 事件，分享入口尚未接入。 */
+    @Volatile
+    var fileShare: notifyrelay.desktop.platform.DesktopFileSharePort? = null
+        private set
+
     /** 叠加层数据观察作用域（媒体会话等）。 */
     private val overlayScope =
         kotlinx.coroutines.CoroutineScope(
@@ -109,10 +114,18 @@ object DataLayerDesktop {
         deviceMessagePort = { manager }
         onlineDevices = { manager.getAuthenticatedOnlineDevices() }
         deviceCallbackHost = { manager }
+        deviceNameResolver = { uuid -> manager.resolveDevice(uuid)?.displayName }
     }
 
     /** 取设备回调宿主（供报文发送方使用）；未登记时返回 null。 */
     fun callbackHost(): com.xzyht.notifyrelay.nativecore.device.service.callback.DeviceCallbackHost? = deviceCallbackHost()
+
+    /** 设备名来源：设备管理器的全量快照，由 [registerDeviceManager] 注入。 */
+    @Volatile
+    private var deviceNameResolver: (String) -> String? = { null }
+
+    /** 按 UUID 取设备显示名；未登记或查不到时返回 null。 */
+    fun deviceNameOf(uuid: String): String? = runCatching { deviceNameResolver(uuid) }.getOrNull()
 
     /** 按 UUID 取在线设备；不存在时返回 null。 */
     fun findOnlineDevice(uuid: String): notifyrelay.domain.feature.device.model.DeviceInfo? = onlineDevices().find { it.uuid == uuid }
@@ -214,10 +227,15 @@ object DataLayerDesktop {
                     { onlineDevices() },
                 )
 
+            // 文件通道：桌面端只接收与展示，分享入口尚未接入
+            fileShare = notifyrelay.desktop.platform.DesktopFileSharePort()
+            com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListenerRegistry
+                .install(fileShare!!)
+
             // 置顶应用由公共仓库承担，端口直接暴露其状态流
             PinnedAppsPortRegistry.install(DesktopPinnedAppsPort)
 
-            // 本机通知采集与转发：采集经 smtc-rust 的 WinRT 桥，转发委托公共网关
+            // 本机通知采集与转发：采集经 winbridge 的 WinRT 桥，转发委托公共网关
             localNotificationRelay = notifyrelay.desktop.device.DesktopLocalNotificationRelay { deviceMessagePort() }
 
             loadLogLevel { key, default -> Storage.getInt(key, default) }

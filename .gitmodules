@@ -10,10 +10,10 @@
 	path = nativecore/notify-relay-core
 	url = https://github.com/NotifyRelay/core.git
     branch = main
-[submodule "desktop/smtc-rust"]
-	path = desktop/smtc-rust
-	url = https://github.com/xzy-nine-common/SMTC_Rust.git
-	branch = master
+[submodule "desktop/winbridge"]
+	path = desktop/winbridge
+	url = https://github.com/NotifyRelay/WinBridge.git
+	branch = main
 [submodule "desktop/device-battery-lib"]
 	path = desktop/device-battery-lib
 	url = https://github.com/xzy-nine/device-battery-lib.git

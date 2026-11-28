@@ -58,6 +58,7 @@ fun DeveloperModeScreen(
 
     var debugUiEnabled by DebugFlags.DEBUG_UI_ENABLED
     var filteredNotificationLogEnabled by DebugFlags.FILTERED_NOTIFICATION_LOG_ENABLED
+    var chatTestEnabled by DebugFlags.CHAT_TEST_ENABLED
 
     Column(
         modifier =
@@ -96,6 +97,15 @@ fun DeveloperModeScreen(
             checked = filteredNotificationLogEnabled,
             onCheckedChange = { enabled ->
                 DebugFlags.setFilteredNotificationLogEnabled(enabled) { key, value -> preferencePort?.putBoolean(key, value) }
+            },
+        )
+
+        SwitchPreference(
+            title = "聊天测试页",
+            summary = "在历史页末尾显示聊天测试页签",
+            checked = chatTestEnabled,
+            onCheckedChange = { enabled ->
+                DebugFlags.setChatTestEnabled(enabled) { key, value -> preferencePort?.putBoolean(key, value) }
             },
         )
 

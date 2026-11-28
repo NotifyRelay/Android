@@ -6,8 +6,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.os.Handler
-import android.os.Looper
 import android.util.Base64
 import androidx.core.content.FileProvider
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
@@ -18,7 +16,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.PermissionHelper
-import notifyrelay.base.util.ToastUtils
 import notifyrelay.base.util.image.ImageUtils
 import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
 import org.json.JSONArray
@@ -37,8 +34,8 @@ import java.io.File
  */
 object ClipboardSyncManager {
     private const val TAG = "ClipboardSyncManager"
-    private const val CLIPBOARD_TYPE_TEXT = "text"
-    private const val CLIPBOARD_TYPE_IMAGE = "image"
+    const val CLIPBOARD_TYPE_TEXT = "text"
+    const val CLIPBOARD_TYPE_IMAGE = "image"
     private const val MIME_TEXT = "text/plain"
     private const val MIME_IMAGE = "image/png"
 
@@ -328,6 +325,7 @@ object ClipboardSyncManager {
                         force,
                     ),
                     type,
+                    content,
                 )
             } catch (e: Exception) {
                 Logger.e(TAG, "发送剪贴板失败", e)
@@ -355,30 +353,78 @@ object ClipboardSyncManager {
     }
 
     /**
-     * 处理 Rust 返回的发送结果：file_transfer 动作在 Android 侧尚未实现文件传输通道，
-     * 大内容剪贴板会被丢弃，需向用户提示同步失败。
+     * 处理 Rust 返回的发送结果。
+     *
+     * file_transfer 表示内容超过剪贴板通道阈值：按 kind 把内存中的内容落成临时文件，
+     * 交给文件通道选择目标设备，不再提示同步失败。
      */
     private fun handleSendResult(
         context: Context,
         resultJson: String?,
         type: String,
+        content: String,
     ) {
-        val action =
+        val json =
             try {
-                JSONObject(resultJson ?: return).optString("action", "skipped")
+                JSONObject(resultJson ?: return)
             } catch (e: Exception) {
                 return
             }
-        when (action) {
+        when (val action = json.optString("action", "skipped")) {
             "sent" -> Logger.d(TAG, "剪贴板已发送（Rust 处理）：" + type)
-            "skipped" -> Logger.d(TAG, "剪贴板已跳过（Rust 处理）")
-            "file_transfer" -> {
-                Logger.w(TAG, "剪贴板大内容需走文件传输通道，同步失败")
-                Handler(Looper.getMainLooper()).post {
-                    ToastUtils.showShortToast(context, "剪贴板内容过大（超过 2MB），同步失败")
-                }
-            }
+            "skipped" -> Logger.d(TAG, "剪贴板已跳过（Rust 处理）：" + json.optString("reason"))
+            "file_transfer" -> dispatchToFileChannel(context, type, content)
             else -> Logger.d(TAG, "剪贴板结果未知：" + action)
+        }
+    }
+
+    /** 把超出剪贴板通道阈值的内容写成临时文件并交给文件通道。 */
+    private fun dispatchToFileChannel(
+        context: Context,
+        type: String,
+        content: String,
+    ) {
+        val appContext = context.applicationContext
+        clipboardScope.launch {
+            try {
+                val dir =
+                    com.xzyht.notifyrelay.feature.share.DownloadDirResolver
+                        .cacheDir(appContext)
+                val isText = type == CLIPBOARD_TYPE_TEXT
+                val file =
+                    java.io.File(
+                        dir,
+                        "clipboard_" + System.currentTimeMillis() + if (isText) ".txt" else ".png",
+                    )
+                if (isText) {
+                    file.writeText(content)
+                } else {
+                    file.writeBytes(Base64.decode(content, Base64.DEFAULT))
+                }
+                val port = com.xzyht.notifyrelay.feature.share.FileSharePortHolder.port
+                if (port == null) {
+                    Logger.w(TAG, "文件通道端口未就绪，超限剪贴板内容无法发送")
+                    return@launch
+                }
+                port.requestShare(
+                    if (isText) {
+                        notifyrelay.shared.ui.port.ShareKind.CLIPBOARD_TEXT
+                    } else {
+                        notifyrelay.shared.ui.port.ShareKind.CLIPBOARD_IMAGE
+                    },
+                    listOf(
+                        notifyrelay.shared.ui.port.ShareFile(
+                            file.name,
+                            if (isText) MIME_TEXT else MIME_IMAGE,
+                            file.absolutePath,
+                            file.length(),
+                        ),
+                    ),
+                )
+                Logger.d(TAG, "超限剪贴板内容已转入文件通道：" + file.name)
+            } catch (e: Exception) {
+                Logger.e(TAG, "超限剪贴板内容转文件通道失败", e)
+            }
         }
     }
 }

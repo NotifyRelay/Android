@@ -33,7 +33,7 @@ fun DeviceForwardScreen(
         }
     }
 
-    val tabTitles = listOf("剪贴板同步", "音乐控制", "屏幕镜像", "应用列表")
+    val tabTitles = listOf("剪贴板与文件", "音乐控制", "屏幕镜像", "应用列表")
 
     val deviceManager = remember { portsViewModel.adminPort() }
     val selectedDeviceState = GlobalSelectedDeviceHolder.current()

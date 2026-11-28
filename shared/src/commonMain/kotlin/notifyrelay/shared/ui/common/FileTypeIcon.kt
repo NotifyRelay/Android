@@ -1,0 +1,213 @@
+package notifyrelay.shared.ui.common
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import notifyrelay.shared.generated.resources.Res
+import notifyrelay.shared.generated.resources.file_type_angular
+import notifyrelay.shared.generated.resources.file_type_c
+import notifyrelay.shared.generated.resources.file_type_clojure
+import notifyrelay.shared.generated.resources.file_type_cmake
+import notifyrelay.shared.generated.resources.file_type_cpp
+import notifyrelay.shared.generated.resources.file_type_csharp
+import notifyrelay.shared.generated.resources.file_type_css
+import notifyrelay.shared.generated.resources.file_type_dart
+import notifyrelay.shared.generated.resources.file_type_docker
+import notifyrelay.shared.generated.resources.file_type_elixir
+import notifyrelay.shared.generated.resources.file_type_env
+import notifyrelay.shared.generated.resources.file_type_erlang
+import notifyrelay.shared.generated.resources.file_type_flutter
+import notifyrelay.shared.generated.resources.file_type_git
+import notifyrelay.shared.generated.resources.file_type_go
+import notifyrelay.shared.generated.resources.file_type_graphql
+import notifyrelay.shared.generated.resources.file_type_haskell
+import notifyrelay.shared.generated.resources.file_type_ini
+import notifyrelay.shared.generated.resources.file_type_java
+import notifyrelay.shared.generated.resources.file_type_javascript
+import notifyrelay.shared.generated.resources.file_type_json
+import notifyrelay.shared.generated.resources.file_type_kotlin
+import notifyrelay.shared.generated.resources.file_type_lua
+import notifyrelay.shared.generated.resources.file_type_makefile
+import notifyrelay.shared.generated.resources.file_type_node
+import notifyrelay.shared.generated.resources.file_type_objective_c
+import notifyrelay.shared.generated.resources.file_type_perl
+import notifyrelay.shared.generated.resources.file_type_php
+import notifyrelay.shared.generated.resources.file_type_powershell
+import notifyrelay.shared.generated.resources.file_type_protobuf
+import notifyrelay.shared.generated.resources.file_type_python
+import notifyrelay.shared.generated.resources.file_type_r
+import notifyrelay.shared.generated.resources.file_type_react
+import notifyrelay.shared.generated.resources.file_type_ruby
+import notifyrelay.shared.generated.resources.file_type_rust
+import notifyrelay.shared.generated.resources.file_type_scala
+import notifyrelay.shared.generated.resources.file_type_shell
+import notifyrelay.shared.generated.resources.file_type_solidity
+import notifyrelay.shared.generated.resources.file_type_sql
+import notifyrelay.shared.generated.resources.file_type_svelte
+import notifyrelay.shared.generated.resources.file_type_swift
+import notifyrelay.shared.generated.resources.file_type_toml
+import notifyrelay.shared.generated.resources.file_type_typescript
+import notifyrelay.shared.generated.resources.file_type_vue
+import notifyrelay.shared.generated.resources.file_type_wasm
+import notifyrelay.shared.generated.resources.file_type_xml
+import notifyrelay.shared.generated.resources.file_type_yaml
+import notifyrelay.shared.generated.resources.file_type_zig
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 文件类型图标。
+ *
+ * 代码语言类型用带专属配色的矢量资源（`composeResources/drawable/file_type_*.xml`）；
+ * 传统类别（图片、文档、表格、音视频等）用 [FileTypeGlyphData] 的路径在运行时构建单色矢量，
+ * 颜色跟随主题前景色。表现与 `@deepseek-ai/dsh-client-ui-primitives` 的 `FileTypeIcon` 一致。
+ *
+ * @param path 文件路径或文件名；两种路径分隔符都认。
+ * @param modifier 外层修饰符。
+ * @param iconSize 图标边长，默认 20dp。
+ * @param flutterProject 文件所属工程是否为 Flutter 工程。
+ */
+@Composable
+fun FileTypeIcon(
+    path: String,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 20.dp,
+    flutterProject: Boolean = false,
+) {
+    val type = remember(path, flutterProject) { FileTypeResolver.classify(path, flutterProject) }
+    FileTypeIcon(type = type, modifier = modifier, iconSize = iconSize)
+}
+
+/**
+ * 按已解析的类型渲染文件图标。
+ *
+ * @param type [FileTypeResolver.classify] 的返回值。
+ * @param modifier 外层修饰符。
+ * @param iconSize 图标边长。
+ */
+@Composable
+fun FileTypeIcon(
+    type: String,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 20.dp,
+) {
+    val resource = CODE_ICON_RESOURCES[type]
+    if (resource != null) {
+        Icon(
+            painter = painterResource(resource),
+            contentDescription = null,
+            modifier = modifier.size(iconSize),
+            tint = Color.Unspecified,
+        )
+    } else {
+        val vector = traditionalVector(type)
+        Icon(
+            imageVector = vector,
+            contentDescription = null,
+            modifier = modifier.size(iconSize),
+        )
+    }
+}
+
+/** 传统类别在运行时构建的矢量：底形 + 折角 + 类别标记，颜色取主题。 */
+@Composable
+private fun traditionalVector(type: String): ImageVector {
+    val foreground = LocalContentColor.current
+    val muted = MiuixTheme.colorScheme.onSurfaceSecondary
+    val glyph = FileTypeGlyphData.GLYPHS[type] ?: FileTypeGlyphData.GLYPHS.getValue(FileTypeResolver.OTHER)
+    return remember(type, foreground, muted) { buildTraditionalVector(glyph, foreground, muted) }
+}
+
+/** 28×28 视口的传统字形。 */
+private fun buildTraditionalVector(
+    glyph: FileTypeGlyphData.Glyph,
+    foreground: Color,
+    muted: Color,
+): ImageVector =
+    ImageVector
+        .Builder(
+            name = "FileTypeGlyph",
+            defaultWidth = 28.dp,
+            defaultHeight = 28.dp,
+            viewportWidth = 28f,
+            viewportHeight = 28f,
+        ).apply {
+            addPath(addPathNodes(FileTypeGlyphData.FILE_BODY), fill = SolidColor(foreground))
+            addPath(
+                addPathNodes(FileTypeGlyphData.FILE_FOLD),
+                fill = SolidColor(if (glyph.mutedFold) muted else foreground.copy(alpha = FOLD_ALPHA)),
+            )
+            for (mark in glyph.marks) {
+                if (mark.stroked) {
+                    addPath(addPathNodes(mark.pathData), stroke = SolidColor(muted), strokeLineWidth = mark.strokeWidth)
+                } else {
+                    addPath(addPathNodes(mark.pathData), fill = SolidColor(muted))
+                }
+            }
+        }.build()
+
+/** 折角在底形上的不透明度，与原实现的 `fillOpacity=".7"` 一致。 */
+private const val FOLD_ALPHA = 0.7f
+
+/** 有专属资源的代码语言类型。 */
+private val CODE_ICON_RESOURCES: Map<String, DrawableResource> =
+    mapOf(
+        "angular" to Res.drawable.file_type_angular,
+        "c" to Res.drawable.file_type_c,
+        "clojure" to Res.drawable.file_type_clojure,
+        "cmake" to Res.drawable.file_type_cmake,
+        "cpp" to Res.drawable.file_type_cpp,
+        "csharp" to Res.drawable.file_type_csharp,
+        "css" to Res.drawable.file_type_css,
+        "dart" to Res.drawable.file_type_dart,
+        "docker" to Res.drawable.file_type_docker,
+        "elixir" to Res.drawable.file_type_elixir,
+        "env" to Res.drawable.file_type_env,
+        "erlang" to Res.drawable.file_type_erlang,
+        "flutter" to Res.drawable.file_type_flutter,
+        "git" to Res.drawable.file_type_git,
+        "go" to Res.drawable.file_type_go,
+        "graphql" to Res.drawable.file_type_graphql,
+        "haskell" to Res.drawable.file_type_haskell,
+        "ini" to Res.drawable.file_type_ini,
+        "java" to Res.drawable.file_type_java,
+        "javascript" to Res.drawable.file_type_javascript,
+        "json" to Res.drawable.file_type_json,
+        "kotlin" to Res.drawable.file_type_kotlin,
+        "lua" to Res.drawable.file_type_lua,
+        "makefile" to Res.drawable.file_type_makefile,
+        "node" to Res.drawable.file_type_node,
+        "objective-c" to Res.drawable.file_type_objective_c,
+        "perl" to Res.drawable.file_type_perl,
+        "php" to Res.drawable.file_type_php,
+        "powershell" to Res.drawable.file_type_powershell,
+        "protobuf" to Res.drawable.file_type_protobuf,
+        "python" to Res.drawable.file_type_python,
+        "r" to Res.drawable.file_type_r,
+        "react" to Res.drawable.file_type_react,
+        "ruby" to Res.drawable.file_type_ruby,
+        "rust" to Res.drawable.file_type_rust,
+        "scala" to Res.drawable.file_type_scala,
+        "shell" to Res.drawable.file_type_shell,
+        "solidity" to Res.drawable.file_type_solidity,
+        "sql" to Res.drawable.file_type_sql,
+        "svelte" to Res.drawable.file_type_svelte,
+        "swift" to Res.drawable.file_type_swift,
+        "toml" to Res.drawable.file_type_toml,
+        "typescript" to Res.drawable.file_type_typescript,
+        "vue" to Res.drawable.file_type_vue,
+        "wasm" to Res.drawable.file_type_wasm,
+        "xml" to Res.drawable.file_type_xml,
+        "yaml" to Res.drawable.file_type_yaml,
+        "zig" to Res.drawable.file_type_zig,
+    )

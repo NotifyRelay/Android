@@ -15,7 +15,7 @@ import notifyrelay.data.database.migration.querySingleLong
 import notifyrelay.data.database.migration.querySingleString
 
 /**
- * 数据库全部版本迁移定义（v1 → v9）。
+ * 数据库全部版本迁移定义（v1 → v12）。
  *
  * 平台无关：Room 2.7+ 的 [Migration.migrate] 统一接收 [SQLiteConnection]，
  * Android 与 JVM 目标共用同一套迁移脚本。
@@ -34,6 +34,8 @@ object AppDatabaseMigrations {
                 MIGRATION_7_8,
                 MIGRATION_8_9,
                 MIGRATION_9_10,
+                MIGRATION_10_11,
+                MIGRATION_11_12,
             )
 
     private val MIGRATION_1_2 =
@@ -547,6 +549,49 @@ object AppDatabaseMigrations {
                         )
                     }
                 }
+            }
+        }
+
+    /**
+     * MIGRATION_10_11：新增 file_transfer_history 表。
+     *
+     * 只建表：文件传输历史从本版本起才有记录，旧数据没有可搬运的来源。
+     * 建表语句与 [notifyrelay.data.database.entity.FileTransferHistoryEntity] 的注解声明逐列对应，
+     * Room 的版本校验按建表语句比对，列序与索引名都必须一致。
+     */
+    private val MIGRATION_10_11 =
+        object : Migration(10, 11) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS file_transfer_history (" +
+                        "id INTEGER NOT NULL, " +
+                        "xid INTEGER NOT NULL, " +
+                        "peerName TEXT NOT NULL, " +
+                        "direction TEXT NOT NULL, " +
+                        "kind TEXT NOT NULL, " +
+                        "fileName TEXT NOT NULL, " +
+                        "sizeBytes INTEGER NOT NULL, " +
+                        "state TEXT NOT NULL, " +
+                        "errorCode TEXT, " +
+                        "path TEXT, " +
+                        "startedAt INTEGER NOT NULL, " +
+                        "PRIMARY KEY (id))",
+                )
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_xid ON file_transfer_history(xid)")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_time ON file_transfer_history(startedAt)")
+            }
+        }
+
+    /**
+     * MIGRATION_11_12：文件传输历史补记已传字节数。
+     *
+     * 只加列：旧行没有已传字节的观测值，默认 0 表示「未记录」，
+     * 界面据此只显示总量；新写入的行给出真实的 done/size 比例。
+     */
+    private val MIGRATION_11_12 =
+        object : Migration(11, 12) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE file_transfer_history ADD COLUMN doneBytes INTEGER NOT NULL DEFAULT 0")
             }
         }
 

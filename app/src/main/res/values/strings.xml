@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">NotifyRelay</string>
+    <!-- 系统分享面板里的条目名：说明动作而不是应用名 -->
+    <string name="share_target_label">发送到其他设备</string>
     <string name="clipboard_accessibility_description">允许Notify Relay在后台自动同步剪贴板内容，实现设备间无缝剪贴板共享
 待开放:使用dkrivoruchko/ScreenStream进行屏幕镜像</string>
 </resources>

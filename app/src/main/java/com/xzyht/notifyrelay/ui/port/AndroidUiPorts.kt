@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import com.xzyht.notifyrelay.feature.appslist.launch.AndroidAppLaunchPort
@@ -14,6 +15,7 @@ import com.xzyht.notifyrelay.feature.image.AndroidImageDecodePort
 import com.xzyht.notifyrelay.feature.notification.history.AndroidNotificationActionPort
 import com.xzyht.notifyrelay.feature.preference.AndroidPreferencePort
 import com.xzyht.notifyrelay.feature.settings.AndroidSettingsPort
+import com.xzyht.notifyrelay.feature.share.FileSharePortHolder
 import com.xzyht.notifyrelay.feature.ui.AndroidMainScreenPort
 import com.xzyht.notifyrelay.ui.activity.MainActivity
 import notifyrelay.base.util.ClipboardUtils
@@ -30,12 +32,18 @@ import notifyrelay.shared.ui.port.ClipboardPort
 import notifyrelay.shared.ui.port.IntentLaunchPort
 import notifyrelay.shared.ui.port.LocalBitmapPort
 import notifyrelay.shared.ui.port.LocalClipboardPort
+import notifyrelay.shared.ui.port.LocalClipboardSyncPort
+import notifyrelay.shared.ui.port.LocalFcitxPairingPort
+import notifyrelay.shared.ui.port.LocalFilePickerPort
+import notifyrelay.shared.ui.port.LocalFileSharePort
+import notifyrelay.shared.ui.port.LocalFileTransferHistoryPort
 import notifyrelay.shared.ui.port.LocalImageDecodePort
 import notifyrelay.shared.ui.port.LocalIntentLaunchPort
 import notifyrelay.shared.ui.port.LocalPreferencePort
 import notifyrelay.shared.ui.port.LocalSystemBarPort
 import notifyrelay.shared.ui.port.LocalThemePort
 import notifyrelay.shared.ui.port.LocalToastPort
+import notifyrelay.shared.ui.port.StoredFileTransferHistoryPort
 import notifyrelay.shared.ui.port.SystemBarPort
 import notifyrelay.shared.ui.port.ThemePort
 import notifyrelay.shared.ui.port.ToastPort
@@ -121,11 +129,19 @@ private object AndroidBitmapPort : BitmapPort {
 
 /**
  * 为 [content] 提供全部界面端口。宿主 Activity 的内容根需以此包裹一层。
+ *
+ * @param filePicker 本机文件选取入口：选择器的 ActivityResult 回调挂在宿主 Activity 上，
+ *   端口实例因此由宿主构造后传入
  */
 @Composable
-fun ProvideAndroidUiPorts(content: @Composable () -> Unit) {
+fun ProvideAndroidUiPorts(
+    filePicker: notifyrelay.shared.ui.port.FilePickerPort? = null,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val view = LocalView.current
+    val clipboardSync = remember(context) { AndroidClipboardSyncPort(context) }
+    val fcitxPairing = remember(context) { AndroidFcitxPairingPort(context) }
     CompositionLocalProvider(
         LocalToastPort provides AndroidToastPort(context),
         LocalClipboardPort provides AndroidClipboardPort(context),
@@ -142,6 +158,11 @@ fun ProvideAndroidUiPorts(content: @Composable () -> Unit) {
         LocalPreferencePort provides AndroidPreferencePort,
         LocalNotificationActionPort provides AndroidNotificationActionPort(context),
         LocalImageDecodePort provides AndroidImageDecodePort(context),
+        LocalFileSharePort provides (FileSharePortHolder.port ?: error("FileSharePort 未初始化")),
+        LocalFileTransferHistoryPort provides StoredFileTransferHistoryPort,
+        LocalFilePickerPort provides filePicker,
+        LocalClipboardSyncPort provides clipboardSync,
+        LocalFcitxPairingPort provides fcitxPairing,
         content = content,
     )
 }

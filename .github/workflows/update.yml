@@ -21,6 +21,10 @@ permissions:
 jobs:
   update-version:
     runs-on: ubuntu-latest
+    # 本次发版的 tag；无 releasable 提交时为空，下游作业据此跳过
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -266,3 +270,73 @@ jobs:
           TAG="${{ steps.release.outputs.tag }}"
           VERSION="${{ steps.release.outputs.version }}"
           gh release create "$TAG" --title "$VERSION" --prerelease app/build/outputs/apk/release/*-release.apk app/build/outputs/apk/debug/app-debug.apk
+
+  # 桌面端 MSIX：jpackage 只能在目标平台构建应用镜像，Windows 运行时与启动器
+  # 无法在 Linux 上生成，故单独一个 Windows 作业，产物追加到同一 tag。
+  build-desktop-msix:
+    needs: update-version
+    if: needs.update-version.outputs.tag != ''
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.update-version.outputs.tag }}
+
+      - name: Setup SSH keys
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: |
+            ${{ secrets.SSH_PRIVATE_KEY_CHECKUPDATA }}
+            ${{ secrets.SSH_PRIVATE_KEY_SCRCPY }}
+
+      - name: Checkout submodules
+        run: git submodule update --init --recursive
+
+      - name: Setup JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
+
+      # 签名证书由 Android 密钥库派生，私钥与 Android 签名共用同一组 secret
+      - name: Decode Android keystore
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'androidKey'
+          New-Item -ItemType Directory $dir | Out-Null
+          $path = Join-Path $dir 'PublicHub'
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String('${{ secrets.KEYSTORE_BASE64 }}'))
+          "KEYSTORE_PATH=$path" >> $env:GITHUB_ENV
+
+      - name: Build MSIX
+        shell: pwsh
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew :desktop:createMsix
+
+      # 资产追加到 update-version 创建的预发布上；该作业未产出资产时先建出承载。
+      # .cer 是签名证书的公钥部分：安装前须导入受信任根，否则 AppXSvc 拒绝部署。
+      - name: Upload MSIX and certificate to release
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = '${{ needs.update-version.outputs.tag }}'
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --title '${{ needs.update-version.outputs.version }}' --prerelease }
+          gh release upload $tag desktop/build/NotifyRelay.msix desktop/build/msix-signing.cer --clobber

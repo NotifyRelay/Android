@@ -5,11 +5,11 @@
 | `util` | `ApkArchMatcher` | 依据设备 ABI 匹配更新包 |
 | `sync` | `ConnectionDiscoveryManager` | 局域网设备发现 |
 | `sync` | `ConnectionKeepAlive` | 保活与重连 |
-| `sync` | `FtpServerManager` / `FtpServerInfo` | 内置 FTP 服务（图标/文件分发） |
 | `sync` | `HeartbeatProcessor` / `ProtocolSender` / `MessageSender` | 心跳、协议封装、消息发送（`MessageSender` 为门面，`SendGateway` 与 `builder/*` 为具体实现） |
 | `sync/notification` | `NotificationProcessor` / `StatusProcessor` / `SuperIslandProcessor` | 三类协议的处理 |
 | `feature/appslist` | `InstalledAppsRepository` / `AppIconRepository` / `PinnedAppsRepository` / `RemoteAppsCache` / `AppListSyncManager` / `IconSyncManager` / `AppLaunchManager` | 应用列表采集与枚举、图标缓存、跨端同步与远程拉起（枚举与标签获取工具在 `:base` 的 `AppListHelper`） |
-| `feature/clipboard` | `ClipboardSyncManager` / `ClipboardProcessor` / `ClipboardSyncReceiver` / `FcitxClipboardManager` / `FcitxClipboardReceiver` | 剪贴板同步（含 Fcitx 输入法适配）：系统剪贴板监听即 Fcitx5 的剪贴板广播（仅条目文本非空时广播），另一条取剪贴板路径是通知点按经透明 Activity；写回文本按原样、图片写成内容 URI。判定在 [`:core`](core.md) |
+| `feature/clipboard` | `ClipboardSyncManager` / `ClipboardProcessor` / `ClipboardSyncReceiver` / `FcitxClipboardManager` / `FcitxClipboardReceiver` | 剪贴板同步（含 Fcitx 适配）：监听即 Fcitx5 的剪贴板广播（仅条目文本非空时广播），另一条取剪贴板路径是通知点按经透明 Activity；写回文本按原样、图片写成内容 URI，超过 2 MiB 转文件通道。判定在 [`:core`](core.md) |
+| `feature/share` | `AndroidFileSharePort` / `ShareIntakeParser` / `ShareIntakeRouter` / `ShareDecision` / `ShareIntakeActivity` / `DownloadDirResolver` / `DownloadDirOpener` / `ShareClipboardWriter` / `ClipboardOversizeNotifier` / `FileTransferService` / `FileSharePortHolder` | 文件通道接入：系统分享与应用内「发送文件」共用同一条分流（`ShareDecision`）、待发送准备、事件转传输列表、前台服务与进度通知、完成后回写剪贴板；规则见 [`:core`](core/文件传输.md)。`ShareIntakeActivity` 的 label 即分享面板条目名 |
 | `feature/audio` | `AudioRelayPlayer` / `AudioRelayForegroundService` / `AudioRelayController` | 音频转发播放 |
 | `feature/device` | `DeviceConnectionManager`(+`Singleton`) | 设备连接总控；单例获取唯一入口为 `DeviceConnectionManagerSingleton.getDeviceManager(context)` |
 | `feature/device/service/core` | `RustCoreSession` | 封装 `NativeCore` 会话 |
@@ -37,8 +37,8 @@
 | `ui/navigation` | `Navigator` / `Route` | Navigation3 导航 |
 | `ui/screen` | `DeviceListScreen` / `DeviceForwardScreen` / `HistoryScreen` / `SettingsScreen` / `MainScreen` | 主界面四个 Tab 与容器 |
 | `ui/screen/devicelist` | `DeviceListScreenState` / `GlobalSelectedDeviceHolder` / `DeviceListButtons`（含 `DeviceListScreenContent`） / `DeviceListDialogs` | 设备列表状态持有、按钮组件与对话框 |
-| `ui/pages` | `NotificationHistory` / `SuperIslandHistory` / `RemoteAppsPage` / `MusicControlPage` / `ClipboardSyncPage` / `SuperIslandSettings` / `UILocalFilter` / `UIRemoteFilter` / `FilterListSection` / `UIAbout` / `UIAppearance` / `ChatTest` / `DeleteButton` / `DeleteSwipeWidth`（滑动删除宽度 80dp 及其像素值，历史页共用）/ `TimeFormatters` | 二级页面 |
-| `ui/pages/history` | `NotificationListBlock` / `NotificationCard` / `NotificationHistoryScaffold` | 通知历史页的列表块、卡片与脚手架（`NotificationCard` 含可选 `onLongClick` / `enableClick` / `showPackageName`，供字段转储页复用展示） |
+| `ui/pages` | `NotificationHistory` / `SuperIslandHistory` / `RemoteAppsPage` / `MusicControlPage` / `ClipboardSyncPage` / `SuperIslandSettings` / `UILocalFilter` / `UIRemoteFilter` / `FilterListSection` / `UIAbout` / `UIAppearance` / `ChatTest` / `DeleteButton` / `DeleteSwipeWidth` / `TimeFormatters` | 二级页面 |
+| `ui/pages/history` | `NotificationListBlock` / `NotificationCard` / `NotificationHistoryScaffold` / `FileTransferHistoryScreen` / `HistoryClearScaffold` / `SwipeToDeleteContainer` | 三个历史子页的列表块、卡片、侧滑删除容器与清除外壳（`NotificationCard` 含可选长按等参数，供字段转储页复用） |
 | `ui/devtools` | `NotificationFieldDumpPage` / `NotificationFieldDumpViewModel` / `NotificationFieldDump` / `NotificationDumpCache` | 通知字段转储页（开发者选项入口）：抓取当前活跃通知的全部字段，卡片外显包名、长按按下拉框选择复制或分享 JSON；字段数据仅内存留存，导出文件集中在 `externalCacheDir/notification_dump/` 并可一键清理 |
 | `ui/pages/remoteapps` | `DisplayInfo` / `RemoteAppsPageState` / `RemoteAppsMenuHost` / `LocalAppsContent` / `RemoteAppsContent` / `DisplayNavigationBar` / `AppGridItems` | `RemoteAppsPage` 的显示器模型、页面状态（搜索词由 `AppsState` 持有）、菜单宿主、本地/远程应用网格、多显示器底栏与网格单元 |
 | `ui/pages/superisland` | `SuperIslandHistoryListBlock` / `SuperIslandHistoryGroupCard` / `SuperIslandHistorySummaryRow` / `SuperIslandHistoryStoreEntryCard` / `SuperIslandHistoryImage` / `rememberAppIconBitmap` / `SuperIslandAppIcon` / `SuperIslandImageCache` / `formatTimestamp` / `buildEntryCopyText` / `copyEntryToClipboard` / `triggerFloatingReplica` / `sanitizeImageContent` | 超级岛历史页的卡片、图片图标、格式化工具与图片缓存 |

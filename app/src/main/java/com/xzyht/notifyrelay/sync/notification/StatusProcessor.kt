@@ -52,9 +52,6 @@ object StatusProcessor {
 
             // 处理不同类型的状态响应
             when (originalHeader) {
-                "DATA_FTP" -> {
-                    Logger.d(TAG, "FTP状态响应: action=${json.optString("action")}, result=$result")
-                }
                 "DATA_MEDIA_CONTROL" -> {
                     Logger.d(TAG, "媒体控制状态响应: action=${json.optString("action")}, result=$result")
                 }

@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,13 +29,17 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import dev.nucleusframework.darkmodedetector.isSystemInDarkMode
-import kotlinx.coroutines.launch
+import github.xzynine.checkupdata.CheckUpdateManager
+import github.xzynine.checkupdata.download.SystemDownloader
+import github.xzynine.checkupdata.model.ReleaseInfo
+import notifyrelay.base.log.Logger
 import notifyrelay.desktop.device.DesktopDeviceManager
 import notifyrelay.desktop.device.DesktopDevicePortsProvider
 import notifyrelay.desktop.device.DesktopScrcpyScreen
 import notifyrelay.desktop.platform.DesktopAdbService
 import notifyrelay.desktop.platform.DesktopDeveloperContent
 import notifyrelay.desktop.platform.DesktopDeviceListPort
+import notifyrelay.desktop.platform.DesktopMsixUpdater
 import notifyrelay.desktop.platform.DesktopNotificationActionPort
 import notifyrelay.desktop.platform.DesktopOverlayBalanceContent
 import notifyrelay.desktop.platform.DesktopOverlayBatteryContent
@@ -83,6 +86,7 @@ import notifyrelay.shared.ui.screen.SettingsRemoteFilterScreen
 import notifyrelay.shared.ui.screen.SettingsScreen
 import notifyrelay.shared.ui.screen.SettingsSuperIslandScreen
 import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
+import notifyrelay.shared.ui.update.UpdatePlatform
 import notifyrelay.shared.ui.viewmodel.LocalDevicePortsProvider
 import notifyrelay.shared.ui.viewmodel.remoteFilterViewModel
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -124,7 +128,7 @@ private fun applyDistributionLibraryPath() {
 }
 
 /** 桌面端入口。 */
-fun main() {
+fun main(args: Array<String>) {
     applyDistributionLibraryPath()
 
     // 应用标识：未用 Nucleus 插件打包时由系统属性提供，供系统媒体中心与自启解析 AUMID
@@ -132,9 +136,25 @@ fun main() {
     System.setProperty("nucleus.app.name", "NotifyRelay")
     System.setProperty("nucleus.app.aumid", "NotifyRelay.Desktop")
 
-    // 单实例：已有实例在运行时请求其显示窗口并退出，避免多进程共用同一份数据与端口
+    // 日志文件通道先于一切业务逻辑安装：启动早期的失败原因也要能落盘。
+    // 目录与数据层一致（~/.notifyrelay），便于整体打包取证。
+    notifyrelay.base.log.installLoggerFileSink(
+        java.io.File(System.getProperty("user.home"), ".notifyrelay/logs").absolutePath,
+    )
+    // 原生日志回调紧跟文件通道安装：两端的 Rust 库共用同一全局 logger，
+    // 安装后所有记录都经平台 Logger 落盘
+    notifyrelay.desktop.platform.WinBridgeNative
+        .installLogger()
+
+    // 共享目标激活：入口程序把共享路径作为启动参数转交，先于其它业务取出
+    val sharedPaths =
+        notifyrelay.desktop.platform.DesktopShareActivation
+            .pathsOf(args)
+
+    // 单实例：已有实例在运行时把本次共享路径转交过去并退出，
+    // 避免多进程共用同一份数据与端口
     if (!notifyrelay.desktop.platform.DesktopSingleInstance
-            .acquire()
+            .acquire(sharedPaths)
     ) {
         notifyrelay.base.log.Logger
             .i("DesktopSingle", "已有实例在运行，已请求其显示窗口")
@@ -149,12 +169,6 @@ fun main() {
         .apply {
             isDaemon = true
         }.start()
-
-    // 日志文件通道先于一切业务逻辑安装：启动早期的失败原因也要能落盘。
-    // 目录与数据层一致（~/.notifyrelay），便于整体打包取证。
-    notifyrelay.base.log.installLoggerFileSink(
-        java.io.File(System.getProperty("user.home"), ".notifyrelay/logs").absolutePath,
-    )
 
     // 数据层先初始化：偏好、历史等公共端 UI 均经 Storage 与端口读取
     DataLayerDesktop.initialize()
@@ -221,8 +235,22 @@ fun main() {
 
         // 重复启动时的窗口唤起：报文来自监听线程，需投递到事件线程
         LaunchedEffect(windowController) {
-            notifyrelay.desktop.platform.DesktopSingleInstance.onActivate = {
-                javax.swing.SwingUtilities.invokeLater { windowController.showWindow() }
+            notifyrelay.desktop.platform.DesktopSingleInstance.onActivate = { paths ->
+                javax.swing.SwingUtilities.invokeLater {
+                    windowController.showWindow()
+                    // 二次启动可能夹带共享批次：主实例直接登记待发送
+                    if (paths.isNotEmpty()) {
+                        notifyrelay.desktop.platform.DesktopToastHost.show(
+                            "收到 " + paths.size + " 个待发送文件，请选择目标设备",
+                            notifyrelay.desktop.platform.DesktopToastHost.Duration.SHORT,
+                        )
+                        DataLayerDesktop.fileShare?.sharePaths(paths)
+                    }
+                }
+            }
+            // 首个实例也可能由共享面板启动：启动时直接把批次交给文件通道
+            if (sharedPaths.isNotEmpty()) {
+                DataLayerDesktop.fileShare?.sharePaths(sharedPaths)
             }
         }
 
@@ -340,7 +368,7 @@ fun main() {
                 )
                 // 剪贴板同步：默认开启；窗口就绪后才能取到 HWND 注册系统剪贴板事件
                 DataLayerDesktop.clipboardSync?.start(windowController.nativeHandle())
-                // 媒体会话读取：SMTC 桥只提供读取接口，按固定间隔取快照
+                // 媒体会话读取：原生桥只提供读取接口，按固定间隔取快照
                 DataLayerDesktop.mediaControl?.start()
                 // 本机通知采集：WinRT 桥轮询，新增通知经公共网关转发
                 DataLayerDesktop.localNotificationRelay?.start()
@@ -368,8 +396,37 @@ fun main() {
                     }
                 }
 
+            // 分享确认发送后切到历史大页的「文件传输」子页：进度、方向与失败原因都在那里
+            LaunchedEffect(navigator) {
+                var seen = DataLayerDesktop.fileShare?.sentCount?.value ?: 0
+                DataLayerDesktop.fileShare?.sentCount?.collect { count ->
+                    if (count > seen) {
+                        seen = count
+                        navigator.popUntil { it is Route.Main }
+                        val historyTab = notifyrelay.shared.ui.navigation.HistoryTabs
+                        historyTab.request(historyTab.FILE_TRANSFERS)
+                    }
+                }
+            }
+
+            // 对端发来文件时提示一次：桌面端常驻托盘，用户可能不在传输页
+            LaunchedEffect(navigator) {
+                DataLayerDesktop.fileShare?.inboundEvents?.collect { item ->
+                    val text =
+                        when (item.state) {
+                            notifyrelay.shared.ui.port.TransferState.COMPLETED -> "已接收 " + item.fileName
+                            notifyrelay.shared.ui.port.TransferState.FAILED -> "接收失败 " + item.fileName
+                            else -> "正在接收 " + item.fileName
+                        }
+                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                        text,
+                        notifyrelay.desktop.platform.DesktopToastHost.Duration.SHORT,
+                    )
+                }
+            }
+
             CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
-                ProvideDesktopUiPorts {
+                ProvideDesktopUiPorts(showWindow = { windowController.showWindow() }) {
                     ProvideDesktopExtraPorts(onFinish = { windowController.hideWindow() }) {
                         // 配对依赖：配对对话框与设备列表共用同一个握手等待器实例
                         ProvideDesktopPairingDependencies(deviceManager.handshakeWaiters) {
@@ -379,30 +436,39 @@ fun main() {
                                 LocalDevicePortsProvider provides devicePortsProvider,
                                 LocalNavigator provides navigator,
                             ) {
-                                DesktopRoot(
-                                    navigator = navigator,
-                                    darkTheme = darkTheme,
-                                    devicePortsProvider = devicePortsProvider,
-                                    window = window,
-                                    titleIcon = iconImages.minByOrNull { abs(it.getWidth(null) - 32) },
-                                    title = "NotifyRelay",
-                                    initiallyMaximized = savedMaximized,
-                                    initialRestoreBounds = savedBounds,
-                                    onMaximizedChanged = { maximized, normalBounds ->
-                                        mainMaximized.value = maximized
-                                        DesktopWindowPlacement.saveMaximized(maximized)
-                                        DesktopWindowPlacement.saveBounds(normalBounds)
+                                // 窗口级拖放：拖入文件即进入同一条文件通道待发送批次
+                                notifyrelay.desktop.platform.DesktopFileDropArea(
+                                    onFiles = { paths ->
+                                        DataLayerDesktop.fileShare?.sharePaths(paths)
+                                        windowController.showWindow()
                                     },
-                                    onGeometrySettled = { bounds ->
-                                        if (!mainMaximized.value) {
-                                            DesktopWindowPlacement.saveBounds(bounds)
-                                        }
-                                    },
-                                    onMinimize = {
-                                        window.extendedState = window.extendedState or java.awt.Frame.ICONIFIED
-                                    },
-                                    onClose = { windowController.onCloseRequest() },
-                                )
+                                ) {
+                                    DesktopRoot(
+                                        navigator = navigator,
+                                        darkTheme = darkTheme,
+                                        devicePortsProvider = devicePortsProvider,
+                                        window = window,
+                                        titleIcon = iconImages.minByOrNull { abs(it.getWidth(null) - 32) },
+                                        title = "NotifyRelay",
+                                        initiallyMaximized = savedMaximized,
+                                        initialRestoreBounds = savedBounds,
+                                        onMaximizedChanged = { maximized, normalBounds ->
+                                            mainMaximized.value = maximized
+                                            DesktopWindowPlacement.saveMaximized(maximized)
+                                            DesktopWindowPlacement.saveBounds(normalBounds)
+                                        },
+                                        onGeometrySettled = { bounds ->
+                                            if (!mainMaximized.value) {
+                                                DesktopWindowPlacement.saveBounds(bounds)
+                                            }
+                                        },
+                                        onMinimize = {
+                                            window.extendedState = window.extendedState or java.awt.Frame.ICONIFIED
+                                        },
+                                        onClose = { windowController.onCloseRequest() },
+                                        onQuit = { windowController.exit() },
+                                    )
+                                }
                             }
                         }
                     }
@@ -427,6 +493,7 @@ private fun DesktopRoot(
     title: String,
     onMinimize: () -> Unit,
     onClose: () -> Unit,
+    onQuit: () -> Unit,
     initiallyMaximized: Boolean,
     initialRestoreBounds: java.awt.Rectangle?,
     onMaximizedChanged: (Boolean, java.awt.Rectangle) -> Unit,
@@ -465,6 +532,9 @@ private fun DesktopRoot(
                 containerColor = MiuixTheme.colorScheme.background,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
             ) { paddingValues ->
+                notifyrelay.shared.ui.dialog.ShareTargetDialogHost(
+                    queryPort = devicePortsProvider.query(),
+                )
                 AppNavDisplay(
                     navigator = navigator,
                     modifier = Modifier.padding(paddingValues),
@@ -503,6 +573,7 @@ private fun DesktopRoot(
                             )
                         }
                     }
+
                     entry<Route.Settings> { SettingsScreen(showOverlayEntry = true) }
                     entry<Route.SettingsRemoteFilter> { SettingsRemoteFilterScreen() }
                     entry<Route.SettingsLocalFilter> { SettingsLocalFilterScreen() }
@@ -514,18 +585,26 @@ private fun DesktopRoot(
                     }
                     entry<Route.SettingsAbout> {
                         SettingsAboutScreen {
-                            val aboutScope = rememberCoroutineScope()
-                            var checking by remember { mutableStateOf(false) }
-                            val versionName = notifyrelay.desktop.BuildInfo.VERSION_NAME
+                            val versionName = BuildInfo.VERSION_NAME
                             val updateManager =
                                 remember {
-                                    github.xzynine.checkupdata.CheckUpdateManager(
-                                        java.io
-                                            .File(
-                                                System.getProperty("user.home"),
-                                                ".notifyrelay/cache",
-                                            ).absolutePath,
-                                    )
+                                    CheckUpdateManager(DesktopMsixUpdater.cacheRoot().absolutePath)
+                                }
+                            // 更新编排与界面均来自 :shared，桌面端只提供 MSIX 的筛选、下载与安装
+                            val updatePlatform =
+                                remember {
+                                    object : UpdatePlatform {
+                                        override val currentVersion: String = versionName
+
+                                        override fun manager(): CheckUpdateManager = updateManager
+
+                                        override fun assetFilter(): (ReleaseInfo.ReleaseAsset) -> Boolean = { asset -> asset.name.endsWith(".msix", ignoreCase = true) }
+
+                                        override fun download(
+                                            release: ReleaseInfo,
+                                            proxyUrl: String,
+                                        ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetFilter())
+                                    }
                                 }
                             val iconBitmap =
                                 remember {
@@ -542,28 +621,10 @@ private fun DesktopRoot(
                                                 ).toComposeImageBitmap()
                                         }
                                 }
-                            notifyrelay.shared.ui.screen.DesktopAboutContent(
-                                versionName = versionName,
+                            notifyrelay.shared.ui.screen.AboutScreen(
+                                versionSummary = "版本 " + versionName,
                                 appIcon = iconBitmap,
-                                isCheckingUpdate = checking,
-                                onCheckUpdate = {
-                                    if (!checking) {
-                                        checking = true
-                                        aboutScope.launch {
-                                            runCatching {
-                                                updateManager.checkUpdate(
-                                                    owner = "NotifyRelay",
-                                                    repo = "Android",
-                                                    currentVersion = versionName,
-                                                    rule =
-                                                        github.xzynine.checkupdata.version
-                                                            .VersionRule.STABLE,
-                                                )
-                                            }
-                                            checking = false
-                                        }
-                                    }
-                                },
+                                updatePlatform = updatePlatform,
                                 onOpenDirectory = {
                                     notifyrelay.desktop.platform.DesktopLogActions
                                         .openDirectory()
@@ -572,9 +633,8 @@ private fun DesktopRoot(
                                     notifyrelay.desktop.platform.DesktopLogActions
                                         .exportArchive()
                                 },
-                                autoLaunchSlot = {
-                                    notifyrelay.desktop.platform.DesktopAboutAutoLaunch()
-                                },
+                                autoLaunchSlot = { notifyrelay.desktop.platform.DesktopAboutAutoLaunch() },
+                                onDownloaded = { result -> installMsix(result.fileName, versionName, onQuit) },
                             )
                         }
                     }
@@ -605,6 +665,31 @@ private fun DesktopRoot(
                 }
             }
         }
+    }
+}
+
+/**
+ * 安装已下载的 MSIX 包。
+ *
+ * 下载由 :shared 的更新编排完成，本函数只负责拉起安装脚本并在成功后退出应用：
+ * 镜像里的原生库被占用，脚本必须等本进程退出后才能卸载旧包。
+ *
+ * @param fileName 下载器落盘的文件名
+ * @param versionName 当前版本，仅用于日志
+ * @param onQuit 退出应用；由主线程执行，与托盘「退出」同一条清理路径
+ */
+private fun installMsix(
+    fileName: String,
+    versionName: String,
+    onQuit: () -> Unit,
+) {
+    Logger.i("DesktopUpdate", "开始安装 " + fileName + "（当前 " + versionName + "）")
+    val msix = DesktopMsixUpdater.downloadedFile(fileName)
+    DesktopToastHost.show("下载完成，正在安装", DesktopToastHost.Duration.LONG)
+    if (DesktopMsixUpdater.install(msix)) {
+        javax.swing.SwingUtilities.invokeLater(onQuit)
+    } else {
+        DesktopToastHost.show("安装失败，请手动安装 " + msix.absolutePath, DesktopToastHost.Duration.LONG)
     }
 }
 

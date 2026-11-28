@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import notifyrelay.shared.ui.navigation.HistoryTabs
 import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.screen.DeviceForwardScreen
@@ -80,6 +81,14 @@ fun MainScreen(
     // rememberSaveable + DefaultPagerState.Saver 保存 currentPage，故派生即可同时满足状态恢复与一致性。
     val selectedTab = pagerState.currentPage
     val coroutineScope = rememberCoroutineScope()
+
+    // 切子页请求统一从「历史」大页落地：请求方只写 HistoryTabs，底部页签在此对齐
+    val requestedHistoryTab = HistoryTabs.requestedTab.value
+    LaunchedEffect(requestedHistoryTab) {
+        if (requestedHistoryTab != null && pagerState.currentPage != 0) {
+            pagerState.animateScrollToPage(0)
+        }
+    }
 
     MainScreenBackHandler(selectedTab, pagerState, navigator, deviceListState)
     val snackbarHostState = remember { SnackbarHostState() }

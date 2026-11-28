@@ -90,7 +90,7 @@ class DesktopAudioRelayPort(
     /**
      * 中继模式发送：采集本机系统声音并写入 Rust 音频流。
      *
-     * 采集在 smtc-rust 的 cpal 桥完成（对默认渲染设备开输入流即为 WASAPI 回环），
+     * 采集在 winbridge 的 cpal 桥完成（对默认渲染设备开输入流即为 WASAPI 回环），
      * 每帧 PCM 经 [com.xzyht.notifyrelay.nativecore.NativeCore.audioWriteFrame] 推给对端。
      */
     private fun startRelaySend(device: notifyrelay.domain.feature.device.model.DeviceInfo): AudioOperationResult {

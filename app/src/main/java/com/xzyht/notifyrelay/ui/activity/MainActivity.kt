@@ -79,10 +79,50 @@ class MainActivity : FragmentActivity() {
             return
         }
 
+        // 通知点击带 navigate=file_transfers 时进入传输页
+        val navigateToFileTransfers =
+            intent?.getStringExtra("navigate") ==
+                com.xzyht.notifyrelay.feature.share.FileTransferService.NAVIGATE_FILE_TRANSFERS
+
         setContent {
-            ProvideAndroidUiPorts {
+            // 本机文件选取：系统文档选择器，结果与系统分享走同一条分流
+            val filePickerLauncher =
+                androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts
+                        .OpenMultipleDocuments(),
+                ) { uris ->
+                    if (uris.isNullOrEmpty()) return@rememberLauncherForActivityResult
+                    val intake =
+                        com.xzyht.notifyrelay.feature.share.ShareIntakeParser.ShareIntake(
+                            text = null,
+                            uris = uris,
+                            mimeTypes = uris.mapNotNull { this.contentResolver.getType(it) },
+                        )
+                    com.xzyht.notifyrelay.feature.share
+                        .ShareIntakeRouter(this) {
+                            com.xzyht.notifyrelay.feature.share.FileSharePortHolder.port
+                                ?: error("FileSharePort 未初始化")
+                        }.route(intake)
+                }
+            val filePicker =
+                androidx.compose.runtime.remember(filePickerLauncher) {
+                    object : notifyrelay.shared.ui.port.FilePickerPort {
+                        override fun pickFilesToShare() {
+                            filePickerLauncher.launch(arrayOf("*/*"))
+                        }
+                    }
+                }
+            ProvideAndroidUiPorts(filePicker = filePicker) {
                 ProvidePairingDependencies {
                     val navigator = rememberNavigator(Route.Main)
+                    if (navigateToFileTransfers) {
+                        androidx.compose.runtime.LaunchedEffect(Unit) {
+                            // 传输历史是历史大页的子页签，不再压栈独立路由
+                            notifyrelay.shared.ui.navigation.HistoryTabs.request(
+                                notifyrelay.shared.ui.navigation.HistoryTabs.FILE_TRANSFERS,
+                            )
+                        }
+                    }
                     MainActivityContent(navigator)
                 }
             }

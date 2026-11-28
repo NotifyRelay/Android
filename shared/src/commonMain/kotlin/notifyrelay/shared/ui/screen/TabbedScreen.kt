@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,17 +24,28 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 因此页签标题与内容渲染由调用方给出。
  *
  * @param tabTitles 页签标题，顺序即页序。
+ * @param requestedTab 外部请求切到的页下标；消费一次后由本组件写回 null。
  * @param content 按页下标渲染内容。
  */
 @Composable
 fun TabbedScreen(
     tabTitles: List<String>,
+    requestedTab: androidx.compose.runtime.MutableState<Int?>? = null,
     content: @Composable (Int) -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = 0) { tabTitles.size }
     val selectedTabIndex = pagerState.currentPage
     val colorScheme = MiuixTheme.colorScheme
+
+    // 外部请求只在目标页存在时生效：页签集合可变（聊天测试页签可选），越界请求直接丢弃
+    LaunchedEffect(requestedTab?.value, tabTitles.size) {
+        val target = requestedTab?.value ?: return@LaunchedEffect
+        if (target in tabTitles.indices && target != pagerState.currentPage) {
+            pagerState.scrollToPage(target)
+        }
+        requestedTab.value = null
+    }
 
     Column(
         modifier =

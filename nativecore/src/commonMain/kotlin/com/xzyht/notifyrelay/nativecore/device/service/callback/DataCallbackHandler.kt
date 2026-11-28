@@ -47,7 +47,6 @@ class DataCallbackHandler(
                     }
                 "APP_LIST_RESPONSE" -> dataPort.onAppListResponse(uuidStr, text)
                 "MEDIA_CONTROL" -> dataPort.onMediaControl(uuidStr, text)
-                "FTP" -> dataPort.onFtp(uuidStr, text)
                 "CLIPBOARD" -> dataPort.onClipboard(text)
                 "STATUS" -> dataPort.onStatus(uuidStr, text)
                 "APP_LAUNCH" ->

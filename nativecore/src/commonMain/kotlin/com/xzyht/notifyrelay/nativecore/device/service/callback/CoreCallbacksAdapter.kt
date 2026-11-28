@@ -45,6 +45,21 @@ class CoreCallbacksAdapter(
         }
     }
 
+    override fun onFileEvent(
+        deviceUuid: String,
+        event: String,
+        data: String,
+    ) {
+        try {
+            com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListenerRegistry
+                .current
+                ?.onFileEvent(deviceUuid, event, data)
+        } catch (e: Throwable) {
+            notifyrelay.base.log.Logger
+                .e("CoreCb", "onFileEvent 回调异常: " + e.message, e)
+        }
+    }
+
     override fun onStateQuery(
         deviceUuid: String,
         featureId: String,

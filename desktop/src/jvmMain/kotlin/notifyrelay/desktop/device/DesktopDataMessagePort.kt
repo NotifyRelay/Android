@@ -69,11 +69,6 @@ internal class DesktopDataMessagePort(
         DesktopMediaRemoteHandler.onMediaControl(payload, deviceUuid)
     }
 
-    override fun onFtp(
-        deviceUuid: String,
-        payload: String,
-    ) = Unit
-
     override fun onClipboard(payload: String) {
         // 远端剪贴板写回系统剪贴板（Rust 已登记防循环窗口，回写不会再被当作本机变更发出）
         DataLayerDesktop.clipboardSync?.onReceived(payload)
