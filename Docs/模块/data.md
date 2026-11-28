@@ -38,4 +38,4 @@ KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与
 | `config/SuperIslandConfigPolicy.kt` | `object SuperIslandConfigPolicy` | 超级岛配置的键、编码与互斥推导唯一实现（平台差异经 `FormFactorPort`） |
 | `repository/MirrorFilterRepository.kt` | `object MirrorFilterRepository` | 镜像过滤条目的默认集与增删改 |
 | `database/paging/SuperIslandHistoryPagingSource.kt` | `class SuperIslandHistoryPagingSource` | 超级岛历史分页源（按包名分组，图片 id 反查原文） |
-| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` + `SuperIslandHistoryStoreEntry` | 历史写入与详情：`append(entry)`（图片先绑定为 id）、`loadEntryDetail(id)`、`clearAll()`、`migrateLegacyImages()`（经 `LegacyStoragePort`） |
+| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` + `SuperIslandHistoryStoreEntry` | 历史写入与详情：`append(entry, onComplete)`（图片先绑定为 id，落库后回调）、`loadEntryDetail(id)`、`clearAll()`、`migrateLegacyImages()`（经 `LegacyStoragePort`） |

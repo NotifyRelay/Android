@@ -7,9 +7,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import notifyrelay.base.log.Logger
+import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.desktop.DataLayerDesktop
 import notifyrelay.domain.feature.appslist.InstalledPackagesPortRegistry
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryPortRegistry
 
 /**
  * 桌面端超级岛入站处理。
@@ -57,6 +60,8 @@ internal object DesktopSuperIslandInbound {
                 parsed.paramV2Raw?.let { parseParamV2(it)?.business }
             }.getOrNull()
 
+        appendHistory(deviceUuid, rawPkg, mappedPkg, parsed, payload)
+
         val deviceName = DataLayerDesktop.findOnlineDevice(deviceUuid)?.displayName ?: deviceUuid
         DesktopOverlayStore.putSuperIsland(
             SuperIslandEntry(
@@ -69,6 +74,34 @@ internal object DesktopSuperIslandInbound {
                 business = business,
             ),
         )
+    }
+
+    /** 写入超级岛历史并推送刷新信号；与 Android 端 SuperIslandProcessor 同口径，测试数据不入库。 */
+    private fun appendHistory(
+        deviceUuid: String,
+        rawPkg: String,
+        mappedPkg: String,
+        parsed: com.xzyht.notifyrelay.core.ffi.SuperIslandInbound,
+        payload: String,
+    ) {
+        if (rawPkg.startsWith("test_")) return
+        SuperIslandHistoryStore.append(
+            SuperIslandHistoryEntry(
+                id = System.currentTimeMillis(),
+                sourceDeviceUuid = deviceUuid,
+                originalPackage = rawPkg,
+                mappedPackage = mappedPkg,
+                appName = parsed.appName.takeIf { it.isNotBlank() },
+                title = parsed.title?.takeIf { it.isNotBlank() },
+                text = parsed.text?.takeIf { it.isNotBlank() },
+                paramV2Raw = parsed.paramV2Raw?.takeIf { it.isNotBlank() },
+                picMap = parsed.pics.toMap(),
+                rawPayload = payload,
+                featureId = parsed.featureId,
+            ),
+        ) {
+            SuperIslandHistoryPortRegistry.current?.notifyHistoryChanged()
+        }
     }
 
     /** 读取 JSON 字符串字段。 */

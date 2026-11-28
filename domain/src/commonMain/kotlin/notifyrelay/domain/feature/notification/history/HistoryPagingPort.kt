@@ -75,6 +75,9 @@ interface SuperIslandHistoryPort {
 
     /** 清空全部历史。 */
     suspend fun clearHistory()
+
+    /** 外部写入后推送刷新信号，使界面重新分页。 */
+    fun notifyHistoryChanged()
 }
 
 /** [NotificationHistoryPort] 的注册点。 */

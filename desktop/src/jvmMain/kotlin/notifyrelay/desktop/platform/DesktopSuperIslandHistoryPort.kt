@@ -53,6 +53,10 @@ class DesktopSuperIslandHistoryPort(
         historyChangedState.value = historyChangedState.value + 1
     }
 
+    override fun notifyHistoryChanged() {
+        historyChangedState.value = historyChangedState.value + 1
+    }
+
     private companion object {
         /** 无法归属到具体包名时的分组标签。 */
         const val UNKNOWN_PACKAGE_LABEL = "(未知应用)"

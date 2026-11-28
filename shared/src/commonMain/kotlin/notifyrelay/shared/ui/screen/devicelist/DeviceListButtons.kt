@@ -2,6 +2,7 @@ package notifyrelay.shared.ui.screen.devicelist
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -32,6 +34,7 @@ import notifyrelay.base.util.BatteryIconConverter
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
 import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -43,6 +46,11 @@ import top.yukonga.miuix.kmp.theme.TextStyles
  * 设备列表按钮的最小高度。
  */
 private val ButtonMinHeight = 44.dp
+
+/**
+ * 离线灰点相对按钮右上角的内缩：按钮圆角 16dp、圆点 6dp，内缩 2dp 使圆点落在圆角弧上。
+ */
+private val OfflineBadgeInset = 2.dp
 
 /**
  * 设备列表内容区：横屏为可滚动左栏，竖屏为顶部横向列表。
@@ -330,29 +338,40 @@ fun AuthenticatedDeviceButton(
             horizontalAlignment = if (isLandscape) Alignment.Start else Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Button(
-                onClick = { onSelectDevice(device) },
-                modifier = buttonModifier,
-                insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                colors = buttonColors,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
+            Box {
+                Button(
+                    onClick = { onSelectDevice(device) },
+                    modifier = buttonModifier,
+                    insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    colors = buttonColors,
                 ) {
-                    if (isOnline) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        if (isOnline) {
+                            Text(
+                                text = batteryIcon,
+                                fontFamily = port?.iconFontFamily(),
+                                fontSize = 16.sp,
+                                color = port?.localBatteryColor(batteryLevel.intValue) ?: colorScheme.primary,
+                                modifier = Modifier.padding(end = 8.dp),
+                            )
+                        }
                         Text(
-                            text = batteryIcon,
-                            fontFamily = port?.iconFontFamily(),
-                            fontSize = 16.sp,
-                            color = port?.localBatteryColor(batteryLevel.intValue) ?: colorScheme.primary,
-                            modifier = Modifier.padding(end = 8.dp),
+                            text = device.displayName,
+                            style = textStyles.body2.copy(color = if (selectedDevice?.uuid == device.uuid) colorScheme.onPrimary else colorScheme.primary),
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Text(
-                        text = device.displayName + if (!isOnline) " (离线)" else "",
-                        style = textStyles.body2.copy(color = if (selectedDevice?.uuid == device.uuid) colorScheme.onPrimary else colorScheme.primary),
-                        overflow = TextOverflow.Ellipsis,
+                }
+                if (!isOnline) {
+                    Badge(
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = -OfflineBadgeInset, y = OfflineBadgeInset),
+                        containerColor = colorScheme.disabledOnSurface,
                     )
                 }
             }
@@ -392,17 +411,28 @@ fun UnauthenticatedDeviceButton(
     textStyles: TextStyles,
 ) {
     val isOnline = deviceStates[device.uuid] == true
-    Button(
-        onClick = { onSelectDevice(device) },
-        modifier = Modifier.deviceButtonLayout(isLandscape),
-        insideMargin = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-        colors = ButtonDefaults.buttonColors(color = colorScheme.surface),
-    ) {
-        Text(
-            device.displayName + if (!isOnline) " (离线)" else "",
-            style = textStyles.body2.copy(color = colorScheme.primary),
-            overflow = TextOverflow.Ellipsis,
-        )
+    Box {
+        Button(
+            onClick = { onSelectDevice(device) },
+            modifier = Modifier.deviceButtonLayout(isLandscape),
+            insideMargin = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+            colors = ButtonDefaults.buttonColors(color = colorScheme.surface),
+        ) {
+            Text(
+                device.displayName,
+                style = textStyles.body2.copy(color = colorScheme.primary),
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (!isOnline) {
+            Badge(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = -OfflineBadgeInset, y = OfflineBadgeInset),
+                containerColor = colorScheme.disabledOnSurface,
+            )
+        }
     }
 }
 

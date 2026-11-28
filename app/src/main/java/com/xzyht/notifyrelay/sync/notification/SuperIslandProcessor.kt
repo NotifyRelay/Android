@@ -19,6 +19,7 @@ import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryPortRegistry
 import notifyrelay.shared.feature.notification.superisland.replica.ReplicaDisplayCache
 import notifyrelay.shared.feature.notification.superisland.tracker.LocalSuperIslandTracker
 import org.json.JSONObject
@@ -365,7 +366,9 @@ object SuperIslandProcessor {
                         featureId = featureId,
                     )
 
-                SuperIslandHistoryStore.append(historyEntry)
+                SuperIslandHistoryStore.append(historyEntry) {
+                    SuperIslandHistoryPortRegistry.current?.notifyHistoryChanged()
+                }
             } else {
                 Logger.i("超级岛", "跳过保存测试数据到历史记录: pkg=$pkg")
             }

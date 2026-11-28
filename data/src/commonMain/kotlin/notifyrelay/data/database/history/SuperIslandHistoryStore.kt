@@ -56,7 +56,10 @@ object SuperIslandHistoryStore {
     }
 
     /** 追加一条历史；图片值先绑定为数字 id，写入后裁剪历史条数。 */
-    fun append(entry: SuperIslandHistoryEntry) {
+    fun append(
+        entry: SuperIslandHistoryEntry,
+        onComplete: (() -> Unit)? = null,
+    ) {
         scope.launch {
             try {
                 val repository = DatabaseRepository.getInstance()
@@ -79,6 +82,7 @@ object SuperIslandHistoryStore {
 
                 repository.saveSuperIslandHistory(entity)
                 repository.deleteOldSuperIslandHistory(MAX_ENTRIES)
+                onComplete?.invoke()
             } catch (e: IllegalStateException) {
                 Logger.w(TAG, "写入超级岛历史失败: id=" + entry.id, e)
             }
