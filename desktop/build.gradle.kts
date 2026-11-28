@@ -672,7 +672,7 @@ msix {
 // 的前三段、开发期不会每次都改，因此部署一律先卸载再安装。
 //
 // 只在 Windows 上成立：Linux CI 上既没有 pwsh 也没有 PowerShell 部署命令，
-// 任务因此改为「非 Windows 直接跳过」，而不是调用外部脚本。
+// 非 Windows 平台直接跳过，不调用外部脚本。
 val deployMsix =
     tasks.register("deployMsix") {
         description = "构建并安装 MSIX：先卸载同标识旧包，再安装新包（非 Windows 跳过）"

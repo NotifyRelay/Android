@@ -62,10 +62,19 @@ tasks
 
 android {
     namespace = "com.xzyht.notifyrelay"
-    compileSdk =
-        libs.versions.compileSdk
-            .get()
-            .toInt()
+    compileSdk {
+        version =
+            release(
+                libs.versions.compileSdk
+                    .get()
+                    .toInt(),
+            ) {
+                minorApiLevel =
+                    libs.versions.compileSdkMinor
+                        .get()
+                        .toInt()
+            }
+    }
 
     defaultConfig {
         applicationId = "com.xzyht.notifyrelay"
@@ -149,7 +158,7 @@ android {
         }
     }
     compileOptions {
-        // miuix-nav 0.9.4 / miuix-ui 0.9.4 的发布字节码 major=65（Java 21）；
+        // miuix-nav 0.9.5 / miuix-ui 0.9.5 的发布字节码 major=65（Java 21）；
         // 内联要求依赖类目标不高于使用方目标，故此处与 Kotlin jvmTarget 同为 21。
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -236,7 +245,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.icons)
-    // catalog 中 miuixNavigation3 / miuix-navigation3-ui 两个条目保留给 :scrcpy 子模块消费
 
     // DataStore 持久化（设备名、规则设置）
     implementation(libs.bundles.datastore)

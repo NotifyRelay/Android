@@ -14,10 +14,19 @@ kotlin {
     // AGP 9 的 KMP 库插件：Android 目标配置位于 kotlin 块内的 android 块。
     android {
         namespace = "github.xzynine.superislandui"
-        compileSdk =
-            libs.versions.compileSdk
-                .get()
-                .toInt()
+        compileSdk {
+            version =
+                release(
+                    libs.versions.compileSdk
+                        .get()
+                        .toInt(),
+                ) {
+                    minorApiLevel =
+                        libs.versions.compileSdkMinor
+                            .get()
+                            .toInt()
+                }
+        }
 
         minSdk =
             libs.versions.minSdk

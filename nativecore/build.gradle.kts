@@ -179,10 +179,19 @@ kotlin {
 
     android {
         namespace = "com.xzyht.notifyrelay.nativecore"
-        compileSdk =
-            libs.versions.compileSdk
-                .get()
-                .toInt()
+        compileSdk {
+            version =
+                release(
+                    libs.versions.compileSdk
+                        .get()
+                        .toInt(),
+                ) {
+                    minorApiLevel =
+                        libs.versions.compileSdkMinor
+                            .get()
+                            .toInt()
+                }
+        }
 
         minSdk = 29
 

@@ -34,7 +34,7 @@
 | `feature/notification/superisland/replica` | `FloatingReplicaManager`（展示+关闭统一门面）/ `FloatingReplicaWindowManager`（纯 overlay 宿主）/ `FloatingReplicaNotificationManager`（通知通道薄壳）/ `ReplicaTtlRegistry`（两组 TTL）/ `ReplicaNotificationCloser`（取消通知副作用）/ `ReplicaDisplayCache`（通道切换时的展示内容重建来源）/ `ReplicaErrorHandling`（包内异常吞没 helper） | 悬浮岛镜像副本（多窗口/列表模式）；状态与副作用分离 |
 | `feature/notification/superisland/store` | `SuperIslandSourceStore` | 超级岛按 sourceId 聚合的状态存储（单一来源）：远端载荷（sourceId → `DiffSystem.State`）与本地生命周期（sourceId → entryKey 集合 / 通知 id / 版本号 / 内容指纹 / 注入模式 / 超时任务 / 隐藏条目）同处一个对象；`clear()` 只清远端载荷，`clearAllMappings()` 清本地生命周期 |
 | `ui/activity` | `MainActivity`(+`MainActivityContent` / `MainActivityPermissions` / `ScreenCaptureCoordinator` / `SuperIslandTestLauncher`) / `GuideActivity` / `DeveloperModeActivity` / `ClipboardSyncActivity` | 四大 Activity 与主界面组件 |
-| `ui/navigation` | `Navigator` / `Route` | Navigation3 导航 |
+| `ui/navigation` | `Navigator` / `Route` | `miuix-nav` 导航（返回栈、路由 DSL、predictive back） |
 | `ui/screen` | `DeviceListScreen` / `DeviceForwardScreen` / `HistoryScreen` / `SettingsScreen` / `MainScreen` | 主界面四个 Tab 与容器 |
 | `ui/screen/devicelist` | `DeviceListScreenState` / `GlobalSelectedDeviceHolder` / `DeviceListButtons`（含 `DeviceListScreenContent`） / `DeviceListDialogs` | 设备列表状态持有、按钮组件与对话框 |
 | `ui/pages` | `NotificationHistory` / `SuperIslandHistory` / `RemoteAppsPage` / `MusicControlPage` / `ClipboardSyncPage` / `SuperIslandSettings` / `UILocalFilter` / `UIRemoteFilter` / `FilterListSection` / `UIAbout` / `UIAppearance` / `ChatTest` / `DeleteButton` / `DeleteSwipeWidth` / `TimeFormatters` | 二级页面 |
@@ -44,4 +44,4 @@
 | `ui/pages/superisland` | `SuperIslandHistoryListBlock` / `SuperIslandHistoryGroupCard` / `SuperIslandHistorySummaryRow` / `SuperIslandHistoryStoreEntryCard` / `SuperIslandHistoryImage` / `rememberAppIconBitmap` / `SuperIslandAppIcon` / `SuperIslandImageCache` / `formatTimestamp` / `buildEntryCopyText` / `copyEntryToClipboard` / `triggerFloatingReplica` / `sanitizeImageContent` | 超级岛历史页的卡片、图片图标、格式化工具与图片缓存 |
 | `ui/guide` | `GuideScreen` + `GuideWelcomePage` / `GuideAgreementPage` / `GuideRequiredPermissionPage` / `GuideOptionalPermissionPage` / `GuideBasicSettingsPage` / `GuideCompletePage` / `GuideComponents` / `GuidePermissionUiState` | 首次启动引导 |
 | `ui/viewmodel` | `*ViewModel` / `*UiState` / `*PagingSource` / `AppIconPreloader` / `AppsState`+`AppsStateMachine` | UI 状态与 Paging3 数据源、历史列表图标批量预加载；本地/远程应用列表共用同一套状态与加载/搜索流程 |
-| `ui/common` | `ScrollableTopAppBarPage` / `Theme` / `DoubleClickConfirm` / `NavigationEventProvider` / `MiuixSpinnerPreference` | 通用 UI 组件与工具（`SystemBarUtils` 位于 `:base`；`ScrollableTopAppBarPage` 为统一页面根容器，独立页面优先复用） |
+| `ui/common` | `SystemBars`（`SetupSystemBars`） | 状态栏与导航栏图标的明暗设置；通用页面组件位于 `:shared` 的 `notifyrelay.shared.ui.common` |

@@ -13,10 +13,19 @@ kotlin {
     // AGP 9 的 KMP 库插件：Android 目标配置位于 kotlin 块内的 android 块。
     android {
         namespace = "notifyrelay.shared"
-        compileSdk =
-            libs.versions.compileSdk
-                .get()
-                .toInt()
+        compileSdk {
+            version =
+                release(
+                    libs.versions.compileSdk
+                        .get()
+                        .toInt(),
+                ) {
+                    minorApiLevel =
+                        libs.versions.compileSdkMinor
+                            .get()
+                            .toInt()
+                }
+        }
 
         minSdk = 29
 
@@ -38,7 +47,7 @@ kotlin {
             implementation(libs.bundles.compose.multiplatform.common)
             implementation(libs.compose.multiplatform.components.resources)
             // material3 与 material-icons-extended 使用 androidx 条目：其 Gradle 模块含 metadata 变体，
-            // org.jetbrains.compose 侧对应版本线不覆盖 1.12.2。
+            // org.jetbrains.compose 侧对应版本线不覆盖 1.13.0-rc01。
             implementation(libs.androidx.material3)
             implementation(libs.androidx.compose.material.icons.extended)
             implementation(libs.miuix.nav)

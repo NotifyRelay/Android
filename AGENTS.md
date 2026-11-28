@@ -31,7 +31,7 @@ pnpm run test:docs     # 快速文档门禁
 
 **模块**：`:core` 的 Gradle 名与源码目录不同名（`nativecore/`，由 `settings.gradle.kts` 重定向）；`:checkupdata` 与 `:scrcpy` 是 git 子模块，在各自仓库修改。清单、依赖与各模块文件用途见[文件用途基础说明](Docs/文件用途基础说明.md)。
 
-**工具链**：AGP 9.4.0、Kotlin 2.4.20、compileSdk 与 targetSdk 37。`:app` minSdk 31，其余库模块 29（`libs.versions.minSdk`），`:scrcpy` 26。不要为低于模块声明 minSdk 的版本写兼容代码。代码风格遵循 `kotlin.code.style=official`。
+**工具链**：AGP 9.4.0、Kotlin 2.4.21、compileSdk 37.2、targetSdk 37。`:app` minSdk 31，其余库模块 29（`libs.versions.minSdk`），`:scrcpy` 26。不要为低于模块声明 minSdk 的版本写兼容代码。代码风格遵循 `kotlin.code.style=official`。
 
 **构建前提**：Gradle 需写 `C:\Users\WINDOWS\.gradle`，`workspace-write` 沙箱下会被拒；原生产物约 17GB，多工作树用目录联接复用且构建全局串行。命令与警告基线见[构建与验证](Docs/构建与验证.md)。
 
@@ -49,7 +49,7 @@ pnpm run test:docs     # 快速文档门禁
 - **共享状态必须有归属者。** 模块级缓存、单例、全局注册表都要挂到服务、实例或显式作用域上。
 - **失败要结构化。** 定义失败类型、处理归属、遏制方式与失败后仍然成立的保证；只打日志不算恢复。
 - **先查已有实现。** 使用工具方法前先读[文件用途基础说明](Docs/文件用途基础说明.md)对应模块；已有能力优先复用或就地扩展，不新建近似方法。
-- **Compose 组件优先用 Miuix。** 用法查 `miuix-mcp`，不抓官方文档网页；导航用 Miuix Navigation3 + NavigationEvent。
+- **Compose 组件优先用 Miuix。** 用法查 `miuix-mcp`，不抓官方文档网页；导航用 `miuix-nav`（[理由](Docs/开发约定.md#ui-and-interaction)）。
 - **本应用不上架应用商店。** 仅私有分发与自用，没有对公网提供服务的计划。
 
 ## 正家
