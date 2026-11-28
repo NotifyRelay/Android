@@ -1,16 +1,11 @@
 package com.xzyht.notifyrelay.nativecore.device.service.state
 
+import com.xzyht.notifyrelay.core.ffi.DeviceEntry
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.longOrNull
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.model.DeviceNameCache
@@ -39,7 +34,7 @@ import notifyrelay.domain.feature.device.model.DeviceSnapshot
  *     T->>S: requestRefresh()（异步）
  *     S->>S: refreshBusy 节流判定（并发触发直接跳过）
  *     S->>Core: getDeviceList(0, 0)
- *     Core-->>S: [{uuid,name,ip,port,battery,deviceType,online,paired,...}]
+ *     Core-->>S: List<DeviceEntry>
  *     S->>S: 解析 + name/deviceType 兜底 → 更新只读投影
  *     S->>C: update(map, 投影)
  *     S->>UI: _devices.value = 新列表
@@ -148,23 +143,15 @@ class DeviceSnapshotStore(
     private fun doRefresh() {
         if (!NativeCore.isReady()) return
         val localUuid = localUuidProvider()
-        val json =
-            try {
-                // 传 0/0：使用 Rust core 内建在线阈值（已认证 12s / 未认证 20s），判定完全归 core
-                NativeCore.getDeviceList(0L, 0L)
-            } catch (_: Exception) {
-                null
-            } ?: return
-
         try {
-            val arr = Json.parseToJsonElement(json) as JsonArray
+            // 传 0/0：使用 Rust core 内建在线阈值（已认证 12s / 未认证 20s），判定完全归 core
+            val entries = NativeCore.getDeviceList(0L, 0L)
             val newMap = mutableMapOf<String, Pair<DeviceInfo, Boolean>>()
             val newProjection = mutableMapOf<String, DeviceSnapshot>()
-            for (i in arr.indices) {
-                val obj = arr[i] as JsonObject
-                val uuid = obj.stringOrEmpty("uuid")
+            for (entry in entries) {
+                val uuid = entry.uuid
                 if (uuid.isEmpty() || uuid == localUuid) continue
-                val parsed = parseSnapshot(obj, uuid)
+                val parsed = parseSnapshot(entry)
                 newProjection[uuid] = parsed
                 newMap[uuid] =
                     parsed.toDeviceInfo(DeviceNameCache.getDisplayNameByUuid(uuid)) to parsed.online
@@ -195,16 +182,14 @@ class DeviceSnapshotStore(
         }
     }
 
-    /** 解析单条快照，并对 name/deviceType 做上帧兜底。 */
-    private fun parseSnapshot(
-        obj: JsonObject,
-        uuid: String,
-    ): DeviceSnapshot {
+    /** 转换单条快照，并对 name/deviceType 做上帧兜底。 */
+    private fun parseSnapshot(entry: DeviceEntry): DeviceSnapshot {
         // 电量一律以 core 为准；batteryPercent/isCharging/batteryUnknown 由 core 派生下发，平台不再自行计算阈值
-        val battery = obj.intOr("battery", -101)
+        val uuid = entry.uuid
+        val battery = entry.battery
 
-        val rawType = obj.stringOr("deviceType", DeviceSnapshot.UNKNOWN_DEVICE_TYPE)
-        val rawName = obj.stringOrEmpty("name")
+        val rawType = entry.deviceType
+        val rawName = entry.name
         val fallback = synchronized(displayFallback) { displayFallback[uuid] }
         val deviceType = if (rawType.isBlank() || rawType == DeviceSnapshot.UNKNOWN_DEVICE_TYPE) (fallback?.second ?: rawType) else rawType
         val name = if (rawName.isBlank()) (fallback?.first ?: "") else rawName
@@ -224,41 +209,17 @@ class DeviceSnapshotStore(
         return DeviceSnapshot(
             uuid = uuid,
             name = name,
-            ip = obj.stringOrEmpty("ip"),
-            port = obj.intOr("port", defaultPort).takeIf { it > 0 } ?: defaultPort,
+            ip = entry.ip,
+            port = entry.port.takeIf { it > 0 } ?: defaultPort,
             battery = battery,
             deviceType = deviceType,
-            lastSeen = obj.longOr("lastSeen", 0L),
-            connected = obj.booleanOr("connected"),
-            paired = obj.booleanOr("paired"),
-            online = obj.booleanOr("online"),
-            batteryPercent = obj.intOr("batteryPercent", -1),
-            isCharging = obj.booleanOr("isCharging"),
-            batteryUnknown = obj.booleanOr("batteryUnknown"),
+            lastSeen = entry.lastSeen,
+            connected = entry.connected,
+            paired = entry.paired,
+            online = entry.online,
+            batteryPercent = entry.batteryPercent,
+            isCharging = entry.isCharging,
+            batteryUnknown = entry.batteryUnknown,
         )
     }
 }
-
-/** 读取字符串字段；缺失或非字符串返回空串。 */
-private fun JsonObject.stringOrEmpty(key: String): String = stringOr(key, "")
-
-/** 读取字符串字段；缺失时用 [default]。 */
-private fun JsonObject.stringOr(
-    key: String,
-    default: String,
-): String = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content ?: default
-
-/** 读取整数字段；缺失时用 [default]。 */
-private fun JsonObject.intOr(
-    key: String,
-    default: Int,
-): Int = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull ?: default
-
-/** 读取长整数字段；缺失时用 [default]。 */
-private fun JsonObject.longOr(
-    key: String,
-    default: Long,
-): Long = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.longOrNull ?: default
-
-/** 读取布尔字段；缺失时用 false。 */
-private fun JsonObject.booleanOr(key: String): Boolean = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.booleanOrNull ?: false

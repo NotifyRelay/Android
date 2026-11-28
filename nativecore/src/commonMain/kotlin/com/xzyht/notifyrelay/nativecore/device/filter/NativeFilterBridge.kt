@@ -12,14 +12,21 @@ import notifyrelay.domain.feature.notification.filter.NativeFilterPort
 object NativeFilterBridge : NativeFilterPort {
     override fun isReady(): Boolean = NativeCore.isReady()
 
-    override fun setFilterConfig(json: String): Boolean = NativeCore.setFilterConfig(json) == 0
+    override fun setFilterConfig(json: String): Boolean = NativeCore.setFilterConfig(json)
 
     override fun mapLocalPackage(packageName: String): String? = NativeCore.mapLocalPackage(packageName)
 
+    /**
+     * 过滤判定。`notificationPackageName` 是采集来源包名，过滤只看映射后的本机包名，
+     * 故不参与判定。
+     */
     override fun checkFilterMode(
         packageName: String,
         notificationPackageName: String,
         title: String,
         text: String,
-    ): Boolean = NativeCore.checkFilterMode(packageName, notificationPackageName, title, text)
+    ): Boolean {
+        notificationPackageName.hashCode()
+        return NativeCore.checkFilterMode(packageName, title, text)
+    }
 }

@@ -23,10 +23,13 @@ object ChatSendGateway {
     /** 报文中的通知标题。 */
     private const val TITLE = "聊天测试"
 
+    /** 报文的线协议头。 */
+    private const val CHAT_HEADER = "DATA_NOTIFICATION"
+
     /**
      * 发送聊天测试消息并记录到聊天记忆。
      *
-     * core 未就绪时不构造报文：发送队列由同一核心提供，缺失时入队必然失败。
+     * 报文构造由 core 完成；发送队列由同一核心提供，未就绪时入队必然失败。
      *
      * @param localPackageName 本机应用包名（对应报文 `packageName` 字段）。
      * @param message 消息内容。
@@ -53,13 +56,9 @@ object ChatSendGateway {
                 text = message,
                 time = System.currentTimeMillis(),
             )
-        if (raw == null) {
-            Logger.w(TAG, "Rust 未就绪，聊天消息未发送")
-            return
-        }
 
         allDevices.forEach { device: DeviceInfo ->
-            if (!SendGateway.enqueueNotification(device, raw, deviceManager, "聊天")) {
+            if (!SendGateway.enqueue(device, CHAT_HEADER, raw, deviceManager, "聊天")) {
                 Logger.w(TAG, "聊天消息入队失败: " + device.displayName)
             }
         }

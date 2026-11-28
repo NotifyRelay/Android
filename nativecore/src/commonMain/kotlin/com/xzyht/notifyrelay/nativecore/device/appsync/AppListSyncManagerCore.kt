@@ -14,7 +14,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -76,8 +75,8 @@ object AppListSyncManagerCore {
         targetDevice: DeviceInfo,
         scope: String = SCOPE_USER,
     ) {
-        val raw = NativeCore.appSyncBuildApplistRequest(scope, System.currentTimeMillis()) ?: return
-        ProtocolSender.sendEncrypted(deviceManager, targetDevice, "DATA_APP_LIST_REQUEST", raw, REQ_TIMEOUT)
+        val message = NativeCore.appSyncBuildApplistRequest(scope, System.currentTimeMillis())
+        ProtocolSender.sendEncrypted(deviceManager, targetDevice, message.header, message.payload, REQ_TIMEOUT)
     }
 
     /**
@@ -133,23 +132,12 @@ object AppListSyncManagerCore {
         deviceManager: DeviceMessagePort,
     ) {
         try {
-            val parsed = NativeCore.appSyncParseApplistResponse(responseData) ?: return
-            val root = json.parseToJsonElement(parsed).jsonObject
-            val total = root["total"]?.jsonPrimitive?.content?.toIntOrNull() ?: -1
-            Logger.d(TAG, "收到应用列表响应，共 " + total + " 项，来源设备：" + deviceUuid)
+            val parsed = NativeCore.appSyncParseApplistResponse(responseData)
+            Logger.d(TAG, "收到应用列表响应，共 " + parsed.total + " 项，来源设备：" + deviceUuid)
 
-            val appsArray = root["apps"]?.jsonArray ?: return
-            val appsMap = mutableMapOf<String, String>()
-            val packageNames = mutableListOf<String>()
-            for (element in appsArray) {
-                val item = element as? JsonObject ?: continue
-                val packageName = item["packageName"]?.jsonPrimitive?.content.orEmpty()
-                val appName = item["appName"]?.jsonPrimitive?.content.orEmpty()
-                if (packageName.isNotEmpty() && appName.isNotEmpty()) {
-                    appsMap[packageName] = appName
-                    packageNames.add(packageName)
-                }
-            }
+            val valid = parsed.apps.filter { it.packageName.isNotEmpty() && it.appName.isNotEmpty() }
+            val appsMap = valid.associate { it.packageName to it.appName }
+            val packageNames = valid.map { it.packageName }
 
             ioScope.launch {
                 trackCurrentJob(deviceUuid)

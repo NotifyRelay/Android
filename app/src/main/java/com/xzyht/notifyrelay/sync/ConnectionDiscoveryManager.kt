@@ -115,7 +115,7 @@ class ConnectionDiscoveryManager(
         WIFI_DIRECT,
     }
 
-    internal fun getLocalIpAddressInternal(): String = NativeCore.getLocalIp() ?: "0.0.0.0"
+    internal fun getLocalIpAddressInternal(): String = NativeCore.getLocalIp().ifEmpty { "0.0.0.0" }
 
     private fun getCurrentNetworkType(): NetworkType {
         try {

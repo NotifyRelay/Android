@@ -1,9 +1,6 @@
 package com.xzyht.notifyrelay.nativecore.device.appsync
 
 import com.xzyht.notifyrelay.nativecore.NativeCore
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import notifyrelay.base.log.Logger
 import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.repository.DatabaseRepository
@@ -39,8 +36,6 @@ object InboundNotificationProcessor {
 
     private const val LOCAL_DEVICE = "本机"
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     /**
      * 处理一条已解密的入站通知报文：解析 → 已入库检定 → 落库。
      *
@@ -56,16 +51,13 @@ object InboundNotificationProcessor {
     ): InboundResult? {
         if (remoteUuid == null) return null
 
-        val parsedJson = runCatching { NativeCore.parseNotificationInbound(payload) }.getOrNull() ?: return null
-        val root =
-            runCatching { json.parseToJsonElement(parsedJson) as? JsonObject }.getOrNull()
-                ?: return null
+        val parsed = runCatching { NativeCore.parseNotificationInbound(payload) }.getOrNull() ?: return null
 
-        val packageName = root.optString("packageName")
-        val appName = root.optString("appName")
-        val title = root.optString("title")
-        val text = root.optString("text")
-        val timeRaw = root.optLong("time")
+        val packageName = parsed.packageName.orEmpty()
+        val appName = parsed.appName.orEmpty()
+        val title = parsed.title.orEmpty()
+        val text = parsed.text.orEmpty()
+        val timeRaw = parsed.time
         val time = if (timeRaw == 0L) System.currentTimeMillis() else timeRaw
 
         val installedPackages = InstalledPackagesPortRegistry.current?.installedPackagesSync() ?: emptySet()
@@ -211,12 +203,6 @@ object InboundNotificationProcessor {
 
     /** 本机设备标识。 */
     fun localDevice(): String = LOCAL_DEVICE
-
-    /** 读取 JSON 对象的字符串字段；缺失或非字符串时返回空串。 */
-    private fun JsonObject.optString(field: String): String = (this[field] as? JsonPrimitive)?.content ?: ""
-
-    /** 读取 JSON 对象的 Long 字段；缺失或非数值时返回 0。 */
-    private fun JsonObject.optLong(field: String): Long = (this[field] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L
 
     private const val CONTENT_DEDUP_QUERY = 0
     private const val CONTENT_DEDUP_MARK = 1

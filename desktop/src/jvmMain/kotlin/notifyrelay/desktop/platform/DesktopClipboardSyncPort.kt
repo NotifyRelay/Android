@@ -1,14 +1,10 @@
 package notifyrelay.desktop.platform
 
+import com.xzyht.notifyrelay.core.ffi.ClipboardSendOutcome
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonArray
 import notifyrelay.base.log.Logger
 import notifyrelay.data.Storage
 import notifyrelay.domain.feature.device.model.DeviceInfo
@@ -36,8 +32,7 @@ import javax.imageio.ImageIO
  *
  * 平台侧不持有任何同步状态：本机复制与远端回灌的区分、重复内容是否跳过，全部由 Rust core 判定。
  * 平台对 Rust 的义务是口径一致——写回前把换行归一到 `LF`，交给 `clipboardOnChanged` 的内容必须是
- * 回读时的那一个字符串（含按 JSON 语法解码，见 [decodeResultField]）；口径不一致时 Rust 的
- * 内容相等前提失效，回灌会被当成新的本机复制重新发出。
+ * 回读时的那一个字符串；口径不一致时 Rust 的内容相等前提失效，回灌会被当成新的本机复制重新发出。
  *
  * 与 Android 的 Fcitx 方案不同：桌面直接读写系统剪贴板，不需要输入法配对。
  */
@@ -134,17 +129,17 @@ class DesktopClipboardSyncPort(
     /** 处理一条入站剪贴板报文，写回系统剪贴板。回灌由 Rust 在判定时按内容排除。 */
     fun onReceived(payload: String) {
         if (!enabledState.value) return
-        val resultJson =
+        val received =
             runCatching { NativeCore.clipboardOnReceived(payload, System.currentTimeMillis()) }
                 .getOrNull()
-        if (resultJson.isNullOrBlank()) return
+                ?: return
 
-        val content = decodeResultField(resultJson, "content")
-        if (content.isNullOrEmpty()) {
+        val content = received.content
+        if (content.isEmpty()) {
             Logger.w(TAG, "剪贴板回包无可用内容，放弃写入剪贴板")
             return
         }
-        val type = decodeResultField(resultJson, "type") ?: "text"
+        val type = received.clipboardType
 
         try {
             if (type == CLIPBOARD_TYPE_IMAGE) {
@@ -188,11 +183,10 @@ class DesktopClipboardSyncPort(
         if (targets.isEmpty()) return
         if (NativeCore.isReady().not()) return
 
-        val targetsJson = buildTargetsJson(targets.map { it.uuid })
         val result =
             runCatching {
                 NativeCore.clipboardOnChanged(
-                    targetsJson,
+                    targets.map { it.uuid },
                     captured.second,
                     captured.first,
                     System.currentTimeMillis(),
@@ -200,18 +194,18 @@ class DesktopClipboardSyncPort(
                 )
             }.getOrNull()
 
-        val action = result?.let { decodeResultField(it, "action") }
-        val reason = result?.let { decodeResultField(it, "reason") }
-        // reason 是区分"本机复制"与"远端回灌"的唯一依据：回灌会得到"内容来自远程，跳过发送"
-        Logger.d(TAG, "Rust 判定：action=" + action + " reason=" + reason)
+        // skipped 的 reason 是区分"本机复制"与"远端回灌"的唯一依据：
+        // 回灌会得到"内容来自远程，跳过发送"
+        val reason = (result as? ClipboardSendOutcome.Skipped)?.reason
+        Logger.d(TAG, "Rust 判定：" + result + " reason=" + reason)
         lastResultState.value =
-            when (action) {
-                "sent" -> "已发送到 " + targets.size + " 台设备"
-                "file_transfer" -> "内容超过 2MB，转文件传输"
-                "skipped" -> "已跳过：" + (reason ?: "无变化")
-                else -> null
+            when (result) {
+                ClipboardSendOutcome.Sent -> "已发送到 " + targets.size + " 台设备"
+                is ClipboardSendOutcome.FileTransfer -> "内容超过 2MB，转文件传输"
+                is ClipboardSendOutcome.Skipped -> "已跳过：" + reason.orEmpty().ifEmpty { "无变化" }
+                null -> null
             }
-        if (action == "sent") Logger.i(TAG, "剪贴板已发送，目标 " + targets.size + " 台")
+        if (result == ClipboardSendOutcome.Sent) Logger.i(TAG, "剪贴板已发送，目标 " + targets.size + " 台")
         // 自动同步不打扰用户，仅手动触发时给出提示
         if (notify) {
             val message = lastResultState.value
@@ -269,32 +263,6 @@ class DesktopClipboardSyncPort(
         override fun getTransferData(flavor: DataFlavor): Any = image
     }
 }
-
-/**
- * 目标设备 uuid 数组的 JSON 文本。
- *
- * 手写引号与转义出过一次事故：字面量写坏会得到非法 JSON，Rust 侧解析失败后被当成"没有目标"，
- * 发送静默不发生。此处统一由序列化库生成。
- */
-internal fun buildTargetsJson(uuids: List<String>): String =
-    buildJsonArray {
-        uuids.forEach { add(it) }
-    }.toString()
-
-/**
- * 取 Rust 回包的顶层字符串字段。
- *
- * Rust 侧以 `serde_json` 输出，内容按 JSON 规则转义；此处按 JSON 语法解码，路径中的反斜杠与
- * 文本中的换行原样还原。JSON 非法、字段缺失或字段不是字符串时返回 null。
- */
-internal fun decodeResultField(
-    json: String,
-    field: String,
-): String? =
-    runCatching {
-        val element = (Json.parseToJsonElement(json) as? JsonObject)?.get(field) as? JsonPrimitive
-        if (element == null || !element.isString) null else element.content
-    }.getOrNull()
 
 /**
  * 剪贴板内容的日志摘要：长度、反斜杠数、换行数与关联标记。

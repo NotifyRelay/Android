@@ -36,7 +36,7 @@ KMP 库插件没有 `preBuild` 与 `jniLibs` DSL。前者挂到 `compileAndroidM
 
 键写在顶层根表：`package_name`、`cdylib_name`、`kotlin_multiplatform`、`kotlin_targets`。Gobley 的 `new_config` 对根表做扁平反序列化，不读 `[bindings.kotlin]` 子表。
 
-`kotlin_multiplatform = false` 输出 `main/kotlin`，无 `expect` 声明；为 `true` 输出 `commonMain`（`expect`）加目标源集（`actual`）。
+`kotlin_multiplatform = false` 输出 `main/kotlin`，无 `expect`；为 `true` 输出 `commonMain`（`expect`）加目标源集（`actual`）。
 
 <a id="uniffi-source-registration"></a>
 
@@ -58,19 +58,15 @@ KMP 库插件没有 `preBuild` 与 `jniLibs` DSL。前者挂到 `compileAndroidM
 
 ## Rust 侧
 
-`src/api/` 是既有 `ffi` 实现的薄委托，只做类型转换，业务逻辑与返回语义留在 `ffi` 内。
+core 只导出 UniFFI 面：`src/api/` 是唯一入口，`src/api/types.rs` 定义 record 与 enum，业务逻辑留在领域模块。
 
-11 个裸函数指针回调合并为 `CoreCallbacks` trait，用 `extern "C"` 蹦床装入既有 `router` 与 `audio_state` 字段。
+线协议报文由 Rust 序列化：构造入口返回 `WireMessage`，解析入口以报文为入参、record 为出参，失败以 `CoreException` 表达。设备间 DATA 帧走 QUIC 应用层帧，机密性由 TLS 1.3 提供。
 
-`uniffi::export(callback_interface)` 的注册参数用 `Box<dyn Trait>`，不用 `Arc<dyn Trait>`；0.29 未为 `Arc<dyn T>` 实现 `FfiConverterArc`。
+`uniffi::export(callback_interface)` 的注册参数用 `Box<dyn Trait>`，0.29 未为 `Arc<dyn T>` 实现 `FfiConverterArc`；同一类型可分多个 `#[uniffi::export] impl` 块。
 
-同一类型可分多个 `#[uniffi::export] impl` 块。
+`Core::attach_context` 供集成测试驱动同一套导出接口。日志复用既有桥：`log::set_logger` 只能成功一次且已被 `log_bridge::init` 占用，本层改写该桥的回调指针。
 
-`Core::raw_context_ptr()` 暴露上下文地址，供平台侧过渡期复用同一实例。
-
-日志复用既有桥：`log::set_logger` 只能成功一次且已被 `ffi::common::init_log_bridge` 占用，本层用 `set_log_callback_internal` 把既有桥的回调指针指向转发函数。
-
-生成代码的 2 条 `Expression is unused` 警告来自模板的 `IntegrityCheckingUniffiLib` 裸表达式，无法消除。
+生成代码的 2 条 `Expression is unused` 警告来自模板的 `IntegrityCheckingUniffiLib`，无法消除。
 
 ## 桌面端子模块库
 

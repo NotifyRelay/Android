@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.nativecore.device.service.callback
 
+import com.xzyht.notifyrelay.core.ffi.PresentedKey
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -131,8 +132,8 @@ class PairingCallbackHandler(
         // 认证状态与「公钥变更」判定的唯一实现在 core：
         // 未配对 → 拒绝；公钥与已锁定值不一致 → 视为换钥，要求重新配对。
         when (NativeCore.evaluatePresentedKey(uuid, pubKey)) {
-            "matched" -> Unit
-            "changed" -> {
+            PresentedKey.MATCHED -> Unit
+            PresentedKey.CHANGED -> {
                 host.sendReject()
                 Logger.w(TAG, "已认证设备公钥变化，要求重新配对: $uuid")
                 return
@@ -246,11 +247,8 @@ class PairingCallbackHandler(
             return
         }
         Logger.d(TAG, "配对成功: $uuid")
-        val keyJson = if (NativeCore.isReady()) NativeCore.exportDeviceKey(uuid) else null
-        val ltPub =
-            keyJson
-                ?.let { runCatching { parseJsonObject(it).stringOr("remote_pub_key", "") }.getOrDefault("") }
-                .orEmpty()
+        val key = if (NativeCore.isReady()) NativeCore.exportDeviceKey(uuid) else null
+        val ltPub = key?.remotePubKey.orEmpty()
         // 仅当长期密钥齐全且完成配对成功时，才登记已知设备并唤醒等待者
         val completed = ltPub.isNotEmpty() && host.completePairingWithLongTermKeys(uuid, ltPub)
         if (completed) {

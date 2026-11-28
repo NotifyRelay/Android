@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.feature.notification.filter
 
 import android.content.Context
+import com.xzyht.notifyrelay.core.ffi.PlaceholderEntry
 import com.xzyht.notifyrelay.feature.appslist.InstalledAppsRepository
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.appsync.InboundNotificationProcessor
@@ -194,14 +195,14 @@ object BackendRemoteFilter {
     }
 
     /**
-     * 移除匹配的占位（通常由本机入队触发），返回被移除条目的扁平序列 `[标题, 正文, ...]`。
+     * 移除匹配的占位（通常由本机入队触发），返回被移除的条目。
      * 保持基线语义：只移除占位、不写去重缓存（写缓存仅在 [onLocalNotificationEnqueued] 路径）。
      */
     fun removePlaceholderMatching(
         title: String?,
         text: String?,
         packageName: String,
-    ): List<String> = NativeCore.placeholderRemoveMatching(title ?: "", text ?: "", packageName)
+    ): List<PlaceholderEntry> = NativeCore.placeholderRemoveMatching(title ?: "", text ?: "", packageName)
 
     /**
      * 检查占位是否仍然存在（并清理过期项）
@@ -229,10 +230,9 @@ object BackendRemoteFilter {
         val pendingText = text ?: ""
         // 先处理占位匹配（用于延迟复刻的占位）
         // 标记用占位自身的标题：匹配只要求归一后相同，原文可能带括注前缀
-        val removedPlaceholders = NativeCore.placeholderRemoveMatching(title ?: "", pendingText, packageName)
-        removedPlaceholders.chunked(2).forEach { matched ->
-            InboundNotificationProcessor.markContentSeen("", matched[0], matched[1])
-        }
+        NativeCore
+            .placeholderRemoveMatching(title ?: "", pendingText, packageName)
+            .forEach { removed -> InboundNotificationProcessor.markContentSeen("", removed.title, removed.text) }
 
         // 再处理已发送但在可撤回期的通知
         val matches = pendingMonitor.cancelMatching(normalizedPendingTitle, pendingText, packageName)

@@ -45,10 +45,6 @@ internal object DesktopMediaRemoteHandler {
                     .parseMediaInbound(payload)
             }.getOrNull()
                 ?: return
-        val root =
-            runCatching { json.parseToJsonElement(parsed) as? JsonObject }
-                .getOrNull()
-                ?: return
 
         // 接收模式在报文入口判定：不接受时不再保留会话，界面回落为无媒体。
         val mediaControl = DataLayerDesktop.mediaControl
@@ -59,11 +55,7 @@ internal object DesktopMediaRemoteHandler {
 
         // 字段口径以 core 的 parse_media_inbound 为准：
         // 歌手在 text（无 artist 字段）；封面被重命名为 coverImage；isEnd 表示会话结束。
-        val isEnd =
-            (root["isEnd"] as? kotlinx.serialization.json.JsonPrimitive)
-                ?.content
-                ?.toBooleanStrictOrNull() ?: false
-        if (isEnd) {
+        if (parsed.isEnd) {
             mediaControl?.updateRemoteSession(device, null)
             Logger.d(TAG, "远端媒体会话已结束: device=" + device.displayName)
             return
@@ -73,13 +65,13 @@ internal object DesktopMediaRemoteHandler {
         // 这里换回「采样位置 + 采样时刻」，由显示侧按本地时钟推进。
         // 歌曲身份：对端直接给出时优先采用；缺失时由公共识别器按同一套口径兜底，
         // 使歌词在标题的应用不会因每句歌词而被当成换歌。
-        val payloadSongKey = root.stringField("songKey")
-        val timerTotal = root.longField("timerTotal")
-        val timerWhen = root.longField("timerWhen")
-        val timerSystemCurrent = root.longField("timerSystemCurrent")
+        val payloadSongKey = parsed.songKey
+        val timerTotal = parsed.timerTotal
+        val timerWhen = parsed.timerWhen
+        val timerSystemCurrent = parsed.timerSystemCurrent
         // 基准换算到本地时钟（与超级岛计时器同一实现）：对端两个时间戳之差是已计时长，
         // 直接拿对端时间戳当基准会把两端时钟偏差算进进度，播放时偏大、暂停时回落到真实值。
-        val timerType = root.intField("timerType")
+        val timerType = parsed.timerType
         val base =
             if (timerTotal > 0L) {
                 TimerClock.rebase(timerType, timerWhen, timerSystemCurrent, System.currentTimeMillis())
@@ -88,8 +80,8 @@ internal object DesktopMediaRemoteHandler {
             }
         val position = base?.let { (it.currentMs - it.whenMs).coerceIn(0L, timerTotal) }
 
-        val title = root.stringField("title")
-        val artist = root.stringField("text")
+        val title = parsed.title
+        val artist = parsed.text
         val songKey =
             payloadSongKey ?: run {
                 val recognizer = recognizers.computeIfAbsent(device.uuid) { SongRecognizer() }
@@ -97,7 +89,7 @@ internal object DesktopMediaRemoteHandler {
                 synchronized(recognizer) {
                     recognizer
                         .observe(
-                            sourceKey = root.stringField("packageName").orEmpty(),
+                            sourceKey = parsed.packageName.orEmpty(),
                             title = title.orEmpty(),
                             artist = artist.orEmpty(),
                             durationMs = timerTotal,
@@ -110,10 +102,10 @@ internal object DesktopMediaRemoteHandler {
 
         val snapshot =
             MediaSessionSnapshot(
-                packageName = root.stringField("packageName"),
+                packageName = parsed.packageName,
                 title = title,
                 artist = artist,
-                coverUrl = root.stringField("coverImage"),
+                coverUrl = parsed.coverImage,
                 songKey = songKey,
                 positionMs = position,
                 durationMs = if (position != null) timerTotal else null,

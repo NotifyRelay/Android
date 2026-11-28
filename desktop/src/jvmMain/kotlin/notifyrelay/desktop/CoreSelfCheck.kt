@@ -17,10 +17,10 @@ object CoreSelfCheck {
     fun run(): String {
         val result =
             try {
-                val abi = NativeCore.getAbiProbe()
                 val created = NativeCore.createContext()
                 val ready = NativeCore.isReady()
-                "abi=" + abi + ", contextCreated=" + created + ", ready=" + ready
+                val version = NativeCore.getCrateVersion()
+                "version=" + version + ", contextCreated=" + created + ", ready=" + ready
             } catch (e: Throwable) {
                 "失败: " + (e.message ?: e::class.simpleName)
             }

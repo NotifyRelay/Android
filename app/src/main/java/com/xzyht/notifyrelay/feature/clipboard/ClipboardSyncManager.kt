@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.core.content.FileProvider
+import com.xzyht.notifyrelay.core.ffi.ClipboardSendOutcome
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import kotlinx.coroutines.CoroutineScope
@@ -18,8 +19,6 @@ import notifyrelay.base.log.Logger
 import notifyrelay.base.util.PermissionHelper
 import notifyrelay.base.util.image.ImageUtils
 import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 
 /**
@@ -82,14 +81,13 @@ object ClipboardSyncManager {
     ) {
         try {
             val deviceManager = DeviceConnectionManagerSingleton.getDeviceQuery(context)
-            val resultJson =
+            val result =
                 NativeCore.clipboardOnReceived(
                     jsonData,
                     System.currentTimeMillis(),
-                )
-            val result = JSONObject(resultJson ?: return)
-            val type = result.getString("type")
-            val content = result.getString("content")
+                ) ?: return
+            val type = result.clipboardType
+            val content = result.content
             if (content.isEmpty()) return
 
             // 防循环由 Rust 内部闭环处理，平台端直接更新本地剪贴板
@@ -320,7 +318,7 @@ object ClipboardSyncManager {
                 handleSendResult(
                     appContext,
                     NativeCore.clipboardOnChanged(
-                        buildTargetsJson(devices.map { it.uuid }),
+                        devices.map { it.uuid },
                         if (type == CLIPBOARD_TYPE_IMAGE) MIME_IMAGE else MIME_TEXT,
                         content,
                         System.currentTimeMillis(),
@@ -354,35 +352,23 @@ object ClipboardSyncManager {
         sendClipboardData(deviceManager, CLIPBOARD_TYPE_TEXT, text, context, force = false)
     }
 
-    private fun buildTargetsJson(deviceUuids: List<String>): String {
-        val arr = JSONArray()
-        deviceUuids.forEach { arr.put(it) }
-        return arr.toString()
-    }
-
     /**
-     * 处理 Rust 返回的发送结果。
+     * 处理 core 返回的发送结果。
      *
-     * file_transfer 表示内容超过剪贴板通道阈值：按 kind 把内存中的内容落成临时文件，
-     * 交给文件通道选择目标设备，不再提示同步失败。
+     * [ClipboardSendOutcome.FileTransfer] 表示内容超过剪贴板通道阈值：按类型把内存中的内容
+     * 落成临时文件，交给文件通道选择目标设备，不再提示同步失败。
      */
     private fun handleSendResult(
         context: Context,
-        resultJson: String?,
+        result: ClipboardSendOutcome?,
         type: String,
         content: String,
     ) {
-        val json =
-            try {
-                JSONObject(resultJson ?: return)
-            } catch (e: Exception) {
-                return
-            }
-        when (val action = json.optString("action", "skipped")) {
-            "sent" -> Logger.d(TAG, "剪贴板已发送（Rust 处理）：" + type)
-            "skipped" -> Logger.d(TAG, "剪贴板已跳过（Rust 处理）：" + json.optString("reason"))
-            "file_transfer" -> dispatchToFileChannel(context, type, content)
-            else -> Logger.d(TAG, "剪贴板结果未知：" + action)
+        when (result) {
+            ClipboardSendOutcome.Sent -> Logger.d(TAG, "剪贴板已发送（Rust 处理）：" + type)
+            is ClipboardSendOutcome.Skipped -> Logger.d(TAG, "剪贴板已跳过（Rust 处理）：" + result.reason)
+            is ClipboardSendOutcome.FileTransfer -> dispatchToFileChannel(context, type, content)
+            null -> Logger.d(TAG, "剪贴板结果缺失：核心未就绪")
         }
     }
 

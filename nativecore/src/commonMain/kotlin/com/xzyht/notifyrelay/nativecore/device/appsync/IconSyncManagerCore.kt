@@ -57,7 +57,7 @@ object IconSyncManagerCore {
                 val cachedPackages =
                     if (RemoteAppIconCache.cachedBytes(packageName) != null) listOf(packageName) else emptyList()
 
-                val requestJson =
+                val request =
                     NativeCore.appSyncRequestIcons(
                         listOf(packageName),
                         installedPackages.toList(),
@@ -65,10 +65,11 @@ object IconSyncManagerCore {
                         if (appDeviceUuids.isEmpty()) emptyMap() else mapOf(packageName to appDeviceUuids),
                         sourceDevice.uuid,
                         System.currentTimeMillis(),
+                        releasePending = true,
                     )
-                if (requestJson == null || requestJson == "{}") return@launch
+                if (request == null || request.packageNames.isEmpty()) return@launch
 
-                requestIconsFromDevice(requestJson, deviceManager, sourceDevice)
+                requestIconsFromDevice(request.payload, deviceManager, sourceDevice)
                 // 先补父行再写关联：app_devices 对 apps 有外键约束
                 RemoteAppIconCache.linkToDevice(packageName, sourceDevice.uuid)
             } catch (e: IllegalStateException) {
@@ -96,7 +97,7 @@ object IconSyncManagerCore {
                 .groupBy { it.packageName }
                 .mapValues { (_, entities) -> entities.map { it.sourceDevice } }
 
-        val requestJson =
+        val request =
             NativeCore.appSyncRequestIcons(
                 packageNames,
                 installedPackages.toList(),
@@ -104,15 +105,15 @@ object IconSyncManagerCore {
                 appDeviceMap,
                 sourceDevice.uuid,
                 System.currentTimeMillis(),
+                releasePending = true,
             )
-        if (requestJson == null || requestJson == "{}") return
+        if (request == null || request.packageNames.isEmpty()) return
 
         val sourceDeviceUuid = sourceDevice.uuid
         try {
-            requestIconsFromDevice(requestJson, deviceManager, sourceDevice)
-            val need = parseRequestedPackages(requestJson)
+            requestIconsFromDevice(request.payload, deviceManager, sourceDevice)
             // 先补父行再写关联：app_devices 对 apps 有外键约束
-            need.forEach { RemoteAppIconCache.linkToDevice(it, sourceDeviceUuid) }
+            request.packageNames.forEach { RemoteAppIconCache.linkToDevice(it, sourceDeviceUuid) }
         } catch (e: IllegalStateException) {
             Logger.e(TAG, "批量请求失败：" + packageNames, e)
         }
@@ -197,27 +198,14 @@ object IconSyncManagerCore {
      */
     suspend fun handleIconResponse(responseData: String) {
         try {
-            val parsed = NativeCore.appSyncParseIconResponse(responseData) ?: return
-            val root = json.parseToJsonElement(parsed).jsonObject
-
-            val iconsArray = root["icons"] as? JsonArray
-            if (iconsArray != null && iconsArray.isNotEmpty()) {
-                for (element in iconsArray) {
-                    val item = element as? JsonObject ?: continue
-                    val packageName = item["packageName"]?.jsonPrimitive?.content.orEmpty()
-                    val base64 = item["iconData"]?.jsonPrimitive?.content.orEmpty()
-                    if (packageName.isNotEmpty() && base64.isNotEmpty()) {
-                        cacheDecodedIcon(packageName, base64)
-                    }
+            val parsed = NativeCore.appSyncParseIconResponse(responseData)
+            for (entry in parsed.icons) {
+                if (entry.packageName.isNotEmpty() && entry.iconData.isNotEmpty()) {
+                    cacheDecodedIcon(entry.packageName, entry.iconData)
                 }
             }
-
-            val missingArray = root["missing"] as? JsonArray
-            if (missingArray != null && missingArray.isNotEmpty()) {
-                for (element in missingArray) {
-                    val missingPackage = element.jsonPrimitive.content
-                    if (missingPackage.isNotEmpty()) RemoteAppIconCache.markMissing(missingPackage)
-                }
+            for (missingPackage in parsed.missing) {
+                if (missingPackage.isNotEmpty()) RemoteAppIconCache.markMissing(missingPackage)
             }
         } catch (e: IllegalArgumentException) {
             Logger.e(TAG, "处理ICON_RESPONSE异常", e)
@@ -277,18 +265,4 @@ object IconSyncManagerCore {
             throw IllegalStateException("图标请求入队失败: " + result)
         }
     }
-
-    /** 从请求报文中取出去重后的包名列表。 */
-    internal fun parseRequestedPackages(requestJson: String): List<String> =
-        try {
-            val root = json.parseToJsonElement(requestJson).jsonObject
-            val single = root["packageName"]?.jsonPrimitive?.content
-            if (!single.isNullOrEmpty()) {
-                listOf(single)
-            } else {
-                (root["packageNames"] as? JsonArray)?.map { it.jsonPrimitive.content }?.filter { it.isNotEmpty() } ?: emptyList()
-            }
-        } catch (e: IllegalArgumentException) {
-            emptyList()
-        }
 }

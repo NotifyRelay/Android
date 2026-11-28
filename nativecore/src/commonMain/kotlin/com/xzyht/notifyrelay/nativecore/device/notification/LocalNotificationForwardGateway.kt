@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.nativecore.device.notification
 
+import com.xzyht.notifyrelay.core.ffi.WireMessage
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.SendGateway
 import com.xzyht.notifyrelay.nativecore.device.appsync.InboundNotificationProcessor
@@ -107,9 +108,9 @@ object LocalNotificationForwardGateway {
         }
         InboundNotificationProcessor.markContentSeen(notification.appName, notification.title, notification.text)
 
-        val raw = buildNewPayload(notification, packageName) ?: return false
-        if (persistLocally) persist(raw)
-        broadcast(raw, deviceManager)
+        val message = buildNewPayload(notification, packageName) ?: return false
+        if (persistLocally) persist(message.payload)
+        broadcast(message, deviceManager)
         Logger.i(TAG, "已转发本机通知: " + notification.appName + " → " + packageName)
         return true
     }
@@ -159,17 +160,19 @@ object LocalNotificationForwardGateway {
     private fun buildNewPayload(
         notification: LocalNotification,
         packageName: String,
-    ): String? =
-        NativeCore.buildLocalNotificationPayload(
-            notificationKey = notification.notificationKey,
-            time = notification.time,
-            packageName = packageName,
-            appName = notification.appName,
-            title = notification.title,
-            text = notification.text,
-            appIcon = notification.appIcon,
-            isLocked = notification.isLocked,
-        )
+    ): WireMessage? =
+        runCatching {
+            NativeCore.buildLocalNotificationPayload(
+                notificationKey = notification.notificationKey,
+                time = notification.time,
+                packageName = packageName,
+                appName = notification.appName,
+                title = notification.title,
+                text = notification.text,
+                appIcon = notification.appIcon,
+                isLocked = notification.isLocked,
+            )
+        }.getOrNull()
 
     /**
      * 以本机标识写入通知历史。
@@ -198,7 +201,7 @@ object LocalNotificationForwardGateway {
 
     /** 广播到全部已认证设备。 */
     private fun broadcast(
-        raw: String,
+        message: WireMessage,
         deviceManager: DeviceAuthTablePort,
     ) {
         val devices = SendGateway.getAuthenticatedDevices(deviceManager)
@@ -207,7 +210,7 @@ object LocalNotificationForwardGateway {
             return
         }
         devices.forEach { device ->
-            if (!SendGateway.enqueueNotification(device, raw, deviceManager, "本机通知")) {
+            if (!SendGateway.enqueue(device, message.header, message.payload, deviceManager, "本机通知")) {
                 Logger.w(TAG, "本机通知入队失败: " + device.displayName)
             }
         }

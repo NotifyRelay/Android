@@ -1,20 +1,30 @@
 package com.xzyht.notifyrelay.nativecore
 
+import com.xzyht.notifyrelay.core.ffi.AppListResponse
+import com.xzyht.notifyrelay.core.ffi.ChatPayload
+import com.xzyht.notifyrelay.core.ffi.ClipboardReceived
+import com.xzyht.notifyrelay.core.ffi.ClipboardSendOutcome
 import com.xzyht.notifyrelay.core.ffi.Core
 import com.xzyht.notifyrelay.core.ffi.CoreCallbacks
-import com.xzyht.notifyrelay.core.ffi.abiProbe
+import com.xzyht.notifyrelay.core.ffi.DeviceEntry
+import com.xzyht.notifyrelay.core.ffi.DeviceKey
+import com.xzyht.notifyrelay.core.ffi.FileMeta
+import com.xzyht.notifyrelay.core.ffi.FileOfferResult
+import com.xzyht.notifyrelay.core.ffi.FileTransferEntry
+import com.xzyht.notifyrelay.core.ffi.IconQuery
+import com.xzyht.notifyrelay.core.ffi.IconRequest
+import com.xzyht.notifyrelay.core.ffi.IconResponse
+import com.xzyht.notifyrelay.core.ffi.KeyArchive
+import com.xzyht.notifyrelay.core.ffi.LocalNotificationPayload
+import com.xzyht.notifyrelay.core.ffi.MediaInbound
+import com.xzyht.notifyrelay.core.ffi.NotificationInbound
+import com.xzyht.notifyrelay.core.ffi.PlaceholderEntry
+import com.xzyht.notifyrelay.core.ffi.PresentedKey
+import com.xzyht.notifyrelay.core.ffi.SuperIslandInbound
+import com.xzyht.notifyrelay.core.ffi.WireMessage
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
 import notifyrelay.base.log.Logger as AppLogger
 
 /**
@@ -22,6 +32,9 @@ import notifyrelay.base.log.Logger as AppLogger
  *
  * 全部能力经 UniFFI 生成的绑定调用（[Core]），上下文由 [Core] 单一持有，
  * 平台侧不再传递上下文句柄与发送队列句柄。
+ *
+ * 返回值为绑定层 record / enum；线协议报文由 Rust 序列化后以 [WireMessage] 交出，
+ * 平台侧不拼接也不解析报文 JSON。
  */
 object NativeCore {
     private const val TAG = "NativeCore"
@@ -66,62 +79,59 @@ object NativeCore {
         coreRef.value?.requestShutdown()
     }
 
-    /** UniFFI ABI 版本（绑定链路自检用）。 */
-    fun getAbiProbe(): String = abiProbe()
+    /** 核心库 crate 版本（绑定链路自检用）。 */
+    fun getCrateVersion(): String = coreRef.value?.crateVersion() ?: ""
 
     // ======== ECDH ========
 
-    fun generateKeypair(): Boolean = coreRef.value?.ecdhGenerateKeypair() ?: false
+    fun generateKeypair(): Boolean = guardedUnit { it.ecdhGenerateKeypair() }
 
-    fun getPublicKey(): String? = coreRef.value?.ecdhGetPublicKey()
+    fun getPublicKey(): String? = guardedOrNull { it.ecdhGetPublicKey() }
 
-    fun hasKeypair(): Boolean = coreRef.value?.ecdhHasKeypair() ?: false
+    fun hasKeypair(): Boolean = guarded { it.ecdhHasKeypair() } ?: false
+
+    /** 由对端长期公钥派生共享密钥并登记为设备密钥。 */
+    fun deriveSharedSecret(
+        deviceUuid: String,
+        peerPubKey: String,
+    ): Boolean = guarded { it.ecdhDeriveSharedSecret(deviceUuid, peerPubKey) } ?: false
 
     fun migrateSharedSecret(
         deviceUuid: String,
         secret: ByteArray,
-    ): Boolean = coreRef.value?.migrateSharedSecret(deviceUuid, secret) ?: false
+    ): Boolean = guarded { it.migrateSharedSecret(deviceUuid, secret) } ?: false
 
-    fun removeDevice(deviceUuid: String): Boolean = coreRef.value?.removeDevice(deviceUuid) ?: false
+    fun removeDevice(deviceUuid: String): Boolean = guarded { it.removeDevice(deviceUuid) } ?: false
 
     // ======== State ========
 
-    fun exportState(): String? = coreRef.value?.exportState()
+    fun exportState(): KeyArchive? = guardedOrNull { it.exportState() }
 
-    fun importState(json: String): Boolean = coreRef.value?.importState(json) ?: false
+    fun importState(archive: KeyArchive): Boolean = guarded { it.importState(archive) } ?: false
 
     fun encryptLocalState(
         plaintext: String,
         deviceUuid: String,
-    ): String? = coreRef.value?.encryptLocalState(plaintext, deviceUuid)
+    ): String? = guardedOrNull { it.encryptLocalState(plaintext, deviceUuid) }
 
     fun decryptLocalState(
         encryptedB64: String,
         deviceUuid: String,
-    ): String? = coreRef.value?.decryptLocalState(encryptedB64, deviceUuid)
+    ): String? = guardedOrNull { it.decryptLocalState(encryptedB64, deviceUuid) }
 
     /**
      * 本地状态反序列化聚合入口：解密与导入由 core 内部配对完成。
      *
-     * @param encrypted 0=payload 为明文状态 JSON，其它=payload 为密文
+     * @param encrypted true 表示 payload 为密文，false 表示明文状态 JSON
      * @return true 表示状态已导入
      */
     fun deserializeLocalState(
         payload: String,
         deviceUuid: String,
-        encrypted: Int,
-    ): Boolean {
-        val c = coreRef.value ?: return false
-        val result = c.deserializeLocalState(payload, deviceUuid, encrypted != 0)
-        if (result.isEmpty()) return false
-        return try {
-            nativeCoreJson.parseToJsonElement(result).jsonObject["ok"].asBooleanOrFalse()
-        } catch (e: Exception) {
-            false
-        }
-    }
+        encrypted: Boolean,
+    ): Boolean = guarded { it.deserializeLocalState(payload, deviceUuid, encrypted) } ?: false
 
-    fun exportDeviceKey(deviceUuid: String): String? = coreRef.value?.exportDeviceKey(deviceUuid)
+    fun exportDeviceKey(deviceUuid: String): DeviceKey? = guardedOrNull { it.exportDeviceKey(deviceUuid) }
 
     // ======== Persistence（Rust 私有库：uuid/密钥由 Rust 持有）=======
 
@@ -130,7 +140,7 @@ object NativeCore {
     fun renameDevice(
         deviceUuid: String,
         name: String,
-    ): Boolean = coreRef.value?.renameDevice(deviceUuid, name) ?: false
+    ): Boolean = guarded { it.renameDevice(deviceUuid, name) } ?: false
 
     // ======== Process ========
 
@@ -148,7 +158,6 @@ object NativeCore {
 
     fun sendHandshake(
         uuid: String,
-        pubKey: String,
         localIp: String,
         targetIp: String,
         battery: Int,
@@ -211,7 +220,7 @@ object NativeCore {
         title: String,
         text: String,
         instanceId: String,
-    ): String? =
+    ): String =
         com.xzyht.notifyrelay.core.ffi.computeFeatureId(
             superPkg,
             paramV2Raw,
@@ -220,34 +229,33 @@ object NativeCore {
             instanceId,
         )
 
+    /** 解析超级岛入站报文；报文非 JSON 对象时为 null。 */
     fun parseSuperIslandInbound(
         deviceUuid: String,
         pkg: String,
         fullJson: String,
-    ): String? =
+    ): SuperIslandInbound? =
         com.xzyht.notifyrelay.core.ffi
             .parseSuperislandInbound(deviceUuid, pkg, fullJson)
 
-    fun parseNotificationInbound(
-        fullJson: String,
-    ): String? =
+    /** 解析通知入站报文；报文非 JSON 对象时为 null。 */
+    fun parseNotificationInbound(fullJson: String): NotificationInbound? =
         com.xzyht.notifyrelay.core.ffi
             .parseNotificationInbound(fullJson)
 
-    fun parseMediaInbound(
-        fullJson: String,
-    ): String? =
+    /** 解析媒体入站报文；报文非 JSON 对象时为 null。 */
+    fun parseMediaInbound(fullJson: String): MediaInbound? =
         com.xzyht.notifyrelay.core.ffi
             .parseMediaInbound(fullJson)
 
     // ======== Dedup engine ========
 
+    /** 统一去重：action 0=check_and_pend / 1=mark_sent / 2=clear_pending / 3=cleanup。 */
     fun dedup(
         action: Int,
         dedupKey: String,
         arg1Ms: Long = 0L,
-        arg2Ms: Long = 0L,
-    ): Int = coreRef.value?.dedup(action, dedupKey, arg1Ms, arg2Ms) ?: -1
+    ): Int = coreRef.value?.dedup(action, dedupKey, arg1Ms) ?: -1
 
     // ======== 入站内容去重（10s 窗口；键为「应用名 + 标题 + 正文」，TTL 由 core 持有）========
 
@@ -286,6 +294,7 @@ object NativeCore {
         com.xzyht.notifyrelay.core.ffi
             .findSimilarCandidate(newAppName, newTitle, newText, candidates)
             .toInt()
+
     // ======== 本机转发判定与报文构造（core 为唯一实现）=======
 
     /**
@@ -342,7 +351,7 @@ object NativeCore {
         com.xzyht.notifyrelay.core.ffi
             .notificationRecordKey(time, packageName, deviceUuid)
 
-    /** 构造 `DATA_NOTIFICATION` 新增报文；字段与顺序为对端解析契约。 */
+    /** 构造 `DATA_NOTIFICATION` 新增报文；报文头与字段顺序为对端解析契约。 */
     @Suppress("LongParameterList")
     fun buildLocalNotificationPayload(
         notificationKey: String,
@@ -353,16 +362,18 @@ object NativeCore {
         text: String,
         appIcon: String,
         isLocked: Boolean,
-    ): String? =
+    ): WireMessage =
         com.xzyht.notifyrelay.core.ffi.buildLocalNotificationPayload(
-            notificationKey,
-            time,
-            packageName,
-            appName,
-            title,
-            text,
-            appIcon,
-            isLocked,
+            LocalNotificationPayload(
+                notificationKey = notificationKey,
+                time = time,
+                packageName = packageName,
+                appName = appName,
+                title = title,
+                text = text,
+                appIcon = appIcon,
+                isLocked = isLocked,
+            ),
         )
 
     /** 构造聊天测试报文；五字段与顺序为对端解析契约。 */
@@ -372,22 +383,30 @@ object NativeCore {
         title: String,
         text: String,
         time: Long,
-    ): String? =
+    ): String =
         com.xzyht.notifyrelay.core.ffi
-            .buildChatPayload(packageName, appName, title, text, time)
+            .buildChatPayload(
+                ChatPayload(
+                    packageName = packageName,
+                    appName = appName,
+                    title = title,
+                    text = text,
+                    time = time,
+                ),
+            )
 
     /** 去掉形如 `(xxx)` 的首个串首括注前缀并 trim。 */
-    fun normalizeNotificationTitle(title: String): String? =
+    fun normalizeNotificationTitle(title: String): String =
         com.xzyht.notifyrelay.core.ffi
             .normalizeNotificationTitle(title)
 
     // ======== 配对认证状态 ========
 
-    /** 对端出示的长期公钥与已锁定公钥的关系：unpaired / matched / changed。 */
+    /** 对端出示的长期公钥与已锁定公钥的关系。 */
     fun evaluatePresentedKey(
         deviceUuid: String,
         presentedKey: String,
-    ): String? = coreRef.value?.evaluatePresentedKey(deviceUuid, presentedKey)
+    ): PresentedKey? = guardedOrNull { it.evaluatePresentedKey(deviceUuid, presentedKey) }
 
     /** 用长期密钥完成配对：派生共享密钥、写入认证状态并立即落库。 */
     fun completePairingWithLongTermKeys(
@@ -395,7 +414,10 @@ object NativeCore {
         remoteLtPubKey: String,
         displayName: String,
         lastIp: String,
-    ): Boolean = coreRef.value?.completePairingWithLongTermKeys(deviceUuid, remoteLtPubKey, displayName, lastIp) ?: false
+    ): Boolean =
+        guarded {
+            it.completePairingWithLongTermKeys(deviceUuid, remoteLtPubKey, displayName, lastIp)
+        } ?: false
 
     // ======== 锁屏延迟复刻占位 ========
 
@@ -406,11 +428,11 @@ object NativeCore {
         packageName: String,
         ttlMs: Long = 0L,
     ) {
-        coreRef.value?.placeholderAdd(title, text, packageName, ttlMs)
+        guarded { it.placeholderAdd(title, text, packageName, ttlMs) }
     }
 
     /**
-     * 移除全部匹配占位，返回被移除条目的扁平序列 `[标题, 正文, ...]`。
+     * 移除全部匹配占位，返回被移除的条目。
      *
      * 调用方按返回的标题写去重标记：占位与入参标题可能只在括注前缀上不同。
      */
@@ -418,49 +440,50 @@ object NativeCore {
         title: String,
         text: String,
         packageName: String,
-    ): List<String> = coreRef.value?.placeholderRemoveMatching(title, text, packageName) ?: emptyList()
+    ): List<PlaceholderEntry> = guarded { it.placeholderRemoveMatching(title, text, packageName) } ?: emptyList()
 
     /** 是否存在匹配占位；顺带清理过期项。 */
     fun placeholderIsPresent(
         title: String,
         text: String,
         packageName: String,
-    ): Boolean = coreRef.value?.placeholderIsPresent(title, text, packageName) ?: false
+    ): Boolean = guarded { it.placeholderIsPresent(title, text, packageName) } ?: false
 
     /** 清理过期占位。 */
     fun placeholderClearExpired() {
-        coreRef.value?.placeholderClearExpired()
+        guarded { it.placeholderClearExpired() }
     }
 
     /** 清空全部占位。 */
     fun placeholderClear() {
-        coreRef.value?.placeholderClear()
+        guarded { it.placeholderClear() }
     }
 
     // ======== Filter ========
 
-    fun setFilterConfig(configJson: String): Int = coreRef.value?.setFilterConfig(configJson) ?: -1
+    /** 设置远端过滤配置（JSON）。返回 false 表示配置无法解析。 */
+    fun setFilterConfig(configJson: String): Boolean = guarded { it.setFilterConfig(configJson) } ?: false
 
-    fun mapLocalPackage(pkg: String): String? = coreRef.value?.mapLocalPackage(pkg)
+    fun mapLocalPackage(pkg: String): String? = guardedOrNull { it.mapLocalPackage(pkg) }
 
+    /** 过滤模式判定：true 通过，false 被过滤。 */
     fun checkFilterMode(
         mappedPkg: String,
-        originalPkg: String,
         title: String,
         text: String,
-    ): Boolean = (coreRef.value?.checkFilterMode(mappedPkg, originalPkg, title, text) ?: 1) != 0
+    ): Boolean = guarded { it.checkFilterMode(mappedPkg, title, text) } ?: true
 
     // ======== Network layer ========
 
-    fun removeDeviceSession(uuid: String): Int = coreRef.value?.removeDeviceSession(uuid) ?: -1
+    fun removeDeviceSession(uuid: String): Int = guarded { it.removeDeviceSession(uuid) } ?: -1
 
     // ======== 密码工具 ========
 
-    fun derivePasswordHash(password: String): String? =
+    fun derivePasswordHash(password: String): String =
         com.xzyht.notifyrelay.core.ffi
             .derivePasswordHash(password)
 
-    fun generateRandomPassword(): String? =
+    fun generateRandomPassword(): String =
         com.xzyht.notifyrelay.core.ffi
             .generateRandomPassword()
 
@@ -479,7 +502,9 @@ object NativeCore {
     fun getDeviceList(
         authedTimeoutMs: Long,
         unauthedTimeoutMs: Long,
-    ): String? = CoreWatchdog.track { coreRef.value?.getDeviceList(authedTimeoutMs, unauthedTimeoutMs) }
+    ): List<DeviceEntry> =
+        CoreWatchdog.track { coreRef.value?.getDeviceList(authedTimeoutMs, unauthedTimeoutMs) }
+            ?: emptyList()
 
     // ======== Sender queue ========
 
@@ -492,31 +517,29 @@ object NativeCore {
         CoreWatchdog.track {
             val c = coreRef.value ?: return@track -1
             if (!c.isSenderQueueReady()) return@track -1
-            if (c.enqueueMessage(deviceUuid, header, plaintext)) 1 else 0
+            if (guarded { c.enqueueMessage(deviceUuid, header, plaintext) } == true) 1 else 0
         }
 
     // ======== Clipboard ========
 
     /**
      * 剪贴板内容变化入口。Rust 内部完成去重/防循环/频率限制/2MB 阈值判定并直接入队发送。
-     * 返回 JSON：{"action": "sent"|"skipped"|"file_transfer", "reason": "..."}
+     *
+     * core 未就绪时返回 null。
      */
     fun clipboardOnChanged(
-        targetsJson: String,
+        targets: List<String>,
         mime: String,
         content: String,
         nowMs: Long,
         force: Boolean,
-    ): String? = coreRef.value?.clipboardOnChanged(targetsJson, mime, content, nowMs, force)
+    ): ClipboardSendOutcome? = guardedOrNull { it.clipboardOnChanged(targets, mime, content, nowMs, force) }
 
-    /**
-     * 收到远程剪贴板报文入口。Rust 解析/归一化并登记防循环时间窗。
-     * 返回 JSON：{"type": "text"|"image", "content": "..."}
-     */
+    /** 收到远程剪贴板报文入口。Rust 解析/归一化并登记防循环时间窗。 */
     fun clipboardOnReceived(
         payloadJson: String,
         nowMs: Long,
-    ): String? = coreRef.value?.clipboardOnReceived(payloadJson, nowMs)
+    ): ClipboardReceived? = guardedOrNull { it.clipboardOnReceived(payloadJson, nowMs) }
 
     // ======== 文件通道 ========
 
@@ -524,50 +547,27 @@ object NativeCore {
      * 发送一批文件。Rust 内部完成上限校验、必要时归档、帧编码与分块服务。
      *
      * @param kind `clipboard` 或 `file`
-     * @param filesJson `[{"name","path","size","mime"}]`
-     * @return JSON：`{ok,xid,transferId,errorCode?,message?}`；核心未就绪时返回 null
      */
     fun fileSendOffer(
         targetUuid: String,
         kind: String,
-        filesJson: String,
-    ): String? = coreRef.value?.fileSendOffer(targetUuid, kind, filesJson)
+        files: List<FileMeta>,
+    ): FileOfferResult? = guardedOrNull { it.fileSendOffer(targetUuid, kind, files) }
 
     /** 取消一笔传输；核心未就绪时返回 false。 */
     fun fileCancel(xid: UInt): Boolean = coreRef.value?.fileCancel(xid) ?: false
 
-    /** 进行中传输快照 JSON 数组；核心未就绪时返回 null。 */
-    fun fileSnapshot(): String? = coreRef.value?.fileSnapshot()
+    /** 进行中传输快照；核心未就绪时为空列表。 */
+    fun fileSnapshot(): List<FileTransferEntry> = guarded { it.fileSnapshot() } ?: emptyList()
 
     // ======== App sync (app list & icons) ========
 
     /**
-     * 批量过滤并构造图标请求报文（Rust 内部维护 pending 状态与超时清理）。
-     * 返回 ICON_REQUEST 报文 JSON；无需请求时返回 {}。
+     * 图标请求。
+     *
+     * @param releasePending true 时先按同批包名解除旧登记（聚合入口），false 时保留进行中的登记
      */
-    fun appSyncPrepareIconRequest(
-        packages: List<String>,
-        installed: List<String>,
-        cached: List<String>,
-        appDeviceMap: Map<String, List<String>>,
-        sourceDeviceUuid: String,
-        nowMs: Long,
-    ): String? {
-        val c = coreRef.value ?: return null
-        return c.appSyncPrepareIconRequest(
-            toJsonArray(packages),
-            toJsonArray(installed),
-            toJsonArray(cached),
-            toAppDeviceJson(appDeviceMap),
-            sourceDeviceUuid,
-            nowMs,
-        )
-    }
-
-    /**
-     * 图标请求聚合入口：先按同批包名解除旧登记，再构造图标请求报文。
-     * 返回 ICON_REQUEST 报文 JSON；无需请求时返回 {}。
-     */
+    @Suppress("LongParameterList")
     fun appSyncRequestIcons(
         packages: List<String>,
         installed: List<String>,
@@ -575,37 +575,41 @@ object NativeCore {
         appDeviceMap: Map<String, List<String>>,
         sourceDeviceUuid: String,
         nowMs: Long,
-    ): String? {
-        val c = coreRef.value ?: return null
-        return c.appSyncRequestIcons(
-            toJsonArray(packages),
-            toJsonArray(installed),
-            toJsonArray(cached),
-            toAppDeviceJson(appDeviceMap),
-            sourceDeviceUuid,
-            nowMs,
-        )
-    }
+        releasePending: Boolean,
+    ): IconRequest? =
+        guardedOrNull {
+            it.appSyncRequestIcons(
+                IconQuery(
+                    packages = packages,
+                    installed = installed,
+                    cached = cached,
+                    appDevice = appDeviceMap,
+                    sourceDeviceUuid = sourceDeviceUuid,
+                    nowMs = nowMs,
+                ),
+                releasePending,
+            )
+        }
 
     fun appSyncClearIconPending(packages: List<String>) {
-        coreRef.value?.appSyncClearIconPending(toJsonArray(packages))
+        guarded { it.appSyncClearIconPending(packages) }
     }
 
-    /** 解析图标响应报文，返回 {"icons":[...],"missing":[...]} */
-    fun appSyncParseIconResponse(payload: String): String? =
+    /** 解析图标响应报文。 */
+    fun appSyncParseIconResponse(payload: String): IconResponse =
         com.xzyht.notifyrelay.core.ffi
             .appSyncParseIconResponse(payload)
 
-    /** 构造应用列表请求报文 */
+    /** 构造应用列表请求报文。 */
     fun appSyncBuildApplistRequest(
         scope: String,
         nowMs: Long,
-    ): String? =
+    ): WireMessage =
         com.xzyht.notifyrelay.core.ffi
             .appSyncBuildApplistRequest(scope, nowMs)
 
-    /** 解析应用列表响应报文 */
-    fun appSyncParseApplistResponse(payload: String): String? =
+    /** 解析应用列表响应报文。 */
+    fun appSyncParseApplistResponse(payload: String): AppListResponse =
         com.xzyht.notifyrelay.core.ffi
             .appSyncParseApplistResponse(payload)
 
@@ -617,7 +621,7 @@ object NativeCore {
         fullJson: String,
         isEnd: Boolean,
         isQuery: Boolean,
-    ): Boolean = coreRef.value?.pushSuperislandState(deviceUuid, fullJson, isEnd, isQuery) ?: false
+    ): Boolean = guarded { it.pushSuperislandState(deviceUuid, fullJson, isEnd, isQuery) } ?: false
 
     /** 推送媒体全量状态；isQuery 为真表示响应状态查询。 */
     fun pushMediaState(
@@ -625,7 +629,7 @@ object NativeCore {
         fullJson: String,
         isEnd: Boolean,
         isQuery: Boolean,
-    ): Boolean = coreRef.value?.pushMediaState(deviceUuid, fullJson, isEnd, isQuery) ?: false
+    ): Boolean = guarded { it.pushMediaState(deviceUuid, fullJson, isEnd, isQuery) } ?: false
 
     // ======== Callbacks ========
 
@@ -645,7 +649,7 @@ object NativeCore {
 
     // ======== Local IP ========
 
-    fun getLocalIp(): String? =
+    fun getLocalIp(): String =
         com.xzyht.notifyrelay.core.ffi
             .getLocalIp()
 
@@ -655,11 +659,11 @@ object NativeCore {
         uuid: String,
         ip: String,
     ) {
-        coreRef.value?.addKnownDevice(uuid, ip)
+        guarded { it.addKnownDevice(uuid, ip) }
     }
 
     fun removeKnownDevice(uuid: String) {
-        coreRef.value?.removeKnownDevice(uuid)
+        guarded { it.removeKnownDevice(uuid) }
     }
 
     // ======== Reconnect ========
@@ -668,12 +672,12 @@ object NativeCore {
         uuid: String,
         ip: String,
     ) {
-        coreRef.value?.reconnectAddTarget(uuid, ip)
+        guarded { it.reconnectAddTarget(uuid, ip) }
     }
 
     fun reconnectRemoveTarget(uuid: String) =
         CoreWatchdog.trackUnit {
-            coreRef.value?.reconnectRemoveTarget(uuid)
+            guarded { it.reconnectRemoveTarget(uuid) }
         }
 
     // ======== Audio stream ========
@@ -705,7 +709,7 @@ object NativeCore {
 
     fun audioStop(): Int = coreRef.value?.audioStop() ?: -1
 
-    fun audioIsActive(): Boolean = (coreRef.value?.audioIsActive() ?: 0) != 0
+    fun audioIsActive(): Boolean = coreRef.value?.audioIsActive() ?: false
 
     // ======== Log callback ========
 
@@ -726,7 +730,7 @@ object NativeCore {
 
     // ======== Version ========
 
-    fun getGitHash(): String? = coreRef.value?.gitHash()
+    fun getGitHash(): String = coreRef.value?.gitHash() ?: ""
 
     // ======== Initialize core (统一启动 TCP、心跳、离线检测、发送队列、扫描、重连) ========
 
@@ -736,7 +740,6 @@ object NativeCore {
         battery: Int,
         deviceType: String,
         tcpPort: Short,
-        pubkey: String,
         heartbeatIntervalMs: Long = 2000,
         offlineTimeoutSec: Long = 12,
         offlineCheckIntervalMs: Long = 5000,
@@ -769,22 +772,24 @@ object NativeCore {
         }
         return true
     }
+
+    // ======== 调用包装 ========
+
+    /** 调用核心并捕获绑定层异常；失败返回 null。 */
+    private inline fun <T> guardedOrNull(block: (Core) -> T?): T? {
+        val c = coreRef.value ?: return null
+        return runCatching { block(c) }
+            .onFailure { AppLogger.e(TAG, "核心调用失败", it) }
+            .getOrNull()
+    }
+
+    /** 调用核心并捕获绑定层异常；失败返回 null。 */
+    private inline fun <T> guarded(block: (Core) -> T): T? = guardedOrNull(block)
+
+    /** 调用无返回值的核心方法；失败返回 false。 */
+    private inline fun guardedUnit(block: (Core) -> Unit): Boolean =
+        guardedOrNull {
+            block(it)
+            true
+        } ?: false
 }
-
-// ======== JSON 辅助（报文编码，与 Rust 侧约定一致）========
-
-private val nativeCoreJson: Json = Json { ignoreUnknownKeys = true }
-
-private fun toJsonArray(values: List<String>): String =
-    buildJsonArray {
-        values.forEach { value -> add(value) }
-    }.toString()
-
-private fun toAppDeviceJson(appDeviceMap: Map<String, List<String>>): String =
-    buildJsonObject {
-        appDeviceMap.forEach { (packageName, deviceUuids) ->
-            put(packageName, buildJsonArray { deviceUuids.forEach { uuid -> add(uuid) } })
-        }
-    }.toString()
-
-private fun JsonElement?.asBooleanOrFalse(): Boolean = (this as? JsonPrimitive)?.booleanOrNull ?: false

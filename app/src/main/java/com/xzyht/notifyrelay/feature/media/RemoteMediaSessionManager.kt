@@ -191,13 +191,12 @@ object RemoteMediaSessionManager {
         try {
             val parsed =
                 try {
-                    NativeCore.parseMediaInbound(json.toString())?.let { JSONObject(it) }
+                    NativeCore.parseMediaInbound(json.toString())
                 } catch (_: Exception) {
                     null
-                }
-            if (parsed == null) return
+                } ?: return
 
-            val isEndPackage = parsed.optBoolean("isEnd", false)
+            val isEndPackage = parsed.isEnd
 
             val sourceKey = SOURCE_KEY_PREFIX + "_" + device.uuid
 
@@ -207,25 +206,25 @@ object RemoteMediaSessionManager {
                 return
             }
 
-            val packageName = parsed.optString("packageName", "")
-            val appName = parsed.optString("appName", "")
-            val title = parsed.optString("title", "")
-            val text = parsed.optString("text", "")
-            val coverUrl = parsed.optString("coverImage", "")
-            val timeRaw = parsed.optLong("time", 0L)
+            val packageName = parsed.packageName.orEmpty()
+            val appName = parsed.appName.orEmpty()
+            val title = parsed.title.orEmpty()
+            val text = parsed.text.orEmpty()
+            val coverUrl = parsed.coverImage.orEmpty()
+            val timeRaw = parsed.time
             val timestamp = if (timeRaw == 0L) System.currentTimeMillis() else timeRaw
             // 进度按超级岛计时器口径：总时长决定能否推进，timerWhen 为位置归零时刻。
             // 接收端按本地时钟推算，发送端只在标题/专辑变更与固定周期推送。
-            val timerTotal = parsed.optLong("timerTotal", 0L)
+            val timerTotal = parsed.timerTotal
             // 基准换算到本地时钟（与超级岛计时器同一实现）：对端两个时间戳之差是已计时长，
             // 直接拿对端时间戳当基准会把两端时钟偏差算进进度，播放时偏大、暂停时回落到真实值。
-            val progressTimerType = parsed.optInt("timerType", 0)
+            val progressTimerType = parsed.timerType
             val progressBase =
                 if (timerTotal > 0L) {
                     TimerClock.rebase(
                         progressTimerType,
-                        parsed.optLong("timerWhen", 0L),
-                        parsed.optLong("timerSystemCurrent", 0L),
+                        parsed.timerWhen,
+                        parsed.timerSystemCurrent,
                         System.currentTimeMillis(),
                     )
                 } else {

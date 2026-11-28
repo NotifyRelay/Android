@@ -1,5 +1,6 @@
 package notifyrelay.desktop.platform
 
+import com.xzyht.notifyrelay.core.ffi.FileMeta
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferClient
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListener
 import notifyrelay.base.log.Logger
@@ -17,8 +18,8 @@ import java.io.File
  */
 class DesktopFileSharePort :
     SharedFileSharePort(
-        sendOffer = { targetUuid, kind, filesJson ->
-            val result = FileTransferClient.sendOffer(targetUuid, kind, filesJson)
+        sendOffer = { targetUuid, kind, files ->
+            val result = FileTransferClient.sendOffer(targetUuid, kind, files.map(::toCoreFileMeta))
             OfferResult(result.xid, result.errorCode, result.message)
         },
         cancelTransfer = { xid -> FileTransferClient.cancel(xid) },
@@ -134,3 +135,12 @@ internal fun localFileOf(raw: String): File? {
     if (!text.startsWith("file:", ignoreCase = true)) return File(text)
     return runCatching { File(java.net.URI(text)) }.getOrNull()
 }
+
+/** 分享项转为 core 的文件清单条目。 */
+private fun toCoreFileMeta(file: ShareFile): FileMeta =
+    FileMeta(
+        name = file.displayName,
+        path = file.sourceRef,
+        size = file.sizeBytes.toULong(),
+        mime = file.mimeType,
+    )

@@ -551,7 +551,7 @@ class DeviceConnectionManager(
     }
 
     // 获取本机 IP 地址
-    private fun getLocalIpAddress(): String = NativeCore.getLocalIp() ?: "0.0.0.0"
+    private fun getLocalIpAddress(): String = NativeCore.getLocalIp().ifEmpty { "0.0.0.0" }
 
     /**
      * 获取在线且已配对的设备数量（线程安全）。

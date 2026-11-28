@@ -3,11 +3,8 @@ package notifyrelay.shared.ui.port
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
-import kotlinx.serialization.json.put
 
 /**
  * 文件通道事件的字段读取与清单序列化。
@@ -79,25 +76,6 @@ object FileTransferEvents {
             errorCode = errorCode,
         )
     }
-
-    /**
-     * 由平台文件信息生成 core 需要的清单。
-     *
-     * 路径与大小取平台提供的值：本模块不访问文件系统，存在性与大小由平台在准备阶段确定。
-     */
-    fun filesJson(files: List<ShareFile>): String =
-        buildJsonArray {
-            files.forEach { file ->
-                add(
-                    buildJsonObject {
-                        put("name", file.displayName)
-                        put("path", file.sourceRef)
-                        put("size", file.sizeBytes)
-                        put("mime", file.mimeType)
-                    },
-                )
-            }
-        }.toString()
 
     /** 分享来源类型到 core 的 kind 字段。 */
     fun coreKindOf(kind: ShareKind): String =

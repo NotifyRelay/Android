@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.BuildConfig
-import com.xzyht.notifyrelay.core.ffi.abiProbe
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.util.ApkArchMatcher
 import com.xzyht.notifyrelay.util.LogDirectoryOpener
@@ -81,14 +80,14 @@ fun UIAbout() {
         },
         versionDetailsSlot = {
             Text(
-                text = "Rust Core: " + (NativeCore.getGitHash() ?: "未加载"),
+                text = "Rust Core: " + NativeCore.getGitHash().ifEmpty { "未加载" },
                 style = textStyles.body2,
                 color = colorScheme.onSurfaceSecondary,
                 modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp),
             )
             // UniFFI 生成的绑定与 NativeCore 走同一条 Rust 库的不同调用路径
             Text(
-                text = "UniFFI ABI: " + runCatching { abiProbe() }.getOrElse { "未加载" },
+                text = "Rust 核心版本: " + NativeCore.getCrateVersion().ifEmpty { "未加载" },
                 style = textStyles.body2,
                 color = colorScheme.onSurfaceSecondary,
                 modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp),

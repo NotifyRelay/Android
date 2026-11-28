@@ -49,7 +49,7 @@ object SuperIslandProcessor {
         dedupKey: String,
     ): Boolean {
         if (!NativeCore.isReady()) return false
-        return NativeCore.dedup(0, dedupKey, SI_DEDUP_TTL_MS, 0L) == 0
+        return NativeCore.dedup(0, dedupKey, SI_DEDUP_TTL_MS) == 0
     }
 
     /** 清除锁屏去重登记（结束包 / 合并失败时调用） */
@@ -59,7 +59,7 @@ object SuperIslandProcessor {
     ) {
         if (!NativeCore.isReady()) return
         try {
-            NativeCore.dedup(2, dedupKey, 0L, 0L)
+            NativeCore.dedup(2, dedupKey, 0L)
         } catch (_: Exception) {
         }
     }
@@ -105,17 +105,17 @@ object SuperIslandProcessor {
             // 入站解析统一委托 core：字段抽取 + featureId + isEnd + sourceKey 一次完成
             val parsed =
                 try {
-                    NativeCore.parseSuperIslandInbound(remoteUuid, mappedPkg, decrypted)?.let { JSONObject(it) }
+                    NativeCore.parseSuperIslandInbound(remoteUuid, mappedPkg, decrypted)
                 } catch (_: Exception) {
                     null
                 }
-            val appName = parsed?.optString("appName") ?: ""
-            val title = parsed?.optString("title")?.takeIf { it.isNotEmpty() }
-            val text = parsed?.optString("text")?.takeIf { it.isNotEmpty() }
-            val paramV2Raw = parsed?.optString("paramV2Raw")?.takeIf { it.isNotBlank() }
-            val featureId = parsed?.optString("featureId") ?: ""
-            val sourceKey = parsed?.optString("sourceKey") ?: ""
-            val isEnd = parsed?.optBoolean("isEnd", false) ?: false
+            val appName = parsed?.appName.orEmpty()
+            val title = parsed?.title?.takeIf { it.isNotEmpty() }
+            val text = parsed?.text?.takeIf { it.isNotEmpty() }
+            val paramV2Raw = parsed?.paramV2Raw?.takeIf { it.isNotBlank() }
+            val featureId = parsed?.featureId.orEmpty()
+            val sourceKey = parsed?.sourceKey.orEmpty()
+            val isEnd = parsed?.isEnd ?: false
 
             val siType =
                 try {
@@ -272,15 +272,7 @@ object SuperIslandProcessor {
                 Logger.i("超级岛", "非锁屏状态，正常处理超级岛通知: sourceKey=$sourceKey, title=${mTitle ?: "无标题"}")
             }
 
-            val siPics = mutableMapOf<String, String>()
-            parsed?.optJSONObject("pics")?.let { picsJson ->
-                val keys = picsJson.keys()
-                while (keys.hasNext()) {
-                    val k = keys.next()
-                    val v = picsJson.optString(k)
-                    if (!v.isNullOrEmpty()) siPics[k] = v
-                }
-            }
+            val siPics: Map<String, String> = parsed?.pics.orEmpty()
             val merged = SuperIslandSourceStore.applyIncoming(sourceKey, title, text, paramV2Raw, siPics)
 
             var mParam2 = merged?.paramV2Raw ?: paramV2Raw

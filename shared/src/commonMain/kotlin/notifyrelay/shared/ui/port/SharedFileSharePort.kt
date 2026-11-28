@@ -23,7 +23,7 @@ import notifyrelay.base.log.Logger
  * @param deviceNameOf 按 uuid 取对端展示名
  */
 abstract class SharedFileSharePort(
-    private val sendOffer: (targetUuid: String, kind: String, filesJson: String) -> OfferResult,
+    private val sendOffer: (targetUuid: String, kind: String, files: List<ShareFile>) -> OfferResult,
     private val cancelTransfer: (xid: UInt) -> Unit,
     private val deviceNameOf: (uuid: String) -> String?,
 ) : FileSharePort {
@@ -90,8 +90,7 @@ abstract class SharedFileSharePort(
         val share = takePending() ?: return
         Logger.i(TAG, "开始发送 " + share.files.size + " 个文件给 " + targetUuid)
         scope.launch {
-            val payload = FileTransferEvents.filesJson(share.files)
-            val result = sendOffer(targetUuid, FileTransferEvents.coreKindOf(share.kind), payload)
+            val result = sendOffer(targetUuid, FileTransferEvents.coreKindOf(share.kind), share.files)
             val xid = result.xid
             if (xid == null) {
                 Logger.w(TAG, "文件通道发起失败: " + result.errorCode)

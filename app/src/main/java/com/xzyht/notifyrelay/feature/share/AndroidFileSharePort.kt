@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.feature.share
 
 import android.content.Context
 import android.net.Uri
+import com.xzyht.notifyrelay.core.ffi.FileMeta
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferClient
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListener
@@ -29,9 +30,9 @@ class AndroidFileSharePort(
     context: Context,
     private val onFinished: (ShareKind, String?) -> Unit,
 ) : SharedFileSharePort(
-        sendOffer = { targetUuid, kind, filesJson ->
+        sendOffer = { targetUuid, kind, files ->
             // core 阻塞到对端确认才返回；调用发生在端口的 IO 作用域里，不经主线程
-            val result = FileTransferClient.sendOffer(targetUuid, kind, filesJson)
+            val result = FileTransferClient.sendOffer(targetUuid, kind, files.map(::toCoreFileMeta))
             OfferResult(result.xid, result.errorCode, result.message)
         },
         cancelTransfer = { xid -> FileTransferClient.cancel(xid) },
@@ -123,3 +124,12 @@ class AndroidFileSharePort(
         return file.copy(sourceRef = target.absolutePath, sizeBytes = target.length())
     }
 }
+
+/** 分享项转为 core 的文件清单条目。 */
+private fun toCoreFileMeta(file: ShareFile): FileMeta =
+    FileMeta(
+        name = file.displayName,
+        path = file.sourceRef,
+        size = file.sizeBytes.toULong(),
+        mime = file.mimeType,
+    )

@@ -91,7 +91,7 @@ class RustCoreSession {
             // 旧平台存储迁移：加密状态 blob（含本机密钥与设备 AES）导入 Rust 内存
             // （空数据不迁移；核心库自动 load 优先，blob 仅补充/引导导入）
             if (legacyStateEnc.isNotEmpty()) {
-                NativeCore.deserializeLocalState(legacyStateEnc, localUuid, encrypted = 1)
+                NativeCore.deserializeLocalState(legacyStateEnc, localUuid, encrypted = true)
             }
             if (!NativeCore.hasKeypair()) {
                 NativeCore.generateKeypair()
@@ -141,7 +141,6 @@ class RustCoreSession {
                     battery = battery,
                     deviceType = DEVICE_TYPE,
                     tcpPort = tcpPort.toShort(),
-                    pubkey = publicKey,
                     downloadDir = downloadDir,
                     cacheDir = cacheDir,
                     totalMemoryBytes = totalMemoryBytes,

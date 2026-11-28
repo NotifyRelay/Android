@@ -11,7 +11,7 @@ import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
  *
  * 仅做搬移/抽取，逻辑与 [MessageSender] 原实现逐行保持一致：
  * - [getAuthenticatedDevices]：经 [DeviceConnectionManager] 的 `internal` 访问器读取已认证设备（已去除反射）。
- * - [enqueueNotification]：通知类入队（经 Rust 发送队列：加密、限流、重试、去重由 Rust 统一处理）。
+ * - [enqueue]：报文入队（经 Rust 发送队列：加密、限流、重试、去重由 Rust 统一处理）。
  */
 object SendGateway {
     private const val TAG = "MessageSender"
@@ -41,11 +41,12 @@ object SendGateway {
         }
 
     /**
-     * 将通知 JSON 入队发送（经 Rust 发送队列：加密、限流、重试、去重由 Rust 统一处理）
+     * 将报文入队发送（经 Rust 发送队列：加密、限流、重试、去重由 Rust 统一处理）
      */
-    fun enqueueNotification(
+    fun enqueue(
         deviceInfo: DeviceInfo,
-        json: String,
+        header: String,
+        payload: String,
         deviceManager: DeviceAuthTablePort,
         tag: String = "",
     ): Boolean {
@@ -57,8 +58,8 @@ object SendGateway {
             ProtocolSender.sendEncrypted(
                 deviceManager,
                 deviceInfo,
-                "DATA_NOTIFICATION",
-                json,
+                header,
+                payload,
             )
         if (result == ProtocolSender.EnqueueResult.DEDUPED) {
             Logger.d(TAG, "命中去重丢弃: ${deviceInfo.displayName}")

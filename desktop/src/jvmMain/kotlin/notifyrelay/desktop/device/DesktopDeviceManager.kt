@@ -177,7 +177,7 @@ class DesktopDeviceManager(
 
     override fun sendAccept(deviceType: String) {
         if (!NativeCore.isReady()) return
-        NativeCore.sendAccept(localUuid, localPublicKey, NativeCore.getLocalIp() ?: "0.0.0.0", BatteryLevel.signedPercent(), deviceType)
+        NativeCore.sendAccept(localUuid, localPublicKey, NativeCore.getLocalIp().ifEmpty { "0.0.0.0" }, BatteryLevel.signedPercent(), deviceType)
     }
 
     override fun sendReject() {
@@ -293,7 +293,6 @@ class DesktopDeviceManager(
                 battery = battery,
                 deviceType = "pc",
                 tcpPort = DEFAULT_PORT.toShort(),
-                pubkey = pubkey,
                 downloadDir = downloadDir.absolutePath,
                 cacheDir = cacheDir.absolutePath,
                 totalMemoryBytes = Runtime.getRuntime().maxMemory(),

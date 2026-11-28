@@ -41,59 +41,34 @@ internal object DesktopSuperIslandInbound {
             runCatching {
                 NativeCore.parseSuperIslandInbound(deviceUuid, mappedPkg, payload)
             }.getOrNull() ?: return
-        val root =
-            runCatching { json.parseToJsonElement(parsed) as? JsonObject }.getOrNull() ?: return
 
-        val sourceKey = root.stringField("sourceKey")
-        if (sourceKey.isNullOrBlank()) {
+        if (parsed.sourceKey.isBlank()) {
             Logger.w(TAG, "超级岛报文缺少 sourceKey，忽略")
             return
         }
 
-        val isEnd = (root["isEnd"] as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: false
-        if (isEnd) {
-            DesktopOverlayStore.removeSuperIsland(sourceKey)
+        if (parsed.isEnd) {
+            DesktopOverlayStore.removeSuperIsland(parsed.sourceKey)
             return
         }
 
-        val paramV2Raw = root.stringField("paramV2Raw")
         val business =
             runCatching {
-                paramV2Raw?.let {
-                    github.xzynine.superislandui.model.core
-                        .parseParamV2(it)
-                        ?.business
-                }
+                parsed.paramV2Raw?.let { parseParamV2(it)?.business }
             }.getOrNull()
 
         val deviceName = DataLayerDesktop.findOnlineDevice(deviceUuid)?.displayName ?: deviceUuid
         DesktopOverlayStore.putSuperIsland(
             SuperIslandEntry(
-                sourceKey = sourceKey,
+                sourceKey = parsed.sourceKey,
                 deviceName = deviceName,
-                title = root.stringField("title"),
-                text = root.stringField("text"),
-                paramV2Raw = paramV2Raw,
-                pics = parsePics(root),
+                title = parsed.title,
+                text = parsed.text,
+                paramV2Raw = parsed.paramV2Raw,
+                pics = parsed.pics.ifEmpty { null },
                 business = business,
             ),
         )
-    }
-
-    /**
-     * 读取 pics 映射；无有效值时返回 null。
-     *
-     * 空白值与缺失同义，与 core 归一及 [stringField] 同一口径：
-     * 保留空白会占用兜底图标的取值顺序。
-     */
-    private fun parsePics(root: JsonObject): Map<String, String>? {
-        val pics = root["pics"] as? JsonObject ?: return null
-        val map = mutableMapOf<String, String>()
-        pics.forEach { (k, v) ->
-            val s = (v as? JsonPrimitive)?.jsonPrimitive?.content
-            if (!s.isNullOrBlank()) map[k] = s
-        }
-        return map.ifEmpty { null }
     }
 
     /** 读取 JSON 字符串字段。 */

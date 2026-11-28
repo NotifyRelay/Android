@@ -67,10 +67,8 @@ object AppListSyncManager {
         scope: String = "user",
     ) {
         context.hashCode()
-        val raw =
-            NativeCore.appSyncBuildApplistRequest(scope, System.currentTimeMillis())
-                ?: return
-        ProtocolSender.sendEncrypted(deviceManager, targetDevice, "DATA_APP_LIST_REQUEST", raw, REQ_TIMEOUT)
+        val message = NativeCore.appSyncBuildApplistRequest(scope, System.currentTimeMillis())
+        ProtocolSender.sendEncrypted(deviceManager, targetDevice, message.header, message.payload, REQ_TIMEOUT)
     }
 
     /**
@@ -147,43 +145,35 @@ object AppListSyncManager {
     ) {
         try {
             // 解析由 Rust 完成
-            val parsed = NativeCore.appSyncParseApplistResponse(responseData) ?: return
-            val json = JSONObject(parsed)
-            val total = json.optInt("total", -1)
-            Logger.d(TAG, "收到应用列表响应，共 $total 项，来源设备：$deviceUuid")
+            val parsed = NativeCore.appSyncParseApplistResponse(responseData)
+            Logger.d(TAG, "收到应用列表响应，共 " + parsed.total + " 项，来源设备：" + deviceUuid)
 
-            // 解析应用列表
-            val appsArray = json.optJSONArray("apps") ?: return
-            val appsMap = mutableMapOf<String, String>()
-            val packageNames = mutableListOf<String>()
-            for (i in 0 until appsArray.length()) {
-                val appItem = appsArray.optJSONObject(i) ?: continue
-                val packageName = appItem.optString("packageName")
-                val appName = appItem.optString("appName")
-                if (packageName.isNotEmpty() && appName.isNotEmpty()) {
-                    appsMap[packageName] = appName
-                    packageNames.add(packageName)
-                }
-            }
-
-            // 缓存到 RemoteAppsCache
+            // 有效条目与包名清单的判定口径与 core 侧的消费实现一致
+            val apps = parsed.apps.filter { it.packageName.isNotEmpty() && it.appName.isNotEmpty() }
             val job =
                 ioScope.launch {
-                    RemoteAppsCache.cacheRemoteAppList(context, appsMap, deviceUuid)
+                    RemoteAppsCache.cacheRemoteAppList(
+                        context,
+                        apps.associate { it.packageName to it.appName },
+                        deviceUuid,
+                    )
 
                     // 关联应用包名与设备（替代原 associateAppsWithDevice 方法）
-                    val databaseRepository = DatabaseRepository.getInstance()
-                    val appDeviceEntities =
-                        packageNames.map {
-                            AppDeviceEntity(
-                                packageName = it,
-                                sourceDevice = deviceUuid,
-                                lastUpdated = System.currentTimeMillis(),
-                            )
-                        }
-                    databaseRepository.saveAppDeviceAssociations(appDeviceEntities)
+                    val now = System.currentTimeMillis()
+                    DatabaseRepository
+                        .getInstance()
+                        .saveAppDeviceAssociations(
+                            apps.map {
+                                AppDeviceEntity(
+                                    packageName = it.packageName,
+                                    sourceDevice = deviceUuid,
+                                    lastUpdated = now,
+                                )
+                            },
+                        )
 
                     // 请求缺失的图标
+                    val packageNames = apps.map { it.packageName }
                     val sourceDevice = deviceManager.resolveDeviceInfo(deviceUuid, null, 23333)
                     sourceDevice?.let { checkAndRequestMissingIcons(context, packageNames, deviceManager, it) }
                 }
