@@ -1,15 +1,11 @@
 package notifyrelay.shared.ui.dialog
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import top.yukonga.miuix.kmp.layout.DialogDefaults
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 本模块的统一弹窗外壳。
  *
- * 参数取 [DialogDefaults] 的默认值，并开启遮罩与窗口内边距。
- * 动效经 [appDialogMotion] 跟随玻璃渲染开关。
+ * 转发到 [AppDialog]，与其余弹窗共用同一套玻璃分流逻辑。
  *
  * @param show 是否显示。
  * @param title 标题。
@@ -25,21 +21,11 @@ fun NotifyRelayDialog(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    WindowDialog(
+    AppDialog(
         show = show,
-        modifier = Modifier,
         title = title,
-        titleColor = DialogDefaults.titleColor(),
         summary = summary,
-        summaryColor = DialogDefaults.summaryColor(),
-        backgroundColor = DialogDefaults.backgroundColor(),
-        enableWindowDim = true,
         onDismissRequest = onDismissRequest,
-        onDismissFinished = null,
-        outsideMargin = DialogDefaults.outsideMargin,
-        insideMargin = DialogDefaults.insideMargin,
-        defaultWindowInsetsPadding = true,
-        motion = appDialogMotion(),
-        content = { content() },
+        content = content,
     )
 }

@@ -23,8 +23,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.shared.feature.appslist.SharedAppIcon
+import notifyrelay.shared.ui.dialog.AppBottomSheet
 import notifyrelay.shared.ui.dialog.AppPickerDialog
-import notifyrelay.shared.ui.dialog.appSheetMotion
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.appIconViewModel
 import top.yukonga.miuix.kmp.basic.Button
@@ -36,7 +36,6 @@ import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /**
  * 通用黑名单条目（keyword 可空，packageName 可空）
@@ -165,11 +164,10 @@ fun FilterListSection(
     )
 
     // 默认黑名单底部抽屉
-    WindowBottomSheet(
+    AppBottomSheet(
         show = showBuiltinSheet,
         title = "默认黑名单",
         onDismissRequest = { showBuiltinSheet = false },
-        motion = appSheetMotion(),
     ) {
         Column(
             modifier =
@@ -192,11 +190,10 @@ fun FilterListSection(
     }
 
     // 手动黑名单底部抽屉
-    WindowBottomSheet(
+    AppBottomSheet(
         show = showCustomSheet,
         title = "手动黑名单",
         onDismissRequest = { showCustomSheet = false },
-        motion = appSheetMotion(),
     ) {
         Column(
             modifier =

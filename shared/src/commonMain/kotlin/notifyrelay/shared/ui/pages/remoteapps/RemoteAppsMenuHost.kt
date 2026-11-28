@@ -10,10 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.domain.feature.appslist.model.RemoteAppInfo
-import notifyrelay.shared.ui.dialog.appDialogMotion
+import notifyrelay.shared.ui.dialog.AppDialog
 import notifyrelay.shared.ui.viewmodel.RemoteAppsViewModel
 import top.yukonga.miuix.kmp.theme.LocalDismissState
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 上下文菜单宿主：把 [RemoteAppsPageState.showMenuForApp] 持有的擦除类型应用对象
@@ -74,12 +73,11 @@ fun AppContextMenu(
 ) {
     val dismiss = LocalDismissState.current
 
-    WindowDialog(
+    AppDialog(
         title = appName,
         summary = packageName,
         show = true,
         onDismissRequest = onDismiss,
-        motion = appDialogMotion(),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

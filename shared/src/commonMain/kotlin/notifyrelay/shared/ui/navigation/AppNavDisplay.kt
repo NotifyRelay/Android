@@ -1,10 +1,9 @@
 package notifyrelay.shared.ui.navigation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import notifyrelay.shared.ui.common.GlassBackdropHost
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -17,8 +16,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * 返回只在这一层判定：栈深大于 1 才 pop，否则交给系统处理（桌面关窗、Android 退栈到空）。
  *
+ * 玻璃采样源在此建立：页面内容进 [GlassBackdropHost] 的录制层，供本层与下层玻璃组件采样。
+ *
  * @param navigator 当前导航器。
- * @param modifier 外层 [Box] 的修饰符；调用方在此叠加自身的布局约束。
+ * @param modifier 外层容器的修饰符；调用方在此叠加自身的布局约束。
  * @param content 各路由的 `entry<T> { ... }` 注册。
  */
 @Composable
@@ -27,7 +28,7 @@ fun AppNavDisplay(
     modifier: Modifier = Modifier,
     content: NavEntryBuilder.() -> Unit,
 ) {
-    Box(modifier = modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
+    GlassBackdropHost(modifier = modifier.background(MiuixTheme.colorScheme.background)) {
         NavDisplay(
             backStack = navigator.backStack,
             onBack = {

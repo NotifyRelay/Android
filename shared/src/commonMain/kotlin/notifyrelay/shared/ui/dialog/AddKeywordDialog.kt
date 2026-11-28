@@ -15,12 +15,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import notifyrelay.shared.ui.dialog.AppDialog
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 为包名过滤后添加关键词的弹窗
@@ -37,7 +36,7 @@ fun AddKeywordDialog(
     val textStyles = MiuixTheme.textStyles
     var keyword by remember { mutableStateOf(initialKeyword) }
 
-    WindowDialog(show = showDialog.value, modifier = Modifier, title = "为包名添加关键词(可选)", titleColor = DialogDefaults.titleColor(), summary = null, summaryColor = DialogDefaults.summaryColor(), backgroundColor = DialogDefaults.backgroundColor(), enableWindowDim = true, onDismissRequest = onDismiss, onDismissFinished = null, outsideMargin = DialogDefaults.outsideMargin, insideMargin = DialogDefaults.insideMargin, defaultWindowInsetsPadding = true, motion = appDialogMotion(), content = {
+    AppDialog(show = showDialog.value, title = "为包名添加关键词(可选)", summary = null, onDismissRequest = onDismiss, content = {
         Column {
             Text(packageName, style = textStyles.body2, color = colorScheme.primary)
             TextField(

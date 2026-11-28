@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.base.log.Logger
 import notifyrelay.shared.ui.common.DebugFlags
+import notifyrelay.shared.ui.dialog.AppDropdownPreference
 import notifyrelay.shared.ui.port.LocalPreferencePort
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -109,13 +110,13 @@ fun DeveloperModeScreen(
             },
         )
 
-        WindowDropdownPreference(
+        AppDropdownPreference(
             title = "日志级别",
             summary = "当前级别: " + LOG_LEVEL_OPTIONS[selectedLevelIndex.intValue].first,
             items = LOG_LEVEL_OPTIONS.map { it.first },
             selectedIndex = selectedLevelIndex.intValue,
             onSelectedIndexChange = { index ->
-                if (index !in LOG_LEVEL_OPTIONS.indices) return@WindowDropdownPreference
+                if (index !in LOG_LEVEL_OPTIONS.indices) return@AppDropdownPreference
                 selectedLevelIndex.intValue = index
                 logLevel.value = LOG_LEVEL_OPTIONS[index].second
                 Logger.currentLevel = logLevel.value

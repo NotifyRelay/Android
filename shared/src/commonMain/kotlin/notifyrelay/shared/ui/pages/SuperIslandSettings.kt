@@ -31,6 +31,7 @@ import notifyrelay.data.repository.MirrorFilterRepository
 import notifyrelay.domain.feature.notification.superisland.SpecInjectionMode
 import notifyrelay.domain.platform.FormFactorPortRegistry
 import notifyrelay.shared.ui.common.DebugFlags
+import notifyrelay.shared.ui.dialog.AppDropdownPreference
 import notifyrelay.shared.ui.dialog.AppPickerDialog
 import notifyrelay.shared.ui.port.LocalPreferencePort
 import notifyrelay.shared.ui.port.LocalToastPort
@@ -47,7 +48,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 镜像应用的默认过滤包名。 */
@@ -157,7 +157,7 @@ fun UISuperIslandSettings(
                 onCheckedChange = { viewModel.updateNotificationListEnabled(it) },
             )
 
-            WindowDropdownPreference(
+            AppDropdownPreference(
                 title = "规范信息注入方式",
                 summary = "控制通知中注入的规范信息类型",
                 items = specInjectionOptions.map { it.first },

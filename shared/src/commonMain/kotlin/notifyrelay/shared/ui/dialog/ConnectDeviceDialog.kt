@@ -7,9 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import notifyrelay.domain.feature.device.model.DeviceInfo
+import notifyrelay.shared.ui.dialog.AppDialog
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.layout.DialogDefaults
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 连接设备弹窗
@@ -24,7 +23,7 @@ fun ConnectDeviceDialog(
 ) {
     if (device == null) return
 
-    WindowDialog(show = showDialog.value, modifier = Modifier, title = "连接设备", titleColor = DialogDefaults.titleColor(), summary = "是否连接设备：${device.displayName} \n(${device.uuid})？\n对方将收到认证请求。", summaryColor = DialogDefaults.summaryColor(), backgroundColor = DialogDefaults.backgroundColor(), enableWindowDim = true, onDismissRequest = onDismiss, onDismissFinished = null, outsideMargin = DialogDefaults.outsideMargin, insideMargin = DialogDefaults.insideMargin, defaultWindowInsetsPadding = true, motion = appDialogMotion(), content = {
+    AppDialog(show = showDialog.value, title = "连接设备", summary = "是否连接设备：${device.displayName} \n(${device.uuid})？\n对方将收到认证请求。", onDismissRequest = onDismiss, content = {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,

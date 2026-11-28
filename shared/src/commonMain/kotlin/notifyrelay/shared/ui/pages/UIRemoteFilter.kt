@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 import notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
+import notifyrelay.shared.ui.dialog.AppDropdownPreference
 import notifyrelay.shared.ui.dialog.AppPickerDialog
 import notifyrelay.shared.ui.pages.FilterEntryItem
 import notifyrelay.shared.ui.pages.FilterListSection
@@ -38,7 +39,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -104,7 +104,7 @@ fun UIRemoteFilter(
         val modeLabels = modes.map { it.second }
         val selectedModeIndex = modes.indexOfFirst { it.first == filterMode }.coerceIn(0, modes.lastIndex)
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-        WindowDropdownPreference(
+        AppDropdownPreference(
             title = "过滤模式",
             summary = "选择过滤模式",
             items = modeLabels,

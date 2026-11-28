@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
+import notifyrelay.shared.ui.dialog.AppDropdownPreference
 import notifyrelay.shared.ui.dialog.PairingCodeInputField
 import notifyrelay.shared.ui.port.LocalClipboardSyncPort
 import notifyrelay.shared.ui.port.LocalFcitxPairingPort
@@ -29,7 +30,6 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 同步模式；Fcitx5 只在宿主提供配对端口时出现。 */
@@ -95,7 +95,7 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
             )
         } else {
             // 安卓端：同步模式即开关，关闭只停止发送，不改动配对
-            WindowDropdownPreference(
+            AppDropdownPreference(
                 title = "同步模式",
                 summary =
                     when {

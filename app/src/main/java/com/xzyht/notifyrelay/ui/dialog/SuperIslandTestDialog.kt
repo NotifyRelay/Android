@@ -15,11 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.data.Storage
+import notifyrelay.shared.ui.dialog.AppDialog
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 超级岛测试对话框，用于测试不同分支下的效果
@@ -36,7 +35,7 @@ fun SuperIslandTestDialog(
         mutableStateOf(Storage.getBoolean("superisland_send_to_other_devices", false))
     }
 
-    WindowDialog(show = show.value, modifier = Modifier, title = "超级岛测试", titleColor = DialogDefaults.titleColor(), summary = "点击下方按钮测试不同分支下的超级岛效果", summaryColor = DialogDefaults.summaryColor(), backgroundColor = DialogDefaults.backgroundColor(), enableWindowDim = true, onDismissRequest = { show.value = false }, onDismissFinished = null, outsideMargin = DialogDefaults.outsideMargin, insideMargin = DialogDefaults.insideMargin, defaultWindowInsetsPadding = true, content = {
+    AppDialog(show = show.value, title = "超级岛测试", summary = "点击下方按钮测试不同分支下的超级岛效果", onDismissRequest = { show.value = false }, content = {
         Column(
             modifier =
                 Modifier

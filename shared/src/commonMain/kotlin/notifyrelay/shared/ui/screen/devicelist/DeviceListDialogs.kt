@@ -17,10 +17,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DeviceAdminPort
+import notifyrelay.shared.ui.dialog.AppDialog
 import notifyrelay.shared.ui.dialog.PairingCodeDialog
 import notifyrelay.shared.ui.dialog.PairingMode
 import notifyrelay.shared.ui.dialog.RejectedDevicesDialog
-import notifyrelay.shared.ui.dialog.appDialogMotion
 import notifyrelay.shared.ui.port.LocalToastPort
 import notifyrelay.shared.ui.port.ToastPort
 import notifyrelay.shared.ui.screen.DeviceListScreenState
@@ -28,8 +28,6 @@ import notifyrelay.shared.ui.screen.devicelist.DeleteDeviceConfirmDialog
 import notifyrelay.shared.ui.screen.devicelist.DeviceListPairingCodeDialog
 import notifyrelay.shared.ui.screen.devicelist.RejectedDeviceRestoreDialog
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.layout.DialogDefaults
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 配对码对话框（服务端模式 / 客户端模式两个分支）。
@@ -124,16 +122,11 @@ fun DeleteDeviceConfirmDialog(
 ) {
     val toastPort = LocalToastPort.current
 
-    WindowDialog(
+    AppDialog(
         show = show,
         title = "删除设备",
         summary = "是否同时删除「${device.displayName}」的通知历史？",
-        titleColor = DialogDefaults.titleColor(),
-        summaryColor = DialogDefaults.summaryColor(),
-        backgroundColor = DialogDefaults.backgroundColor(),
-        enableWindowDim = true,
         onDismissRequest = onClose,
-        motion = appDialogMotion(),
         content = {
             Column(
                 modifier = Modifier.fillMaxWidth(),

@@ -10,11 +10,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.device.model.DeviceInfo
+import notifyrelay.shared.ui.dialog.AppBottomSheet
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /**
  * 已拒绝设备弹窗
@@ -29,7 +28,7 @@ fun RejectedDevicesDialog(
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
 
-    WindowBottomSheet(show = showDialog.value, modifier = Modifier, title = "已拒绝设备", startAction = null, endAction = null, backgroundColor = BottomSheetDefaults.backgroundColor(), enableWindowDim = true, cornerRadius = BottomSheetDefaults.cornerRadius, sheetMaxWidth = BottomSheetDefaults.maxWidth, onDismissRequest = onDismiss, onDismissFinished = null, outsideMargin = BottomSheetDefaults.outsideMargin, insideMargin = BottomSheetDefaults.insideMargin, defaultWindowInsetsPadding = true, dragHandleColor = BottomSheetDefaults.dragHandleColor(), allowDismiss = true, enableNestedScroll = true, motion = appSheetMotion(), content = {
+    AppBottomSheet(show = showDialog.value, title = "已拒绝设备", onDismissRequest = onDismiss, content = {
         if (rejectedDevices.isEmpty()) {
             Text(
                 text = "暂无已拒绝设备",

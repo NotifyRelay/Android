@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.shared.feature.appslist.SharedAppIcon
+import notifyrelay.shared.ui.dialog.AppBottomSheet
 import notifyrelay.shared.ui.viewmodel.AppPickerViewModel
 import notifyrelay.shared.ui.viewmodel.appPickerViewModel
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -38,9 +39,7 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /**
  * 应用选择的弹窗
@@ -90,11 +89,11 @@ fun AppPickerDialog(
 
     val defaultAppIconBitmap = SharedAppIcon.bitmap()
 
-    WindowBottomSheet(show = showDialog.value, modifier = Modifier, title = title, startAction = null, endAction = null, backgroundColor = BottomSheetDefaults.backgroundColor(), enableWindowDim = true, cornerRadius = BottomSheetDefaults.cornerRadius, sheetMaxWidth = BottomSheetDefaults.maxWidth, onDismissRequest = {
+    AppBottomSheet(show = showDialog.value, title = title, onDismissRequest = {
         showDialog.value = false
         onDismiss()
         appSearchQuery = ""
-    }, onDismissFinished = null, outsideMargin = BottomSheetDefaults.outsideMargin, insideMargin = BottomSheetDefaults.insideMargin, defaultWindowInsetsPadding = true, dragHandleColor = BottomSheetDefaults.dragHandleColor(), allowDismiss = true, enableNestedScroll = true, motion = appSheetMotion(), content = {
+    }, content = {
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

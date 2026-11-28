@@ -29,13 +29,12 @@ import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DevicePairingPort
 import notifyrelay.shared.feature.device.pairing.LocalPairingDependencies
 import notifyrelay.shared.feature.device.pairing.PairingViewModel
+import notifyrelay.shared.ui.dialog.AppDialog
 import notifyrelay.shared.ui.dialog.PairingCodeInputField
 import notifyrelay.shared.ui.dialog.PairingMode
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 构造 [PairingViewModel]，注入核心端口与握手等待器。 */
 @Composable
@@ -96,16 +95,11 @@ fun PairingCodeDialog(
             }
         }
 
-        WindowDialog(
+        AppDialog(
             show = show,
             title = "设备配对",
-            titleColor = DialogDefaults.titleColor(),
             summary = "请在目标设备上输入此配对码",
-            summaryColor = DialogDefaults.summaryColor(),
-            backgroundColor = DialogDefaults.backgroundColor(),
-            enableWindowDim = true,
             onDismissRequest = onDismiss,
-            motion = appDialogMotion(),
             content = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -168,14 +162,10 @@ fun PairingCodeDialog(
                 pending?.remoteUuid ?: targetDevice?.uuid ?: ""
             }
 
-        WindowDialog(
+        AppDialog(
             show = show,
             title = "输入配对码",
-            titleColor = DialogDefaults.titleColor(),
             summary = targetDevice?.displayName ?: "未知设备",
-            summaryColor = DialogDefaults.summaryColor(),
-            backgroundColor = DialogDefaults.backgroundColor(),
-            enableWindowDim = true,
             onDismissRequest = {
                 if (!isPairing) onDismiss()
             },

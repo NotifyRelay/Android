@@ -13,10 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import notifyrelay.shared.ui.dialog.AppDropdownPreference
 import notifyrelay.shared.ui.port.LocalGlassRenderPort
 import notifyrelay.shared.ui.port.LocalThemePort
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 
 private val THEME_BASE_OPTIONS =
     listOf(
@@ -62,7 +62,7 @@ fun UIAppearance(
                     },
                 ).padding(top = 12.dp),
     ) {
-        WindowDropdownPreference(
+        AppDropdownPreference(
             title = "外观模式",
             summary = THEME_BASE_OPTIONS.find { it.second == selectedIndex }?.first ?: "跟随系统",
             items = THEME_BASE_OPTIONS.map { it.first },
