@@ -34,7 +34,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun DeviceListScreen(
     navigator: Navigator,
-    state: DeviceListScreenState = remember { DeviceListScreenState() },
+    state: DeviceListScreenState = rememberDeviceListScreenState(),
     viewModel: DevicePortsViewModel = devicePortsViewModel(),
     content: @Composable (DeviceListContentArgs) -> Unit,
 ) {

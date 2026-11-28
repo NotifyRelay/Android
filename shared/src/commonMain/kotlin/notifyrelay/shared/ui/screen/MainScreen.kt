@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,11 +24,11 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import notifyrelay.shared.ui.common.LocalGlassBackdrop
 import notifyrelay.shared.ui.navigation.Navigator
@@ -60,6 +60,7 @@ import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.icon.extended.Tune
 import top.yukonga.miuix.kmp.nav.gesture.PredictiveBackHandler
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 
 @Composable
 fun MainScreen(
@@ -79,24 +80,29 @@ fun MainScreen(
 
     val bannerMsg = mainPort.bannerMessage().value
 
-    val deviceListState = remember { DeviceListScreenState() }
+    val deviceListState = rememberDeviceListScreenState()
 
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
-    // 选中页由 pagerState.currentPage 派生，不另存一份状态：pagerState 自身经
-    // rememberSaveable 与 DefaultPagerState.Saver 恢复 currentPage，底栏高亮因此不会与当前页脱节。
-    val selectedTab = pagerState.currentPage
     val coroutineScope = rememberCoroutineScope()
+    val navState = rememberMainNavState(pagerState, coroutineScope)
+    val selectedTab by navState.selectedPageState
+    val pagerFling = PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = PagerNavigationSpringSpec)
+
+    // 手势切换大页时同步选中态；navState 在程序化动画期间会忽略该同步。
+    LaunchedEffect(navState) {
+        snapshotFlow { pagerState.currentPage }.collect { navState.syncPage() }
+    }
 
     // 切子页请求统一从「历史」大页落地：请求方只写宿主注入的 HistoryTabRequest，底部页签在此对齐
     val historyTabRequest = notifyrelay.shared.ui.navigation.LocalHistoryTabRequest.current
     val requestedHistoryTab = historyTabRequest?.requestedTab?.value
     LaunchedEffect(requestedHistoryTab) {
-        if (requestedHistoryTab != null && pagerState.currentPage != 0) {
-            pagerState.animateScrollToPage(0)
+        if (requestedHistoryTab != null && navState.selectedPage != 0) {
+            navState.animateToPage(0)
         }
     }
 
-    MainScreenBackHandler(selectedTab, pagerState, navigator, deviceListState)
+    MainScreenBackHandler(navState, navigator, deviceListState)
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(showBanner, bannerMsg, snackbarHostState) {
         withContext(NonCancellable) {
@@ -148,11 +154,7 @@ fun MainScreen(
                 bottomBar = {
                     MainBottomBar(
                         selectedTab = selectedTab,
-                        onSelect = { index ->
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(index)
-                            }
-                        },
+                        onSelect = { index -> navState.animateToPage(index) },
                         backdrop = barBackdrop,
                     )
                 },
@@ -193,6 +195,7 @@ fun MainScreen(
                                         .weight(1f)
                                         .fillMaxHeight(),
                                 userScrollEnabled = false,
+                                flingBehavior = pagerFling,
                             ) { page ->
                                 when (page) {
                                     0 -> historyContent()
@@ -217,6 +220,7 @@ fun MainScreen(
                                         .weight(1f)
                                         .fillMaxWidth(),
                                 userScrollEnabled = false,
+                                flingBehavior = pagerFling,
                             ) { page ->
                                 when (page) {
                                     0 -> historyContent()
@@ -234,15 +238,13 @@ fun MainScreen(
 
 @Composable
 private fun MainScreenBackHandler(
-    selectedTab: Int,
-    pagerState: PagerState,
+    navState: MainNavState,
     navigator: Navigator,
     deviceListState: DeviceListScreenState,
 ) {
     val mainPort = LocalMainScreenPort.current ?: error("LocalMainScreenPort 未提供")
     var backPressedTime by remember { mutableLongStateOf(0L) }
     val exitInterval = 2000L
-    val coroutineScope = rememberCoroutineScope()
 
     val isBackHandlerEnabled by remember {
         derivedStateOf {
@@ -257,10 +259,8 @@ private fun MainScreenBackHandler(
         onCommit = {
             if (deviceListState.hasAnyDialogShowing()) {
                 deviceListState.dismissAllDialogs()
-            } else if (selectedTab != 0) {
-                coroutineScope.launch {
-                    pagerState.animateScrollToPage(0)
-                }
+            } else if (navState.selectedPage != 0) {
+                navState.animateToPage(0)
             } else {
                 val currentTime = System.currentTimeMillis()
                 if (currentTime - backPressedTime < exitInterval) {
@@ -297,7 +297,7 @@ private val MAIN_BOTTOM_ITEMS =
  * 底栏悬浮在内容之上并自带窗口 insets 处理，因此不占用内容的布局高度。
  * [backdrop] 由调用方传入该页内容的采样源，缺失时组件回落到不透明填充。
  *
- * @param selectedTab 当前选中页索引，与 Pager 的 currentPage 同源。
+ * @param selectedTab 当前选中页索引，点击后立即更新以让底栏动画与切页同步开始。
  * @param onSelect 选中某页时回调，参数为目标页索引。
  * @param backdrop 底栏的玻璃采样源。
  * @param modifier 应用于底栏的修饰符。

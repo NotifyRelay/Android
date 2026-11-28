@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +29,8 @@ import notifyrelay.shared.ui.guide.GuideCompletePage
 import notifyrelay.shared.ui.guide.GuideWelcomePage
 import notifyrelay.shared.ui.guide.LocalGuideAppLogo
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 internal enum class GuideStep {
     WELCOME,
@@ -85,10 +88,11 @@ internal fun GuideScreen(
                 // 简化流程：needConsent 须依次展示「协议页 → 必要权限页 → 完成页」（共 4 页），
                 // 仅授权掉落（reauth）则跳过协议页（共 3 页）。
                 val reauthPagerState = rememberPagerState(initialPage = 0, pageCount = { if (needConsent) 4 else 3 })
+                val reauthFling = PagerDefaults.flingBehavior(reauthPagerState, snapAnimationSpec = PagerNavigationSpringSpec)
                 val reauthScope = rememberCoroutineScope()
 
                 fun reauthAnimateTo(index: Int) {
-                    reauthScope.launch { reauthPagerState.animateScrollToPage(index) }
+                    reauthScope.launch { reauthPagerState.springAnimateToPage(index) }
                 }
 
                 BackHandler(enabled = reauthPagerState.currentPage > 0) {
@@ -106,6 +110,7 @@ internal fun GuideScreen(
                         state = reauthPagerState,
                         modifier = Modifier.fillMaxSize(),
                         userScrollEnabled = false,
+                        flingBehavior = reauthFling,
                     ) { page ->
                         when (page) {
                             0 ->
@@ -163,11 +168,12 @@ internal fun GuideScreen(
                 }
             } else {
                 val pagerState = rememberPagerState(initialPage = 0, pageCount = { GuideStep.entries.size })
+                val pagerFling = PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = PagerNavigationSpringSpec)
                 val scope = rememberCoroutineScope()
 
                 fun animateTo(step: GuideStep) {
                     scope.launch {
-                        pagerState.animateScrollToPage(step.ordinal)
+                        pagerState.springAnimateToPage(step.ordinal)
                     }
                 }
 
@@ -206,6 +212,7 @@ internal fun GuideScreen(
                         modifier = Modifier.fillMaxSize(),
                         // 引导页不开放手势滑动，避免跳过必读步骤或权限页
                         userScrollEnabled = false,
+                        flingBehavior = pagerFling,
                     ) { page ->
                         when (GuideStep.entries[page]) {
                             GuideStep.WELCOME ->

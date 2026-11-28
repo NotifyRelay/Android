@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +17,8 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /**
  * 顶部页签 + 可左右滑动的分页容器。
@@ -35,6 +38,7 @@ fun TabbedScreen(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = 0) { tabTitles.size }
+    val pagerFling = PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = PagerNavigationSpringSpec)
     val selectedTabIndex = pagerState.currentPage
     val colorScheme = MiuixTheme.colorScheme
 
@@ -42,7 +46,7 @@ fun TabbedScreen(
     LaunchedEffect(requestedTab?.value, tabTitles.size) {
         val target = requestedTab?.value ?: return@LaunchedEffect
         if (target in tabTitles.indices && target != pagerState.currentPage) {
-            pagerState.scrollToPage(target)
+            pagerState.springAnimateToPage(target)
         }
         requestedTab.value = null
     }
@@ -59,7 +63,7 @@ fun TabbedScreen(
             selectedTabIndex = selectedTabIndex,
             onTabSelected = { index ->
                 coroutineScope.launch {
-                    pagerState.scrollToPage(index)
+                    pagerState.springAnimateToPage(index)
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -78,6 +82,8 @@ fun TabbedScreen(
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
+            flingBehavior = pagerFling,
+            key = { it },
         ) { page ->
             content(page)
         }
