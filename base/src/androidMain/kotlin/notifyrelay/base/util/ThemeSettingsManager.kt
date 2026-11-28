@@ -6,6 +6,7 @@ import androidx.core.content.edit
 object ThemeSettingsManager {
     private const val PREFS_NAME = "theme_settings"
     private const val KEY_THEME_BASE_INDEX = "theme_base_index"
+    private const val KEY_GLASS_RENDER_ENABLED = "glass_render_enabled"
 
     const val THEME_FOLLOW_SYSTEM = 0
     const val THEME_LIGHT = 1
@@ -30,6 +31,18 @@ object ThemeSettingsManager {
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit { putInt(KEY_THEME_BASE_INDEX, index.coerceIn(0, 2)) }
         notifyListeners(context)
+    }
+
+    /** 键不存在时返回关闭：玻璃渲染是显式开启项，不随首次安装自动生效。 */
+    fun isGlassRenderEnabled(context: Context): Boolean = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_GLASS_RENDER_ENABLED, false)
+
+    fun setGlassRenderEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        context
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit { putBoolean(KEY_GLASS_RENDER_ENABLED, enabled) }
     }
 
     fun addThemeChangeListener(

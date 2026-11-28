@@ -14,27 +14,12 @@ kotlin {
     // AGP 9 的 KMP 库插件：Android 目标配置位于 kotlin 块内的 android 块。
     android {
         namespace = "github.xzynine.superislandui"
-        compileSdk {
-            version =
-                release(
-                    libs.versions.compileSdk
-                        .get()
-                        .toInt(),
-                ) {
-                    minorApiLevel =
-                        libs.versions.compileSdkMinor
-                            .get()
-                            .toInt()
-                }
-        }
-
         minSdk =
             libs.versions.minSdk
                 .get()
                 .toInt()
 
         compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
             // PlatformBitmap 以 expect/actual class 承载（Kotlin 官方 Beta 特性）
             freeCompilerArgs.add("-Xexpect-actual-classes")
         }
@@ -69,8 +54,7 @@ kotlin {
             // 动画 API（AnimatedVisibility、animate*AsState 等）
             implementation(libs.compose.multiplatform.animation)
 
-            // material3 保留 androidx 坐标（提供 KMP 元数据变体）
-            implementation(libs.androidx.material3)
+            implementation(libs.compose.multiplatform.material3)
 
             // Miuix 风格 UI 库的 KMP 坐标（含 metadata 变体，公共源集可用）
             implementation(libs.miuix.ui.kmp)

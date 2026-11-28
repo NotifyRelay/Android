@@ -29,6 +29,7 @@ import notifyrelay.shared.ui.pages.remoteapps.LocalAppLaunchPort
 import notifyrelay.shared.ui.pages.remoteapps.LocalDisplayPort
 import notifyrelay.shared.ui.port.BitmapPort
 import notifyrelay.shared.ui.port.ClipboardPort
+import notifyrelay.shared.ui.port.GlassRenderPort
 import notifyrelay.shared.ui.port.IntentLaunchPort
 import notifyrelay.shared.ui.port.LocalBitmapPort
 import notifyrelay.shared.ui.port.LocalClipboardPort
@@ -37,6 +38,7 @@ import notifyrelay.shared.ui.port.LocalFcitxPairingPort
 import notifyrelay.shared.ui.port.LocalFilePickerPort
 import notifyrelay.shared.ui.port.LocalFileSharePort
 import notifyrelay.shared.ui.port.LocalFileTransferHistoryPort
+import notifyrelay.shared.ui.port.LocalGlassRenderPort
 import notifyrelay.shared.ui.port.LocalImageDecodePort
 import notifyrelay.shared.ui.port.LocalIntentLaunchPort
 import notifyrelay.shared.ui.port.LocalPreferencePort
@@ -97,6 +99,14 @@ private class AndroidThemePort(
     }
 }
 
+private class AndroidGlassRenderPort(
+    private val context: Context,
+) : GlassRenderPort {
+    override fun enabled(): Boolean = ThemeSettingsManager.isGlassRenderEnabled(context)
+
+    override fun setEnabled(enabled: Boolean) = ThemeSettingsManager.setGlassRenderEnabled(context, enabled)
+}
+
 private class AndroidSystemBarPort(
     private val view: android.view.View,
 ) : SystemBarPort {
@@ -147,6 +157,7 @@ fun ProvideAndroidUiPorts(
         LocalClipboardPort provides AndroidClipboardPort(context),
         LocalIntentLaunchPort provides AndroidIntentLaunchPort(context),
         LocalThemePort provides AndroidThemePort(context),
+        LocalGlassRenderPort provides AndroidGlassRenderPort(context),
         LocalSystemBarPort provides AndroidSystemBarPort(view),
         LocalBitmapPort provides AndroidBitmapPort,
         LocalDisplayPort provides AndroidDisplayPort(context),

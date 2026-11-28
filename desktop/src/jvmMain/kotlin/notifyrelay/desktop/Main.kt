@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalComposeUiApi::class)
+
 package notifyrelay.desktop
 
 import androidx.compose.foundation.background
@@ -15,12 +17,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
@@ -32,6 +34,9 @@ import dev.nucleusframework.darkmodedetector.isSystemInDarkMode
 import github.xzynine.checkupdata.CheckUpdateManager
 import github.xzynine.checkupdata.download.SystemDownloader
 import github.xzynine.checkupdata.model.ReleaseInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.swing.Swing
+import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
 import notifyrelay.desktop.device.DesktopDeviceManager
 import notifyrelay.desktop.device.DesktopDevicePortsProvider
@@ -95,6 +100,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.MiuixWindow
 import kotlin.math.abs
 
 /** 等待窗口尺寸就绪的上限。 */
@@ -317,71 +323,62 @@ fun main(args: Array<String>) {
                 height = restoredBounds?.let { with(windowDensity) { it.height.toDp() } } ?: DEFAULT_WINDOW_HEIGHT.dp,
             )
 
-        Window(
+        // 主窗口：标题栏、最小化/最大化/关闭、圆角与边缘缩放由 miuix-window 提供。
+        // 全进程只在此处创建 AWT 窗口，内容里的 DesktopMiuixWindowFrame 只绘制标题栏。
+        MiuixWindow(
             onCloseRequest = { windowController.onCloseRequest() },
             state = windowState,
             title = "NotifyRelay",
-            // 标题栏由应用自绘（DesktopTitleBar），窗口只保留内容区
-            undecorated = true,
         ) {
             LaunchedEffect(window) {
-                windowController.bindWindow(window)
-                mainWindow.value = window
-                window.setIconImages(iconImages)
-                notifyrelay.base.log.Logger.i(
-                    "DesktopWindow",
-                    "窗口状态: 矩形=" + restoredBounds + " 最大化=" + savedMaximized,
-                )
-                // 先把还原矩形落到窗口上：Compose 的窗口状态要晚一拍才生效，
-                // 若此时以 0×0 显示，系统会把窗口当作最小化处理
-                if (restoredBounds != null) {
-                    window.bounds = restoredBounds
-                } else {
-                    window.setSize(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)
-                    window.setLocationRelativeTo(null)
-                }
-                if (savedMaximized) {
-                    window.bounds =
-                        java.awt.GraphicsEnvironment
-                            .getLocalGraphicsEnvironment()
-                            .maximumWindowBounds
-                }
-                // 无边框窗口：由 DWM 绘制圆角；最大化时窗口为直角
-                notifyrelay.desktop.platform.applyWindowCorners(window, rounded = !savedMaximized)
-                // 等窗口拿到非零尺寸后再显示，避免零尺寸窗口被系统当作最小化
-                var waitedMs = 0
-                while (window.width <= 0 || window.height <= 0) {
-                    if (waitedMs >= MAX_WAIT_WINDOW_SIZE_MS) break
-                    kotlinx.coroutines.delay(WINDOW_SIZE_POLL_MS)
-                    waitedMs += WINDOW_SIZE_POLL_MS.toInt()
-                }
-                // 清除可能的最小化标记并显示、前置
-                window.extendedState = window.extendedState and
-                    java.awt.Frame.ICONIFIED
-                        .inv()
-                window.isVisible = true
-                window.toFront()
-                window.requestFocus()
-                notifyrelay.base.log.Logger.i(
-                    "DesktopWindow",
-                    "窗口已显示: " + window.bounds + " 状态=" + window.extendedState,
-                )
-                // 剪贴板同步：默认开启；窗口就绪后才能取到 HWND 注册系统剪贴板事件
-                DataLayerDesktop.clipboardSync?.start(windowController.nativeHandle())
-                // 媒体会话读取：原生桥只提供读取接口，按固定间隔取快照
-                DataLayerDesktop.mediaControl?.start()
-                // 本机通知采集：WinRT 桥轮询，新增通知经公共网关转发
-                DataLayerDesktop.localNotificationRelay?.start()
-            }
-
-            // 窗口底色跟随主题：无边框窗口移动时若有背景擦除，避免闪出默认白底
-            LaunchedEffect(window, darkTheme) {
-                window.background =
-                    if (darkTheme) {
-                        java.awt.Color(0x1C, 0x1C, 0x1E)
+                // 窗口的 AWT 操作必须离开组合提交所在的 FlushCoroutineDispatcher：
+                // setVisible/setSize 会同步触发 SkiaLayer 重排并回调 FrameRecomposer.performFrame，
+                // 在 flush 蹦床内部嵌套 flush 会把同一个 DispatchedTask 派发两次。
+                withContext(Dispatchers.Swing) {
+                    windowController.bindWindow(window)
+                    mainWindow.value = window
+                    window.setIconImages(iconImages)
+                    notifyrelay.base.log.Logger.i(
+                        "DesktopWindow",
+                        "窗口状态: 矩形=" + restoredBounds + " 最大化=" + savedMaximized,
+                    )
+                    // 先把还原矩形落到窗口上：Compose 的窗口状态要晚一拍才生效，
+                    // 若此时以 0×0 显示，系统会把窗口当作最小化处理
+                    if (restoredBounds != null) {
+                        window.bounds = restoredBounds
                     } else {
-                        java.awt.Color.WHITE
+                        window.setSize(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)
+                        window.setLocationRelativeTo(null)
                     }
+                    // 最大化交给 WindowState：与标题栏按钮走同一条路径，避免两套最大化实现
+                    if (savedMaximized) {
+                        windowState.placement = WindowPlacement.Maximized
+                    }
+                    // 等窗口拿到非零尺寸后再显示，避免零尺寸窗口被系统当作最小化
+                    var waitedMs = 0
+                    while (window.width <= 0 || window.height <= 0) {
+                        if (waitedMs >= MAX_WAIT_WINDOW_SIZE_MS) break
+                        kotlinx.coroutines.delay(WINDOW_SIZE_POLL_MS)
+                        waitedMs += WINDOW_SIZE_POLL_MS.toInt()
+                    }
+                    // 清除可能的最小化标记并显示、前置
+                    window.extendedState = window.extendedState and
+                        java.awt.Frame.ICONIFIED
+                            .inv()
+                    window.isVisible = true
+                    window.toFront()
+                    window.requestFocus()
+                    notifyrelay.base.log.Logger.i(
+                        "DesktopWindow",
+                        "窗口已显示: " + window.bounds + " 状态=" + window.extendedState,
+                    )
+                    // 剪贴板同步：默认开启；窗口就绪后才能取到 HWND 注册系统剪贴板事件
+                    DataLayerDesktop.clipboardSync?.start(windowController.nativeHandle())
+                    // 媒体会话读取：原生桥只提供读取接口，按固定间隔取快照
+                    DataLayerDesktop.mediaControl?.start()
+                    // 本机通知采集：WinRT 桥轮询，新增通知经公共网关转发
+                    DataLayerDesktop.localNotificationRelay?.start()
+                }
             }
 
             val actionPort = remember { DesktopNotificationActionPort() }
@@ -465,26 +462,27 @@ fun main(args: Array<String>) {
                                         navigator = navigator,
                                         darkTheme = darkTheme,
                                         devicePortsProvider = devicePortsProvider,
+                                        windowState = windowState,
                                         window = window,
-                                        titleIcon = iconImages.minByOrNull { abs(it.getWidth(null) - 32) },
+                                        titleIcon =
+                                            iconImages
+                                                .minByOrNull { abs(it.getWidth(null) - 32) }
+                                                ?.let { img ->
+                                                    remember(img) {
+                                                        (img as java.awt.image.BufferedImage).toComposeImageBitmap()
+                                                    }
+                                                },
                                         title = "NotifyRelay",
-                                        initiallyMaximized = savedMaximized,
-                                        initialRestoreBounds = savedBounds,
-                                        onMaximizedChanged = { maximized, normalBounds ->
+                                        onQuit = { windowController.exit() },
+                                        onMaximizedChanged = { maximized ->
                                             mainMaximized.value = maximized
                                             DesktopWindowPlacement.saveMaximized(maximized)
-                                            DesktopWindowPlacement.saveBounds(normalBounds)
                                         },
                                         onGeometrySettled = { bounds ->
                                             if (!mainMaximized.value) {
                                                 DesktopWindowPlacement.saveBounds(bounds)
                                             }
                                         },
-                                        onMinimize = {
-                                            window.extendedState = window.extendedState or java.awt.Frame.ICONIFIED
-                                        },
-                                        onClose = { windowController.onCloseRequest() },
-                                        onQuit = { windowController.exit() },
                                     )
                                 }
                             }
@@ -506,15 +504,12 @@ private fun DesktopRoot(
     navigator: Navigator,
     darkTheme: Boolean,
     devicePortsProvider: DesktopDevicePortsProvider,
-    window: java.awt.Frame,
-    titleIcon: java.awt.Image?,
+    windowState: androidx.compose.ui.window.WindowState,
+    window: androidx.compose.ui.awt.ComposeWindow,
+    titleIcon: androidx.compose.ui.graphics.ImageBitmap?,
     title: String,
-    onMinimize: () -> Unit,
-    onClose: () -> Unit,
     onQuit: () -> Unit,
-    initiallyMaximized: Boolean,
-    initialRestoreBounds: java.awt.Rectangle?,
-    onMaximizedChanged: (Boolean, java.awt.Rectangle) -> Unit,
+    onMaximizedChanged: (Boolean) -> Unit,
     onGeometrySettled: (java.awt.Rectangle) -> Unit,
 ) {
     NotifyRelayTheme(darkTheme = darkTheme) {
@@ -534,14 +529,11 @@ private fun DesktopRoot(
             }
         }
 
-        notifyrelay.desktop.platform.DesktopWindowFrame(
+        notifyrelay.desktop.platform.DesktopMiuixWindowFrame(
+            state = windowState,
             window = window,
             title = title,
             icon = titleIcon,
-            onMinimize = onMinimize,
-            onClose = onClose,
-            initiallyMaximized = initiallyMaximized,
-            initialRestoreBounds = initialRestoreBounds,
             onMaximizedChanged = onMaximizedChanged,
             onGeometrySettled = onGeometrySettled,
         ) {

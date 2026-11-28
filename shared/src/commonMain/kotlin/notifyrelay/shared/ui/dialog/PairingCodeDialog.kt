@@ -105,6 +105,7 @@ fun PairingCodeDialog(
             backgroundColor = DialogDefaults.backgroundColor(),
             enableWindowDim = true,
             onDismissRequest = onDismiss,
+            motion = appDialogMotion(),
             content = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),

@@ -1,5 +1,4 @@
 
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
@@ -62,23 +61,10 @@ tasks
 
 android {
     namespace = "com.xzyht.notifyrelay"
-    compileSdk {
-        version =
-            release(
-                libs.versions.compileSdk
-                    .get()
-                    .toInt(),
-            ) {
-                minorApiLevel =
-                    libs.versions.compileSdkMinor
-                        .get()
-                        .toInt()
-            }
-    }
-
     defaultConfig {
         applicationId = "com.xzyht.notifyrelay"
-        minSdk = 31
+        // 与 :shared 一致：下限来自 miuix-glass 传递依赖的 miuix-blur。
+        minSdk = 33
         targetSdk =
             libs.versions.targetSdk
                 .get()
@@ -157,12 +143,6 @@ android {
             signingConfig = releaseSigning
         }
     }
-    compileOptions {
-        // miuix-nav 0.9.5 / miuix-ui 0.9.5 的发布字节码 major=65（Java 21）；
-        // 内联要求依赖类目标不高于使用方目标，故此处与 Kotlin jvmTarget 同为 21。
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -194,12 +174,6 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_21)
-    }
-}
-
 dependencies {
 
     implementation(libs.androidx.core.ktx)
@@ -213,8 +187,7 @@ dependencies {
     implementation(libs.bundles.compose.multiplatform.common)
     debugImplementation(libs.compose.multiplatform.ui.tooling)
 
-    // material3 保留 androidx 坐标（提供 KMP 元数据变体）
-    implementation(libs.androidx.material3)
+    implementation(libs.compose.multiplatform.material3)
 
     // Android-only Compose 依赖
     implementation(libs.androidx.activity.compose)

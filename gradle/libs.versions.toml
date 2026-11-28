@@ -16,7 +16,6 @@ material = "1.14.0"
 miuix = "0.9.5-rc02"
 lifecycle = "2.11.0"
 uiText = "1.13.0"
-material3 = "1.5.0"
 foundationLayout = "1.13.0"
 runtime = "1.13.0"
 remoteCreationCompose = "1.0.0-alpha19"
@@ -89,7 +88,9 @@ material = { group = "com.google.android.material", name = "material", version.r
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui-android", version.ref = "miuix" }
 miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference-android", version.ref = "miuix" }
 androidx-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiText" }
-androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
+# material3 只能用 CMP 坐标：androidx 侧经 jvmstubs 变体会把 foundation/ui/runtime 拉回 1.12.0，
+# 与 CMP 的 androidx 映射并存时产物含两份同名类。
+compose-multiplatform-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMultiplatform" }
 androidx-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "foundationLayout" }
 androidx-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "runtime" }
 androidx-remote-creation-compose = { group = "androidx.compose.remote", name = "remote-creation-compose", version.ref = "remoteCreationCompose" }
@@ -98,6 +99,10 @@ miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons", version.r
 # miuix-nav：KMP 导航运行时，为 :app、:desktop、:shared 与 :scrcpy 提供统一返回栈与路由 DSL。
 # 依赖：navigationevent-compose、foundation、lifecycle-*, kotlinx-serialization-json。
 miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref = "miuix" }
+# miuix-glass：OS4 玻璃材质组件。传递依赖 miuix-blur（minSdk 33），因此仅 :shared 与 :app 可使用。
+miuix-glass-kmp = { group = "top.yukonga.miuix.kmp", name = "miuix-glass", version.ref = "miuix" }
+# miuix-window：桌面 JVM 窗口与标题栏（MiuixWindow / WindowDraggableArea / MiuixCaptionBar）。
+miuix-window = { group = "top.yukonga.miuix.kmp", name = "miuix-window", version.ref = "miuix" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastorePreferences" }
 androidx-datastore = { group = "androidx.datastore", name = "datastore", version.ref = "datastore" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
@@ -145,6 +150,7 @@ timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "tim
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 # Win32 COM / Shell 封装（文件对话框 IFileOpenDialog）
 jna-platform = { group = "net.java.dev.jna", name = "jna-platform", version.ref = "jna" }
+# 原生托盘与菜单（托盘图标以 DrawableResource 声明）
 compose-native-tray = { group = "dev.nucleusframework", name = "composenativetray", version.ref = "composeNativeTray" }
 nucleus-core-runtime = { group = "dev.nucleusframework", name = "nucleus.core-runtime", version.ref = "nucleus" }
 nucleus-darkmode-detector = { group = "dev.nucleusframework", name = "nucleus.darkmode-detector", version.ref = "nucleus" }
@@ -177,9 +183,8 @@ compose-multiplatform-ui-text = { group = "org.jetbrains.compose.ui", name = "ui
 compose-multiplatform-ui-tooling = { group = "org.jetbrains.compose.ui", name = "ui-tooling", version.ref = "composeMultiplatform" }
 compose-multiplatform-ui-tooling-preview = { group = "org.jetbrains.compose.ui", name = "ui-tooling-preview", version.ref = "composeMultiplatform" }
 compose-multiplatform-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
-# org.jetbrains.compose.material3:material3 的 CMP 版本线止于 1.12.0-alpha03；
-# org.jetbrains.compose.material:material-icons-extended 止于 1.7.3，均不覆盖 1.13.0-rc01。
-# Android 侧 material3 / material-icons-extended 使用 androidx 条目（libs.androidx.material3、libs.androidx.compose.material.icons.extended）。
+# org.jetbrains.compose.material:material-icons-extended 止于 1.7.3，仍取 androidx 条目
+# libs.androidx.compose.material.icons.extended。
 
 # app 侧 AndroidX Compose 显式版本（:app 现有实现使用）
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "composeFoundation" }

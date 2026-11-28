@@ -9,6 +9,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * 本模块的统一弹窗外壳。
  *
  * 参数取 [DialogDefaults] 的默认值，并开启遮罩与窗口内边距。
+ * 动效经 [appDialogMotion] 跟随玻璃渲染开关。
  *
  * @param show 是否显示。
  * @param title 标题。
@@ -38,6 +39,7 @@ fun NotifyRelayDialog(
         outsideMargin = DialogDefaults.outsideMargin,
         insideMargin = DialogDefaults.insideMargin,
         defaultWindowInsetsPadding = true,
+        motion = appDialogMotion(),
         content = { content() },
     )
 }

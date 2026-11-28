@@ -13,6 +13,23 @@ pluginManagement {
 }
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+    // AGP 的设置层扩展：compileSdk 在此统一声明，各模块不再重复。
+    id("com.android.settings") version "9.4.0"
+}
+
+/**
+ * 编译期 SDK 统一在此声明。
+ *
+ * 取 37.2 是 miuix 0.9.5 与 androidx Compose 1.13.0 的 AAR 元数据下限；
+ * targetSdk 与 minSdk 各模块取值不同，仍在模块的 defaultConfig 中声明。
+ */
+android {
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
+    }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)

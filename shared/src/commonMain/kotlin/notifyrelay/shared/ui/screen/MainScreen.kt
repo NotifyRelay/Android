@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -37,8 +35,9 @@ import notifyrelay.shared.ui.screen.HistoryScreen
 import notifyrelay.shared.ui.screen.LocalMainScreenPort
 import notifyrelay.shared.ui.screen.SettingsScreen
 import notifyrelay.shared.ui.viewmodel.remoteFilterViewModel
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
+import top.yukonga.miuix.kmp.basic.PlainTooltip
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Snackbar
 import top.yukonga.miuix.kmp.basic.SnackbarDefaults
@@ -46,6 +45,11 @@ import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarResult
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TooltipAnchorPosition
+import top.yukonga.miuix.kmp.basic.TooltipBox
+import top.yukonga.miuix.kmp.basic.TooltipDefaults
+import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Community
 import top.yukonga.miuix.kmp.icon.extended.Settings
@@ -74,10 +78,8 @@ fun MainScreen(
     val deviceListState = remember { DeviceListScreenState() }
 
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
-    // 单一真源：选中页直接由 pagerState.currentPage 派生。
-    // 原先另有独立的 rememberSaveable selectedTab + LaunchedEffect(currentPage) → selectedTab 单向同步，
-    // 两者一旦不同步（如旋转/进程恢复路径差异）会出现底栏高亮与当前页不符。pagerState 自身已由
-    // rememberSaveable + DefaultPagerState.Saver 保存 currentPage，故派生即可同时满足状态恢复与一致性。
+    // 选中页由 pagerState.currentPage 派生，不另存一份状态：pagerState 自身经
+    // rememberSaveable 与 DefaultPagerState.Saver 恢复 currentPage，底栏高亮因此不会与当前页脱节。
     val selectedTab = pagerState.currentPage
     val coroutineScope = rememberCoroutineScope()
 
@@ -133,47 +135,14 @@ fun MainScreen(
                 )
             },
             bottomBar = {
-                NavigationBar(
-                    color = colorScheme.background,
-                    modifier =
-                        Modifier
-                            .height(75.dp)
-                            .navigationBarsPadding(),
-                ) {
-                    NavigationBarItem(
-                        modifier = Modifier.weight(1f),
-                        selected = selectedTab == 0,
-                        onClick = {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(0)
-                            }
-                        },
-                        icon = MiuixIcons.Community,
-                        label = "历史",
-                    )
-                    NavigationBarItem(
-                        modifier = Modifier.weight(1f),
-                        selected = selectedTab == 1,
-                        onClick = {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(1)
-                            }
-                        },
-                        icon = MiuixIcons.Settings,
-                        label = "设备互联与增强",
-                    )
-                    NavigationBarItem(
-                        modifier = Modifier.weight(1f),
-                        selected = selectedTab == 2,
-                        onClick = {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(2)
-                            }
-                        },
-                        icon = MiuixIcons.Tune,
-                        label = "设置",
-                    )
-                }
+                MainBottomBar(
+                    selectedTab = selectedTab,
+                    onSelect = { index ->
+                        coroutineScope.launch {
+                            pagerState.animateScrollToPage(index)
+                        }
+                    },
+                )
             },
             containerColor = colorScheme.background,
         ) { paddingValues ->
@@ -279,4 +248,50 @@ private fun MainScreenBackHandler(
         },
         onCancel = {},
     )
+}
+
+/** 底栏三个目的地，顺序与 Pager 页序一致。 */
+private val MAIN_BOTTOM_ITEMS =
+    listOf(
+        Triple("历史", MiuixIcons.Community, 0),
+        Triple("设备互联与增强", MiuixIcons.Settings, 1),
+        Triple("设置", MiuixIcons.Tune, 2),
+    )
+
+/**
+ * 主界面悬浮底栏。
+ *
+ * 窗口 insets 由 [FloatingNavigationBar] 自身处理，调用方不得再叠加 navigationBarsPadding，
+ * 否则底部会多出一倍留白。
+ *
+ * @param selectedTab 当前选中页索引，与 Pager 的 currentPage 同源。
+ * @param onSelect 选中某页时回调，参数为目标页索引。
+ */
+@Composable
+private fun MainBottomBar(
+    selectedTab: Int,
+    onSelect: (Int) -> Unit,
+) {
+    // 底栏在屏幕底部，提示统一朝上展开；位置不足时组件自行翻转到另一侧
+    val tooltipPosition = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above)
+    FloatingNavigationBar {
+        MAIN_BOTTOM_ITEMS.forEach { (label, icon, index) ->
+            TooltipBox(
+                positionProvider = tooltipPosition,
+                tooltip = {
+                    PlainTooltip {
+                        Text(text = label)
+                    }
+                },
+                state = rememberTooltipState(),
+            ) {
+                FloatingNavigationBarItem(
+                    selected = selectedTab == index,
+                    onClick = { onSelect(index) },
+                    icon = icon,
+                    label = label,
+                )
+            }
+        }
+    }
 }

@@ -8,11 +8,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import notifyrelay.shared.ui.port.LocalGlassRenderPort
 import notifyrelay.shared.ui.port.LocalThemePort
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 
 private val THEME_BASE_OPTIONS =
@@ -29,6 +32,8 @@ private val THEME_BASE_OPTIONS =
  * 由调用方（如引导页）持有状态并处理变更，便于即时换肤。
  * 默认自带垂直滚动；当嵌入到外层滚动容器（如引导页基础设置）时需传 [scrollable] = false，
  * 避免嵌套滚动导致无限高度约束崩溃。
+ *
+ * 玻璃渲染开关不经参数传入：它由 [LocalGlassRenderPort] 单一持有，默认关闭。
  */
 @Composable
 fun UIAppearance(
@@ -37,9 +42,11 @@ fun UIAppearance(
     scrollable: Boolean = true,
 ) {
     val themePort = LocalThemePort.current
+    val glassPort = LocalGlassRenderPort.current
     var localThemeBaseIndex by remember {
         mutableIntStateOf(themeBaseIndex ?: themePort.currentIndex())
     }
+    var glassEnabled by remember { mutableStateOf(glassPort.enabled()) }
     // 外部受控时以外部传入值为准
     val selectedIndex = themeBaseIndex ?: localThemeBaseIndex
 
@@ -67,6 +74,15 @@ fun UIAppearance(
                     localThemeBaseIndex = newIndex
                     themePort.setIndex(newIndex)
                 }
+            },
+        )
+        SwitchPreference(
+            title = "玻璃渲染",
+            summary = "弹窗与底部抽屉使用玻璃动效；采样与着色器开销较高，默认关闭",
+            checked = glassEnabled,
+            onCheckedChange = { enabled ->
+                glassEnabled = enabled
+                glassPort.setEnabled(enabled)
             },
         )
     }

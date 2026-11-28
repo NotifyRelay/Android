@@ -15,7 +15,7 @@ KMP 基础设施层。平台无关部分（`Logger`、`Clock`、`TimeZone`、`Di
 | `SecureKeyStorage.kt` | `object SecureKeyStorage` | `encryptAndStore(...)`, `retrieveAndDecrypt(...)`, `removeKey(...)` |
 | `ServiceManager.kt` | `object ServiceManager` | `startNotificationListenerService(context)`, `startAllServices(context)`（服务类名以常量 `NOTIFICATION_LISTENER_SERVICE_CLASS` 持有） |
 | `SystemBarUtils.kt` | `object SystemBarUtils` | `setStatusBarColor(window, color, animate)`, `setNavigationBarColor(window, color, animate)`（反射降级，纯 Android 平台工具） |
-| `ThemeSettingsManager.kt` | `object ThemeSettingsManager` | `fun interface ThemeChangeListener`, `getThemeBaseIndex(context)`, `setThemeBaseIndex(...)`, `addThemeChangeListener(...)`, `removeThemeChangeListener(...)` |
+| `ThemeSettingsManager.kt` | `object ThemeSettingsManager` | `fun interface ThemeChangeListener`, `getThemeBaseIndex(context)`, `setThemeBaseIndex(...)`, `addThemeChangeListener(...)`, `removeThemeChangeListener(...)`, `isGlassRenderEnabled(context)`, `setGlassRenderEnabled(...)`（玻璃渲染默认关） |
 | `SuperIslandImageUtils.kt` | `object SuperIslandImageUtils` | `resolveFallbackIconUrl(picMap)`, `parseSimpleHtmlToAnnotatedString(html)`（纯函数；`:superislandui` 与本模块共用） |
 | `VersionUtils.kt` | `object VersionUtils` | `isVersionGreaterThan(version, target)`（纯字符串比较；`PermissionHelper` 同名方法委托到此） |
 | `ToastUtils.kt` | `object ToastUtils` | `showShortToast(...)`, `showLongToast(...)` |

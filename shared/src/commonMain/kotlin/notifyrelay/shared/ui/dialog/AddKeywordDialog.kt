@@ -37,7 +37,7 @@ fun AddKeywordDialog(
     val textStyles = MiuixTheme.textStyles
     var keyword by remember { mutableStateOf(initialKeyword) }
 
-    WindowDialog(show = showDialog.value, modifier = Modifier, title = "为包名添加关键词(可选)", titleColor = DialogDefaults.titleColor(), summary = null, summaryColor = DialogDefaults.summaryColor(), backgroundColor = DialogDefaults.backgroundColor(), enableWindowDim = true, onDismissRequest = onDismiss, onDismissFinished = null, outsideMargin = DialogDefaults.outsideMargin, insideMargin = DialogDefaults.insideMargin, defaultWindowInsetsPadding = true, content = {
+    WindowDialog(show = showDialog.value, modifier = Modifier, title = "为包名添加关键词(可选)", titleColor = DialogDefaults.titleColor(), summary = null, summaryColor = DialogDefaults.summaryColor(), backgroundColor = DialogDefaults.backgroundColor(), enableWindowDim = true, onDismissRequest = onDismiss, onDismissFinished = null, outsideMargin = DialogDefaults.outsideMargin, insideMargin = DialogDefaults.insideMargin, defaultWindowInsetsPadding = true, motion = appDialogMotion(), content = {
         Column {
             Text(packageName, style = textStyles.body2, color = colorScheme.primary)
             TextField(

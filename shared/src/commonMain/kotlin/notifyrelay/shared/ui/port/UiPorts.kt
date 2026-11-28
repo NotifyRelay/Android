@@ -39,6 +39,19 @@ interface ThemePort {
     fun removeListener(listener: (Int) -> Unit)
 }
 
+/**
+ * 玻璃渲染开关读写端口。
+ *
+ * 玻璃渲染的 Backdrop 采样与着色器开销显著，因此默认关闭，由用户在外观设置中显式开启。
+ * 两个平台实现各自持久化该值，默认均为关闭。
+ */
+interface GlassRenderPort {
+    /** 当前是否启用玻璃渲染。 */
+    fun enabled(): Boolean
+
+    fun setEnabled(enabled: Boolean)
+}
+
 /** 主题基准索引取值。 */
 object ThemeBaseIndex {
     const val FOLLOW_SYSTEM = 0
@@ -90,6 +103,11 @@ val LocalIntentLaunchPort =
 val LocalThemePort =
     staticCompositionLocalOf<ThemePort> {
         error("LocalThemePort 未提供")
+    }
+
+val LocalGlassRenderPort =
+    staticCompositionLocalOf<GlassRenderPort> {
+        error("LocalGlassRenderPort 未提供")
     }
 
 val LocalSystemBarPort =

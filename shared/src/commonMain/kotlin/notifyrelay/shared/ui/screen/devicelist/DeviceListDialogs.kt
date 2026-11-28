@@ -20,6 +20,7 @@ import notifyrelay.domain.feature.device.service.contract.DeviceAdminPort
 import notifyrelay.shared.ui.dialog.PairingCodeDialog
 import notifyrelay.shared.ui.dialog.PairingMode
 import notifyrelay.shared.ui.dialog.RejectedDevicesDialog
+import notifyrelay.shared.ui.dialog.appDialogMotion
 import notifyrelay.shared.ui.port.LocalToastPort
 import notifyrelay.shared.ui.port.ToastPort
 import notifyrelay.shared.ui.screen.DeviceListScreenState
@@ -132,6 +133,7 @@ fun DeleteDeviceConfirmDialog(
         backgroundColor = DialogDefaults.backgroundColor(),
         enableWindowDim = true,
         onDismissRequest = onClose,
+        motion = appDialogMotion(),
         content = {
             Column(
                 modifier = Modifier.fillMaxWidth(),

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.shared.feature.appslist.SharedAppIcon
 import notifyrelay.shared.ui.dialog.AppPickerDialog
+import notifyrelay.shared.ui.dialog.appSheetMotion
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.appIconViewModel
 import top.yukonga.miuix.kmp.basic.Button
@@ -168,6 +169,7 @@ fun FilterListSection(
         show = showBuiltinSheet,
         title = "默认黑名单",
         onDismissRequest = { showBuiltinSheet = false },
+        motion = appSheetMotion(),
     ) {
         Column(
             modifier =
@@ -194,6 +196,7 @@ fun FilterListSection(
         show = showCustomSheet,
         title = "手动黑名单",
         onDismissRequest = { showCustomSheet = false },
+        motion = appSheetMotion(),
     ) {
         Column(
             modifier =

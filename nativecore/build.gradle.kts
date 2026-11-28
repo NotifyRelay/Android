@@ -1,6 +1,4 @@
 import org.gradle.api.tasks.PathSensitivity
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
@@ -172,31 +170,15 @@ kotlin {
     // JVM 目标：桌面端通过 UniFFI 生成的 jvmMain 绑定访问 Rust 核心
     jvm {
         compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_11)
             freeCompilerArgs.add("-Xexpect-actual-classes")
         }
     }
 
     android {
         namespace = "com.xzyht.notifyrelay.nativecore"
-        compileSdk {
-            version =
-                release(
-                    libs.versions.compileSdk
-                        .get()
-                        .toInt(),
-                ) {
-                    minorApiLevel =
-                        libs.versions.compileSdkMinor
-                            .get()
-                            .toInt()
-                }
-        }
-
         minSdk = 29
 
         compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_11)
             // UniFFI 生成物以 expect/actual class 承载 Core 类型（官方 Beta 特性）
             freeCompilerArgs.add("-Xexpect-actual-classes")
         }

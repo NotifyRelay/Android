@@ -13,25 +13,8 @@ kotlin {
     // AGP 9 的 KMP 库插件：Android 目标配置位于 kotlin 块内的 android 块。
     android {
         namespace = "notifyrelay.shared"
-        compileSdk {
-            version =
-                release(
-                    libs.versions.compileSdk
-                        .get()
-                        .toInt(),
-                ) {
-                    minorApiLevel =
-                        libs.versions.compileSdkMinor
-                            .get()
-                            .toInt()
-                }
-        }
-
-        minSdk = 29
-
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
-        }
+        // 下限由 miuix-glass 的传递依赖 miuix-blur 决定，见下方依赖声明处。
+        minSdk = 33
 
         // 启用测试编译，使 KGP 默认创建的 commonTest 源集被挂到 Android 目标的 compilation 上
         withHostTest {
@@ -46,16 +29,16 @@ kotlin {
             // Compose 运行时、UI 与 @Preview 注解统一由 bundle 声明。
             implementation(libs.bundles.compose.multiplatform.common)
             implementation(libs.compose.multiplatform.components.resources)
-            // material3 与 material-icons-extended 使用 androidx 条目：其 Gradle 模块含 metadata 变体，
-            // org.jetbrains.compose 侧对应版本线不覆盖 1.13.0-rc01。
-            implementation(libs.androidx.material3)
-            implementation(libs.androidx.compose.material.icons.extended)
+            implementation(libs.compose.multiplatform.material3)
             implementation(libs.miuix.nav)
             implementation(libs.miuix.ui.kmp)
             // preference 组件的 KMP 坐标（MiuixSpinnerPreference 使用）
             implementation(libs.miuix.preference.kmp)
             // 扩展图标（ScrollableTopAppBarPage / DeleteButton 等使用 MiuixIcons.Extended）
             implementation(libs.miuix.icons)
+            // 玻璃材质组件（悬浮底栏的玻璃形态）。传递引入 miuix-blur，其 AAR 要求 minSdk 33，
+            // :shared 与 :app 的 minSdk 因此取 33。
+            implementation(libs.miuix.glass.kmp)
             implementation(libs.kotlinx.serialization.json)
             // ViewModel 在公共源集的承载
             implementation(libs.androidx.lifecycle.viewmodel)

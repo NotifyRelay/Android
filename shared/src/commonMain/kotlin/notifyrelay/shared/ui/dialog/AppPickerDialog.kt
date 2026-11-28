@@ -94,7 +94,7 @@ fun AppPickerDialog(
         showDialog.value = false
         onDismiss()
         appSearchQuery = ""
-    }, onDismissFinished = null, outsideMargin = BottomSheetDefaults.outsideMargin, insideMargin = BottomSheetDefaults.insideMargin, defaultWindowInsetsPadding = true, dragHandleColor = BottomSheetDefaults.dragHandleColor(), allowDismiss = true, enableNestedScroll = true, content = {
+    }, onDismissFinished = null, outsideMargin = BottomSheetDefaults.outsideMargin, insideMargin = BottomSheetDefaults.insideMargin, defaultWindowInsetsPadding = true, dragHandleColor = BottomSheetDefaults.dragHandleColor(), allowDismiss = true, enableNestedScroll = true, motion = appSheetMotion(), content = {
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

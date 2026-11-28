@@ -49,8 +49,11 @@ kotlin {
             implementation(libs.miuix.preference.kmp)
             implementation(libs.miuix.nav)
             implementation(libs.miuix.icons)
+            // 桌面窗口与标题栏：MiuixWindow / MiuixCaptionBar / WindowDraggableArea
+            implementation(libs.miuix.window)
 
             implementation(compose.desktop.currentOs)
+            // 托盘图标以 DrawableResource 声明，需要 components-resources 的类
             implementation(libs.compose.multiplatform.runtime)
             implementation(libs.compose.multiplatform.foundation)
             implementation(libs.compose.multiplatform.ui)
@@ -308,12 +311,12 @@ tasks
             .withPathSensitivity(PathSensitivity.RELATIVE)
     }
 
-// 任务由 Compose 插件在 compose.desktop 配置块之后创建：此处只能延迟匹配
-tasks.matching { it.name == "createReleaseDistributable" }.configureEach { dependsOn(generateIconIco) }
-
 // ===== 应用图标 =====
 // 图标源是矢量文件 src/jvmMain/resources/app_icon.svg：运行期按需要尺寸即时栅格化，
 // 打包期由 IconTool 生成 Windows .ico，不维护多档位像素图。
+//
+// 图标是 jpackage 任务的输入文件，必须在打包前生成：Compose 插件把 iconFile 收进
+// jpackageArgs，provider 携带的依赖不会保留下来，因此对实现任务显式挂接。
 val iconSvgFile = rootProject.projectDir.resolve("shared/src/commonMain/composeResources/drawable/app_icon.svg")
 val iconIcoFile = layout.buildDirectory.file("icon.ico")
 val jvmMainCompilation = kotlin.jvm().compilations.getByName("main")
@@ -331,6 +334,9 @@ val generateIconIco =
             args(iconSvgFile.absolutePath, iconIcoFile.get().asFile.absolutePath)
         }
     }
+
+// 打包任务由插件在 compose.desktop 配置块之后创建，且实际执行的是 ...Impl 实现任务
+tasks.matching { it.name.startsWith("createReleaseDistributable") }.configureEach { dependsOn(generateIconIco) }
 
 // ===== MSIX 签名证书派生 =====
 // 证书与清单 Publisher 同源：先由 Android 签名私钥派生证书，再读回它的 Subject 写入清单。
@@ -785,13 +791,16 @@ compose.desktop {
             packageName = "NotifyRelay"
             packageVersion = "1.0.0"
             appResourcesRootDir.set(distributableAppResources)
-            // 余额轮询使用 java.net.http.HttpClient：该模块不在 jpackage 默认模块集内，
-            // 未声明时运行期报 NoClassDefFoundError（打包运行才会暴露，编译期无感）
-            modules("java.net.http")
+            // jpackage 默认推断的模块集不含以下内容，缺失项只在打包运行时暴露：
+            // java.net.http（余额轮询的 HttpClient）、jdk.unsupported（sun.misc.Unsafe）、
+            // jdk.zipfs（jar/资源读取）、jdk.charsets（非 latin-1 字符集）、java.naming。
+            modules("java.net.http", "jdk.unsupported", "jdk.zipfs", "jdk.charsets", "java.naming")
             windows {
                 // 不显示控制台窗口：直接运行 exe 时无额外黑窗
                 console = false
-                iconFile.set(iconIcoFile)
+                // flatMap 保留任务依赖：Gradle 据此把 generateIconIco 排到打包之前，
+                // 不依赖插件内部任务名（打包另有 ...Impl 实现任务，按名字匹配不可靠）
+                iconFile.set(generateIconIco.flatMap { iconIcoFile })
             }
         }
     }

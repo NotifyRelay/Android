@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.domain.feature.appslist.model.RemoteAppInfo
+import notifyrelay.shared.ui.dialog.appDialogMotion
 import notifyrelay.shared.ui.viewmodel.RemoteAppsViewModel
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -78,6 +79,7 @@ fun AppContextMenu(
         summary = packageName,
         show = true,
         onDismissRequest = onDismiss,
+        motion = appDialogMotion(),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

@@ -13,6 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import notifyrelay.base.log.Logger
@@ -29,7 +30,8 @@ import java.awt.Rectangle
  * 送回 Compose 自己的输入分发，新增控件无需在此登记动作。
  */
 internal class OverlaySceneBridge {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Swing)
+
     private val server = NamedPipeSceneServer()
 
     /** 录制与指针注入共用一把锁：Compose 场景不是线程安全的。 */
