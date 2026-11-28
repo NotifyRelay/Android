@@ -143,6 +143,12 @@ android {
             signingConfig = releaseSigning
         }
     }
+    // 与其它模块（跟随当前 JDK 26）保持一致：不配置时 AGP 默认落到 11，
+    // 内联依赖的 Java 26 字节码会因目标过高而失败。
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_26
+        targetCompatibility = JavaVersion.VERSION_26
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -171,6 +177,12 @@ android {
             // 16KB 页面大小支持：使用未压缩的共享库
             useLegacyPackaging = false
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_26)
     }
 }
 
