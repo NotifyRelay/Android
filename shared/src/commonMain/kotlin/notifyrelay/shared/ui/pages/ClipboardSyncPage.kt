@@ -29,14 +29,26 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 同步模式；Fcitx5 只在宿主提供配对端口时出现。 */
+private enum class ClipboardSyncMode(
+    val displayName: String,
+) {
+    OFF("关闭"),
+    FCITX5("Fcitx5"),
+}
 
 /**
  * 剪贴板同步页。
  *
  * 收发判定（去重、防循环、频率限制、大小阈值）由 Rust core 承担，平台实现经
- * [LocalClipboardSyncPort] 注入。同步开关与 Fcitx5 配对是两件事：关闭同步只停止发送本机内容，
- * 配对保留；撤销配对只能由配对区自己的按钮完成。
+ * [LocalClipboardSyncPort] 注入。
+ *
+ * 同步开关与 Fcitx5 配对互不牵连：模式选「关闭」只停止发送本机内容，配对保留；
+ * 撤销配对只由配对区自己的按钮完成，与同步开关无关，该按钮不随模式置灰。
+ * 配对区只在同步开启时显示：关闭状态下配置 Fcitx5 不影响任何行为。
  *
  * 三处能力按宿主是否提供端口条件渲染：Fcitx5 配对（仅安卓）、发送文件（两端）、同步开关与状态（两端）。
  *
@@ -56,7 +68,6 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
     val watching by port.watching.collectAsState()
     val lastResult by port.lastResult.collectAsState()
 
-    // Fcitx5 状态只在有端口时维护；桌面端整段不参与
     var fcitxPaired by remember { mutableStateOf(false) }
     var pairingCode by remember { mutableStateOf("") }
     var pairingState by remember { mutableStateOf("") }
@@ -74,12 +85,41 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SwitchPreference(
-            title = "剪贴板同步",
-            summary = "开启后本机与已连接的设备之间自动同步剪贴板文本与图片",
-            checked = enabled,
-            onCheckedChange = { port.setEnabled(it) },
-        )
+        if (fcitx == null) {
+            // 桌面端：只有 core 驱动的同步开关，没有输入法配对
+            SwitchPreference(
+                title = "剪贴板同步",
+                summary = "开启后本机与已连接的设备之间自动同步剪贴板文本与图片",
+                checked = enabled,
+                onCheckedChange = { port.setEnabled(it) },
+            )
+        } else {
+            // 安卓端：同步模式即开关，关闭只停止发送，不改动配对
+            WindowDropdownPreference(
+                title = "同步模式",
+                summary =
+                    when {
+                        !enabled -> "关闭 - 可手动点击通知栏按钮同步"
+                        fcitxPaired -> "Fcitx5 - 已配对"
+                        else -> "Fcitx5 - 未配对"
+                    },
+                items = ClipboardSyncMode.entries.map { it.displayName },
+                selectedIndex = if (enabled) ClipboardSyncMode.FCITX5.ordinal else ClipboardSyncMode.OFF.ordinal,
+                onSelectedIndexChange = { index ->
+                    when (index) {
+                        ClipboardSyncMode.OFF.ordinal -> {
+                            port.setEnabled(false)
+                            toast.short("已关闭剪贴板同步")
+                        }
+                        ClipboardSyncMode.FCITX5.ordinal -> {
+                            port.setEnabled(true)
+                            if (!fcitxPaired) fcitx.bind()
+                        }
+                    }
+                },
+            )
+        }
+
         Text(
             text =
                 when {
@@ -114,11 +154,12 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
             }
         }
 
-        if (fcitx != null) {
+        // 配对区只在同步开启时出现：关闭状态下配置 Fcitx5 不影响任何行为
+        if (fcitx != null && enabled) {
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             Text(text = "Fcitx5 配对", style = textStyles.body1, color = colorScheme.onSurface)
             Text(
-                text = "配对决定输入法剪贴板广播能否被本应用解密；与上面的同步开关互不影响。",
+                text = "配对决定输入法剪贴板广播能否被本应用解密；与上面的同步模式互不影响。",
                 style = textStyles.body2,
                 color = colorScheme.onSurfaceSecondary,
             )
@@ -137,6 +178,9 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
                             }
                         }
                     },
+                    // 按钮用默认配色，文字取与底色相配的前景色：默认值按主色底色取色，配次级底色会读成灰色
+                    textColor = colorScheme.onSurface,
+                    confirmTextColor = colorScheme.onError,
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
