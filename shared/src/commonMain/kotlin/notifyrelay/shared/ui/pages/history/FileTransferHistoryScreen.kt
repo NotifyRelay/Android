@@ -32,6 +32,7 @@ import notifyrelay.shared.ui.port.LocalFileTransferHistoryPort
 import notifyrelay.shared.ui.port.TransferDirection
 import notifyrelay.shared.ui.port.TransferItem
 import notifyrelay.shared.ui.port.TransferState
+import notifyrelay.shared.ui.screen.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -125,7 +126,7 @@ fun FileTransferHistoryScreen() {
             } else if (history.isNotEmpty()) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 72.dp),
+                    contentPadding = PaddingValues(bottom = BottomBarClearance),
                 ) {
                     items(items = history, key = { it.id }) { record ->
                         SwipeToDeleteContainer(

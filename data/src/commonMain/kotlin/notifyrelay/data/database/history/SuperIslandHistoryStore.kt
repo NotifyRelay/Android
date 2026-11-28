@@ -15,12 +15,38 @@ import notifyrelay.data.platform.LegacyStoragePortRegistry
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 
 /**
+ * 历史实体转域模型。
+ *
+ * 图片映射由调用方按自身解析口径传入：详情读取解析为图片原文，列表读取直接使用已装配的引用。
+ *
+ * @param picMap 图片键到图片数据的映射。
+ * @returns 平台无关的历史条目。
+ */
+fun SuperIslandHistoryEntity.toDomainEntry(picMap: Map<String, String>): SuperIslandHistoryEntry =
+    SuperIslandHistoryEntry(
+        id = id,
+        sourceDeviceUuid = sourceDeviceUuid,
+        originalPackage = originalPackage,
+        mappedPackage = mappedPackage,
+        appName = appName,
+        title = title,
+        text = text,
+        paramV2Raw = paramV2Raw,
+        picMap = picMap,
+        rawPayload = rawPayload,
+        featureId = featureId,
+    )
+
+/**
  * 超级岛历史存储：写入、清空与按 id 读取详情。
  *
  * 写入与清空为异步投递（调用方不等待落库）；图片值以数字 id 绑定后入库。
  */
 object SuperIslandHistoryStore {
     private const val TAG = "SuperIslandHistoryStore"
+
+    /** 无法归属到具体包名时的分组标签。 */
+    const val UNKNOWN_PACKAGE_LABEL = "(未知应用)"
     private const val MAX_ENTRIES = 600
     private const val LEGACY_IMAGE_STORE_FILE = "super_island_images.json"
 
@@ -39,20 +65,26 @@ object SuperIslandHistoryStore {
             }
         return entity?.let { e ->
             val resolvedPicMap = resolvePicMap(e.picMap)
-            SuperIslandHistoryEntry(
-                id = e.id,
-                sourceDeviceUuid = e.sourceDeviceUuid,
-                originalPackage = e.originalPackage,
-                mappedPackage = e.mappedPackage,
-                appName = e.appName,
-                title = e.title,
-                text = e.text,
-                paramV2Raw = e.paramV2Raw,
-                picMap = resolvedPicMap,
-                rawPayload = e.rawPayload,
-                featureId = e.featureId,
-            )
+            e.toDomainEntry(resolvedPicMap)
         }
+    }
+
+    /**
+     * 按分组标签取组内全部条目。
+     *
+     * 分组标签是界面上的展示键：无包名条目归入 [UNKNOWN_PACKAGE_LABEL]，库中对应分组键为 null。
+     * 两个平台的端口都经本方法取组内条目，标签到分组键的换算只在这里做。
+     *
+     * @param packageLabel 分组标签。
+     * @param limit 单组取回的条数上限。
+     * @returns 组内条目，按 id 倒序。
+     */
+    suspend fun loadGroupEntries(
+        packageLabel: String,
+        limit: Int,
+    ): List<SuperIslandHistoryEntry> {
+        val groupKey = packageLabel.takeIf { it != UNKNOWN_PACKAGE_LABEL }
+        return DatabaseRepository.getInstance().getSuperIslandEntriesOfGroup(groupKey, limit).map { it.toDomainEntry(it.picMap) }
     }
 
     /** 追加一条历史；图片值先绑定为数字 id，写入后裁剪历史条数。 */

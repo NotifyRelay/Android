@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -24,7 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import notifyrelay.base.util.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.GroupedNotifications
-import notifyrelay.shared.ui.pages.history.NotificationActionPort
+import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
+import notifyrelay.shared.ui.screen.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -36,13 +39,40 @@ import top.yukonga.miuix.kmp.theme.TextStyles
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
+ * 按数据源键重建的列表滚动状态。
+ *
+ * 列表内容换了一份数据源（例如切换历史设备）时，旧位置的下标指向的是另一份内容，
+ * 因此换键即丢弃旧位置、回到顶部；同一键下的刷新（新增、删除）保留当前位置。
+ *
+ * @param stateKey 数据源键。
+ * @returns 该键对应的列表状态。
+ */
+@Composable
+private fun rememberLazyListStateForKey(stateKey: Any): LazyListState = remember(stateKey) { LazyListState() }
+
+/** 收起态每组展示的条目数。 */
+private const val PREVIEW_COUNT = 3
+
+/** 单条即整组时的列表项类型，供 LazyColumn 复用组合。 */
+private const val SINGLE_ITEM = 0
+
+/** 多条分组时的列表项类型。 */
+private const val GROUPED_ITEM = 1
+
+/** 展开后组内条目行的列表项类型。 */
+private const val ENTRY_ITEM = 2
+
+/**
  * 通知历史列表：按包名分组，分组与组内条目均可侧滑删除。
  *
+ * 分页流只带每组头部条目，[entriesOf] 取展开后补齐的组内条目。
  * 侧滑容器与文件传输历史共用 [SwipeToDeleteContainer]。
  */
 @Composable
 fun NotificationListBlock(
     pagingItems: LazyPagingItems<GroupedNotifications>,
+    scrollStateKey: Any,
+    entriesOf: (GroupedNotifications) -> List<NotificationHistoryEntry>,
     getCachedAppInfo: (String?) -> Pair<String, androidx.compose.ui.graphics.ImageBitmap?>,
     expandedGroups: Set<String>,
     installedPackages: Set<String>,
@@ -56,23 +86,29 @@ fun NotificationListBlock(
     onDeleteNotification: (String) -> Unit,
 ) {
     if (pagingItems.itemCount > 0) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = rememberLazyListStateForKey(scrollStateKey),
+            modifier = Modifier.fillMaxSize(),
+            // 底栏悬浮在内容之上，末尾留出等高垫块，避免最后一条被遮住
+            contentPadding = PaddingValues(bottom = BottomBarClearance),
+        ) {
             items(
                 count = pagingItems.itemCount,
-                key = { index ->
-                    pagingItems[index]?.packageName ?: "group-$index"
-                },
+                key = { index -> pagingItems[index]?.packageName ?: "group-$index" },
+                contentType = { index -> if (pagingItems[index]?.totalCount == 1) SINGLE_ITEM else GROUPED_ITEM },
             ) { index ->
                 val group = pagingItems[index] ?: return@items
                 val groupKey = group.packageName
-                val sortedList = group.notifications
+                val sortedList = entriesOf(group)
                 SwipeToDeleteContainer(
                     itemKey = groupKey,
                     deleteWidthPx = deleteWidthPx,
                     deleteWidth = deleteWidth,
                     onDelete = {
-                        if (sortedList.size == 1) {
-                            onDeleteNotification(sortedList[0].key)
+                        // 单条即整组时只删这一条，否则删整组
+                        val only = sortedList.firstOrNull()
+                        if (group.totalCount == 1 && only != null) {
+                            onDeleteNotification(only.key)
                         } else {
                             onDeleteGroup(groupKey)
                         }
@@ -81,8 +117,8 @@ fun NotificationListBlock(
                     actionLabel = "删除",
                     actionColor = colorScheme.error,
                 ) {
-                    if (sortedList.size == 1) {
-                        val record = sortedList[0]
+                    if (group.totalCount == 1) {
+                        val record = sortedList.firstOrNull() ?: return@SwipeToDeleteContainer
                         val (_, appIcon) = getCachedAppInfo(record.packageName)
                         NotificationCard(
                             record = record,
@@ -188,7 +224,7 @@ private fun NotificationGroupCard(
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
-        val showList = if (expanded) sortedList else sortedList.take(3)
+        val showList = if (expanded) sortedList else sortedList.take(PREVIEW_COUNT)
         if (!expanded) {
             showList.forEachIndexed { idx, record ->
                 Row(
@@ -225,9 +261,9 @@ private fun NotificationGroupCard(
                     )
                 }
             }
-            if (sortedList.size > 3) {
+            if (group.totalCount > showList.size) {
                 Text(
-                    text = "... 共${sortedList.size}条，点击展开",
+                    text = "... 共${group.totalCount}条，点击展开",
                     style = textStyles.body2.copy(color = colorScheme.outline),
                 )
             }
@@ -241,6 +277,7 @@ private fun NotificationGroupCard(
                 items(
                     count = sortedList.size,
                     key = { itemIndex -> sortedList[itemIndex].key },
+                    contentType = { ENTRY_ITEM },
                 ) { itemIndex ->
                     val record = sortedList[itemIndex]
                     SwipeToDeleteContainer(

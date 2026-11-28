@@ -49,7 +49,9 @@ fun SuperIslandHistoryScreen(
         mutableStateOf(preferencePort?.getBoolean(SuperIslandStorageKeys.COPY_IMAGE_DATA, false) ?: false)
     }
 
-    val uiState by viewModel.uiState.collectAsState()
+    val expandedGroups by viewModel.expandedGroupKeys.collectAsState()
+    val appIconCache by viewModel.appIconCache.collectAsState()
+    val groupEntriesCache by viewModel.groupEntriesCache.collectAsState()
     val pagingItems = viewModel.groupedPagingFlow.collectAsLazyPagingItems()
 
     val groupPackages =
@@ -58,6 +60,11 @@ fun SuperIslandHistoryScreen(
             .distinct()
     LaunchedEffect(groupPackages) {
         viewModel.preloadAppIcons(groupPackages)
+    }
+
+    // 图标按包名缓存一次，卡片只查表，不再各自挂 ViewModel 与 produceState
+    val appIconFor: (String?) -> androidx.compose.ui.graphics.ImageBitmap? = { packageName ->
+        if (packageName.isNullOrBlank()) null else appIconCache[packageName]?.second
     }
 
     val colorScheme = MiuixTheme.colorScheme
@@ -102,7 +109,9 @@ fun SuperIslandHistoryScreen(
             } else {
                 SuperIslandHistoryListBlock(
                     pagingItems = pagingItems,
-                    expandedGroups = uiState.expandedGroups,
+                    entriesOf = { group -> groupEntriesCache[group.packageName] ?: group.entries },
+                    appIconFor = appIconFor,
+                    expandedGroups = expandedGroups,
                     includeImageDataOnCopy = includeImageDataOnCopy,
                     onToggleGroup = { packageName -> viewModel.toggleGroupExpansion(packageName) },
                     onDeleteGroup = { packageName -> viewModel.deleteGroup(packageName) },

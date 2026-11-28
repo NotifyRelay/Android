@@ -16,6 +16,8 @@ import androidx.room.PrimaryKey
     indices = [
         Index(name = "index_super_island_feature_id", value = ["featureId"]),
         Index(name = "index_super_island_device_feature", value = ["sourceDeviceUuid", "featureId"]),
+        Index(name = "index_super_island_mapped_package_id", value = ["mappedPackage", "id"]),
+        Index(name = "index_super_island_original_package_id", value = ["originalPackage", "id"]),
     ],
 )
 data class SuperIslandHistoryEntity(

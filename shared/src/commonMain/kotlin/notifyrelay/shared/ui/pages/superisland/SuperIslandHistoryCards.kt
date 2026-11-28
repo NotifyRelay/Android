@@ -48,6 +48,7 @@ import notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.shared.ui.pages.DeleteButton
 import notifyrelay.shared.ui.pages.DragValue
+import notifyrelay.shared.ui.screen.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -67,6 +68,8 @@ import kotlin.math.roundToInt
 @Composable
 fun SuperIslandHistoryListBlock(
     pagingItems: LazyPagingItems<GroupedSuperIslandHistory>,
+    entriesOf: (GroupedSuperIslandHistory) -> List<SuperIslandHistoryEntry>,
+    appIconFor: (String?) -> ImageBitmap?,
     expandedGroups: Set<String>,
     includeImageDataOnCopy: Boolean,
     onToggleGroup: (String) -> Unit,
@@ -83,6 +86,8 @@ fun SuperIslandHistoryListBlock(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        // 底栏悬浮在内容之上，末尾留出等高垫块，避免最后一条被遮住
+        contentPadding = PaddingValues(bottom = BottomBarClearance),
     ) {
         items(
             count = pagingItems.itemCount,
@@ -90,8 +95,9 @@ fun SuperIslandHistoryListBlock(
         ) { index ->
             val group = pagingItems[index] ?: return@items
             val groupKey = group.packageName
+            val entries = entriesOf(group)
             val anchoredDraggableState =
-                remember(groupKey, group.entries.size) {
+                remember(groupKey, entries.size) {
                     AnchoredDraggableState(
                         initialValue = DragValue.Center,
                     )
@@ -131,6 +137,8 @@ fun SuperIslandHistoryListBlock(
                 ) {
                     SuperIslandHistoryGroupCard(
                         group = group,
+                        entries = entries,
+                        appIconFor = appIconFor,
                         includeImageDataOnCopy = includeImageDataOnCopy,
                         isExpanded = expandedGroups.contains(groupKey),
                         onToggleExpand = { onToggleGroup(groupKey) },
@@ -167,6 +175,8 @@ fun SuperIslandHistoryListBlock(
 @Composable
 private fun SuperIslandHistoryGroupCard(
     group: GroupedSuperIslandHistory,
+    entries: List<SuperIslandHistoryEntry>,
+    appIconFor: (String?) -> ImageBitmap?,
     includeImageDataOnCopy: Boolean,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
@@ -180,7 +190,7 @@ private fun SuperIslandHistoryGroupCard(
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
     val coroutineScope = rememberCoroutineScope()
-    val headerEntry = group.entries.firstOrNull()
+    val headerEntry = entries.firstOrNull()
     val groupTitle =
         headerEntry?.appName?.takeIf { it.isNotBlank() }
             ?: headerEntry?.title?.takeIf { it.isNotBlank() }
@@ -191,7 +201,7 @@ private fun SuperIslandHistoryGroupCard(
                 ?: headerEntry?.originalPackage?.takeIf { it.isNotBlank() }
                 ?: group.packageName.takeIf { group.packageName != UNKNOWN_PACKAGE_LABEL }
         }
-    val appIconBitmap = rememberAppIconBitmap(iconPackage)
+    val appIconBitmap = appIconFor(iconPackage)
     val latestTimestamp =
         remember(headerEntry?.id) {
             headerEntry?.let { TimestampFormatter.format(it.id) }
@@ -231,7 +241,7 @@ private fun SuperIslandHistoryGroupCard(
                 ) {
                     Text(groupTitle, style = textStyles.body1, color = colorScheme.onSurface)
                     Text(
-                        text = group.packageName + " · " + group.entries.size + " 条记录",
+                        text = group.packageName + " · " + group.totalCount + " 条记录",
                         style = textStyles.body2,
                         color = colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
@@ -255,7 +265,7 @@ private fun SuperIslandHistoryGroupCard(
             }
 
             if (isExpanded) {
-                group.entries.forEachIndexed { index, entry ->
+                entries.forEachIndexed { index, entry ->
                     val entryAnchoredDraggableState =
                         remember(entry.id) {
                             AnchoredDraggableState(
@@ -323,13 +333,13 @@ private fun SuperIslandHistoryGroupCard(
                         }
                     }
 
-                    if (index < group.entries.lastIndex) {
+                    if (index < entries.lastIndex) {
                         Spacer(modifier = Modifier.height(8.dp))
                         HorizontalDivider(color = colorScheme.outline)
                     }
                 }
             } else {
-                val previewList = group.entries.take(3)
+                val previewList = entries.take(PREVIEW_COUNT)
                 previewList.forEachIndexed { index, entry ->
                     SuperIslandHistorySummaryRow(
                         entry = entry,
@@ -344,10 +354,10 @@ private fun SuperIslandHistoryGroupCard(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
-                if (group.entries.size > previewList.size) {
+                if (group.totalCount > previewList.size) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "... 共" + group.entries.size + "条，点击展开",
+                        text = "... 共" + group.totalCount + "条，点击展开",
                         style = textStyles.body2,
                         color = colorScheme.onSurfaceVariantSummary,
                     )
@@ -604,3 +614,6 @@ private fun parseHtmlToAnnotatedString(html: String) = SuperIslandImageUtils.par
 
 /** 无法归属到具体包名时的分组标签。 */
 private const val UNKNOWN_PACKAGE_LABEL = "(未知应用)"
+
+/** 收起态每组展示的条目数。 */
+private const val PREVIEW_COUNT = 3

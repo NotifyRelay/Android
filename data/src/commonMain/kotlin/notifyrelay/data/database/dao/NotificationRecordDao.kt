@@ -3,6 +3,7 @@ package notifyrelay.data.database.dao
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -137,6 +138,58 @@ interface NotificationRecordDao {
     fun getPagingSourceByDevice(deviceUuid: String): PagingSource<Int, NotificationRecordEntity>
 
     /**
+     * 一次取指定设备下每个包名前 [perPackageLimit] 条的记录，同时带出该包名的总条数与组内序号。
+     *
+     * 分组列表按页展示时只需要每组前几条；分组总数与每组条数由窗口函数一并给出，
+     * 因此一次查询即可构造分组，不再「先统计、再逐包取回全部记录」。
+     *
+     * @param deviceUuid 设备 UUID（本机为 `local`）。
+     * @param perPackageLimit 每个包名最多返回的条数。
+     */
+    @Query(
+        """
+        SELECT * FROM (
+            SELECT r.*,
+                   ROW_NUMBER() OVER (PARTITION BY r.packageName ORDER BY r.time DESC) AS rowIndex,
+                   COUNT(*) OVER (PARTITION BY r.packageName) AS packageTotal
+            FROM notification_records AS r
+            WHERE r.deviceUuid = :deviceUuid
+        )
+        WHERE rowIndex <= :perPackageLimit
+        ORDER BY time DESC
+        """,
+    )
+    suspend fun getPreviewsByDevice(
+        deviceUuid: String,
+        perPackageLimit: Int,
+    ): List<NotificationRecordPreview>
+
+    /**
+     * 按原包名分页取记录，组内按时间倒序。
+     *
+     * 分组展开后的「查看全部」走本查询，未展开时只取预览条数。
+     *
+     * @param deviceUuid 设备 UUID。
+     * @param packageNames 该组包含的原包名。
+     * @param limit 最多返回条数。
+     * @param offset 跳过条数。
+     */
+    @Query(
+        """
+        SELECT * FROM notification_records
+        WHERE deviceUuid = :deviceUuid AND packageName IN (:packageNames)
+        ORDER BY time DESC
+        LIMIT :limit OFFSET :offset
+        """,
+    )
+    suspend fun getByDeviceAndPackagesPage(
+        deviceUuid: String,
+        packageNames: List<String>,
+        limit: Int,
+        offset: Int,
+    ): List<NotificationRecordEntity>
+
+    /**
      * 获取分组后的通知数量统计（按最新时间排序）
      */
     @Query(
@@ -158,4 +211,17 @@ data class PackageCount(
     val packageName: String,
     val count: Int,
     val latestTime: Long,
+)
+
+/**
+ * 记录预览行：记录本体 + 所属包名内的序号与总条数。
+ *
+ * @param record 记录本体。
+ * @param rowIndex 包名内的序号，从 1 开始按时间倒序。
+ * @param packageTotal 该包名下的记录总数。
+ */
+data class NotificationRecordPreview(
+    @Embedded val record: NotificationRecordEntity,
+    val rowIndex: Int,
+    val packageTotal: Int,
 )

@@ -1,50 +1,49 @@
 package notifyrelay.data.database.paging
 
-import notifyrelay.data.database.entity.SuperIslandHistoryEntity
-import notifyrelay.data.database.history.SuperIslandHistoryStore
+import notifyrelay.data.database.history.toDomainEntry
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 
 /**
- * 超级岛历史分页源：按包名分组，每组内按时间倒序。
+ * 超级岛历史分页源：按包名分组，每组内按 id 倒序。
  *
- * 分组统计与组内条目均来自数据库；`picMap` 中的数字图片 id 会解析为图片原文。
+ * 首次加载一次查询取回全部分组的头部（每组前 [PREVIEW_SIZE] 条）与组内总数，
+ * 图片引用按整批装配；后续翻页只用缓存切片，不再访问数据库。
+ * 组内超出头部的条目由界面经仓储按组另取。
  */
 class SuperIslandHistoryPagingSource(
     private val repository: DatabaseRepository,
 ) : GroupedPagingSource<GroupedSuperIslandHistory>() {
-    private var cachedGroups: List<PackageGroup>? = null
+    /** 分组键到头部条目的映射，首次加载时建立。 */
+    private var previews: Map<String, List<SuperIslandHistoryEntry>>? = null
 
-    override suspend fun loadGroupCount(): Int {
-        val packageCounts = repository.getSuperIslandPackageCount()
-        cachedGroups =
-            packageCounts.map { count ->
-                PackageGroup(packageName = count.packageName, count = count.count, latestTime = count.latestTime)
-            }
-        return packageCounts.size
+    override suspend fun loadGroups(): List<GroupPreview> {
+        val rows = repository.getSuperIslandHistoryPreviews(PREVIEW_SIZE)
+        val grouped = rows.groupBy { it.groupPackage }
+        previews =
+            grouped.mapValues { (_, groupRows) -> groupRows.sortedByDescending { it.entity.id }.map { it.entity.toDomainEntry(it.entity.picMap) } }
+        return grouped
+            .map { (groupPackage, groupRows) ->
+                GroupPreview(
+                    key = groupPackage,
+                    total = groupRows.first().groupTotal,
+                    latestTime = groupRows.maxOf { it.entity.id },
+                )
+            }.sortedByDescending { it.latestTime }
     }
 
-    override suspend fun loadPage(
-        offset: Int,
-        limit: Int,
-    ): List<GroupedSuperIslandHistory> {
-        val groups = cachedGroups ?: emptyList()
-        return groups.drop(offset).take(limit).map { group ->
-            val entities =
-                repository.getSuperIslandHistoryByPackage(
-                    if (group.packageName == UNKNOWN_PACKAGE_LABEL) null else group.packageName,
-                )
-            val entries = entities.map { it.toDomainEntry() }
-            val appName = entries.firstOrNull()?.appName?.takeIf { it.isNotBlank() } ?: group.packageName
+    override suspend fun loadPage(groups: List<GroupPreview>): List<GroupedSuperIslandHistory> =
+        groups.map { group ->
+            val entries = previews?.get(group.key).orEmpty()
             GroupedSuperIslandHistory(
-                packageName = group.packageName,
-                appName = appName,
+                packageName = group.key,
+                appName = entries.firstOrNull()?.appName?.takeIf { it.isNotBlank() } ?: group.key,
                 latestTime = group.latestTime,
                 entries = entries,
+                totalCount = group.total,
             )
         }
-    }
 
     override fun onLoadError(cause: Exception): LoadResult.Error<Int, GroupedSuperIslandHistory> {
         // 数据库不可用是唯一可恢复的失败；其余异常继续按原样暴露。
@@ -52,34 +51,8 @@ class SuperIslandHistoryPagingSource(
         return LoadResult.Error(cause)
     }
 
-    private suspend fun SuperIslandHistoryEntity.toDomainEntry(): SuperIslandHistoryEntry {
-        val resolvedMap = resolvePicMap(picMap)
-        return SuperIslandHistoryEntry(
-            id = id,
-            sourceDeviceUuid = sourceDeviceUuid,
-            originalPackage = originalPackage,
-            mappedPackage = mappedPackage,
-            appName = appName,
-            title = title,
-            text = text,
-            paramV2Raw = paramV2Raw,
-            picMap = resolvedMap,
-            rawPayload = rawPayload,
-            featureId = featureId,
-        )
-    }
-
-    /** 把数字图片 id 解析为图片原文；实现与历史详情共用。 */
-    private suspend fun resolvePicMap(picMap: Map<String, String>): Map<String, String> = SuperIslandHistoryStore.resolvePicMap(picMap) { imageId -> repository.resolveSuperIslandImageById(imageId) }
-
-    private data class PackageGroup(
-        val packageName: String,
-        val count: Int,
-        val latestTime: Long,
-    )
-
     private companion object {
-        /** 无法归属到具体包名时的分组标签。 */
-        const val UNKNOWN_PACKAGE_LABEL = "(未知应用)"
+        /** 每组头部条数。 */
+        const val PREVIEW_SIZE = 3
     }
 }

@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import notifyrelay.domain.feature.notification.history.GroupedNotifications
-import notifyrelay.domain.feature.notification.history.NotificationHistoryUiState
+import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.TextStyles
@@ -24,7 +24,9 @@ import top.yukonga.miuix.kmp.theme.TextStyles
 @Composable
 fun NotificationHistoryScaffold(
     pagingItems: LazyPagingItems<GroupedNotifications>,
-    uiState: NotificationHistoryUiState,
+    scrollStateKey: Any,
+    entriesOf: (GroupedNotifications) -> List<NotificationHistoryEntry>,
+    expandedGroups: Set<String>,
     installedPackages: Set<String>,
     getCachedAppInfo: (String?) -> Pair<String, ImageBitmap?>,
     actionPort: NotificationActionPort,
@@ -52,8 +54,10 @@ fun NotificationHistoryScaffold(
                 } else {
                     NotificationListBlock(
                         pagingItems = pagingItems,
+                        scrollStateKey = scrollStateKey,
+                        entriesOf = entriesOf,
                         getCachedAppInfo = getCachedAppInfo,
-                        expandedGroups = uiState.expandedGroups,
+                        expandedGroups = expandedGroups,
                         installedPackages = installedPackages,
                         actionPort = actionPort,
                         colorScheme = colorScheme,

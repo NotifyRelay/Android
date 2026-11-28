@@ -38,6 +38,16 @@ interface NotificationHistoryPort {
     /** 批量取图标信息。 */
     suspend fun appIcons(packageNames: List<String>): Map<String, AppIconInfo>
 
+    /**
+     * 按分组取组内全部条目，组内按时间倒序。
+     *
+     * 分页流只带每组的头部条目，分组展开时经本方法补齐。
+     *
+     * @param packageName 分组键（映射后的包名）。
+     * @returns 组内条目；分组不存在时为空表。
+     */
+    suspend fun groupEntries(packageName: String): List<NotificationHistoryEntry>
+
     /** 删除单条通知。 */
     suspend fun deleteNotification(key: String)
 
@@ -63,6 +73,16 @@ interface SuperIslandHistoryPort {
 
     /** 批量取图标信息。 */
     suspend fun appIcons(packageNames: List<String>): Map<String, AppIconInfo>
+
+    /**
+     * 按分组取组内全部条目，组内按 id 倒序。
+     *
+     * 分页流只带每组的头部条目，分组展开时经本方法补齐。
+     *
+     * @param packageName 分组键。
+     * @returns 组内条目；分组不存在时为空表。
+     */
+    suspend fun groupEntries(packageName: String): List<SuperIslandHistoryEntry>
 
     /** 读取条目详情。 */
     suspend fun loadEntryDetail(id: Long): SuperIslandHistoryEntry?

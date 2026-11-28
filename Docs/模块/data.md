@@ -7,7 +7,7 @@ KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与
 | 文件 | 类/对象 | 主要公开方法 |
 |---|---|---|
 | `PersistenceManager.kt` | `object PersistenceManager` | 旧 JSON 记录读取与文件枚举 |
-| `Storage.kt`（commonMain） | `object Storage` | 平台无关存储入口：`initialize` / `isInitialized` 与各类型的 `get*` / `put*` / `remove` / `clear` / `migrateData`（按 `Storage.PrefsType` 加键前缀；阻塞式，经 `runBlockingCommon`） |
+| `Storage.kt`（commonMain） | `object Storage` | 平台无关存储入口：`initialize` / `isInitialized` 与各类型读写（按 `Storage.PrefsType` 加键前缀；阻塞式，经 `runBlockingCommon`） |
 | `StorageCore.kt`（commonMain） | `class StorageCore` | 存储核心的 `suspend` 实现 |
 | `StringSetJsonCodec.kt`（commonMain） | `object StringSetJsonCodec` | `Set<String>` 的 JSON 数组编解码 |
 | `Blocking.kt` / `Blocking.android.kt` | 顶层 `expect/actual fun runBlockingCommon` | 公共端阻塞执行入口（Android actual = `runBlocking`） |
@@ -18,14 +18,14 @@ KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与
 | `config/ScrcpyPreferenceKeys.kt` | `object ScrcpyPreferenceKeys` | Scrcpy 偏好键常量 |
 | `config/ScrcpyPresets.kt` | `object ScrcpyPresets` | Scrcpy 预设 |
 | `model/ScrcpyModels.kt` | `ConnectionTarget`, `OnlineDeviceInfo`, `SelectedDeviceInfo` | 数据模型 |
-| `database/AppDatabase.kt`（commonMain） | `abstract class AppDatabase : RoomDatabase` | `@Database(15 实体, version = 13, exportSchema = false)`，每个实体各配一个 DAO 访问器 |
+| `database/AppDatabase.kt`（commonMain） | `abstract class AppDatabase : RoomDatabase` | `@Database(15 实体, version = 14, exportSchema = false)`，每个实体各配一个 DAO 访问器 |
 | `database/AppDatabaseFactory.kt`（androidMain） | `object AppDatabaseFactory` | `getDatabase(context)`：`Room.databaseBuilder` + onCreate 回调 + 逐版本迁移 + `migrateFromLegacyStorage(...)` |
 | `dao/AppConfigDao.kt` | `interface AppConfigDao` | 键值配置的查询与读写 |
 | `dao/AppDao.kt` | `interface AppDao` | 应用表查询（含 Flow）、图标回写与过期清理 |
 | `dao/AppDeviceDao.kt` | `interface AppDeviceDao` | 应用与设备的关联行（含 Flow 查询） |
 | `dao/FilterListDao.kt` | `interface FilterListDao` | 黑/白名单、过滤条目、包名分组的查询与 `replace*` 批量替换 |
 | `dao/NotificationRecordDao.kt` | `interface NotificationRecordDao` | 通知记录的查询、分页源、计数与删除 |
-| `dao/SuperIslandHistoryDao.kt` | `interface SuperIslandHistoryDao` | 历史与图片关联的增删查 |
+| `dao/SuperIslandHistoryDao.kt` | `interface SuperIslandHistoryDao` | 历史与图片关联的增删查（含分组预览与按组取页） |
 | `dao/SuperIslandImageDao.kt` | `interface SuperIslandImageDao` | 图片按内容哈希去重、绑定与过期清理 |
 | `dao/SuperIslandMirrorFilterDao.kt` | `interface SuperIslandMirrorFilterDao` | 镜像过滤包名的启用集合与改写 |
 | `dao/FileTransferHistoryDao.kt` | `interface FileTransferHistoryDao` | `observeAll(): Flow`, `insert`, `deleteById`, `clearAll`, `deleteOldest(keepCount)` |
@@ -37,5 +37,5 @@ KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与
 | `filter/RemoteFilterRepository.kt` | `class RemoteFilterRepository : RemoteFilterPort` | 远端过滤配置的读写、Rust 配置构建与包名映射（`load`/`save` 由 `Mutex` 串行化；Rust 未就绪时 fail-open） |
 | `config/SuperIslandConfigPolicy.kt` | `object SuperIslandConfigPolicy` | 超级岛配置的键、编码与互斥推导唯一实现（平台差异经 `FormFactorPort`） |
 | `repository/MirrorFilterRepository.kt` | `object MirrorFilterRepository` | 镜像过滤条目的默认集与增删改 |
-| `database/paging/SuperIslandHistoryPagingSource.kt` | `class SuperIslandHistoryPagingSource` | 超级岛历史分页源（按包名分组，图片 id 反查原文） |
-| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` + `SuperIslandHistoryStoreEntry` | 历史写入与详情：`append(entry, onComplete)`（图片先绑定为 id，落库后回调）、`loadEntryDetail(id)`、`clearAll()`、`migrateLegacyImages()`（经 `LegacyStoragePort`） |
+| `database/paging/GroupedPagingSource.kt` | `abstract class GroupedPagingSource<T>` + `GroupPreview` | 两个历史页共用的分组分页骨架；同目录 `SuperIslandHistoryPagingSource` 是其超级岛实现 |
+| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` + `SuperIslandHistoryStoreEntry` | 历史写入与详情：`append(entry, onComplete)`、`loadEntryDetail(id)`、`clearAll()`、`migrateLegacyImages()`（经 `LegacyStoragePort`） |

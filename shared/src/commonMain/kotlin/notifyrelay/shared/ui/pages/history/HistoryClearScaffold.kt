@@ -13,18 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
+import notifyrelay.shared.ui.screen.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
 import top.yukonga.miuix.kmp.theme.Colors
-
-/**
- * 悬浮清除按钮为底部导航让出的高度。
- *
- * 内容区不受影响，仍可延伸到导航栏下方；仅按钮本身被抬高以免被遮挡。
- */
-private val BOTTOM_BAR_CLEARANCE = 72.dp
 
 /**
  * 历史类页面的统一外壳：内容区 + 右下角「清除」悬浮按钮。
@@ -51,7 +45,7 @@ fun HistoryClearScaffold(
         floatingToolbar = {
             if (showClearAction) {
                 // 主界面底栏悬浮在页面之上；只把悬浮按钮抬到它上方，内容仍可延伸进去
-                Box(modifier = Modifier.padding(bottom = BOTTOM_BAR_CLEARANCE)) {
+                Box(modifier = Modifier.padding(bottom = BottomBarClearance)) {
                     FloatingToolbar(
                         color = colorScheme.primary,
                         cornerRadius = 20.dp,

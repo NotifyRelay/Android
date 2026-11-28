@@ -6,35 +6,33 @@ import androidx.paging.PagingState
 /**
  * 按分组的偏移分页源基类。
  *
- * 通知历史与超级岛历史的分页骨架相同：先取稳定的分组数并缓存，再按 `offset` 切片，逐组取回条目
- * 并包装成带 `latestTime` 的分组视图。差异只有「总结分组数」与「取一页条目」两点，由子类实现。
+ * 两次模型：首次加载一次性取回全部分组的头部（每组若干条、组内总数与顺序）并缓存，
+ * 之后每次翻页只把缓存按 `offset` 切片，不再重查数据库。
+ * 相比「先统计分组数、再逐组取回全部条目」，全过程只发一次查询。
  *
- * 子类必须保证分组顺序稳定：分页键是分组下标的偏移，顺序变化会让已加载的页错位。
+ * 子类必须保证首次加载的分组顺序稳定：分页键是分组下标的偏移，顺序变化会让已加载的页错位。
+ * 组内超出头部条数的部分由界面按需另行请求，不进入分页流。
  *
  * @param T 页面元素类型。
  */
 abstract class GroupedPagingSource<T : Any> : PagingSource<Int, T>() {
-    /** 缓存的分组数；首次加载时取得，避免每次翻页重算。 */
-    private var groupCount: Int? = null
+    /** 首次加载取得的分组头部；null 表示尚未加载。 */
+    private var groups: List<GroupPreview>? = null
 
     /**
-     * 取分组总数。
+     * 首次加载：一次取回全部分组的头部与组内总数。
      *
-     * @returns 分组数；顺序必须稳定。
+     * @returns 分组头部列表，顺序即分页顺序。
      */
-    protected abstract suspend fun loadGroupCount(): Int
+    protected abstract suspend fun loadGroups(): List<GroupPreview>
 
     /**
-     * 取一页分组对应的页面元素。
+     * 把本页覆盖的分组头部组装成页面元素。
      *
-     * @param offset 起始分组下标。
-     * @param limit 本页最多取多少个分组。
+     * @param groups 本页覆盖的分组头部，顺序与页面一致。
      * @returns 本页元素。
      */
-    protected abstract suspend fun loadPage(
-        offset: Int,
-        limit: Int,
-    ): List<T>
+    protected abstract suspend fun loadPage(groups: List<GroupPreview>): List<T>
 
     /**
      * 加载失败时构造的错误结果；调用方按自身可恢复的失败类型收窄。
@@ -47,11 +45,11 @@ abstract class GroupedPagingSource<T : Any> : PagingSource<Int, T>() {
     final override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
         return try {
             val offset = params.key ?: 0
-            val total = groupCount ?: loadGroupCount().also { groupCount = it }
-            if (total == 0) return LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
-            val data = loadPage(offset, params.loadSize)
-            val pageGroups = data.size.coerceAtMost(total - offset)
-            val nextKey = if (offset + pageGroups >= total) null else offset + pageGroups
+            val cached = groups ?: loadGroups().also { groups = it }
+            if (cached.isEmpty()) return LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
+            val pageGroups = cached.drop(offset).take(params.loadSize)
+            val data = loadPage(pageGroups)
+            val nextKey = if (offset + pageGroups.size >= cached.size) null else offset + pageGroups.size
             val prevKey = if (offset == 0) null else maxOf(offset - params.loadSize, 0)
             LoadResult.Page(data = data, prevKey = prevKey, nextKey = nextKey)
         } catch (e: Exception) {
@@ -65,3 +63,16 @@ abstract class GroupedPagingSource<T : Any> : PagingSource<Int, T>() {
         return page.prevKey?.let { it + state.config.pageSize } ?: page.nextKey?.let { it - state.config.pageSize }
     }
 }
+
+/**
+ * 分组头部：一组的键、总条数与最新时间。
+ *
+ * @param key 分组键。
+ * @param total 组内条目总数。
+ * @param latestTime 组内最新条目的时刻，用于排序与展示。
+ */
+data class GroupPreview(
+    val key: String,
+    val total: Int,
+    val latestTime: Long,
+)

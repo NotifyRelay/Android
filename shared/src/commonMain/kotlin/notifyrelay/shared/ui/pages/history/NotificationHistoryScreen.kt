@@ -38,10 +38,13 @@ fun NotificationHistoryScreen() {
     }
 
     val uiState by viewModel.uiState.collectAsState()
+    val expandedGroups by viewModel.expandedGroupKeys.collectAsState()
     val installedPackages by viewModel.installedPackagesState.collectAsState()
     val appIconCache by viewModel.appIconCache.collectAsState()
+    val groupEntriesCache by viewModel.groupEntriesCache.collectAsState()
     val pagingItems = viewModel.groupedPagingFlow.collectAsLazyPagingItems()
 
+    // 只在本页可见分组变化时补图标：itemSnapshotList 每次刷新都会产生新列表，按集合内容去重
     val groupPackages =
         pagingItems.itemSnapshotList.items
             .map { it.packageName }
@@ -70,7 +73,10 @@ fun NotificationHistoryScreen() {
 
     NotificationHistoryScaffold(
         pagingItems = pagingItems,
-        uiState = uiState,
+        // 列表位置按设备区分：切设备回到顶部，同一设备内的增删保留当前位置
+        scrollStateKey = selectedDevice,
+        entriesOf = { group -> groupEntriesCache[group.packageName] ?: group.notifications },
+        expandedGroups = expandedGroups,
         installedPackages = installedPackages,
         getCachedAppInfo = getCachedAppInfo,
         actionPort = actionPort,

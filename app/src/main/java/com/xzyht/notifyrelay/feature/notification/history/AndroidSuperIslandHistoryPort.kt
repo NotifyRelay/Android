@@ -45,15 +45,16 @@ class AndroidSuperIslandHistoryPort(
 
     override suspend fun loadEntryDetail(id: Long): SuperIslandHistoryEntry? = SuperIslandHistoryStore.loadEntryDetail(id)
 
+    override suspend fun groupEntries(packageName: String): List<SuperIslandHistoryEntry> = SuperIslandHistoryStore.loadGroupEntries(packageName, GROUP_ENTRY_LIMIT)
+
     override suspend fun deleteEntry(id: Long) {
         DatabaseRepository.getInstance().deleteSuperIslandHistoryById(id)
         historyChangedState.value = historyChangedState.value + 1
     }
 
     override suspend fun deleteGroup(packageName: String) {
-        DatabaseRepository
-            .getInstance()
-            .deleteSuperIslandHistoryByPackage(if (packageName == UNKNOWN_PACKAGE_LABEL) null else packageName)
+        val groupKey = packageName.takeIf { it != SuperIslandHistoryStore.UNKNOWN_PACKAGE_LABEL }
+        DatabaseRepository.getInstance().deleteSuperIslandHistoryByGroup(groupKey)
         historyChangedState.value = historyChangedState.value + 1
     }
 
@@ -67,7 +68,7 @@ class AndroidSuperIslandHistoryPort(
     }
 
     private companion object {
-        /** 无法归属到具体包名时的分组标签。 */
-        const val UNKNOWN_PACKAGE_LABEL = "(未知应用)"
+        /** 单组全量取回的条数上限。 */
+        const val GROUP_ENTRY_LIMIT = 600
     }
 }

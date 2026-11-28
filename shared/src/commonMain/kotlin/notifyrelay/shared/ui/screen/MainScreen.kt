@@ -275,6 +275,14 @@ private fun MainScreenBackHandler(
     )
 }
 
+/**
+ * 底栏为内容让出的高度。
+ *
+ * 底栏悬浮在内容之上、不占布局高度，因此列表末尾要与它等高留白，否则最后一条被遮住；
+ * 页面内悬浮操作按钮的抬升取同一值，两者相对底栏的位置才一致。
+ */
+val BottomBarClearance = 72.dp
+
 /** 底栏三个目的地，顺序与 Pager 页序一致。 */
 private val MAIN_BOTTOM_ITEMS =
     listOf(

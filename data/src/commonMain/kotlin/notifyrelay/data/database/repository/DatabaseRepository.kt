@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import notifyrelay.base.util.sha256
 import notifyrelay.data.database.AppDatabase
+import notifyrelay.data.database.dao.NotificationRecordPreview
 import notifyrelay.data.database.dao.PackageCount
+import notifyrelay.data.database.dao.SuperIslandHistoryEntryPreview
 import notifyrelay.data.database.entity.AppConfigEntity
 import notifyrelay.data.database.entity.AppDeviceEntity
 import notifyrelay.data.database.entity.AppEntity
@@ -203,6 +205,34 @@ open class DatabaseRepository(
     fun getNotificationPagingSourceByDevice(deviceUuid: String): PagingSource<Int, NotificationRecordEntity> = notificationRecordDao.getPagingSourceByDevice(deviceUuid)
 
     /**
+     * 一次取某设备每个包名前 [perPackageLimit] 条的记录，并带出组内总数与组内序号。
+     *
+     * 分组列表只需要每组前几条，本方法把「分组统计 + 组内预览」收敛成一次查询。
+     *
+     * @param deviceUuid 设备 UUID（本机为 `local`）。
+     * @param perPackageLimit 每个包名最多返回的条数。
+     */
+    suspend fun getNotificationPreviewsByDevice(
+        deviceUuid: String,
+        perPackageLimit: Int,
+    ): List<NotificationRecordPreview> = notificationRecordDao.getPreviewsByDevice(deviceUuid, perPackageLimit)
+
+    /**
+     * 按包名取一页记录，组内按时间倒序。
+     *
+     * @param deviceUuid 设备 UUID。
+     * @param packageNames 该组包含的原包名。
+     * @param limit 最多返回条数。
+     * @param offset 跳过条数。
+     */
+    suspend fun getNotificationsByPackagesPage(
+        deviceUuid: String,
+        packageNames: List<String>,
+        limit: Int,
+        offset: Int,
+    ): List<NotificationRecordEntity> = notificationRecordDao.getByDeviceAndPackagesPage(deviceUuid, packageNames, limit, offset)
+
+    /**
      * 获取设备的包名统计
      */
     suspend fun getPackageCountByDevice(deviceUuid: String): List<PackageCount> = notificationRecordDao.getPackageCountByDevice(deviceUuid)
@@ -339,10 +369,55 @@ open class DatabaseRepository(
     // 超级岛历史记录相关方法
 
     /**
-     * 获取所有超级岛历史记录（摘要）——不加载 rawPayload，避免占用大量内存
-     * 包含所有记录，不进行去重，用于调试
+     * 取每个分组最新 [perGroupLimit] 条的摘要，并带出组内总数与组内序号。
+     *
+     * 分组键优先 mappedPackage，为空时退到 originalPackage，两者皆空归入「(未知应用)」。
+     * 图片引用按整批装配，避免逐条查库。
+     *
+     * @param perGroupLimit 每个分组最多返回的条数。
      */
-    suspend fun getSuperIslandHistory(): List<SuperIslandHistoryEntity> = attachImages(superIslandHistoryDao.getAllHistorySummary())
+    suspend fun getSuperIslandHistoryPreviews(perGroupLimit: Int): List<SuperIslandHistoryEntryPreview> {
+        val previews = superIslandHistoryDao.getPreviewsByGroup(perGroupLimit)
+        if (previews.isEmpty()) return previews
+        attachImages(previews.map { it.entity })
+        return previews
+    }
+
+    /**
+     * 按分组取一页摘要条目，组内按 id 倒序；图片引用整批装配。
+     *
+     * @param groupPackage 分组键，传 null 表示「(未知应用)」组。
+     * @param limit 最多返回条数。
+     * @param offset 跳过条数。
+     */
+    suspend fun getSuperIslandHistoryGroupPage(
+        groupPackage: String?,
+        limit: Int,
+        offset: Int,
+    ): List<SuperIslandHistoryEntity> = attachImages(superIslandHistoryDao.getGroupEntriesPage(groupPackage, limit, offset))
+
+    /**
+     * 按分组键取组内全部条目，图片引用已解析为原文。
+     *
+     * 两个平台的超级岛历史端口都直接返回这份结果，因此实体到域模型的转换留在端口之外的一处。
+     *
+     * @param groupKey 分组键；null 表示「(未知应用)」组。
+     * @param limit 单组取回的条数上限。
+     * @returns 组内条目，按 id 倒序。
+     */
+    suspend fun getSuperIslandEntriesOfGroup(
+        groupKey: String?,
+        limit: Int,
+    ): List<SuperIslandHistoryEntity> = getSuperIslandHistoryGroupPage(groupKey, limit, 0)
+
+    /**
+     * 按分组删除条目；组内条目关联的图片引用随外键级联删除。
+     *
+     * @param groupPackage 分组键，传 null 表示「(未知应用)」组。
+     */
+    suspend fun deleteSuperIslandHistoryByGroup(groupPackage: String?) {
+        superIslandHistoryDao.deleteByGroup(groupPackage)
+    }
 
     /**
      * 把图片关联行装回实体的 [SuperIslandHistoryEntity.picMap]。
@@ -448,30 +523,6 @@ open class DatabaseRepository(
      */
     suspend fun deleteSuperIslandHistory(history: SuperIslandHistoryEntity) {
         superIslandHistoryDao.delete(history)
-    }
-
-    /**
-     * 获取按包名分组的统计信息
-     */
-    suspend fun getSuperIslandPackageCount(): List<notifyrelay.data.database.dao.SuperIslandPackageCount> {
-        val counts = superIslandHistoryDao.getPackageCount().toMutableList()
-        val unknownCount = superIslandHistoryDao.getUnknownPackageCount()
-        if (unknownCount != null && unknownCount.count > 0) {
-            counts.add(unknownCount)
-        }
-        return counts.sortedByDescending { it.latestTime }
-    }
-
-    /**
-     * 按包名获取所有历史记录摘要（用于分组内展示）
-     */
-    suspend fun getSuperIslandHistoryByPackage(packageName: String?): List<SuperIslandHistoryEntity> = attachImages(superIslandHistoryDao.getAllByPackage(packageName))
-
-    /**
-     * 按包名删除历史记录
-     */
-    suspend fun deleteSuperIslandHistoryByPackage(packageName: String?) {
-        superIslandHistoryDao.deleteByPackage(packageName)
     }
 
     /**

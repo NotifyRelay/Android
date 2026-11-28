@@ -37,6 +37,7 @@ object AppDatabaseMigrations {
                 MIGRATION_10_11,
                 MIGRATION_11_12,
                 MIGRATION_12_13,
+                MIGRATION_13_14,
             )
 
     private val MIGRATION_1_2 =
@@ -634,6 +635,20 @@ object AppDatabaseMigrations {
                 connection.execSQL("ALTER TABLE file_transfer_history_new RENAME TO file_transfer_history")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_xid ON file_transfer_history(xid)")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_time ON file_transfer_history(startedAt)")
+            }
+        }
+
+    /**
+     * MIGRATION_13_14：超级岛历史补分组键索引。
+     *
+     * 分组统计、组内分页与按组删除都按「mappedPackage 优先、originalPackage 兜底」定位分组，
+     * 没有索引时每次都是一次全表扫描。只加索引，不改列与数据。
+     */
+    private val MIGRATION_13_14 =
+        object : Migration(13, 14) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_super_island_mapped_package_id ON super_island_history(mappedPackage, id)")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_super_island_original_package_id ON super_island_history(originalPackage, id)")
             }
         }
 

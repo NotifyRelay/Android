@@ -2,6 +2,7 @@ package notifyrelay.data.database.dao
 
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -26,15 +27,6 @@ interface SuperIslandHistoryDao {
      */
     @Query("SELECT * FROM super_island_history ORDER BY id DESC")
     suspend fun getAllHistory(): List<SuperIslandHistoryEntity>
-
-    /**
-     * 读取列表用的历史条目（不含 rawPayload 大字段）。
-     *
-     * 返回完整实体而不是单独的投影类型：`picMap` 是 `@Ignore` 的装配字段，查不到也不会报缺失。
-     */
-    @Query("SELECT id, sourceDeviceUuid, originalPackage, mappedPackage, appName, title, text, paramV2Raw, featureId FROM super_island_history ORDER BY id DESC")
-    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
-    suspend fun getAllHistorySummary(): List<SuperIslandHistoryEntity>
 
     /**
      * 根据特征ID获取最新的历史记录
@@ -113,97 +105,6 @@ interface SuperIslandHistoryDao {
     suspend fun delete(history: SuperIslandHistoryEntity)
 
     /**
-     * 获取按包名分组的统计信息
-     * 优先使用 mappedPackage，如果为空则使用 originalPackage
-     */
-    @Query(
-        """
-        SELECT mappedPackage as packageName, COUNT(*) as count, MAX(id) as latestTime
-        FROM super_island_history
-        WHERE mappedPackage IS NOT NULL AND mappedPackage != ''
-        GROUP BY mappedPackage
-        UNION
-        SELECT originalPackage as packageName, COUNT(*) as count, MAX(id) as latestTime
-        FROM super_island_history
-        WHERE (mappedPackage IS NULL OR mappedPackage = '') AND originalPackage IS NOT NULL AND originalPackage != ''
-        GROUP BY originalPackage
-        ORDER BY latestTime DESC
-    """,
-    )
-    suspend fun getPackageCount(): List<SuperIslandPackageCount>
-
-    /**
-     * 获取未知包名（无包名）的记录统计
-     */
-    @Query(
-        """
-        SELECT '(未知应用)' as packageName, COUNT(*) as count, MAX(id) as latestTime
-        FROM super_island_history
-        WHERE (mappedPackage IS NULL OR mappedPackage = '') AND (originalPackage IS NULL OR originalPackage = '')
-    """,
-    )
-    suspend fun getUnknownPackageCount(): SuperIslandPackageCount?
-
-    /**
-     * 按包名分页获取历史记录摘要
-     * @param packageName 包名，传入 null 表示获取未知包名的记录
-     * @param limit 每页数量
-     * @param offset 偏移量
-     */
-    @Query(
-        """
-        SELECT id, sourceDeviceUuid, originalPackage, mappedPackage, appName, title, text, paramV2Raw, featureId
-        FROM super_island_history
-        WHERE 
-            CASE 
-                WHEN :packageName IS NULL THEN (mappedPackage IS NULL OR mappedPackage = '') AND (originalPackage IS NULL OR originalPackage = '')
-                ELSE (mappedPackage = :packageName OR (mappedPackage IS NULL OR mappedPackage = '') AND originalPackage = :packageName)
-            END
-        ORDER BY id DESC
-        LIMIT :limit OFFSET :offset
-    """,
-    )
-    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
-    suspend fun getByPackage(
-        packageName: String?,
-        limit: Int,
-        offset: Int,
-    ): List<SuperIslandHistoryEntity>
-
-    /**
-     * 按包名获取所有历史记录摘要（不分页，用于分组内展示）
-     */
-    @Query(
-        """
-        SELECT id, sourceDeviceUuid, originalPackage, mappedPackage, appName, title, text, paramV2Raw, featureId
-        FROM super_island_history
-        WHERE 
-            CASE 
-                WHEN :packageName IS NULL THEN (mappedPackage IS NULL OR mappedPackage = '') AND (originalPackage IS NULL OR originalPackage = '')
-                ELSE (mappedPackage = :packageName OR (mappedPackage IS NULL OR mappedPackage = '') AND originalPackage = :packageName)
-            END
-        ORDER BY id DESC
-    """,
-    )
-    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
-    suspend fun getAllByPackage(packageName: String?): List<SuperIslandHistoryEntity>
-
-    /**
-     * 按包名删除历史记录
-     */
-    @Query(
-        """
-        DELETE FROM super_island_history
-        WHERE 
-            CASE 
-                WHEN :packageName IS NULL THEN (mappedPackage IS NULL OR mappedPackage = '') AND (originalPackage IS NULL OR originalPackage = '')
-                ELSE (mappedPackage = :packageName OR (mappedPackage IS NULL OR mappedPackage = '') AND originalPackage = :packageName)
-            END
-    """,
-    )
-    suspend fun deleteByPackage(packageName: String?)
-
-    /**
      * 按ID删除单条记录
      */
     @Query("DELETE FROM super_island_history WHERE id = :id")
@@ -214,6 +115,72 @@ interface SuperIslandHistoryDao {
      */
     @Query("SELECT COUNT(*) FROM super_island_history")
     suspend fun getCount(): Int
+
+    /**
+     * 取每个分组最新 [perGroupLimit] 条的摘要，同时带出组内总条数与组内序号。
+     *
+     * 分组键优先 mappedPackage，为空时退到 originalPackage，
+     * 两者皆空归入「(未知应用)」。一次查询给出预览条目、组内总数与组内排序，
+     * 分组统计与组内分页据此推导，不再逐组取回全部条目。
+     *
+     * @param perGroupLimit 每个分组最多返回的条数。
+     */
+    @Query(
+        """
+        SELECT * FROM (
+            SELECT h.id, h.sourceDeviceUuid, h.originalPackage, h.mappedPackage, h.appName, h.title, h.text, h.paramV2Raw, h.featureId,
+                   COALESCE(NULLIF(h.mappedPackage, ''), NULLIF(h.originalPackage, ''), '(未知应用)') AS groupPackage,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY COALESCE(NULLIF(h.mappedPackage, ''), NULLIF(h.originalPackage, ''), '(未知应用)')
+                       ORDER BY h.id DESC
+                   ) AS rowIndex,
+                   COUNT(*) OVER (
+                       PARTITION BY COALESCE(NULLIF(h.mappedPackage, ''), NULLIF(h.originalPackage, ''), '(未知应用)')
+                   ) AS groupTotal
+            FROM super_island_history AS h
+        )
+        WHERE rowIndex <= :perGroupLimit
+        ORDER BY id DESC
+        """,
+    )
+    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
+    suspend fun getPreviewsByGroup(perGroupLimit: Int): List<SuperIslandHistoryEntryPreview>
+
+    /**
+     * 按分组取一页摘要条目，组内按 id 倒序。
+     *
+     * @param groupPackage 分组键，传 null 表示「(未知应用)」组。
+     * @param limit 最多返回条数。
+     * @param offset 跳过条数。
+     */
+    @Query(
+        """
+        SELECT id, sourceDeviceUuid, originalPackage, mappedPackage, appName, title, text, paramV2Raw, featureId
+        FROM super_island_history
+        WHERE COALESCE(NULLIF(mappedPackage, ''), NULLIF(originalPackage, ''), '(未知应用)') = COALESCE(:groupPackage, '(未知应用)')
+        ORDER BY id DESC
+        LIMIT :limit OFFSET :offset
+        """,
+    )
+    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
+    suspend fun getGroupEntriesPage(
+        groupPackage: String?,
+        limit: Int,
+        offset: Int,
+    ): List<SuperIslandHistoryEntity>
+
+    /**
+     * 按分组删除条目。
+     *
+     * @param groupPackage 分组键，传 null 表示「(未知应用)」组。
+     */
+    @Query(
+        """
+        DELETE FROM super_island_history
+        WHERE COALESCE(NULLIF(mappedPackage, ''), NULLIF(originalPackage, ''), '(未知应用)') = COALESCE(:groupPackage, '(未知应用)')
+        """,
+    )
+    suspend fun deleteByGroup(groupPackage: String?)
 
     /** 取单条历史的图片引用。 */
     @Query("SELECT * FROM super_island_history_images WHERE historyId = :historyId")
@@ -231,3 +198,18 @@ interface SuperIslandHistoryDao {
     @Query("DELETE FROM super_island_history_images WHERE historyId = :historyId")
     suspend fun deleteImagesOf(historyId: Long)
 }
+
+/**
+ * 分组预览行：历史摘要 + 所属分组内序号与总条数。
+ *
+ * @param entity 历史摘要本体；`picMap` 由仓储按 id 装配。
+ * @param groupPackage 分组键。
+ * @param rowIndex 组内序号，从 1 开始按 id 倒序。
+ * @param groupTotal 该分组的条目总数。
+ */
+data class SuperIslandHistoryEntryPreview(
+    @Embedded val entity: SuperIslandHistoryEntity,
+    val groupPackage: String,
+    val rowIndex: Int,
+    val groupTotal: Int,
+)

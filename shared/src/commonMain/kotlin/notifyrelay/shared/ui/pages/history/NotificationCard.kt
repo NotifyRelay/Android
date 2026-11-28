@@ -52,19 +52,26 @@ fun NotificationCard(
     enableClick: Boolean = true,
     /** 是否在卡片上额外外显原始包名（默认 `false`，历史页不显示，行为不变）。 */
     showPackageName: Boolean = false,
+    /**
+     * 记录原包名映射后的本机等价包名。
+     *
+     * 列表在构造分组时已经映射过一次，传入结果可让每张卡片省去一次映射与一次滤镜端口查找；
+     * 传 null 时卡片自行映射（独立使用本组件的调用方）。
+     */
+    mappedPackageName: String? = null,
+    /** 映射后包名的图标；调用方已按包名缓存时直接传入。 */
+    mappedAppIcon: androidx.compose.ui.graphics.ImageBitmap? = null,
     viewModel: RemoteFilterViewModel? = null,
 ) {
-    val filterViewModel = viewModel ?: remoteFilterViewModel()
     val notificationTextStyles = MiuixTheme.textStyles
     val cardColorScheme = MiuixTheme.colorScheme
 
-    // 对包名进行等价映射，使用缓存的包名集合，避免同步加载
-    val mappedPkg = filterViewModel.mapToLocalPackage(record.packageName, installedPackages)
-
-    // 使用映射后的包名获取应用信息
-    val appInfo: Pair<String, androidx.compose.ui.graphics.ImageBitmap?> = getCachedAppInfo(mappedPkg)
-    val (_, mappedAppIcon) = appInfo
-    val displayAppIcon = mappedAppIcon ?: appIcon
+    // 映射结果与图标都可由调用方给出；未给出时才回落到组件内自取
+    val mappedPkg =
+        mappedPackageName
+            ?: (viewModel ?: remoteFilterViewModel()).mapToLocalPackage(record.packageName, installedPackages)
+    val cachedIcon = mappedAppIcon ?: getCachedAppInfo(mappedPkg).second
+    val displayAppIcon = cachedIcon ?: appIcon
 
     // 修正：单条通知卡片标题应为原始通知标题
     val displayTitle = record.title ?: "(无标题)"
@@ -79,8 +86,6 @@ fun NotificationCard(
                 // 跳转到对应应用主界面
                 val pkg = record.packageName
                 if (pkg.isNotEmpty()) {
-                    // 应用等价映射，使用缓存的包名集合，避免同步加载
-                    val mappedPkg = filterViewModel.mapToLocalPackage(pkg, installedPackages)
                     val failure = actionPort.openApp(mappedPkg)
                     if (failure != null) {
                         val now = System.currentTimeMillis()
