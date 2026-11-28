@@ -15,7 +15,7 @@ import notifyrelay.data.database.migration.querySingleLong
 import notifyrelay.data.database.migration.querySingleString
 
 /**
- * 数据库全部版本迁移定义（v1 → v12）。
+ * 数据库全部版本迁移定义（v1 → v13）。
  *
  * 平台无关：Room 2.7+ 的 [Migration.migrate] 统一接收 [SQLiteConnection]，
  * Android 与 JVM 目标共用同一套迁移脚本。
@@ -36,6 +36,7 @@ object AppDatabaseMigrations {
                 MIGRATION_9_10,
                 MIGRATION_10_11,
                 MIGRATION_11_12,
+                MIGRATION_12_13,
             )
 
     private val MIGRATION_1_2 =
@@ -557,15 +558,14 @@ object AppDatabaseMigrations {
      *
      * 只建表：文件传输历史从本版本起才有记录，旧数据没有可搬运的来源。
      * 建表语句与 [notifyrelay.data.database.entity.FileTransferHistoryEntity] 的注解声明逐列对应，
-     * Room 的版本校验按建表语句比对，列序、主键附加项与索引名都必须一致；主键自增，
-     * 承接 core 每次启动都从 1 重新分配的 xid 之外的存续标识。
+     * Room 的版本校验按建表语句比对，列序与索引名都必须一致。
      */
     private val MIGRATION_10_11 =
         object : Migration(10, 11) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     "CREATE TABLE IF NOT EXISTS file_transfer_history (" +
-                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "id INTEGER NOT NULL, " +
                         "xid INTEGER NOT NULL, " +
                         "peerName TEXT NOT NULL, " +
                         "direction TEXT NOT NULL, " +
@@ -575,7 +575,8 @@ object AppDatabaseMigrations {
                         "state TEXT NOT NULL, " +
                         "errorCode TEXT, " +
                         "path TEXT, " +
-                        "startedAt INTEGER NOT NULL)",
+                        "startedAt INTEGER NOT NULL, " +
+                        "PRIMARY KEY (id))",
                 )
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_xid ON file_transfer_history(xid)")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_time ON file_transfer_history(startedAt)")
@@ -592,6 +593,47 @@ object AppDatabaseMigrations {
         object : Migration(11, 12) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE file_transfer_history ADD COLUMN doneBytes INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+    /**
+     * MIGRATION_12_13：文件传输历史的主键改为自增。
+     *
+     * 原主键复用 core 的 xid，而 core 每次启动都从 1 重新分配，重启后的第一笔传输会与
+     * 历史里的旧行同 id。SQLite 无法就地改写主键，因此整表重建：建同构新表（自增主键、
+     * doneBytes 不带默认值）→ 搬数据（id 重新分配，xid 留作普通列）→ 删旧表 → 改名 → 补索引。
+     * 旧行按 startedAt 顺序搬运，使新 id 与时间先后一致。
+     */
+    private val MIGRATION_12_13 =
+        object : Migration(12, 13) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS file_transfer_history_new (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "xid INTEGER NOT NULL, " +
+                        "peerName TEXT NOT NULL, " +
+                        "direction TEXT NOT NULL, " +
+                        "kind TEXT NOT NULL, " +
+                        "fileName TEXT NOT NULL, " +
+                        "sizeBytes INTEGER NOT NULL, " +
+                        "doneBytes INTEGER NOT NULL, " +
+                        "state TEXT NOT NULL, " +
+                        "errorCode TEXT, " +
+                        "path TEXT, " +
+                        "startedAt INTEGER NOT NULL)",
+                )
+                connection.execSQL(
+                    "INSERT INTO file_transfer_history_new " +
+                        "(xid, peerName, direction, kind, fileName, sizeBytes, doneBytes, " +
+                        "state, errorCode, path, startedAt) " +
+                        "SELECT xid, peerName, direction, kind, fileName, sizeBytes, doneBytes, " +
+                        "state, errorCode, path, startedAt FROM file_transfer_history " +
+                        "ORDER BY startedAt ASC, id ASC",
+                )
+                connection.execSQL("DROP TABLE file_transfer_history")
+                connection.execSQL("ALTER TABLE file_transfer_history_new RENAME TO file_transfer_history")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_xid ON file_transfer_history(xid)")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_time ON file_transfer_history(startedAt)")
             }
         }
 

@@ -18,7 +18,7 @@ KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与
 | `config/ScrcpyPreferenceKeys.kt` | `object ScrcpyPreferenceKeys` | Scrcpy 偏好键常量 |
 | `config/ScrcpyPresets.kt` | `object ScrcpyPresets` | Scrcpy 预设 |
 | `model/ScrcpyModels.kt` | `ConnectionTarget`, `OnlineDeviceInfo`, `SelectedDeviceInfo` | 数据模型 |
-| `database/AppDatabase.kt`（commonMain） | `abstract class AppDatabase : RoomDatabase` | `@Database(15 实体, version = 12, exportSchema = false)`，每个实体各配一个 DAO 访问器 |
+| `database/AppDatabase.kt`（commonMain） | `abstract class AppDatabase : RoomDatabase` | `@Database(15 实体, version = 13, exportSchema = false)`，每个实体各配一个 DAO 访问器 |
 | `database/AppDatabaseFactory.kt`（androidMain） | `object AppDatabaseFactory` | `getDatabase(context)`：`Room.databaseBuilder` + onCreate 回调 + 逐版本迁移 + `migrateFromLegacyStorage(...)` |
 | `dao/AppConfigDao.kt` | `interface AppConfigDao` | 键值配置的查询与读写 |
 | `dao/AppDao.kt` | `interface AppDao` | 应用表查询（含 Flow）、图标回写与过期清理 |

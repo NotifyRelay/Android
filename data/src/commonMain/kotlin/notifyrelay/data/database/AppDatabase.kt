@@ -46,6 +46,7 @@ import notifyrelay.data.database.entity.WhiteListEntryEntity
  * v10: super_island_history.picMap 的 JSON 列拆为 super_island_history_images 关联表
  * v11: 新增 file_transfer_history 表
  * v12: file_transfer_history 新增 doneBytes 字段
+ * v13: file_transfer_history 主键改为自增，xid 降为普通列
  */
 
 @Database(
@@ -66,7 +67,7 @@ import notifyrelay.data.database.entity.WhiteListEntryEntity
         PackageGroupItemEntity::class,
         FileTransferHistoryEntity::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
