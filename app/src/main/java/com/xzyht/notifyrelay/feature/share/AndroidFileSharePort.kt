@@ -5,11 +5,17 @@ import android.net.Uri
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferClient
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListener
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
 import notifyrelay.shared.ui.port.FileTransferEvents
 import notifyrelay.shared.ui.port.ShareFile
 import notifyrelay.shared.ui.port.ShareKind
 import notifyrelay.shared.ui.port.SharedFileSharePort
+import java.io.File
 
 /**
  * 安卓端分享与文件通道端口。
@@ -24,7 +30,9 @@ class AndroidFileSharePort(
     private val onFinished: (ShareKind, String?) -> Unit,
 ) : SharedFileSharePort(
         sendOffer = { targetUuid, kind, filesJson ->
-            FileTransferClient.sendOffer(targetUuid, kind, filesJson)
+            // core 阻塞到对端确认才返回；调用发生在端口的 IO 作用域里，不经主线程
+            val result = FileTransferClient.sendOffer(targetUuid, kind, filesJson)
+            OfferResult(result.xid, result.errorCode, result.message)
         },
         cancelTransfer = { xid -> FileTransferClient.cancel(xid) },
         // 设备名来自设备查询端口；查不到时保留 uuid，便于按日志定位
@@ -44,15 +52,41 @@ class AndroidFileSharePort(
     FileTransferEventListener {
     private companion object {
         const val TAG = "FileShare"
+        const val CONTENT_SCHEME = "content://"
     }
 
     private val appContext = context.applicationContext
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * 登记一批分享内容。
+     *
+     * `content://` 引用先复制到缓存目录：core 只按绝对路径读源文件，且授权只在启动方进程
+     * 存活期间有效。复制在 IO 线程完成，调用方（含透明分享入口）不承担文件拷贝。
+     */
     override fun requestShare(
         kind: ShareKind,
         files: List<ShareFile>,
     ) {
-        super.requestShare(kind, files.map(::materialize))
+        if (files.isEmpty()) return
+        val immediate = files.filterNot { it.sourceRef.startsWith(CONTENT_SCHEME) }
+        val deferred = files.filter { it.sourceRef.startsWith(CONTENT_SCHEME) }
+        if (deferred.isEmpty()) {
+            super.requestShare(kind, immediate)
+            return
+        }
+        scope.launch {
+            val prepared = deferred.mapNotNull { file -> runCatching { materialize(file) }.getOrNull() }
+            withContext(Dispatchers.Main) {
+                val batch = immediate + prepared
+                if (batch.isEmpty()) {
+                    Logger.w(TAG, "分享内容全部无法读取，批次未登记")
+                    return@withContext
+                }
+                super.requestShare(kind, batch)
+            }
+        }
     }
 
     override fun openDownloadDir() {
@@ -64,6 +98,12 @@ class AndroidFileSharePort(
         event: String,
         data: String,
     ) {
+        // 缺 xid 的失败进不了传输列表：明确提示一次，否则用户只看到传输静默结束
+        FileTransferEvents.unaddressedError(deviceUuid, event, data)?.let { failure ->
+            Logger.w(TAG, "文件通道失败: " + failure.errorCode + " peer=" + failure.peer)
+            FileTransferService.failOnce(appContext, FileTransferEvents.errorTextOf(failure.errorCode))
+            return
+        }
         val parsed = FileTransferEvents.parse(deviceUuid, event, data) ?: return
         // 用登记后的条目：方向与设备名都在这一步补齐，通知与页面读同一份
         val item = upsertTransfer(parsed)
@@ -73,18 +113,13 @@ class AndroidFileSharePort(
         }
     }
 
-    /** 把 content:// 引用复制到缓存目录；其它引用原样保留。 */
-    private fun materialize(file: ShareFile): ShareFile {
-        if (!file.sourceRef.startsWith("content://")) return file
-        val target = java.io.File(DownloadDirResolver.cacheDir(appContext), file.displayName)
-        return try {
-            appContext.contentResolver.openInputStream(Uri.parse(file.sourceRef))?.use { input ->
-                target.outputStream().use { output -> input.copyTo(output) }
-            } ?: return file
-            file.copy(sourceRef = target.absolutePath, sizeBytes = target.length())
-        } catch (e: Exception) {
-            Logger.e(TAG, "复制分享内容失败: " + file.displayName, e)
-            file
-        }
+    /** 复制一份内容引用到缓存目录后返回新引用；读取失败返回 null。 */
+    private fun materialize(file: ShareFile): ShareFile? {
+        if (!file.sourceRef.startsWith(CONTENT_SCHEME)) return file
+        val target = File(DownloadDirResolver.cacheDir(appContext), file.displayName)
+        appContext.contentResolver.openInputStream(Uri.parse(file.sourceRef))?.use { input ->
+            target.outputStream().use { output -> input.copyTo(output) }
+        } ?: return null
+        return file.copy(sourceRef = target.absolutePath, sizeBytes = target.length())
     }
 }

@@ -8,7 +8,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     // MSIX 打包：渲染图标、写清单、makeappx 打包并可选签名
-    id("de.stefan-oltmann.gradle-msix-plugin") version "0.3.0"
+    alias(libs.plugins.gradle.msix)
 }
 
 kotlin {

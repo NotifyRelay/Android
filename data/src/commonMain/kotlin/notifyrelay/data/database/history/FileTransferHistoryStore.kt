@@ -14,7 +14,7 @@ import notifyrelay.data.database.repository.DatabaseRepository
  * 文件传输历史存储：终态写入、清空与观察列表。
  *
  * 只在传输到达终态（completed / failed）时写入一行；进行中的传输留在内存列表，
- * 不落库，因此库里每行都是已有结论的记录。写入与裁剪为异步投递（调用方不等待落库）。
+ * 不落库，因此库里每行都是已有结论的记录。写入与裁剪为同一事务内异步投递（调用方不等待落库）。
  */
 object FileTransferHistoryStore {
     private const val TAG = "FileTransferHistoryStore"
@@ -39,16 +39,16 @@ object FileTransferHistoryStore {
     /**
      * 写入一条终态记录并裁剪到上限。
      *
-     * @param record 已带终态的实体；同 id 记录被覆盖，重复事件不会产生多行。
+     * @param record 已带终态的实体；主键由本表分配，重复写入同一笔传输会产生多行
      */
     fun append(record: FileTransferHistoryEntity) {
         scope.launch {
             try {
-                val repository = DatabaseRepository.getInstance()
-                repository.saveFileTransferHistory(record)
-                repository.trimFileTransferHistory(MAX_ENTRIES)
+                DatabaseRepository
+                    .getInstance()
+                    .saveFileTransferHistory(record, MAX_ENTRIES)
             } catch (e: IllegalStateException) {
-                Logger.w(TAG, "写入文件传输历史失败: id=" + record.id, e)
+                Logger.w(TAG, "写入文件传输历史失败: xid=" + record.xid, e)
             }
         }
     }

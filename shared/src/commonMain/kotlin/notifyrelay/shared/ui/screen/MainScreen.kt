@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import notifyrelay.shared.ui.navigation.HistoryTabs
 import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.screen.DeviceForwardScreen
@@ -82,8 +81,9 @@ fun MainScreen(
     val selectedTab = pagerState.currentPage
     val coroutineScope = rememberCoroutineScope()
 
-    // 切子页请求统一从「历史」大页落地：请求方只写 HistoryTabs，底部页签在此对齐
-    val requestedHistoryTab = HistoryTabs.requestedTab.value
+    // 切子页请求统一从「历史」大页落地：请求方只写宿主注入的 HistoryTabRequest，底部页签在此对齐
+    val historyTabRequest = notifyrelay.shared.ui.navigation.LocalHistoryTabRequest.current
+    val requestedHistoryTab = historyTabRequest?.requestedTab?.value
     LaunchedEffect(requestedHistoryTab) {
         if (requestedHistoryTab != null && pagerState.currentPage != 0) {
             pagerState.animateScrollToPage(0)

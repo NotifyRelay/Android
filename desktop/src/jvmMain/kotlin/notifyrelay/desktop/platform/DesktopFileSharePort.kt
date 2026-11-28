@@ -18,7 +18,8 @@ import java.io.File
 class DesktopFileSharePort :
     SharedFileSharePort(
         sendOffer = { targetUuid, kind, filesJson ->
-            FileTransferClient.sendOffer(targetUuid, kind, filesJson)
+            val result = FileTransferClient.sendOffer(targetUuid, kind, filesJson)
+            OfferResult(result.xid, result.errorCode, result.message)
         },
         cancelTransfer = { xid -> FileTransferClient.cancel(xid) },
         // 设备名取自设备管理器快照；查不到时保留 uuid，便于按日志定位
@@ -108,6 +109,15 @@ class DesktopFileSharePort :
         event: String,
         data: String,
     ) {
+        // 缺 xid 的失败进不了传输列表：至少提示一次，否则接收静默结束
+        FileTransferEvents.unaddressedError(deviceUuid, event, data)?.let { failure ->
+            Logger.w(TAG, "文件通道失败: " + failure.errorCode + " peer=" + failure.peer)
+            DesktopToastHost.show(
+                "文件接收失败：" + FileTransferEvents.errorTextOf(failure.errorCode),
+                DesktopToastHost.Duration.LONG,
+            )
+            return
+        }
         FileTransferEvents.parse(deviceUuid, event, data)?.let(::upsertTransfer)
     }
 }

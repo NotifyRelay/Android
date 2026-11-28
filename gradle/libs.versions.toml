@@ -69,6 +69,8 @@ ktlint = "14.2.0"
 kotlinMultiplatform = "2.4.20"
 agpKmpLibrary = "9.4.1"
 composeMultiplatform = "1.12.2"
+# MSIX 打包插件：渲染图标、写清单、makeappx 打包并签名
+gradleMsix = "0.3.0"
 # 声明值为下限；:shared 中实际由 miuix-nav 0.9.4 的传递依赖提升到 1.11.0（不加 constraint）
 kotlinxSerialization = "1.9.0"
 # AndroidX Compose 1.12.1 系列（对应 compose-bom 2026.09.00 的 ui/foundation/runtime 锁定版本）
@@ -228,3 +230,4 @@ kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref 
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agpKmpLibrary" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinMultiplatform" }
+gradle-msix = { id = "de.stefan-oltmann.gradle-msix-plugin", version.ref = "gradleMsix" }

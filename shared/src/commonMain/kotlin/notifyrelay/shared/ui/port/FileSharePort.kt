@@ -82,6 +82,9 @@ interface FileSharePort {
     /** 已发起发送的计数；宿主据此进入传输页。 */
     val sentCount: StateFlow<Int>
 
+    /** 最近一次发起失败的原因；由宿主提示后经 [clearSendError] 置空。 */
+    val sendError: StateFlow<String?>
+
     /** 入站传输事件流：对端发来新批次或某笔入站传输状态变化时发出。 */
     val inboundEvents: kotlinx.coroutines.flow.SharedFlow<TransferItem>
 
@@ -93,6 +96,9 @@ interface FileSharePort {
 
     /** 取消待处理分享。 */
     fun cancelPending()
+
+    /** 取走并发起最近一次失败原因（提示后调用）。 */
+    fun clearSendError()
 
     /** 确认目标设备并开始传输。 */
     fun confirm(targetUuid: String)

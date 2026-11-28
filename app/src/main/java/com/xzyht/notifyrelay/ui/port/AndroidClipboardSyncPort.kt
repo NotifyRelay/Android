@@ -13,12 +13,20 @@ import notifyrelay.shared.ui.port.ClipboardSyncPort
  * 收发判定全在 core；安卓侧的限制是「后台读不到剪贴板」：
  * Android 10 起读剪贴板要求窗口处于焦点，因此「立即同步」经透明 Activity 完成读取与发送，
  * 与本类之外的通知栏手动同步共用同一条路径。
+ *
+ * 同步开关只决定是否发送本机剪贴板内容，与 Fcitx5 配对无关：
+ * 关闭后配对保留，重新开启不必再配对。
  */
 internal class AndroidClipboardSyncPort(
     private val context: Context,
 ) : ClipboardSyncPort {
-    /** 安卓的同步由剪贴板服务与 Fcitx5 广播驱动，恒为可同步状态。 */
-    private val enabledState = MutableStateFlow(true)
+    private val enabledState =
+        MutableStateFlow(
+            runCatching {
+                com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncSwitch
+                    .isEnabled()
+            }.getOrDefault(true),
+        )
     override val enabled: StateFlow<Boolean> = enabledState.asStateFlow()
 
     /** 监听来自系统剪贴板服务与 Fcitx5 广播，恒为可用。 */
@@ -30,9 +38,16 @@ internal class AndroidClipboardSyncPort(
 
     override fun setEnabled(enabled: Boolean) {
         enabledState.value = enabled
+        com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncSwitch
+            .setEnabled(enabled)
+        resultState.value = if (enabled) "已开启剪贴板同步" else "已关闭剪贴板同步"
     }
 
     override fun syncNow() {
+        if (!enabledState.value) {
+            resultState.value = "同步已关闭"
+            return
+        }
         val started =
             runCatching {
                 val intent =

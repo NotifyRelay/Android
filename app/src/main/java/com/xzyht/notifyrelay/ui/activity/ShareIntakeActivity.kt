@@ -33,31 +33,31 @@ class ShareIntakeActivity : AppCompatActivity() {
     }
 
     private fun handle(intent: Intent?) {
-        try {
-            val intake = ShareIntakeParser.parse(intent)
-            if (intake.isEmpty) {
-                Logger.d(tag, "分享内容为空，直接结束")
+        val intake =
+            try {
+                ShareIntakeParser.parse(intent)
+            } catch (e: Exception) {
+                Logger.e(tag, "解析分享内容失败", e)
                 finish()
                 return
             }
-            val port = FileSharePortHolder.port
-            if (port == null) {
-                Logger.w(tag, "文件通道端口未就绪，结束分享")
-                finish()
-                return
-            }
-            ShareIntakeRouter(applicationContext) { port }.route(intake)
-            // 需要选择设备时拉起主界面承载选择弹窗
-            if (port.pending.value != null) {
-                startActivity(
-                    Intent(this, MainActivity::class.java)
+        val port = FileSharePortHolder.port
+        if (port == null) {
+            Logger.w(tag, "文件通道端口未就绪，结束分享")
+            finish()
+            return
+        }
+        // 分流在 IO 线程完成，落地后再决定是否拉起主界面：拉起时目标选择弹窗已可见。
+        // 本 Activity 声明了 noHistory 与透明主题，回调可能晚于它被回收，故用应用上下文启动。
+        val appContext = applicationContext
+        ShareIntakeRouter(appContext) { port }.route(intake) { needsTargetPicker ->
+            if (needsTargetPicker) {
+                appContext.startActivity(
+                    Intent(appContext, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }
-        } catch (e: Exception) {
-            Logger.e(tag, "处理外部分享失败", e)
-        } finally {
-            finish()
+            if (!isFinishing) finish()
         }
     }
 }

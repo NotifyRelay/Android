@@ -54,6 +54,8 @@ object DownloadDirOpener {
      * 目录的打开方式；不在外部存储上时返回 null。
      *
      * 供通知的 PendingIntent 复用：通知点击与界面点击必须落到同一个目标。
+     * document id 整串作为一段路径追加，`:` 与 `/` 由 Uri.Builder 百分号编码；
+     * DocumentsUI 按编码后的 `primary%3ADownload%2F…` 解析该 id。
      */
     fun intentFor(
         context: Context,

@@ -11,16 +11,48 @@ import notifyrelay.base.log.Logger
 /**
  * 超限剪贴板内容的待发送提示。
  *
- * 后台收到超过剪贴板通道阈值的内容时无法拉起选择界面，改发一条通知；
- * 点击后进入应用，由用户在剪贴板页触发同步并选择目标设备。
+ * 后台收到超过剪贴板通道阈值的内容时无法拉起选择界面：内容先落成缓存文件并登记为待发送批次，
+ * 再由本通知告知用户。点击通知进入应用，由主界面的目标选择弹窗完成发送。
  */
 object ClipboardOversizeNotifier {
     private const val TAG = "FileShare"
     private const val CHANNEL_ID = "clipboard_oversize"
-    private const val NOTIFICATION_ID = 0x4F2
+
+    /** 与 [FileTransferService] 的通知 id 分开：两类提示语义不同，共用一个 id 会互相覆盖。 */
+    private const val NOTIFICATION_ID = 0x4F4
+
+    /**
+     * 把超限内容登记为待发送批次并发出一条提示。
+     *
+     * @param kind 内容来源，决定完成后是否回写剪贴板
+     * @param file 已落盘的内容文件
+     */
+    fun notifyOversize(
+        context: Context,
+        kind: notifyrelay.shared.ui.port.ShareKind,
+        file: java.io.File,
+    ) {
+        val port = FileSharePortHolder.port
+        if (port == null) {
+            Logger.w(TAG, "文件通道端口未就绪，超限内容无法登记待发送")
+            return
+        }
+        port.requestShare(
+            kind,
+            listOf(
+                notifyrelay.shared.ui.port.ShareFile(
+                    displayName = file.name,
+                    mimeType = if (kind == notifyrelay.shared.ui.port.ShareKind.CLIPBOARD_IMAGE) "image/png" else "text/plain",
+                    sourceRef = file.absolutePath,
+                    sizeBytes = file.length(),
+                ),
+            ),
+        )
+        notifyPending(context)
+    }
 
     /** 发出一条待发送提示；重复调用覆盖同一条通知。 */
-    fun notifyOversize(context: Context) {
+    private fun notifyPending(context: Context) {
         val appContext = context.applicationContext
         val manager =
             appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

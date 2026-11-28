@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
  * 读取方不需要再查设备表。
  */
 data class FileTransferRecord(
-    /** 记录 id；与终态事件的 xid 同源，重复事件覆盖同一行。 */
+    /** 记录 id；由历史表自增分配，删除与展示都以它为准。 */
     val id: Long,
     /** 对端展示名；解析失败时为 uuid。 */
     val peerName: String,

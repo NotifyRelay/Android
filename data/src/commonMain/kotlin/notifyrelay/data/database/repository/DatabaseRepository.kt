@@ -106,21 +106,21 @@ open class DatabaseRepository(
     /** 观察全部文件传输历史，按起始时刻倒序。 */
     fun observeFileTransferHistory(): kotlinx.coroutines.flow.Flow<List<FileTransferHistoryEntity>> = fileTransferHistoryDao.observeAll()
 
-    /** 写入一条文件传输历史（同 id 覆盖）。 */
-    suspend fun saveFileTransferHistory(record: FileTransferHistoryEntity) = fileTransferHistoryDao.insert(record)
+    /**
+     * 写入一条文件传输历史并把表裁到 [keepCount] 条。
+     *
+     * 主键由表自增，同一笔传输重复写入会产生多行；写入与裁剪在同一事务内完成。
+     */
+    suspend fun saveFileTransferHistory(
+        record: FileTransferHistoryEntity,
+        keepCount: Int,
+    ) = fileTransferHistoryDao.insertAndTrim(record, keepCount)
 
     /** 删除单条文件传输历史。 */
     suspend fun deleteFileTransferHistory(id: Long) = fileTransferHistoryDao.deleteById(id)
 
     /** 清空全部文件传输历史。 */
     suspend fun clearFileTransferHistory() = fileTransferHistoryDao.clearAll()
-
-    /**
-     * 只保留最新 [keepCount] 条文件传输历史。
-     *
-     * 写入方在每次落库后调用：上限连同记录条数一起由数据层决定，页面上限与其一致。
-     */
-    suspend fun trimFileTransferHistory(keepCount: Int) = fileTransferHistoryDao.deleteOldest(keepCount)
 
     // ===== 设备表退役迁移（MIGRATION_8_9 → device_migration 临时表）=====
 

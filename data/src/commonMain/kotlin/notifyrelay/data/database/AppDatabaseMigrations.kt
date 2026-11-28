@@ -557,14 +557,15 @@ object AppDatabaseMigrations {
      *
      * 只建表：文件传输历史从本版本起才有记录，旧数据没有可搬运的来源。
      * 建表语句与 [notifyrelay.data.database.entity.FileTransferHistoryEntity] 的注解声明逐列对应，
-     * Room 的版本校验按建表语句比对，列序与索引名都必须一致。
+     * Room 的版本校验按建表语句比对，列序、主键附加项与索引名都必须一致；主键自增，
+     * 承接 core 每次启动都从 1 重新分配的 xid 之外的存续标识。
      */
     private val MIGRATION_10_11 =
         object : Migration(10, 11) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     "CREATE TABLE IF NOT EXISTS file_transfer_history (" +
-                        "id INTEGER NOT NULL, " +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                         "xid INTEGER NOT NULL, " +
                         "peerName TEXT NOT NULL, " +
                         "direction TEXT NOT NULL, " +
@@ -574,8 +575,7 @@ object AppDatabaseMigrations {
                         "state TEXT NOT NULL, " +
                         "errorCode TEXT, " +
                         "path TEXT, " +
-                        "startedAt INTEGER NOT NULL, " +
-                        "PRIMARY KEY (id))",
+                        "startedAt INTEGER NOT NULL)",
                 )
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_xid ON file_transfer_history(xid)")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_time ON file_transfer_history(startedAt)")

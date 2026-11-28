@@ -24,7 +24,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 因此页签标题与内容渲染由调用方给出。
  *
  * @param tabTitles 页签标题，顺序即页序。
- * @param requestedTab 外部请求切到的页下标；消费一次后由本组件写回 null。
+ * @param requestedTab 外部请求切到的页下标；消费一次后置空。
  * @param content 按页下标渲染内容。
  */
 @Composable

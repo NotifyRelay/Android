@@ -2,7 +2,8 @@ package notifyrelay.shared.ui.screen
 
 import androidx.compose.runtime.Composable
 import notifyrelay.shared.ui.common.DebugFlags
-import notifyrelay.shared.ui.navigation.HistoryTabs
+import notifyrelay.shared.ui.navigation.HistoryTabRequest
+import notifyrelay.shared.ui.navigation.LocalHistoryTabRequest
 import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.pages.history.FileTransferHistoryScreen
 import notifyrelay.shared.ui.pages.history.NotificationHistoryScreen
@@ -29,13 +30,14 @@ fun HistoryScreen(
         } else {
             listOf("通知", "超级岛", "文件传输")
         }
+    val tabRequest = LocalHistoryTabRequest.current
 
-    TabbedScreen(tabTitles, requestedTab = HistoryTabs.requestedTab) { page ->
+    TabbedScreen(tabTitles, requestedTab = tabRequest?.requestedTab) { page ->
         when (page) {
-            HistoryTabs.NOTIFICATIONS -> NotificationHistoryScreen()
-            HistoryTabs.SUPER_ISLAND -> SuperIslandHistoryScreen()
-            HistoryTabs.FILE_TRANSFERS -> FileTransferHistoryScreen()
-            HistoryTabs.CHAT_TEST -> chatTest()
+            HistoryTabRequest.NOTIFICATIONS -> NotificationHistoryScreen()
+            HistoryTabRequest.SUPER_ISLAND -> SuperIslandHistoryScreen()
+            HistoryTabRequest.FILE_TRANSFERS -> FileTransferHistoryScreen()
+            HistoryTabRequest.CHAT_TEST -> chatTest()
         }
     }
 }

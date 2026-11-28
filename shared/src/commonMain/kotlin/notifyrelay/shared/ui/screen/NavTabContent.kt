@@ -41,6 +41,7 @@ fun DeviceListTabContent(
  * 历史页签内容：通知、超级岛、文件传输三个子页，聊天测试开启时追加第四个。
  *
  * 前三个子页两端同源；聊天测试依赖平台的消息发送能力，由调用方注入。
+ * 外部切页请求经 [notifyrelay.shared.ui.navigation.LocalHistoryTabRequest] 由宿主提供。
  *
  * @param navigator 当前导航器。
  * @param chatTest 聊天测试子页。

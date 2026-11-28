@@ -79,7 +79,7 @@ object DataLayerDesktop {
     var clipboardSync: notifyrelay.desktop.platform.DesktopClipboardSyncPort? = null
         private set
 
-    /** 文件通道端口实例：镜像 core 事件，分享入口尚未接入。 */
+    /** 文件通道端口实例，由入口创建并登记为 core 事件监听。 */
     @Volatile
     var fileShare: notifyrelay.desktop.platform.DesktopFileSharePort? = null
         private set
@@ -227,7 +227,7 @@ object DataLayerDesktop {
                     { onlineDevices() },
                 )
 
-            // 文件通道：桌面端只接收与展示，分享入口尚未接入
+            // 文件通道：窗口拖放、文件选择器与共享目标都经它登记批次，事件同时镜像到传输列表
             fileShare = notifyrelay.desktop.platform.DesktopFileSharePort()
             com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListenerRegistry
                 .install(fileShare!!)

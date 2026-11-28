@@ -388,6 +388,12 @@ fun main(args: Array<String>) {
             val deviceListPort = remember { DesktopDeviceListPort() }
             val devicePortsProvider = remember { DesktopDevicePortsProvider(deviceManager) }
             val navigator = rememberNavigator(Route.Main)
+            // 宿主持有的切页请求：MainScreen 与历史页共用同一实例
+            val historyTabRequest =
+                remember {
+                    notifyrelay.shared.ui.navigation
+                        .HistoryTabRequest()
+                }
             // 桌面端无 Activity，需自行提供 ViewModelStoreOwner 供 viewModel() 使用
             val viewModelStoreOwner =
                 remember {
@@ -397,15 +403,26 @@ fun main(args: Array<String>) {
                 }
 
             // 分享确认发送后切到历史大页的「文件传输」子页：进度、方向与失败原因都在那里
-            LaunchedEffect(navigator) {
+            LaunchedEffect(historyTabRequest) {
                 var seen = DataLayerDesktop.fileShare?.sentCount?.value ?: 0
                 DataLayerDesktop.fileShare?.sentCount?.collect { count ->
                     if (count > seen) {
                         seen = count
                         navigator.popUntil { it is Route.Main }
-                        val historyTab = notifyrelay.shared.ui.navigation.HistoryTabs
-                        historyTab.request(historyTab.FILE_TRANSFERS)
+                        historyTabRequest.request(notifyrelay.shared.ui.navigation.HistoryTabRequest.FILE_TRANSFERS)
                     }
+                }
+            }
+
+            // 发起失败只在端口上留一次错误码：桌面端没有主界面 Activity，用提示条告知
+            LaunchedEffect(navigator) {
+                DataLayerDesktop.fileShare?.sendError?.collect { message ->
+                    if (message.isNullOrBlank()) return@collect
+                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                        "发送失败：" + message,
+                        notifyrelay.desktop.platform.DesktopToastHost.Duration.LONG,
+                    )
+                    DataLayerDesktop.fileShare?.clearSendError()
                 }
             }
 
@@ -435,6 +452,7 @@ fun main(args: Array<String>) {
                                 LocalDeviceListPort provides deviceListPort,
                                 LocalDevicePortsProvider provides devicePortsProvider,
                                 LocalNavigator provides navigator,
+                                notifyrelay.shared.ui.navigation.LocalHistoryTabRequest provides historyTabRequest,
                             ) {
                                 // 窗口级拖放：拖入文件即进入同一条文件通道待发送批次
                                 notifyrelay.desktop.platform.DesktopFileDropArea(

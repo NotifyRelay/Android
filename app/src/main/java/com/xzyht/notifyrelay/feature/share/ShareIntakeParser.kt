@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.feature.share
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 
 /**
  * 外部 Intent 的内容抽取。
@@ -41,8 +42,42 @@ object ShareIntakeParser {
                 }
             }
         }
-        @Suppress("DEPRECATION")
-        intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris.add(it) }
+        uris.addAll(streamUrisOf(intent))
         return ShareIntake(text, uris, mimeTypes)
     }
+
+    /**
+     * 读取 `EXTRA_STREAM`。
+     *
+     * `ACTION_SEND` 放单个 Uri，`ACTION_SEND_MULTIPLE` 放 `ArrayList<Uri>`；两者按 action 分开读取，
+     * 用同一类型读会让多选分享抛类型转换异常后被吞掉。
+     */
+    private fun streamUrisOf(intent: Intent): List<Uri> =
+        if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            parcelableUriList(intent, Intent.EXTRA_STREAM)
+        } else {
+            parcelableUri(intent, Intent.EXTRA_STREAM)?.let(::listOf).orEmpty()
+        }
+
+    private fun parcelableUri(
+        intent: Intent,
+        key: String,
+    ): Uri? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(key, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(key)
+        }
+
+    private fun parcelableUriList(
+        intent: Intent,
+        key: String,
+    ): List<Uri> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableArrayListExtra(key, Uri::class.java).orEmpty()
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableArrayListExtra<Uri>(key).orEmpty()
+        }
 }

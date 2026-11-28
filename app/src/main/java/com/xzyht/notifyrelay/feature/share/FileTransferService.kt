@@ -30,6 +30,9 @@ class FileTransferService : Service() {
 
         /** 完结通知 id：与前台通知分开，前台服务停止时不会连带清除。 */
         private const val DONE_NOTIFICATION_ID = 0x4F2
+
+        /** 无 xid 的失败提示 id：与完结通知分开，两类提示不会互相覆盖。 */
+        private const val FAILED_NOTIFICATION_ID = 0x4F3
         private const val EXTRA_NAVIGATE = "navigate"
         const val NAVIGATE_FILE_TRANSFERS = "file_transfers"
 
@@ -76,6 +79,37 @@ class FileTransferService : Service() {
                 return
             }
             start(context)
+        }
+
+        /**
+         * 提示一次无法归到具体传输的失败。
+         *
+         * 事件没有 xid 时进不了传输列表，也没有前台服务可承载；只发一条可清除的通知。
+         */
+        fun failOnce(
+            context: Context,
+            reason: String,
+        ) {
+            val appContext = context.applicationContext
+            val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channel = NotificationChannel(CHANNEL_ID, "文件传输", NotificationManager.IMPORTANCE_LOW)
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                manager.createNotificationChannel(channel)
+            }
+            val notification =
+                NotificationCompat
+                    .Builder(appContext, CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle("文件传输失败")
+                    .setContentText(reason)
+                    .setAutoCancel(true)
+                    .setOnlyAlertOnce(true)
+                    .build()
+            runCatching { manager.notify(FAILED_NOTIFICATION_ID, notification) }
+                .onFailure {
+                    notifyrelay.base.log.Logger
+                        .w(TAG, "发送失败提示失败", it)
+                }
         }
     }
 

@@ -304,6 +304,12 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
+      # UniFFI 绑定生成器是编译前置：:desktop:createMsix 经 compileKotlinJvm 依赖
+      # uniffiWinbridgeBindgen 与 uniffiBatteryBindgen，两者都直接调用该可执行文件。
+      # 版本与 Cargo.toml 里的 uniffi 精确一致（Gobley 0.3.7 内置 uniffi_bindgen 0.29.4）。
+      - name: Install UniFFI bindgen
+        run: cargo install gobley-uniffi-bindgen --version 0.3.7 --locked
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:

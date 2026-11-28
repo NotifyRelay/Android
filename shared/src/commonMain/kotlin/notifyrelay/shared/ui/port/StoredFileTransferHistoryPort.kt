@@ -34,14 +34,15 @@ object StoredFileTransferHistoryPort : FileTransferHistoryPort {
             time = row.startedAt,
         )
 
-    /** 把一条终态传输写成历史行；重复调用同一条时按 [id] 覆盖。 */
-    fun record(
-        id: Long,
-        item: TransferItem,
-    ) {
+    /**
+     * 把一条终态传输写成历史行。
+     *
+     * 主键由表自增，[item] 的 xid 只作追溯用的普通列：core 每次启动都从 1 重新分配 xid，
+     * 以它为键会让重启后的传输覆盖旧行。
+     */
+    fun record(item: TransferItem) {
         FileTransferHistoryStore.append(
             FileTransferHistoryEntity(
-                id = id,
                 xid = item.xid.toLong(),
                 peerName = item.peerName,
                 direction = if (item.direction == TransferDirection.OUTBOUND) DIRECTION_OUT else DIRECTION_IN,

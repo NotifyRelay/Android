@@ -73,6 +73,8 @@ object ClipboardSyncManager {
     /**
      * 处理接收到的剪贴板消息。
      * Rust 解析报文、归一化类型并登记防循环时间窗，返回内容供写入系统剪贴板。
+     *
+     * 暂停同步只停止发送：入站内容仍写回本机剪贴板，否则对端发来的内容会静默丢失。
      */
     fun handleClipboardMessage(
         jsonData: String,
@@ -336,6 +338,8 @@ object ClipboardSyncManager {
     /**
      * 直接同步文本内容到其他设备
      * 不触发系统剪贴板读取，不检查前台状态，用于特定场景（如验证码复制、Fcitx5 广播）
+     *
+     * 发送开关关闭时不发送：这是「关闭同步」对后台链路生效的唯一入口。
      */
     fun syncTextDirectly(
         deviceManager: DeviceQueryPort,
@@ -343,6 +347,10 @@ object ClipboardSyncManager {
         context: Context,
     ) {
         if (text.isBlank()) return
+        if (!ClipboardSyncSwitch.isEnabled()) {
+            Logger.d(TAG, "剪贴板同步已关闭，跳过转发")
+            return
+        }
         sendClipboardData(deviceManager, CLIPBOARD_TYPE_TEXT, text, context, force = false)
     }
 
