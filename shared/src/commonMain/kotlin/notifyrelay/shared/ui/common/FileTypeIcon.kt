@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import notifyrelay.shared.generated.resources.Res
 import notifyrelay.shared.generated.resources.file_type_angular
+import notifyrelay.shared.generated.resources.file_type_apk
 import notifyrelay.shared.generated.resources.file_type_c
 import notifyrelay.shared.generated.resources.file_type_clojure
 import notifyrelay.shared.generated.resources.file_type_cmake
@@ -35,6 +36,7 @@ import notifyrelay.shared.generated.resources.file_type_json
 import notifyrelay.shared.generated.resources.file_type_kotlin
 import notifyrelay.shared.generated.resources.file_type_lua
 import notifyrelay.shared.generated.resources.file_type_makefile
+import notifyrelay.shared.generated.resources.file_type_model_3d
 import notifyrelay.shared.generated.resources.file_type_node
 import notifyrelay.shared.generated.resources.file_type_objective_c
 import notifyrelay.shared.generated.resources.file_type_perl
@@ -101,13 +103,20 @@ fun FileTypeIcon(
     modifier: Modifier = Modifier,
     iconSize: Dp = 20.dp,
 ) {
-    val resource = CODE_ICON_RESOURCES[type]
-    if (resource != null) {
+    val colored = CODE_ICON_RESOURCES[type]
+    val monochrome = MONOCHROME_ICON_RESOURCES[type]
+    if (colored != null) {
         Icon(
-            painter = painterResource(resource),
+            painter = painterResource(colored),
             contentDescription = null,
             modifier = modifier.size(iconSize),
             tint = Color.Unspecified,
+        )
+    } else if (monochrome != null) {
+        Icon(
+            painter = painterResource(monochrome),
+            contentDescription = null,
+            modifier = modifier.size(iconSize),
         )
     } else {
         val vector = traditionalVector(type)
@@ -159,10 +168,21 @@ private fun buildTraditionalVector(
 /** 折角在底形上的不透明度，与原实现的 `fillOpacity=".7"` 一致。 */
 private const val FOLD_ALPHA = 0.7f
 
-/** 有专属资源的代码语言类型。 */
+/**
+ * 单色字形资源。
+ *
+ * 按主题前景色着色，深浅主题下都可见；与 [CODE_ICON_RESOURCES] 的全彩图标区分。
+ */
+private val MONOCHROME_ICON_RESOURCES: Map<String, DrawableResource> =
+    mapOf(
+        FileTypeResolver.MODEL_3D to Res.drawable.file_type_model_3d,
+    )
+
+/** 有专属全彩资源的代码语言类型。 */
 private val CODE_ICON_RESOURCES: Map<String, DrawableResource> =
     mapOf(
         "angular" to Res.drawable.file_type_angular,
+        FileTypeResolver.APK to Res.drawable.file_type_apk,
         "c" to Res.drawable.file_type_c,
         "clojure" to Res.drawable.file_type_clojure,
         "cmake" to Res.drawable.file_type_cmake,

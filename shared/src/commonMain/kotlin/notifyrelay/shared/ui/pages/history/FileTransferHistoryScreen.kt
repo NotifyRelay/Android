@@ -1,5 +1,6 @@
 package notifyrelay.shared.ui.pages.history
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -96,6 +97,7 @@ fun FileTransferHistoryScreen() {
                             stateLabel = stateText(item.state),
                             stateColor = colorScheme.primary,
                             detail = directionText(item.direction, item.peerName) + "  " + progressText(item.done, item.total),
+                            timeLabel = null,
                             progress = runningProgress(item),
                             errorText = null,
                         )
@@ -144,9 +146,8 @@ fun FileTransferHistoryScreen() {
                                     } else {
                                         colorScheme.onSurfaceSecondary
                                     },
-                                detail =
-                                    directionText(record.direction, record.peerName) + "  " + historySizeText(record) + "  " +
-                                        TimestampFormatter.format(record.time),
+                                detail = directionText(record.direction, record.peerName) + "  " + historySizeText(record),
+                                timeLabel = TimestampFormatter.format(record.time),
                                 progress = null,
                                 errorText = record.errorCode?.let { "失败原因：" + FileTransferEvents.errorTextOf(it) },
                             )
@@ -158,8 +159,11 @@ fun FileTransferHistoryScreen() {
     )
 }
 
+/** 卡片头部图标的边长：与标题、副行合起来的两行高度相当。 */
+private val HEADER_ICON_SIZE = 40.dp
+
 /**
- * 一张传输卡片：标题为文件名，副行是方向、对端与大小，进行中带进度条。
+ * 一张传输卡片：图标占满头部，标题与副行在其右侧。
  *
  * 卡片启用按动反馈但不注册点击行为：列表项的动作都交给侧滑。
  */
@@ -169,6 +173,7 @@ private fun TransferCard(
     stateLabel: String,
     stateColor: Color,
     detail: String,
+    timeLabel: String?,
     progress: Float?,
     errorText: String?,
 ) {
@@ -183,25 +188,38 @@ private fun TransferCard(
         pressFeedbackType = PressFeedbackType.Tilt,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            FileTypeIcon(path = title, iconSize = 20.dp)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = title,
-                style = textStyles.title3,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stateLabel,
-                style = textStyles.body2,
-                color = stateColor,
-            )
+            FileTypeIcon(path = title, iconSize = HEADER_ICON_SIZE)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = title,
+                        style = textStyles.title3,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = stateLabel,
+                            style = textStyles.body2,
+                            color = stateColor,
+                        )
+                        timeLabel?.let {
+                            Text(
+                                text = it,
+                                style = textStyles.body2,
+                                color = colorScheme.onSurfaceSecondary,
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = detail,
+                    style = textStyles.body2,
+                    color = colorScheme.onSurfaceSecondary,
+                )
+            }
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = detail,
-            style = textStyles.body2,
-            color = colorScheme.onSurfaceSecondary,
-        )
         if (progress != null) {
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(

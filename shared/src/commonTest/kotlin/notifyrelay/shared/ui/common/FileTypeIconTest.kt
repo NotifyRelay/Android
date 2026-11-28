@@ -24,6 +24,12 @@ class FileTypeIconTest {
         assertEquals("angular", FileTypeResolver.classify("x.component.ts"))
         assertEquals("markdown", FileTypeResolver.classify("README.md"))
         assertEquals("other", FileTypeResolver.classify("a.unknownext"))
+        assertEquals(FileTypeResolver.APK, FileTypeResolver.classify("app.apk"))
+        assertEquals(FileTypeResolver.APK, FileTypeResolver.classify("app.apks"))
+        assertEquals(FileTypeResolver.APK, FileTypeResolver.classify("/a/b/APP.APK"))
+        assertEquals(FileTypeResolver.MODEL_3D, FileTypeResolver.classify("part.stl"))
+        assertEquals(FileTypeResolver.MODEL_3D, FileTypeResolver.classify("scene.glb"))
+        assertEquals(FileTypeResolver.MODEL_3D, FileTypeResolver.classify("a/b/model.OBJ"))
     }
 
     @Test

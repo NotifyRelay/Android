@@ -12,6 +12,43 @@ object FileTypeResolver {
     /** 传统文件类别的兜底值。 */
     const val OTHER = "other"
 
+    /** 安卓安装包的类别名。 */
+    const val APK = "apk"
+
+    /** 三维模型文件的类别名。 */
+    const val MODEL_3D = "model_3d"
+
+    /**
+     * 本项目追加的扩展名映射。
+     *
+     * 上游表未收录的扩展名；查表顺序与 [FileTypeTables.TRADITIONAL_EXTENSION_TYPES] 同级。
+     */
+    private val LOCAL_EXTENSION_TYPES: Map<String, String> =
+        mapOf(
+            "apk" to APK,
+            "apks" to APK,
+            "stl" to MODEL_3D,
+            "obj" to MODEL_3D,
+            "3ds" to MODEL_3D,
+            "3mf" to MODEL_3D,
+            "dae" to MODEL_3D,
+            "fbx" to MODEL_3D,
+            "gltf" to MODEL_3D,
+            "glb" to MODEL_3D,
+            "ply" to MODEL_3D,
+            "step" to MODEL_3D,
+            "stp" to MODEL_3D,
+            "iges" to MODEL_3D,
+            "igs" to MODEL_3D,
+            "blend" to MODEL_3D,
+            "usd" to MODEL_3D,
+            "usda" to MODEL_3D,
+            "usdc" to MODEL_3D,
+            "usdz" to MODEL_3D,
+            "amf" to MODEL_3D,
+            "x3d" to MODEL_3D,
+        )
+
     /** 取不区分大小写的 basename；两种路径分隔符都认。 */
     fun basename(path: String): String = path.substring(maxOf(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
 
@@ -37,6 +74,7 @@ object FileTypeResolver {
         val extension = fileExtension(name).lowercase()
         return classifyCodeFileType(name, extension, flutterProject)
             ?: FileTypeTables.TRADITIONAL_NAME_TYPES[name]
+            ?: LOCAL_EXTENSION_TYPES[extension]
             ?: FileTypeTables.TRADITIONAL_EXTENSION_TYPES[extension]
             ?: OTHER
     }
