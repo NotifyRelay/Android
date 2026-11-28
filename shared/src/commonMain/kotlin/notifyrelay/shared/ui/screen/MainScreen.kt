@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -146,9 +145,21 @@ fun MainScreen(
                         },
                     )
                 },
+                bottomBar = {
+                    MainBottomBar(
+                        selectedTab = selectedTab,
+                        onSelect = { index ->
+                            coroutineScope.launch {
+                                pagerState.animateScrollToPage(index)
+                            }
+                        },
+                        backdrop = barBackdrop,
+                    )
+                },
                 containerColor = colorScheme.background,
             ) { paddingValues ->
-                // 内容不使用底栏占位高度：底栏悬浮覆盖，历史列表因此可以探入底栏下方。
+                // 底栏悬浮覆盖、不占内容高度：内容完整延伸到其下方，
+                // 固定在底部的操作按钮各自抬高（见 HistoryClearScaffold）。
                 val contentPadding =
                     PaddingValues(
                         start = paddingValues.calculateStartPadding(layoutDirection),
@@ -218,18 +229,6 @@ fun MainScreen(
                 }
             }
         }
-
-        // 底栏悬浮在内容之上，不参与 Scaffold 的布局占位
-        MainBottomBar(
-            selectedTab = selectedTab,
-            onSelect = { index ->
-                coroutineScope.launch {
-                    pagerState.animateScrollToPage(index)
-                }
-            },
-            backdrop = barBackdrop,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
     }
 }
 

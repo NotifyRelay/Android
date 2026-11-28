@@ -135,7 +135,8 @@ fun RemoteAppsPage(
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 16.dp),
+                        // 抬到主界面底栏上方：内容仍可延伸到导航栏下方，按钮不被遮挡
+                        .padding(bottom = 88.dp),
             )
         }
     }

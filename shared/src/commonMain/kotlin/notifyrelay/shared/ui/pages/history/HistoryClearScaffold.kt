@@ -1,6 +1,7 @@
 package notifyrelay.shared.ui.pages.history
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,13 @@ import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
 import top.yukonga.miuix.kmp.theme.Colors
+
+/**
+ * 悬浮清除按钮为底部导航让出的高度。
+ *
+ * 内容区不受影响，仍可延伸到导航栏下方；仅按钮本身被抬高以免被遮挡。
+ */
+private val BOTTOM_BAR_CLEARANCE = 72.dp
 
 /**
  * 历史类页面的统一外壳：内容区 + 右下角「清除」悬浮按钮。
@@ -42,26 +50,29 @@ fun HistoryClearScaffold(
         containerColor = colorScheme.background,
         floatingToolbar = {
             if (showClearAction) {
-                FloatingToolbar(
-                    color = colorScheme.primary,
-                    cornerRadius = 20.dp,
-                    showDivider = false,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                // 主界面底栏悬浮在页面之上；只把悬浮按钮抬到它上方，内容仍可延伸进去
+                Box(modifier = Modifier.padding(bottom = BOTTOM_BAR_CLEARANCE)) {
+                    FloatingToolbar(
+                        color = colorScheme.primary,
+                        cornerRadius = 20.dp,
+                        showDivider = false,
                     ) {
-                        DoubleClickConfirmButton(
-                            text = "清除",
-                            confirmText = "确认?",
-                            onClick = {},
-                            onConfirm = onClear,
-                            colors = ButtonDefaults.buttonColorsPrimary(),
-                            confirmColors = ButtonDefaults.buttonColors(color = colorScheme.error),
-                            textColor = colorScheme.onPrimary,
-                            confirmTextColor = colorScheme.onError,
-                        )
+                        Row(
+                            modifier = Modifier.padding(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            DoubleClickConfirmButton(
+                                text = "清除",
+                                confirmText = "确认?",
+                                onClick = {},
+                                onConfirm = onClear,
+                                colors = ButtonDefaults.buttonColorsPrimary(),
+                                confirmColors = ButtonDefaults.buttonColors(color = colorScheme.error),
+                                textColor = colorScheme.onPrimary,
+                                confirmTextColor = colorScheme.onError,
+                            )
+                        }
                     }
                 }
             }
