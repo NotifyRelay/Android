@@ -163,7 +163,7 @@ object DesktopScrcpyLauncher {
         // 仅音频模式：强制 --no-video，其余音频参数沿用设备配置
         val args =
             ScrcpyOptions.buildArguments(
-                settings.copy(disableVideoForwarding = audioOnly || settings.disableVideoForwarding),
+                settings.copy(noVideo = audioOnly || settings.noVideo),
                 serial,
             )
         return try {

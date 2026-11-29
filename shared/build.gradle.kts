@@ -42,6 +42,8 @@ kotlin {
             // 玻璃风格图标集（MiuixIcons.Glass.*），供玻璃底栏与弹窗使用。
             implementation(libs.miuix.glass.icons)
             implementation(libs.kotlinx.serialization.json)
+            // 虚拟按钮排序页的拖拽排序容器（KMP 多平台发布，jvm/android 均有变体）
+            implementation(libs.reorderable)
             // ViewModel 在公共源集的承载
             implementation(libs.androidx.lifecycle.viewmodel)
             // Paging 公共端（PagingSource / Pager / PagingData）

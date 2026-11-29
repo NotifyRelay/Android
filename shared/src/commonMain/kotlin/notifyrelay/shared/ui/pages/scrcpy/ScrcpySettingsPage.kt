@@ -1,0 +1,191 @@
+package notifyrelay.shared.ui.pages.scrcpy
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import notifyrelay.data.config.ScrcpyDefaults
+import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.shared.ui.common.AppPageLazyColumn
+import notifyrelay.shared.ui.common.SectionSmallTitle
+import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.shared.ui.navigation.LocalNavigator
+import notifyrelay.shared.ui.navigation.Route
+import notifyrelay.shared.ui.port.ScrcpySettingsPort
+import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
+import notifyrelay.shared.ui.screen.ScrcpySettingsHost
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Clear
+import top.yukonga.miuix.kmp.icon.extended.Folder
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+
+/**
+ * 屏幕镜像设置页。
+ *
+ * 全局字段与按设备字段在同一页编辑：切换设备只重新读取按设备字段，保存时同时写回两份。
+ */
+@Composable
+fun ScrcpySettingsPage() {
+    val navigator = LocalNavigator.current
+    ScrcpySettingsHost(title = "屏幕镜像", onBack = { navigator.pop() }) { settingsPort ->
+        val selectedDevice by GlobalSelectedDeviceHolder.current()
+        val deviceUuid = selectedDevice?.uuid
+        var settings by remember(deviceUuid, settingsPort) { mutableStateOf(settingsPort.load(deviceUuid)) }
+
+        fun update(next: ScrcpySettings) {
+            settings = next
+            settingsPort.save(deviceUuid, next)
+        }
+
+        AppPageLazyColumn(contentPadding = PaddingValues(0.dp), scrollBehavior = null) {
+            item {
+                SectionSmallTitle("投屏")
+                Card {
+                    SwitchPreference(
+                        title = "启用调试信息",
+                        summary = "在全屏界面显示触点数量、设备分辨率和实时 FPS",
+                        checked = settings.fullscreenDebugInfoEnabled,
+                        onCheckedChange = { update(settings.copy(fullscreenDebugInfoEnabled = it)) },
+                    )
+                    SwitchPreference(
+                        title = "投屏时保持屏幕常亮",
+                        summary = "投屏开始后保持本机屏幕常亮，避免锁屏导致 ADB 断开",
+                        checked = settings.keepScreenOnWhenStreamingEnabled,
+                        onCheckedChange = { update(settings.copy(keepScreenOnWhenStreamingEnabled = it)) },
+                    )
+                    SwitchPreference(
+                        title = "低延迟音频",
+                        summary = "启用低延迟音频路径（可能增加功耗）",
+                        checked = settings.lowLatency,
+                        onCheckedChange = { update(settings.copy(lowLatency = it)) },
+                    )
+                    ArrowPreference(
+                        title = "虚拟按钮排序",
+                        summary = "手动排序预览与全屏时的虚拟按钮，并选择哪些按钮展示在外",
+                        onClick = { navigator.push(Route.SettingsScrcpyVirtualButtons) },
+                    )
+                    SwitchPreference(
+                        title = "全屏显示虚拟按钮",
+                        summary = "在全屏控制页底部显示返回键、主页键等虚拟按钮",
+                        checked = settings.showFullscreenVirtualButtons,
+                        onCheckedChange = { update(settings.copy(showFullscreenVirtualButtons = it)) },
+                    )
+                }
+            }
+
+            item {
+                SectionSmallTitle("scrcpy-server")
+                Card {
+                    Text(
+                        text = "自定义 server jar",
+                        modifier =
+                            Modifier
+                                .padding(horizontal = UiSpacing.CardTitle)
+                                .padding(top = UiSpacing.CardContent, bottom = UiSpacing.FieldLabelBottom),
+                        fontWeight = FontWeight.Medium,
+                    )
+                    ServerUriField(
+                        settingsPort = settingsPort,
+                        uri = settings.customServerUri,
+                        onPicked = { picked -> update(settings.copy(customServerUri = picked)) },
+                        onClear = { update(settings.copy(customServerUri = null)) },
+                    )
+                    Text(
+                        text = "设备侧路径",
+                        modifier =
+                            Modifier
+                                .padding(horizontal = UiSpacing.CardTitle)
+                                .padding(bottom = UiSpacing.FieldLabelBottom),
+                        fontWeight = FontWeight.Medium,
+                    )
+                    TextField(
+                        value = settings.serverRemotePath,
+                        onValueChange = { update(settings.copy(serverRemotePath = it)) },
+                        label = ScrcpyDefaults.SERVER_REMOTE_PATH,
+                        useLabelAsPlaceholder = true,
+                        singleLine = true,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = UiSpacing.CardContent)
+                                .padding(bottom = UiSpacing.CardContent),
+                    )
+                }
+            }
+
+            item {
+                SectionSmallTitle("ADB")
+                Card {
+                    SwitchPreference(
+                        title = "配对时自动启用发现服务",
+                        summary = "打开配对弹窗后自动搜索可用配对端口",
+                        checked = settings.adbPairingAutoDiscoverOnDialogOpen,
+                        onCheckedChange = { update(settings.copy(adbPairingAutoDiscoverOnDialogOpen = it)) },
+                    )
+                    SwitchPreference(
+                        title = "自动重连已配对设备",
+                        summary = "自动发现开启无线调试的设备并尝试连接",
+                        checked = settings.adbAutoReconnectPairedDevice,
+                        onCheckedChange = { update(settings.copy(adbAutoReconnectPairedDevice = it)) },
+                    )
+                    SwitchPreference(
+                        title = "局域网发现",
+                        summary = "发现服务是否覆盖局域网设备",
+                        checked = settings.adbMdnsLanDiscoveryEnabled,
+                        onCheckedChange = { update(settings.copy(adbMdnsLanDiscoveryEnabled = it)) },
+                    )
+                }
+            }
+
+            item { Spacer(Modifier.height(UiSpacing.BottomContent)) }
+        }
+    }
+}
+
+/** server jar 的展示与选择；未选择时以默认文件名作占位。 */
+@Composable
+private fun ServerUriField(
+    settingsPort: ScrcpySettingsPort,
+    uri: String?,
+    onPicked: (String?) -> Unit,
+    onClear: () -> Unit,
+) {
+    TextField(
+        value = uri.orEmpty(),
+        onValueChange = {},
+        readOnly = true,
+        label = DEFAULT_SERVER_JAR,
+        useLabelAsPlaceholder = uri == null,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = UiSpacing.CardContent)
+                .padding(bottom = UiSpacing.CardContent),
+        trailingIcon = {
+            IconButton(onClick = { if (uri != null) onClear() else settingsPort.pickServerJar(onPicked) }) {
+                Icon(MiuixIcons.Clear, contentDescription = "清空")
+            }
+            IconButton(onClick = { settingsPort.pickServerJar(onPicked) }) {
+                Icon(MiuixIcons.Folder, contentDescription = "选择文件")
+            }
+        },
+    )
+}
+
+/** 内置 server jar 的文件名，用作未选择时的占位文本。 */
+private const val DEFAULT_SERVER_JAR = "scrcpy-server-v3.3.4"

@@ -1,9 +1,5 @@
 package com.xzyht.notifyrelay.ui.guide
 
-import android.content.Intent
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -15,11 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.xzyht.notifyrelay.util.saveScrcpyServerUri
-import io.github.miuzarte.scrcpyforandroid.pages.ScrcpyRootScreen
-import io.github.miuzarte.scrcpyforandroid.pages.ScrcpyScreenHost
+import com.xzyht.notifyrelay.ui.screen.SettingsScrcpyScreen
 import notifyrelay.shared.ui.guide.GuidePageFooter
 import notifyrelay.shared.ui.guide.GuidePageHeader
 import notifyrelay.shared.ui.guide.GuideSectionLabel
@@ -245,19 +238,6 @@ internal fun GuideScrcpyPage(
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val serverPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-            if (uri == null) return@rememberLauncherForActivityResult
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-                saveScrcpyServerUri(context, uri, "GuideScrcpyPage")
-            }
-        }
-
     GuideSettingsPage(
         stepLabel = "5 / 6",
         title = "屏幕镜像",
@@ -266,11 +246,7 @@ internal fun GuideScrcpyPage(
         onNext = onNext,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            ScrcpyScreenHost(
-                startScreen = ScrcpyRootScreen.Settings,
-                onPickServer = { serverPicker.launch(arrayOf("application/java-archive", "application/octet-stream", "*/*")) },
-                onExit = onBack,
-            )
+            SettingsScrcpyScreen()
         }
     }
 }

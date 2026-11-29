@@ -18,7 +18,7 @@ import notifyrelay.shared.ui.port.LocalFileSharePort
 import notifyrelay.shared.ui.port.LocalFileTransferHistoryPort
 import notifyrelay.shared.ui.port.LocalGlassRenderPort
 import notifyrelay.shared.ui.port.LocalIntentLaunchPort
-import notifyrelay.shared.ui.port.LocalScrcpyPort
+import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
 import notifyrelay.shared.ui.port.LocalSystemBarPort
 import notifyrelay.shared.ui.port.LocalThemePort
 import notifyrelay.shared.ui.port.LocalToastPort
@@ -174,7 +174,7 @@ fun ProvideDesktopUiPorts(
         LocalFileSharePort provides DataLayerDesktop.fileShare,
         LocalFileTransferHistoryPort provides StoredFileTransferHistoryPort,
         LocalFilePickerPort provides filePicker,
-        LocalScrcpyPort provides DesktopScrcpyPort,
+        LocalScrcpySettingsPort provides DesktopScrcpySettingsPort,
         content = content,
     )
 }

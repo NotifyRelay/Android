@@ -66,10 +66,11 @@ import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.navigation.rememberNavigator
 import notifyrelay.shared.ui.pages.ClipboardSyncPage
 import notifyrelay.shared.ui.pages.MusicControlPage
-import notifyrelay.shared.ui.pages.ScrcpySettingsPage
 import notifyrelay.shared.ui.pages.UISuperIslandSettings
 import notifyrelay.shared.ui.pages.chat.UIChatTest
 import notifyrelay.shared.ui.pages.history.LocalNotificationActionPort
+import notifyrelay.shared.ui.pages.scrcpy.ScrcpyAdvancedPage
+import notifyrelay.shared.ui.pages.scrcpy.ScrcpySettingsPage
 import notifyrelay.shared.ui.port.ThemeBaseIndex
 import notifyrelay.shared.ui.screen.DeveloperModeScreen
 import notifyrelay.shared.ui.screen.DeviceForwardScreen
@@ -635,7 +636,7 @@ private fun DesktopRoot(
             }
             entry<Route.SettingsScrcpy> { ScrcpySettingsPage() }
             // 高级设置与基础设置同页：桌面端参数集较移动端少，不再分组
-            entry<Route.ScrcpyAdvanced> { ScrcpySettingsPage() }
+            entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedPage() }
         }
     }
 }

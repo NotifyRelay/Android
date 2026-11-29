@@ -1,63 +1,77 @@
 package notifyrelay.data
 
-import notifyrelay.data.config.ScrcpyAudioOutputMode
 import notifyrelay.data.config.ScrcpyOptions
 import notifyrelay.data.config.ScrcpySettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * scrcpy 参数串契约测试。
- *
- * 断言追加顺序与 Windows 端 `ScrcpyConfigBuilder.Build` 一致，防止参数拼装漂移。
- */
+/** scrcpy 参数串契约测试：断言参数集合与顺序，防止拼装漂移。 */
 class ScrcpyOptionsTest {
     @Test
     fun defaultSettingsProduceExpectedArguments() {
         val args = ScrcpyOptions.buildArguments(ScrcpySettings(), "192.168.1.5:5555")
-        // 默认值对齐 Android 端 ScrcpyDefaults：关闭屏幕默认关、码率 8.0、帧率与显示 id 留空
-        assertEquals(listOf("-s", "192.168.1.5:5555", "--video-bit-rate=8M", "--audio-bit-rate=128K"), args)
+        assertEquals(
+            listOf(
+                "-s",
+                "192.168.1.5:5555",
+                "--video-codec=h264",
+                "--video-bit-rate=8M",
+                "--audio-codec=opus",
+                "--audio-bit-rate=128K",
+                "--audio-source=playback",
+                "--audio-dup",
+            ),
+            args,
+        )
     }
 
     @Test
-    fun audioOnlyModeShortCircuitsVideoOptions() {
-        val args =
-            ScrcpyOptions.buildArguments(
-                ScrcpySettings(disableVideoForwarding = true),
-                "serial",
-            )
-        assertEquals(listOf("-s", "serial", "--no-video", "--audio-source=playback", "--audio-dup", "--audio-bit-rate=128K"), args)
+    fun disabledAudioAddsNoAudioFlag() {
+        val args = ScrcpyOptions.buildArguments(ScrcpySettings(audioEnabled = false), "serial")
+        assertTrue(args.contains("--no-audio"))
+        assertTrue(args.none { it.startsWith("--audio-bit-rate") })
+    }
+
+    @Test
+    fun disabledVideoAddsNoVideoFlagAndSkipsVideoOptions() {
+        val args = ScrcpyOptions.buildArguments(ScrcpySettings(noVideo = true, maxSize = "1920"), "serial")
+        assertTrue(args.contains("--no-video"))
         assertTrue(args.none { it.startsWith("--max-size") })
     }
 
     @Test
-    fun audioOutputModeMapsToFlags() {
-        val remote = ScrcpyOptions.buildArguments(ScrcpySettings(audioOutputMode = ScrcpyAudioOutputMode.REMOTE), "s")
-        assertTrue(remote.contains("--no-audio"))
-        val both = ScrcpyOptions.buildArguments(ScrcpySettings(audioOutputMode = ScrcpyAudioOutputMode.BOTH), "s")
-        assertTrue(both.contains("--audio-dup"))
-        val desktop = ScrcpyOptions.buildArguments(ScrcpySettings(audioOutputMode = ScrcpyAudioOutputMode.DESKTOP), "s")
-        assertTrue(desktop.none { it == "--no-audio" || it == "--audio-dup" })
-    }
-
-    @Test
-    fun startAppIsPlacedBeforeOtherArguments() {
+    fun startAppIsPlacedAfterSerial() {
         val args = ScrcpyOptions.buildArguments(ScrcpySettings(), "serial", startApp = "com.example")
         assertEquals("--start-app=com.example", args[2])
     }
 
     @Test
-    fun codecOptionExpandsIntoSeparateArguments() {
-        // 下标 1 对应 h264 + OMX.qcom 编码器，应展开为两个独立参数
-        val args = ScrcpyOptions.buildArguments(ScrcpySettings(videoCodec = 1), "serial")
-        assertTrue(args.contains("--video-codec=h264"))
-        assertTrue(args.contains("--video-encoder=OMX.qcom.video.encoder.avc"))
+    fun codecIdentifiersArePassedThrough() {
+        val args =
+            ScrcpyOptions.buildArguments(
+                ScrcpySettings(
+                    videoCodec = "h265",
+                    videoEncoder = "c2.android.hevc.encoder",
+                    audioCodec = "aac",
+                    audioEncoder = "c2.android.aac.encoder",
+                ),
+                "serial",
+            )
+        assertTrue(args.contains("--video-codec=h265"))
+        assertTrue(args.contains("--video-encoder=c2.android.hevc.encoder"))
+        assertTrue(args.contains("--audio-codec=aac"))
+        assertTrue(args.contains("--audio-encoder=c2.android.aac.encoder"))
+    }
+
+    @Test
+    fun emptyCodecOmitted() {
+        val args = ScrcpyOptions.buildArguments(ScrcpySettings(videoCodec = "", audioCodec = ""), "serial")
+        assertTrue(args.none { it.startsWith("--video-codec") || it.startsWith("--audio-codec") })
     }
 
     @Test
     fun bitrateWithoutUnitGetsSuffix() {
-        // 配置存数值，命令行必须带单位，否则 scrcpy 报 "Could not parse bit-rate"
         val args = ScrcpyOptions.buildArguments(ScrcpySettings(videoBitrate = "8.0", audioBitrate = "128"), "s")
         assertTrue(args.contains("--video-bit-rate=8M"))
         assertTrue(args.contains("--audio-bit-rate=128K"))
@@ -77,13 +91,25 @@ class ScrcpyOptionsTest {
     }
 
     @Test
+    fun cropRequiresAllFourPositions() {
+        val full = ScrcpyOptions.buildArguments(ScrcpySettings(cropWidth = "100", cropHeight = "200", cropX = "0", cropY = "10"), "s")
+        assertTrue(full.contains("--crop=100:200:0:10"))
+        val partial = ScrcpyOptions.buildArguments(ScrcpySettings(cropWidth = "100", cropHeight = "200"), "s")
+        assertTrue(partial.none { it.startsWith("--crop") })
+    }
+
+    @Test
     fun virtualDisplayOnlyAppliesWhenStartingApp() {
-        // 对齐 Windows ScrcpyConfigBuilder：--new-display 仅在 --start-app 时追加
-        val withoutApp = ScrcpyOptions.buildArguments(ScrcpySettings(virtualDisplaySize = "1920x1080"), "serial")
+        val withoutApp = ScrcpyOptions.buildArguments(ScrcpySettings(newDisplayWidth = "1920", newDisplayHeight = "1080"), "serial")
         assertTrue(withoutApp.none { it.startsWith("--new-display") })
 
-        val withApp = ScrcpyOptions.buildArguments(ScrcpySettings(virtualDisplaySize = "1920x1080"), "serial", startApp = "com.example")
-        assertTrue(withApp.contains("--new-display=1920x1080"))
+        val withApp =
+            ScrcpyOptions.buildArguments(
+                ScrcpySettings(newDisplayWidth = "1920", newDisplayHeight = "1080", newDisplayDpi = "420"),
+                "serial",
+                startApp = "com.example",
+            )
+        assertTrue(withApp.contains("--new-display=1920x1080/420"))
     }
 
     @Test
@@ -96,11 +122,23 @@ class ScrcpyOptionsTest {
     fun virtualDisplayDisabledOmitsFlag() {
         val args =
             ScrcpyOptions.buildArguments(
-                ScrcpySettings(virtualDisplayEnabled = false, virtualDisplaySize = "1920x1080"),
+                ScrcpySettings(virtualDisplayEnabled = false, newDisplayWidth = "1920", newDisplayHeight = "1080"),
                 "serial",
                 startApp = "com.example",
             )
         assertTrue(args.none { it.startsWith("--new-display") })
+    }
+
+    @Test
+    fun customCameraSizeOverridesPreset() {
+        val custom =
+            ScrcpyOptions.buildArguments(
+                ScrcpySettings(cameraSize = ScrcpyOptions.CAMERA_SIZE_CUSTOM, cameraSizeCustom = "1280x720"),
+                "serial",
+            )
+        assertTrue(custom.contains("--camera-size=1280x720"))
+        val preset = ScrcpyOptions.buildArguments(ScrcpySettings(cameraSize = "1920x1080"), "serial")
+        assertTrue(preset.contains("--camera-size=1920x1080"))
     }
 
     @Test

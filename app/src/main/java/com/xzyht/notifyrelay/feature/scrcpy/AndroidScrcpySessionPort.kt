@@ -1,0 +1,186 @@
+package com.xzyht.notifyrelay.feature.scrcpy
+
+import android.content.Context
+import io.github.miuzarte.scrcpyforandroid.nativecore.NativeAdbService
+import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
+import io.github.miuzarte.scrcpyforandroid.services.PinShortcutManager
+import io.github.miuzarte.scrcpyforandroid.services.fetchConnectedDeviceInfo
+import io.github.miuzarte.scrcpyforandroid.services.toClientOptions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import notifyrelay.base.log.Logger
+import notifyrelay.data.config.ScrcpyDefaults
+import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.shared.ui.port.ScrcpyDeviceCapabilities
+import notifyrelay.shared.ui.port.ScrcpyEncoderLists
+import notifyrelay.shared.ui.port.ScrcpyEndpoint
+import notifyrelay.shared.ui.port.ScrcpySessionPort
+import notifyrelay.shared.ui.port.ScrcpySessionSnapshot
+
+/** 单次 ADB 连接的超时（毫秒）。 */
+private const val ADB_CONNECT_TIMEOUT_MS = 3_000L
+
+/** 连接巡检的超时（毫秒）。 */
+private const val ADB_KEEPALIVE_TIMEOUT_MS = 1_500L
+
+/** 配对端口搜索的超时（毫秒）。 */
+private const val PAIR_DISCOVER_TIMEOUT_MS = 12_000L
+
+/**
+ * Android 端投屏会话端口。
+ *
+ * 连接、配对与投屏会话经子模块的 [NativeAdbService] 与 [Scrcpy] 完成；页面只依赖端口契约。
+ * 全屏控制页跳转由宿主的 [openFullscreen] 实现决定，本类只提供端口默认行为。
+ *
+ * @param context 应用上下文
+ * @param openFullscreenAction 打开全屏控制页的动作
+ */
+class AndroidScrcpySessionPort(
+    private val context: Context,
+    private val openFullscreenAction: (ScrcpyEndpoint, String, ScrcpySettings) -> Unit,
+) : ScrcpySessionPort {
+    private var scrcpy: Scrcpy? = null
+
+    /** 最近一次成功连接的端点；读取设备能力时复用。 */
+    private var lastEndpoint: ScrcpyEndpoint? = null
+    private val videoSizeListeners = mutableSetOf<(Int, Int) -> Unit>()
+    private val listenersLock = Any()
+
+    override suspend fun connect(endpoint: ScrcpyEndpoint): Boolean {
+        val connected =
+            withTimeoutOrNull(ADB_CONNECT_TIMEOUT_MS) {
+                runCatching { NativeAdbService.connect(endpoint.host, endpoint.port) }.isSuccess
+            } ?: false
+        if (connected) lastEndpoint = endpoint
+        return connected
+    }
+
+    override suspend fun disconnect() {
+        runCatching { NativeAdbService.disconnect() }
+    }
+
+    override suspend fun isAdbConnected(): Boolean = NativeAdbService.isConnected()
+
+    override suspend fun keepAlive(): Boolean =
+        withTimeoutOrNull(ADB_KEEPALIVE_TIMEOUT_MS) {
+            if (!NativeAdbService.isConnected()) {
+                false
+            } else {
+                runCatching { NativeAdbService.shell("echo -n 1") }.isSuccess
+            }
+        } ?: false
+
+    override suspend fun discoverPairingPort(includeLanDevices: Boolean): ScrcpyEndpoint? =
+        withContext(Dispatchers.IO) {
+            NativeAdbService
+                .discoverPairingService(timeoutMs = PAIR_DISCOVER_TIMEOUT_MS, includeLanDevices = includeLanDevices)
+                ?.let { ScrcpyEndpoint(it.first, it.second) }
+        }
+
+    override suspend fun discoverConnectPort(includeLanDevices: Boolean): ScrcpyEndpoint? =
+        withContext(Dispatchers.IO) {
+            NativeAdbService
+                .discoverConnectService(timeoutMs = PAIR_DISCOVER_TIMEOUT_MS, includeLanDevices = includeLanDevices)
+                ?.let { ScrcpyEndpoint(it.first, it.second) }
+        }
+
+    override suspend fun pair(
+        host: String,
+        port: Int,
+        code: String,
+    ): Boolean = runCatching { NativeAdbService.pair(host, port, code) }.getOrDefault(false)
+
+    override suspend fun deviceCapabilities(): ScrcpyDeviceCapabilities? {
+        val endpoint = lastEndpoint ?: return null
+        val info =
+            withContext(Dispatchers.IO) {
+                runCatching { fetchConnectedDeviceInfo(endpoint.host, endpoint.port) }.getOrNull()
+            } ?: return null
+        return ScrcpyDeviceCapabilities(
+            supportsAudio = info.sdkInt !in 0..<30,
+            supportsCamera = info.sdkInt !in 0..<31,
+            model = info.model,
+        )
+    }
+
+    override fun startSession(settings: ScrcpySettings): Boolean {
+        val instance =
+            Scrcpy(
+                appContext = context.applicationContext,
+                customServerUri = settings.customServerUri,
+                serverRemotePath = settings.serverRemotePath.ifBlank { ScrcpyDefaults.SERVER_REMOTE_PATH },
+                lowLatency = settings.lowLatency,
+            )
+        scrcpy = instance
+        return runCatching {
+            kotlinx.coroutines.runBlocking { instance.start(settings.toClientOptions()) }
+            true
+        }.onFailure { error -> Logger.e(TAG, "投屏启动失败", error) }.getOrDefault(false)
+    }
+
+    override fun stopSession() {
+        val instance = scrcpy ?: return
+        runCatching { kotlinx.coroutines.runBlocking { instance.stop() } }
+            .onFailure { error -> Logger.e(TAG, "投屏停止失败", error) }
+        scrcpy = null
+    }
+
+    override fun isSessionRunning(): Boolean = scrcpy?.isStarted() == true
+
+    override fun sessionSnapshot(): ScrcpySessionSnapshot? {
+        val info = scrcpy?.getCurrentSession() ?: return null
+        return ScrcpySessionSnapshot(
+            deviceName = info.deviceName,
+            width = info.width,
+            height = info.height,
+            codecLabel = info.codec?.string.orEmpty(),
+        )
+    }
+
+    override fun addVideoSizeListener(listener: (Int, Int) -> Unit) {
+        synchronized(listenersLock) { videoSizeListeners += listener }
+        scrcpy?.let { instance ->
+            // 画面尺寸变化经引擎回调，页面侧监听直接挂到引擎上
+            io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
+                .addVideoSizeListener(listener)
+        }
+    }
+
+    override fun removeVideoSizeListener(listener: (Int, Int) -> Unit) {
+        synchronized(listenersLock) { videoSizeListeners -= listener }
+        io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
+            .removeVideoSizeListener(listener)
+    }
+
+    override suspend fun listEncoders(): ScrcpyEncoderLists {
+        val instance = scrcpy ?: error("投屏会话未启动")
+        val (video, audio) = instance.listings.getEncoders(forceRefresh = true)
+        return ScrcpyEncoderLists(
+            videoEncoders = video.map { it.id },
+            audioEncoders = audio.map { it.id },
+            videoEncoderTypes = video.associate { it.id to it.type.s },
+            audioEncoderTypes = audio.associate { it.id to it.type.s },
+        )
+    }
+
+    override suspend fun listCameraSizes(): List<String> {
+        val instance = scrcpy ?: error("投屏会话未启动")
+        return instance.listings.getCameraSizes(forceRefresh = true)
+    }
+
+    override fun openFullscreen(
+        endpoint: ScrcpyEndpoint,
+        deviceName: String,
+        settings: ScrcpySettings,
+    ) = openFullscreenAction(endpoint, deviceName, settings)
+
+    override fun createPinnedShortcut(
+        endpoint: ScrcpyEndpoint,
+        deviceName: String,
+    ): Boolean = PinShortcutManager.createPinnedShortcut(context, deviceName, endpoint.host, endpoint.port)
+
+    private companion object {
+        const val TAG = "AndroidScrcpySession"
+    }
+}

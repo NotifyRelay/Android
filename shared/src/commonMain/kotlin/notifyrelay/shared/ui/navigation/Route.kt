@@ -59,6 +59,13 @@ sealed interface Route : NavKey {
     data object SettingsScrcpy : Route
 
     /**
+     * 设置-屏幕镜像-虚拟按钮排序子页
+     * Settings scrcpy virtual button order sub page
+     */
+    @Serializable
+    data object SettingsScrcpyVirtualButtons : Route
+
+    /**
      * 设置-关于子页面
      * Settings about sub page
      */

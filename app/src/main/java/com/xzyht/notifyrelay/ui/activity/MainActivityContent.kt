@@ -14,9 +14,9 @@ import com.xzyht.notifyrelay.ui.activity.GuideActivity
 import com.xzyht.notifyrelay.ui.common.SetupSystemBars
 import com.xzyht.notifyrelay.ui.pages.UIAbout
 import com.xzyht.notifyrelay.ui.screen.ScrcpyAdvancedScreen
+import com.xzyht.notifyrelay.ui.screen.ScrcpyDeviceScreen
 import com.xzyht.notifyrelay.ui.screen.SettingsScrcpyScreen
-import io.github.miuzarte.scrcpyforandroid.pages.ScrcpyRootScreen
-import io.github.miuzarte.scrcpyforandroid.pages.ScrcpyScreenHost
+import com.xzyht.notifyrelay.ui.screen.SettingsScrcpyVirtualButtonsScreen
 import notifyrelay.base.util.ThemeSettingsManager
 import notifyrelay.shared.ui.common.NotifyRelayTheme
 import notifyrelay.shared.ui.navigation.AppNavDisplay
@@ -105,11 +105,11 @@ internal fun MainActivityContent(navigator: Navigator) {
                                 )
                             }
                         },
-                        forwardContent = { DeviceForwardScreen(filterViewModel = filterViewModel, clipboardSync = { ClipboardSyncPage() }, musicControl = { MusicControlPage() }, scrcpyScreen = { device, onAdvanced -> ScrcpyScreenHost(startScreen = ScrcpyRootScreen.Device, selectedDevice = device?.let { notifyrelay.data.model.SelectedDeviceInfo(it.displayName, it.ip, it.deviceType) }, onOpenAdvanced = onAdvanced) }) },
+                        forwardContent = { DeviceForwardScreen(filterViewModel = filterViewModel, clipboardSync = { ClipboardSyncPage() }, musicControl = { MusicControlPage() }, scrcpyScreen = { _, _ -> ScrcpyDeviceScreen() }) },
                         settingsContent = { SettingsScreen() },
                     )
                 }
-                entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen(navigator) }
+                entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen() }
                 entry<Route.SettingsRemoteFilter> {
                     SettingsRemoteFilterScreen()
                 }
@@ -154,6 +154,9 @@ internal fun MainActivityContent(navigator: Navigator) {
                 }
                 entry<Route.SettingsScrcpy> {
                     SettingsScrcpyScreen()
+                }
+                entry<Route.SettingsScrcpyVirtualButtons> {
+                    SettingsScrcpyVirtualButtonsScreen()
                 }
                 entry<Route.SettingsAbout> {
                     SettingsAboutScreen { UIAbout() }
