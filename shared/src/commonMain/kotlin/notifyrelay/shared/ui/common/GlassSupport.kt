@@ -15,6 +15,11 @@ import notifyrelay.shared.ui.port.LocalGlassRenderPort
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
 
 /**
  * 当前页面的玻璃采样源。
@@ -57,3 +62,46 @@ fun GlassBackdropHost(
         }
     }
 }
+
+/** 页面内嵌玻璃表面的投影档位：卡片与按钮随内容浮起，输入框不投影。 */
+enum class GlassSurfaceShadow {
+    /** 不投影。 */
+    None,
+
+    /** 常规投影。 */
+    Regular,
+}
+
+/**
+ * 页面内嵌元素的玻璃表面。
+ *
+ * 卡片、输入框与按钮共用这一处构造：取宿主下发的采样源为该表面做模糊，再叠材质颜色层、
+ * 受光边缘与投影。折射一律关闭——这些组件在一页里成组出现，每个实例都是一次独立的背景采样，
+ * 开启折射会让着色器开销随实例数线性上升。
+ *
+ * 修饰符按参数记忆，重组不重建模糊管线。
+ *
+ * @param backdrop 宿主下发的页面采样源。
+ * @param shape 表面轮廓，与裁剪、描边共用。
+ * @param material 模糊半径与颜色层。
+ * @param isDark 是否深色主题，决定描边与投影的明暗。
+ * @param shadow 投影档位。
+ */
+@Composable
+fun rememberGlassSurface(
+    backdrop: Backdrop,
+    shape: GlassShape,
+    material: GlassMaterial,
+    isDark: Boolean,
+    shadow: GlassSurfaceShadow = GlassSurfaceShadow.Regular,
+): Modifier =
+    remember(backdrop, shape, material, isDark, shadow) {
+        Modifier.glassPanel(
+            backdrop = backdrop,
+            shape = shape,
+            material = material,
+            stroke = GlassEdgeStrokes.forTheme(isDark, GlassEdgeStrokes.SmallLight, GlassEdgeStrokes.SmallDark),
+            shadow = if (shadow == GlassSurfaceShadow.Regular) GlassShadows.Regular else null,
+            shading = false,
+        )
+    }

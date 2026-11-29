@@ -14,8 +14,6 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 按玻璃开关分流的弹窗。
- *
- * 宿主提供了采样源（玻璃渲染开启）时用 [GlassDialog]，否则用 [WindowDialog]。
  * 两者参数取各自默认值，动效随玻璃开关切换。
  *
  * @param show 是否显示。

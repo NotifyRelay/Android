@@ -113,7 +113,10 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
                 title = "叠加层",
                 summary = "媒体卡、超级岛与通知卡片的显示设置",
                 onClick = { navigator.push(Route.SettingsOverlay) },
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier =
+                    Modifier
+                        .navTransitionSource(Route.SettingsOverlay, containerColor = colorScheme.surfaceContainer)
+                        .padding(horizontal = 16.dp),
             )
             HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         }
