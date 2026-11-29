@@ -102,6 +102,8 @@ miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref =
 # miuix-glass：OS4 玻璃材质组件。传递依赖 miuix-blur（minSdk 33），因此仅 :shared 与 :app 可使用。
 miuix-glass-kmp = { group = "top.yukonga.miuix.kmp", name = "miuix-glass", version.ref = "miuix" }
 # miuix-window：桌面 JVM 窗口与标题栏（MiuixWindow / WindowDraggableArea / MiuixCaptionBar）。
+# miuix-glass-icons：玻璃风格图标集（MiuixIcons.Glass.*），与 miuix-glass 同版本线。
+miuix-glass-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-glass-icons", version.ref = "miuix" }
 miuix-window = { group = "top.yukonga.miuix.kmp", name = "miuix-window", version.ref = "miuix" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastorePreferences" }
 androidx-datastore = { group = "androidx.datastore", name = "datastore", version.ref = "datastore" }

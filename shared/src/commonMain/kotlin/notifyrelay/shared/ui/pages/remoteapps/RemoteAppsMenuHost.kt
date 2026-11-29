@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.domain.feature.appslist.model.RemoteAppInfo
+import notifyrelay.shared.ui.common.AppDialogButton
 import notifyrelay.shared.ui.dialog.AppDialog
 import notifyrelay.shared.ui.viewmodel.RemoteAppsViewModel
 import top.yukonga.miuix.kmp.theme.LocalDismissState
@@ -83,14 +84,15 @@ fun AppContextMenu(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
-            top.yukonga.miuix.kmp.basic.TextButton(
+            AppDialogButton(
                 text = "关闭",
                 onClick = { dismiss?.invoke() },
             )
             if (showPinButton && onPin != null && onUnpin != null) {
                 Spacer(modifier = Modifier.width(8.dp))
-                top.yukonga.miuix.kmp.basic.TextButton(
+                AppDialogButton(
                     text = if (isPinned) "取消置顶" else "置顶",
+                    primary = true,
                     onClick = {
                         if (isPinned) onUnpin() else onPin()
                         dismiss?.invoke()

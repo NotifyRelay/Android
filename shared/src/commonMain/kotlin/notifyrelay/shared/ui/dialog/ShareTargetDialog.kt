@@ -21,11 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
+import notifyrelay.shared.ui.common.AppCard
 import notifyrelay.shared.ui.common.bytesToReadable
 import notifyrelay.shared.ui.port.LocalFileSharePort
 import notifyrelay.shared.ui.port.ShareFile
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -107,7 +107,7 @@ private fun DialogBody(
                 color = colorScheme.onSurfaceSecondary,
             )
         } else {
-            Card {
+            AppCard {
                 Column(
                     modifier =
                         Modifier

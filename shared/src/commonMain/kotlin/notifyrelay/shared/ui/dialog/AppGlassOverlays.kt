@@ -1,7 +1,9 @@
 package notifyrelay.shared.ui.dialog
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import notifyrelay.shared.ui.common.LocalGlassBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassDialog
@@ -68,9 +70,16 @@ fun AppDialog(
  * 宿主提供了采样源（玻璃渲染开启）时用 [GlassBottomSheet]，否则用 [WindowBottomSheet]。
  * 两者参数取各自默认值，动效随玻璃开关切换。
  *
+ * 玻璃形态支持渐进模糊头部：头部浮在内容之上，内容滚动时头部出现渐进模糊带。
+ * 此时 [headerBottomContent] 贴在标题下方，[content] 收到的内边距需应用到滚动容器，
+ * 使初始内容避开浮起的头部。
+ *
  * @param show 是否显示。
  * @param title 标题；null 表示不显示。
  * @param onDismissRequest 请求关闭时的回调。
+ * @param progressiveBlur 玻璃形态下是否启用渐进模糊头部。
+ * @param headerBottomContent 头部标题下方的固定内容。
+ * @param scrollOffset 内容滚动偏移（像素）；为 null 时由嵌套滚动自动跟踪。
  * @param content 抽屉内容。
  */
 @Composable
@@ -78,7 +87,10 @@ fun AppBottomSheet(
     show: Boolean,
     title: String?,
     onDismissRequest: () -> Unit,
-    content: @Composable () -> Unit,
+    progressiveBlur: Boolean = false,
+    headerBottomContent: @Composable () -> Unit = {},
+    scrollOffset: (() -> Float)? = null,
+    content: @Composable (PaddingValues) -> Unit,
 ) {
     val backdrop = LocalGlassBackdrop.current
     if (backdrop != null) {
@@ -87,7 +99,10 @@ fun AppBottomSheet(
             show = show,
             backdrop = backdrop,
             title = title,
-            content = { content() },
+            progressiveBlur = progressiveBlur,
+            headerBottomContent = headerBottomContent,
+            scrollOffset = scrollOffset,
+            content = { padding -> content(padding) },
         )
         return
     }
@@ -109,6 +124,6 @@ fun AppBottomSheet(
         allowDismiss = true,
         enableNestedScroll = true,
         motion = appSheetMotion(),
-        content = { content() },
+        content = { content(PaddingValues(0.dp)) },
     )
 }

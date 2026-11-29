@@ -8,7 +8,7 @@ import notifyrelay.base.util.decodeImageBitmap
 import notifyrelay.data.Storage
 import notifyrelay.desktop.DataLayerDesktop
 import notifyrelay.shared.ui.port.ClipboardPort
-import notifyrelay.shared.ui.port.GlassRenderPort
+import notifyrelay.shared.ui.port.GlassRenderPortBase
 import notifyrelay.shared.ui.port.IntentLaunchPort
 import notifyrelay.shared.ui.port.LocalBitmapPort
 import notifyrelay.shared.ui.port.LocalClipboardPort
@@ -110,14 +110,14 @@ internal object DesktopThemePort : ThemePort {
     }
 }
 
+/** 桌面端玻璃渲染开关的存储键。 */
+private const val KEY_GLASS_RENDER_ENABLED = "glass_render_enabled"
+
 /** 桌面端玻璃渲染开关：持久化到公共端 Storage，默认关闭。 */
-internal object DesktopGlassRenderPort : GlassRenderPort {
-    private const val KEY_GLASS_RENDER_ENABLED = "glass_render_enabled"
-
-    override fun enabled(): Boolean = Storage.getBoolean(KEY_GLASS_RENDER_ENABLED, false)
-
-    override fun setEnabled(enabled: Boolean) = Storage.putBoolean(KEY_GLASS_RENDER_ENABLED, enabled)
-}
+internal object DesktopGlassRenderPort : GlassRenderPortBase(
+    readEnabled = { Storage.getBoolean(KEY_GLASS_RENDER_ENABLED, false) },
+    writeEnabled = { Storage.putBoolean(KEY_GLASS_RENDER_ENABLED, it) },
+)
 
 /** 桌面端系统栏：无对应概念，空实现。 */
 private object DesktopSystemBarPort : SystemBarPort {

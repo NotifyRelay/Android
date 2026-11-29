@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import notifyrelay.shared.ui.common.GlassBackdropHost
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -17,6 +18,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 返回只在这一层判定：栈深大于 1 才 pop，否则交给系统处理（桌面关窗、Android 退栈到空）。
  *
  * 玻璃采样源在此建立：页面内容进 [GlassBackdropHost] 的录制层，供本层与下层玻璃组件采样。
+ *
+ * 导航动效取 [NavTransitions.Expansion]：绑定 navTransitionSource 的组件展开为目标页，
+ * 未绑定的路由回落到默认的横向滑动。
  *
  * @param navigator 当前导航器。
  * @param modifier 外层容器的修饰符；调用方在此叠加自身的布局约束。
@@ -36,6 +40,7 @@ fun AppNavDisplay(
                     navigator.pop()
                 }
             },
+            transition = NavTransitions.Expansion,
             content = content,
         )
     }

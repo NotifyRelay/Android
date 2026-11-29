@@ -17,10 +17,12 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -55,9 +57,9 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Community
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.glass.Community
+import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.nav.gesture.PredictiveBackHandler
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -126,7 +128,15 @@ fun MainScreen(
     // 底栏始终为玻璃形态，因此始终建立不含自身的采样源：内容进录制层，底栏作为兄弟节点
     // 悬浮在它之上。弹窗等其余玻璃组件仍受开关控制，未开启时不下发采样源。
     val barBackdrop = rememberLayerBackdrop()
-    val overlayBackdrop = if (LocalGlassRenderPort.current.enabled()) barBackdrop else null
+    // 订阅玻璃开关：切换后弹窗与抽屉的采样源随之启停
+    val glassPort = LocalGlassRenderPort.current
+    var glassEnabled by remember { mutableStateOf(glassPort.enabled()) }
+    DisposableEffect(glassPort) {
+        val listener = { glassEnabled = glassPort.enabled() }
+        glassPort.addListener(listener)
+        onDispose { glassPort.removeListener(listener) }
+    }
+    val overlayBackdrop = if (glassEnabled) barBackdrop else null
     val layoutDirection = LocalLayoutDirection.current
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -286,9 +296,9 @@ val BottomBarClearance = 72.dp
 /** 底栏三个目的地，顺序与 Pager 页序一致。 */
 private val MAIN_BOTTOM_ITEMS =
     listOf(
-        Triple("历史", MiuixIcons.Community, 0),
-        Triple("设备互联与增强", MiuixIcons.Settings, 1),
-        Triple("设置", MiuixIcons.Tune, 2),
+        Triple("历史", MiuixIcons.Glass.Community, 0),
+        Triple("设备互联与增强", MiuixIcons.Glass.SettingsOutline, 1),
+        Triple("设置", MiuixIcons.Glass.Tune, 2),
     )
 
 /**

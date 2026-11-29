@@ -39,6 +39,8 @@ kotlin {
             // 玻璃材质组件（悬浮底栏的玻璃形态）。传递引入 miuix-blur，其 AAR 要求 minSdk 33，
             // :shared 与 :app 的 minSdk 因此取 33。
             implementation(libs.miuix.glass.kmp)
+            // 玻璃风格图标集（MiuixIcons.Glass.*），供玻璃底栏与弹窗使用。
+            implementation(libs.miuix.glass.icons)
             implementation(libs.kotlinx.serialization.json)
             // ViewModel 在公共源集的承载
             implementation(libs.androidx.lifecycle.viewmodel)

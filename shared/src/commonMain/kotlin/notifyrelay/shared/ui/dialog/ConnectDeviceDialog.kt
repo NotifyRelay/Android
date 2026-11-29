@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import notifyrelay.domain.feature.device.model.DeviceInfo
+import notifyrelay.shared.ui.common.AppDialogButton
 import notifyrelay.shared.ui.dialog.AppDialog
-import top.yukonga.miuix.kmp.basic.TextButton
 
 /**
  * 连接设备弹窗
@@ -28,13 +28,14 @@ fun ConnectDeviceDialog(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(
+            AppDialogButton(
                 text = "连接",
+                primary = true,
                 onClick = {
                     onConnect(device)
                 },
             )
-            TextButton(
+            AppDialogButton(
                 text = "取消",
                 onClick = onDismiss,
             )

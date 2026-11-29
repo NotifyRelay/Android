@@ -22,6 +22,7 @@ import notifyrelay.shared.ui.pages.UIAppearance
 import notifyrelay.shared.ui.pages.UILocalFilter
 import notifyrelay.shared.ui.pages.UIRemoteFilter
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -60,35 +61,50 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
             title = "远程过滤",
             summary = "远程通知过滤与黑白名单",
             onClick = { navigator.push(Route.SettingsRemoteFilter) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .navTransitionSource(Route.SettingsRemoteFilter, containerColor = colorScheme.surfaceContainer)
+                    .padding(horizontal = 16.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         ArrowPreference(
             title = "本地过滤",
             summary = "本机通知过滤设置",
             onClick = { navigator.push(Route.SettingsLocalFilter) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .navTransitionSource(Route.SettingsLocalFilter, containerColor = colorScheme.surfaceContainer)
+                    .padding(horizontal = 16.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         ArrowPreference(
             title = "超级岛",
             summary = "超级岛读取、显示与镜像过滤",
             onClick = { navigator.push(Route.SettingsSuperIsland) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .navTransitionSource(Route.SettingsSuperIsland, containerColor = colorScheme.surfaceContainer)
+                    .padding(horizontal = 16.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         ArrowPreference(
             title = "屏幕镜像",
             summary = "Scrcpy 屏幕镜像设置",
             onClick = { navigator.push(Route.SettingsScrcpy) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .navTransitionSource(Route.SettingsScrcpy, containerColor = colorScheme.surfaceContainer)
+                    .padding(horizontal = 16.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         ArrowPreference(
             title = "外观",
             summary = "外观模式设置",
             onClick = { navigator.push(Route.SettingsAppearance) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .navTransitionSource(Route.SettingsAppearance, containerColor = colorScheme.surfaceContainer)
+                    .padding(horizontal = 16.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         // 叠加层为桌面端专有能力：Android 端不显示该入口
@@ -105,7 +121,10 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
             title = "关于",
             summary = "版本、更新与下载设置",
             onClick = { navigator.push(Route.SettingsAbout) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .navTransitionSource(Route.SettingsAbout, containerColor = colorScheme.surfaceContainer)
+                    .padding(horizontal = 16.dp),
         )
         if (isDeveloperModeEnabled) {
             HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
@@ -113,7 +132,10 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
                 title = "开发者选项",
                 summary = "开发者调试设置",
                 onClick = { navigator.push(Route.SettingsDeveloperMode) },
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier =
+                    Modifier
+                        .navTransitionSource(Route.SettingsDeveloperMode, containerColor = colorScheme.surfaceContainer)
+                        .padding(horizontal = 16.dp),
             )
         }
     }

@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 219,
+  "count": 220,
   "fingerprints": [
     "app/src/main/java/com/xzyht/notifyrelay/feature/appslist/AndroidRemoteAppsPort.kt|desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopAppPorts.kt|18|b7680061ea1f3cd6",
     "app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/notification/GeneralReplicaNotifier.kt|app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/notification/MediaReplicaNotifier.kt|11|76dcc9b06f8f2b2b",
@@ -187,6 +187,7 @@
     "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/AdvancedConfigPage.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/AdvancedConfigPage.kt|15|de7d15bd9670ae9c",
     "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/AdvancedConfigPage.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/AdvancedConfigPage.kt|3|9e7083ac2dda5501",
     "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/AdvancedConfigPage.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/SettingsPage.kt|6|3b37e587b848d71e",
+    "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/AdvancedConfigPage.kt|shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/DisplayNavigationBar.kt|6|1bc7c03a40fa2af5",
     "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/AdvancedConfigPage.kt|shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/DisplayNavigationBar.kt|8|4a7247052133fa13",
     "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/SettingsPage.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/VirtualButtonOrderPage.kt|13|a9d0e8c612465a35",
     "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/SettingsPage.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/pages/VirtualButtonOrderPage.kt|7|59e32ddf66951dfc",

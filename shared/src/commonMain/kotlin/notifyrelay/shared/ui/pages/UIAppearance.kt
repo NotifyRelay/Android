@@ -78,7 +78,7 @@ fun UIAppearance(
         )
         SwitchPreference(
             title = "玻璃渲染",
-            summary = "弹窗与底部抽屉使用玻璃动效；采样与着色器开销较高，默认关闭",
+            summary = "弹窗、抽屉、输入框、卡片与页签使用玻璃材质；采样与着色器开销较高，默认关闭",
             checked = glassEnabled,
             onCheckedChange = { enabled ->
                 glassEnabled = enabled

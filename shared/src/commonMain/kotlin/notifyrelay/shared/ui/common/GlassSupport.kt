@@ -4,6 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import notifyrelay.shared.ui.port.LocalGlassRenderPort
@@ -33,7 +38,15 @@ fun GlassBackdropHost(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    if (!LocalGlassRenderPort.current.enabled()) {
+    val glassPort = LocalGlassRenderPort.current
+    // 订阅开关：值变化时重建录制层，页面随即在玻璃与非玻璃形态间切换
+    var enabled by remember { mutableStateOf(glassPort.enabled()) }
+    DisposableEffect(glassPort) {
+        val listener = { enabled = glassPort.enabled() }
+        glassPort.addListener(listener)
+        onDispose { glassPort.removeListener(listener) }
+    }
+    if (!enabled) {
         content()
         return
     }

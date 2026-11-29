@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -168,11 +170,14 @@ fun FilterListSection(
         show = showBuiltinSheet,
         title = "默认黑名单",
         onDismissRequest = { showBuiltinSheet = false },
-    ) {
+        progressiveBlur = true,
+    ) { innerPadding ->
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(innerPadding)
                     .padding(vertical = 8.dp),
         ) {
             defaultEntries.forEach { entry ->
@@ -194,11 +199,14 @@ fun FilterListSection(
         show = showCustomSheet,
         title = "手动黑名单",
         onDismissRequest = { showCustomSheet = false },
-    ) {
+        progressiveBlur = true,
+    ) { innerPadding ->
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(innerPadding)
                     .padding(vertical = 8.dp),
         ) {
             manualEntries.forEach { entry ->

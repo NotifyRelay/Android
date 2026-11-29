@@ -29,7 +29,7 @@ import notifyrelay.shared.ui.pages.remoteapps.LocalAppLaunchPort
 import notifyrelay.shared.ui.pages.remoteapps.LocalDisplayPort
 import notifyrelay.shared.ui.port.BitmapPort
 import notifyrelay.shared.ui.port.ClipboardPort
-import notifyrelay.shared.ui.port.GlassRenderPort
+import notifyrelay.shared.ui.port.GlassRenderPortBase
 import notifyrelay.shared.ui.port.IntentLaunchPort
 import notifyrelay.shared.ui.port.LocalBitmapPort
 import notifyrelay.shared.ui.port.LocalClipboardPort
@@ -99,13 +99,17 @@ private class AndroidThemePort(
     }
 }
 
+/**
+ * Android 玻璃渲染开关：持久化到共享偏好，变化时通知监听者。
+ *
+ * 监听者由采样宿主注册，开关切换后立即重建录制层。
+ */
 private class AndroidGlassRenderPort(
     private val context: Context,
-) : GlassRenderPort {
-    override fun enabled(): Boolean = ThemeSettingsManager.isGlassRenderEnabled(context)
-
-    override fun setEnabled(enabled: Boolean) = ThemeSettingsManager.setGlassRenderEnabled(context, enabled)
-}
+) : GlassRenderPortBase(
+        readEnabled = { ThemeSettingsManager.isGlassRenderEnabled(context) },
+        writeEnabled = { ThemeSettingsManager.setGlassRenderEnabled(context, it) },
+    )
 
 private class AndroidSystemBarPort(
     private val view: android.view.View,

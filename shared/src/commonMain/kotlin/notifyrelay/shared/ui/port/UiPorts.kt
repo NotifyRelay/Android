@@ -44,12 +44,21 @@ interface ThemePort {
  *
  * 玻璃渲染的 Backdrop 采样与着色器开销显著，因此默认关闭，由用户在外观设置中显式开启。
  * 两个平台实现各自持久化该值，默认均为关闭。
+ *
+ * 开关变化经监听通知：采样宿主据此重建录制层，界面随即在两种形态间切换。
  */
 interface GlassRenderPort {
     /** 当前是否启用玻璃渲染。 */
     fun enabled(): Boolean
 
+    /** 设置玻璃渲染开关；实现须在值变化后通知监听者。 */
     fun setEnabled(enabled: Boolean)
+
+    /** 注册开关变化监听；同一监听对象只会被通知一次。 */
+    fun addListener(listener: () -> Unit)
+
+    /** 注销开关变化监听。 */
+    fun removeListener(listener: () -> Unit)
 }
 
 /** 主题基准索引取值。 */
@@ -104,6 +113,40 @@ val LocalThemePort =
     staticCompositionLocalOf<ThemePort> {
         error("LocalThemePort 未提供")
     }
+
+/**
+ * 玻璃渲染开关的公共实现骨架。
+ *
+ * 两端各自提供开关值的读写与持久化，监听者的登记与通知由本类统一承担，
+ * 避免同一份通知机制在两端各写一遍。
+ *
+ * @param readEnabled 读取当前开关值。
+ * @param writeEnabled 持久化新的开关值。
+ */
+abstract class GlassRenderPortBase(
+    private val readEnabled: () -> Boolean,
+    private val writeEnabled: (Boolean) -> Unit,
+) : GlassRenderPort {
+    private val listeners = mutableSetOf<() -> Unit>()
+
+    /** 当前开关值；由 [readEnabled] 给出。 */
+    override fun enabled(): Boolean = readEnabled()
+
+    /** 写入开关值并通知监听者；值未变化时不通知。 */
+    override fun setEnabled(enabled: Boolean) {
+        if (readEnabled() == enabled) return
+        writeEnabled(enabled)
+        listeners.toList().forEach { it() }
+    }
+
+    override fun addListener(listener: () -> Unit) {
+        listeners.add(listener)
+    }
+
+    override fun removeListener(listener: () -> Unit) {
+        listeners.remove(listener)
+    }
+}
 
 val LocalGlassRenderPort =
     staticCompositionLocalOf<GlassRenderPort> {
