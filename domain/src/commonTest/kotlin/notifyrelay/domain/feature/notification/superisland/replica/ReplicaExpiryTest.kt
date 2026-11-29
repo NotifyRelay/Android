@@ -8,8 +8,8 @@ import kotlin.test.assertTrue
 /**
  * 验证两端共用的存活判定契约。
  *
- * 判据只看内容变化时刻：来源会周期性重发同一份内容，
- * 若把重发也算作更新，条目永远不会过期。
+ * 判据只看「最近一次收到该来源报文」的时刻：对端在来源存活期间会按保活周期重发同一份内容，
+ * 重发不改变内容但证明来源仍在，因此同样推进存活时刻。
  */
 class ReplicaExpiryTest {
     @Test
@@ -33,6 +33,17 @@ class ReplicaExpiryTest {
             ReplicaTiming.CLOSED_SOURCE_TTL_MS >= ReplicaTiming.SOURCE_REFRESH_INTERVAL_MS,
             "关闭屏蔽窗口须覆盖刷新周期",
         )
+    }
+
+    @Test
+    fun keepaliveRepostExtendsLifetime() {
+        // 同一份内容的保活重发推进存活时刻：越过首个时限后仍存活，
+        // 停止重发一个完整时限后才过期
+        val t0 = 3_000_000L
+        val ttl = ReplicaTiming.NON_MEDIA_VIEW_TTL_MS
+
+        assertFalse(ReplicaExpiry.isExpired(t0 + 8_000L, isMedia = false, nowMs = t0 + ttl + 1))
+        assertTrue(ReplicaExpiry.isExpired(t0 + 8_000L, isMedia = false, nowMs = t0 + 8_000L + ttl + 1))
     }
 
     @Test

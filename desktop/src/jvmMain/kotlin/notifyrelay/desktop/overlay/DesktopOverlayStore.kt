@@ -52,15 +52,23 @@ internal object DesktopOverlayStore {
     /**
      * 超级岛更新。
      *
-     * 内容未变时保留原有的 [SuperIslandEntry.updatedAt]：对端会周期性重发同一份
-     * 报文，若每次都当作新内容就会不断推迟超时回收，条目永远不会被清理。
-     * 只有标题、正文、paramV2 或图片真正变化才算一次更新。
+     * 两条时刻分别推进，互不替代：
+     * - [SuperIslandEntry.receivedAt] 每次报文到达都刷新，表达「来源仍然存在」，是超时回收的唯一判据；
+     * - [SuperIslandEntry.updatedAt] 只在标题、正文、paramV2 或图片真正变化时刷新，表达「内容何时变化」，
+     *   决定是否重新展开以及计时器的换算基准。
+     *
+     * 两者分开是因为对端在来源存活期间会周期性重发同一份内容：只按到达时刻回收会让条目永不消失，
+     * 只按内容变化时刻回收则会让仍在重发的条目在 12 秒后被摘掉、下一轮重发又重建并重新展开。
      */
     fun putSuperIsland(entry: SuperIslandEntry) {
         val previous = superIslands[entry.sourceKey]
+        if (previous == null) {
+            superIslands[entry.sourceKey] = entry
+            return
+        }
         superIslands[entry.sourceKey] =
-            if (previous != null && previous.hasSameContent(entry)) {
-                entry.copy(updatedAt = previous.updatedAt)
+            if (previous.hasSameContent(entry)) {
+                previous.copy(receivedAt = entry.receivedAt)
             } else {
                 entry
             }
@@ -75,8 +83,9 @@ internal object DesktopOverlayStore {
     /**
      * 清理超过展示时限的超级岛。
      *
-     * 过期判据与时限都取自公共层 [ReplicaExpiry] / [ReplicaTiming]，
-     * 与 Android 端同一口径。
+     * 判据是「距最近一次收到该来源报文」的时长，不区分该报文是否改变了内容：
+     * 保活重发证明来源仍在，条目应当继续展示。过期判据与时限都取自公共层
+     * [ReplicaExpiry] / [ReplicaTiming]，与 Android 端同一口径。
      *
      * @return 被移除的条数
      */
@@ -85,7 +94,7 @@ internal object DesktopOverlayStore {
             superIslands
                 .filterValues { entry ->
                     ReplicaExpiry.isExpired(
-                        updatedAtMs = entry.updatedAt,
+                        lastSeenAtMs = entry.receivedAt,
                         isMedia = entry.business == BUSINESS_MEDIA,
                         nowMs = now,
                     )
@@ -104,7 +113,7 @@ internal object DesktopOverlayStore {
     fun nextSuperIslandExpiryInMs(now: Long = System.currentTimeMillis()): Long? =
         superIslands.values.minOfOrNull { entry ->
             ReplicaExpiry.remainingMs(
-                updatedAtMs = entry.updatedAt,
+                lastSeenAtMs = entry.receivedAt,
                 isMedia = entry.business == BUSINESS_MEDIA,
                 nowMs = now,
             )
@@ -214,13 +223,25 @@ internal data class SuperIslandEntry(
     val pics: Map<String, String>?,
     /** 业务标识（如 media / miui_flashlight / battery）。 */
     val business: String? = null,
-    /** 最近一次内容变化时刻（毫秒），用于超时回收。 */
+    /**
+     * 最近一次内容变化时刻（毫秒）。
+     *
+     * 表达「内容何时变化」：决定是否重新展开，并作为远端计时器换算到本地时钟的基准。
+     * 超时回收不看它，见 [receivedAt]。
+     */
     val updatedAt: Long = System.currentTimeMillis(),
+    /**
+     * 最近一次收到该来源报文的时刻（毫秒）。
+     *
+     * 表达「来源仍然存在」：内容变化的重发与同内容的保活重发都会刷新它，是超时回收的唯一判据。
+     */
+    val receivedAt: Long = System.currentTimeMillis(),
 ) {
     /**
      * 判断两份条目是否为同一份内容。
      *
-     * [updatedAt] 不参与比较：它表达的是「内容何时变化」，不是内容本身。
+     * [updatedAt] 与 [receivedAt] 都不参与比较：前者表达内容何时变化，后者表达报文何时到达，
+     * 两者都不是内容本身。
      */
     fun hasSameContent(other: SuperIslandEntry): Boolean =
         title == other.title &&

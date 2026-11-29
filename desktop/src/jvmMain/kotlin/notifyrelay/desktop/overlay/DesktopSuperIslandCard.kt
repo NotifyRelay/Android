@@ -86,8 +86,8 @@ internal fun SuperIslandCard(
     // 摘要胶囊的入参解析只随内容变化重算：形变期间两态内容同时组合
     val bigIsland = remember(entry.paramV2Raw) { extractBigIsland(entry.paramV2Raw) }
 
-    // 登记本条内容在本地被接收的时刻：计时器据此把基准换算到本地时钟，
-    // 对端时钟偏差不进入显示值
+    // 计时器基准取内容变化时刻：载荷里的计时字段只在该时刻重新生成，
+    // 保活重发的同一份载荷不改变基准；对端时钟偏差因此不进入显示值
     CompositionLocalProvider(LocalSuperIslandReceivedAtMs provides entry.updatedAt) {
         // 展开与收起共用折叠态底色：背景由容器单层绘制，组件自身不再画表面
         SuperIslandExpandableCard(

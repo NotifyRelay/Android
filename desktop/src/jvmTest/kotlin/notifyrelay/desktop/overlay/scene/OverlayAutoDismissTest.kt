@@ -13,10 +13,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 验证通知卡片的收起与移除时序。
+ * 验证通知卡片的收起与移除时序，以及超级岛按「最近一次收到报文」回收。
  *
- * 两条时限都由 [NotificationCardsState.tick] 推进；它们同时失效时，
- * 画面会停在展开态而不会自动消失。
+ * 通知卡片的两条时限都由 [NotificationCardsState.tick] 推进；超级岛的回收由
+ * `DesktopOverlayStore.pruneSuperIslands` 推进。两者同时失效时，画面会停在
+ * 展开态而不会自动消失。
  */
 class OverlayAutoDismissTest {
     @AfterTest
@@ -73,14 +74,14 @@ class OverlayAutoDismissTest {
                 text = "正文",
                 paramV2Raw = null,
                 pics = null,
-                updatedAt = 10_000L,
+                receivedAt = 10_000L,
             ),
         )
         val now = 10_000L + ReplicaTiming.NON_MEDIA_VIEW_TTL_MS + 1
         DesktopOverlayStore.pruneSuperIslands(now = now)
         assertTrue(DesktopOverlayStore.superIslands.isEmpty(), "过期超级岛应被移除")
 
-        // 同一 sourceKey 被反复推送：updatedAt 每次刷新，因此永不超时
+        // 同一 sourceKey 在新的到达时刻被推送：存活时刻随之刷新
         DesktopOverlayStore.putSuperIsland(
             SuperIslandEntry(
                 sourceKey = "k",
@@ -89,18 +90,19 @@ class OverlayAutoDismissTest {
                 text = "正文",
                 paramV2Raw = null,
                 pics = null,
-                updatedAt = now,
+                receivedAt = now,
             ),
         )
         DesktopOverlayStore.pruneSuperIslands(now = now + 1)
-        assertTrue(DesktopOverlayStore.superIslands.isNotEmpty(), "刚刷新过的条目不应被移除")
+        assertTrue(DesktopOverlayStore.superIslands.isNotEmpty(), "刚收到报文的条目不应被移除")
         DesktopOverlayStore.removeSuperIsland("k")
     }
 
     @Test
-    fun repeatedSamePayloadDoesNotExtendLifetime() {
+    fun repeatedSamePayloadExtendsLifetime() {
         DesktopOverlayStore.removeSuperIsland("rep")
         val t0 = 5_000_000L
+        val interval = ReplicaTiming.SOURCE_REFRESH_INTERVAL_MS
 
         fun payload(at: Long) =
             SuperIslandEntry(
@@ -110,23 +112,26 @@ class OverlayAutoDismissTest {
                 text = "正文",
                 paramV2Raw = null,
                 pics = null,
-                updatedAt = at,
+                updatedAt = t0,
+                receivedAt = at,
             )
 
         DesktopOverlayStore.putSuperIsland(payload(t0))
-        // 对端周期性重发同一份内容：长度与字段完全一致
-        DesktopOverlayStore.putSuperIsland(payload(t0 + 5_000))
-        DesktopOverlayStore.putSuperIsland(payload(t0 + 10_000))
+        // 对端按保活周期重发同一份内容：内容与首次完全一致
+        DesktopOverlayStore.putSuperIsland(payload(t0 + interval))
+        DesktopOverlayStore.putSuperIsland(payload(t0 + 2 * interval))
 
         val stored = DesktopOverlayStore.superIslands["rep"]
-        assertEquals(t0, stored?.updatedAt, "内容未变时不应刷新更新时间")
+        assertEquals(t0, stored?.updatedAt, "内容未变时不应刷新内容变化时刻")
+        assertEquals(t0 + 2 * interval, stored?.receivedAt, "内容未变时也应刷新到达时刻")
 
-        // 超时判定仍以首次到达时刻为准
-        DesktopOverlayStore.pruneSuperIslands(now = t0 + ReplicaTiming.NON_MEDIA_VIEW_TTL_MS + 1)
-        assertTrue(
-            DesktopOverlayStore.superIslands.isEmpty(),
-            "重复重发不应让条目免于超时回收",
-        )
+        // 判定以最近一次到达为准：越过首个时限后条目仍在
+        DesktopOverlayStore.pruneSuperIslands(now = t0 + interval + ReplicaTiming.NON_MEDIA_VIEW_TTL_MS)
+        assertTrue(DesktopOverlayStore.superIslands.isNotEmpty(), "持续保活的条目不应在内容时限处被摘掉")
+
+        // 停止保活一个完整时限后回收
+        DesktopOverlayStore.pruneSuperIslands(now = t0 + 2 * interval + ReplicaTiming.NON_MEDIA_VIEW_TTL_MS + 1)
+        assertTrue(DesktopOverlayStore.superIslands.isEmpty(), "停止重发后应按时限回收")
     }
 
     @Test
@@ -142,6 +147,7 @@ class OverlayAutoDismissTest {
                 paramV2Raw = null,
                 pics = null,
                 updatedAt = t0,
+                receivedAt = t0,
             ),
         )
         DesktopOverlayStore.putSuperIsland(
@@ -153,11 +159,13 @@ class OverlayAutoDismissTest {
                 paramV2Raw = null,
                 pics = null,
                 updatedAt = t0 + 8_000,
+                receivedAt = t0 + 8_000,
             ),
         )
 
         val stored = DesktopOverlayStore.superIslands["chg"]
-        assertEquals(t0 + 8_000, stored?.updatedAt, "内容变化时应刷新更新时间")
+        assertEquals(t0 + 8_000, stored?.updatedAt, "内容变化时应刷新内容变化时刻")
+        assertEquals(t0 + 8_000, stored?.receivedAt, "内容变化时到达时刻同样推进")
         DesktopOverlayStore.removeSuperIsland("chg")
     }
 
