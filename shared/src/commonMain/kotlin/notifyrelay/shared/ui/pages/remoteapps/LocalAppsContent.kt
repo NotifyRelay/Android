@@ -15,8 +15,6 @@ import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.domain.feature.appslist.model.appMatchesQuery
 import notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import notifyrelay.shared.ui.viewmodel.AppsState
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Settings
 
 /**
  * 本机应用网格。
@@ -54,7 +52,7 @@ fun LocalAppsContent(
     when {
         state.error != null -> AppsErrorState(state.error)
         state.isLoading -> AppsLoadingState()
-        apps.isEmpty() -> AppsEmptyState("暂无应用", MiuixIcons.Settings)
+        apps.isEmpty() -> AppsEmptyState("暂无应用")
         else ->
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 80.dp),

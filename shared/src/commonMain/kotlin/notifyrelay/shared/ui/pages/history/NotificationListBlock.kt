@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,7 +28,11 @@ import androidx.paging.compose.LazyPagingItems
 import notifyrelay.base.util.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.GroupedNotifications
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
+import notifyrelay.shared.ui.common.FileTypeIcon
+import notifyrelay.shared.ui.common.FileTypeResolver
 import notifyrelay.shared.ui.screen.BottomBarClearance
+import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -196,18 +201,34 @@ private fun NotificationGroupCard(
         // 展开时不显示按压反馈
         pressFeedbackType = if (expanded) PressFeedbackType.None else PressFeedbackType.Sink,
     ) {
+        val showList = if (expanded) sortedList else sortedList.take(PREVIEW_COUNT)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (appIcon != null) {
-                Image(
-                    bitmap = appIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+            BadgedBox(
+                badge = {
+                    if (!expanded && group.totalCount > showList.size) {
+                        Badge(
+                            containerColor = colorScheme.disabledOnSurface,
+                            contentColor = Color.White,
+                        ) {
+                            Text(text = group.totalCount.toString())
+                        }
+                    }
+                },
+            ) {
+                if (appIcon != null) {
+                    Image(
+                        bitmap = appIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp),
+                    )
+                } else {
+                    FileTypeIcon(type = FileTypeResolver.APK, iconSize = 32.dp)
+                }
             }
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = groupTitle,
                 style = textStyles.title3.copy(color = colorScheme.onSurface),
@@ -224,7 +245,6 @@ private fun NotificationGroupCard(
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
-        val showList = if (expanded) sortedList else sortedList.take(PREVIEW_COUNT)
         if (!expanded) {
             showList.forEachIndexed { idx, record ->
                 Row(
@@ -260,12 +280,6 @@ private fun NotificationGroupCard(
                         thickness = 1.dp,
                     )
                 }
-            }
-            if (group.totalCount > showList.size) {
-                Text(
-                    text = "... 共${group.totalCount}条，点击展开",
-                    style = textStyles.body2.copy(color = colorScheme.outline),
-                )
             }
         } else {
             LazyColumn(

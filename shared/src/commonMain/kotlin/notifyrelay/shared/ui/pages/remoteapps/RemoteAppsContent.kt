@@ -21,8 +21,6 @@ import notifyrelay.shared.ui.port.LocalBitmapPort
 import notifyrelay.shared.ui.viewmodel.AppsState
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -67,8 +65,8 @@ fun RemoteAppsContent(
     when {
         state.error != null -> AppsErrorState(state.error, onRetry = onRefresh)
         state.isLoading -> AppsLoadingState("加载中")
-        state.isEmpty -> AppsEmptyState("暂无应用数据", MiuixIcons.Settings)
-        filteredApps.isEmpty() -> AppsEmptyState("无匹配结果", MiuixIcons.Settings)
+        state.isEmpty -> AppsEmptyState("暂无应用数据")
+        filteredApps.isEmpty() -> AppsEmptyState("无匹配结果")
         else ->
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 80.dp),

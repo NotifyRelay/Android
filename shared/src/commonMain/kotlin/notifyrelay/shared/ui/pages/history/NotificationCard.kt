@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.base.util.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
+import notifyrelay.shared.ui.common.FileTypeIcon
+import notifyrelay.shared.ui.common.FileTypeResolver
 import notifyrelay.shared.ui.pages.history.NotificationActionPort
 import notifyrelay.shared.ui.viewmodel.RemoteFilterViewModel
 import top.yukonga.miuix.kmp.basic.Card
@@ -127,8 +129,10 @@ fun NotificationCard(
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+            } else {
+                FileTypeIcon(type = FileTypeResolver.APK, iconSize = 32.dp)
             }
+            Spacer(modifier = Modifier.width(8.dp))
             // 标题显示为原始通知标题
             Text(
                 text = displayTitle,

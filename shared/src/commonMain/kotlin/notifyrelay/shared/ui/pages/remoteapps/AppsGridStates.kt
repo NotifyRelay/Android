@@ -10,8 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import notifyrelay.shared.ui.common.FileTypeIcon
+import notifyrelay.shared.ui.common.FileTypeResolver
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -77,24 +78,15 @@ fun AppsLoadingState(label: String? = null) {
 }
 
 /**
- * 应用网格的空态：图标 + 说明。
+ * 应用网格的空态：apk 图标 + 说明。
  *
  * @param message 说明文字。
- * @param icon 空态图标。
  */
 @Composable
-fun AppsEmptyState(
-    message: String,
-    icon: ImageVector,
-) {
+fun AppsEmptyState(message: String) {
     val colorScheme = MiuixTheme.colorScheme
     CenteredNotice {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = colorScheme.onSurfaceSecondary,
-        )
+        FileTypeIcon(type = FileTypeResolver.APK, iconSize = 48.dp)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = message, color = colorScheme.onSurfaceSecondary)
     }

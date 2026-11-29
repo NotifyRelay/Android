@@ -24,14 +24,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.basic.Icon
+import notifyrelay.shared.ui.common.FileTypeIcon
+import notifyrelay.shared.ui.common.FileTypeResolver
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 应用网格单元：图标 + 名称，图标缺失时回落到齿轮占位。
+ * 应用网格单元：图标 + 名称，图标缺失时回落到 apk 图标占位。
  *
  * 本机与远端列表的单元只有尺寸与角标不同，因此尺寸由调用方给出，
  * 覆盖层（加载中）与角标（已置顶）经槽位注入。
@@ -85,12 +84,7 @@ fun AppGridCell(
                         contentScale = ContentScale.Fit,
                     )
                 } else {
-                    Icon(
-                        imageVector = MiuixIcons.Settings,
-                        contentDescription = null,
-                        modifier = Modifier.size(iconSize / 2),
-                        tint = colorScheme.onSurfaceSecondary,
-                    )
+                    FileTypeIcon(type = FileTypeResolver.APK, iconSize = iconSize / 2)
                 }
             }
             overlay?.invoke(this)
