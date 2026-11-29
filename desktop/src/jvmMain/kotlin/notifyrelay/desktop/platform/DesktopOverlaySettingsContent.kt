@@ -71,7 +71,7 @@ fun DesktopOverlaySettingsContent() {
             onClick = { navigator.push(Route.SettingsOverlayNotifications) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsOverlayNotifications, containerColor = MiuixTheme.colorScheme.surfaceContainer),
+                    .navTransitionSource(Route.SettingsOverlayNotifications, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
         ArrowPreference(
@@ -80,7 +80,7 @@ fun DesktopOverlaySettingsContent() {
             onClick = { navigator.push(Route.SettingsOverlayBalance) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsOverlayBalance, containerColor = MiuixTheme.colorScheme.surfaceContainer),
+                    .navTransitionSource(Route.SettingsOverlayBalance, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
         ArrowPreference(
@@ -89,7 +89,7 @@ fun DesktopOverlaySettingsContent() {
             onClick = { navigator.push(Route.SettingsOverlayBattery) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsOverlayBattery, containerColor = MiuixTheme.colorScheme.surfaceContainer),
+                    .navTransitionSource(Route.SettingsOverlayBattery, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
         ArrowPreference(
@@ -98,7 +98,7 @@ fun DesktopOverlaySettingsContent() {
             onClick = { navigator.push(Route.SettingsOverlayKeyboard) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsOverlayKeyboard, containerColor = MiuixTheme.colorScheme.surfaceContainer),
+                    .navTransitionSource(Route.SettingsOverlayKeyboard, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
         ArrowPreference(
@@ -107,7 +107,7 @@ fun DesktopOverlaySettingsContent() {
             onClick = { navigator.push(Route.SettingsOverlayClock) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsOverlayClock, containerColor = MiuixTheme.colorScheme.surfaceContainer),
+                    .navTransitionSource(Route.SettingsOverlayClock, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
     }
 }

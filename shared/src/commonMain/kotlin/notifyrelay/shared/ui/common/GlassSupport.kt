@@ -52,7 +52,9 @@ fun GlassBackdropHost(
         onDispose { glassPort.removeListener(listener) }
     }
     if (!enabled) {
-        content()
+        Box(modifier = modifier.fillMaxSize()) {
+            content()
+        }
         return
     }
     val backdrop = rememberLayerBackdrop()

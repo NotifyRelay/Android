@@ -246,6 +246,13 @@ fun MainScreen(
     }
 }
 
+/**
+ * 主界面的页内返回：只处理「栈停在根路由」这一种情形。
+ *
+ * 栈深大于 1 时返回由 [NavDisplay] 内置手势接管，本处理器不武装，避免两套手势争用同一段
+ * 预测返回流。[onProgress] 留空表示页内返回没有可跟手的位移：关弹窗、回首个页签与双击退出
+ * 都在提交时一次性完成。
+ */
 @Composable
 private fun MainScreenBackHandler(
     navState: MainNavState,

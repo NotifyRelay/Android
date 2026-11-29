@@ -14,7 +14,6 @@ import com.xzyht.notifyrelay.ui.activity.GuideActivity
 import com.xzyht.notifyrelay.ui.common.SetupSystemBars
 import com.xzyht.notifyrelay.ui.pages.UIAbout
 import com.xzyht.notifyrelay.ui.screen.ScrcpyAdvancedScreen
-import com.xzyht.notifyrelay.ui.screen.ScrcpyVirtualButtonOrderScreen
 import com.xzyht.notifyrelay.ui.screen.SettingsScrcpyScreen
 import io.github.miuzarte.scrcpyforandroid.pages.ScrcpyRootScreen
 import io.github.miuzarte.scrcpyforandroid.pages.ScrcpyScreenHost
@@ -110,23 +109,7 @@ internal fun MainActivityContent(navigator: Navigator) {
                         settingsContent = { SettingsScreen() },
                     )
                 }
-                entry<Route.History> {
-                    HistoryTabContent(navigator) {
-                        UIChatTest(
-                            deviceManager = chatPort,
-                            onSendMessage = { input ->
-                                com.xzyht.notifyrelay.sync.MessageSender.sendChatMessage(
-                                    context,
-                                    input,
-                                    chatPort,
-                                )
-                            },
-                        )
-                    }
-                }
-                entry<Route.Settings> { SettingsScreen() }
                 entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen(navigator) }
-                entry<Route.ScrcpyVirtualButtonOrder> { ScrcpyVirtualButtonOrderScreen(navigator) }
                 entry<Route.SettingsRemoteFilter> {
                     SettingsRemoteFilterScreen()
                 }

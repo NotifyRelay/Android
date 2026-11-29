@@ -41,11 +41,10 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
         mutableStateOf(settingsPort?.isDeveloperModeEnabled() ?: false)
     }
 
-    // 问题 7 修复：开发者模式入口在"关于"子页激活后返回时不会刷新。
-    // ON_RESUME 方案在本导航架构（Navigator 为 rememberSaveable + 栈内重组，路由 push/pop
-    // 不改变 Activity lifecycle）下无效。改用 LaunchedEffect 监听 backStack.size：
-    // 从"关于"返回时栈大小变小，触发重新读取 developer_mode_enabled。
-    LaunchedEffect(navigator.backStack.size) {
+    // 开发者模式开关在「关于」子页内改动，回到本页需要重新读取。
+    // 未开玻璃时本页在栈顶重组不重进，故以返回栈深度的变化作为「回到本页」的信号：
+    // 只有从子页回退时深度下降，向前进入子页时深度上升但不影响结果。
+    LaunchedEffect(navigator.backStackSize()) {
         isDeveloperModeEnabled = settingsPort?.isDeveloperModeEnabled() ?: false
     }
 
@@ -63,8 +62,8 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
             onClick = { navigator.push(Route.SettingsRemoteFilter) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsRemoteFilter, containerColor = colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .navTransitionSource(Route.SettingsRemoteFilter, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         ArrowPreference(
@@ -73,8 +72,8 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
             onClick = { navigator.push(Route.SettingsLocalFilter) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsLocalFilter, containerColor = colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .navTransitionSource(Route.SettingsLocalFilter, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         ArrowPreference(
@@ -83,8 +82,8 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
             onClick = { navigator.push(Route.SettingsSuperIsland) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsSuperIsland, containerColor = colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .navTransitionSource(Route.SettingsSuperIsland, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         ArrowPreference(
@@ -93,8 +92,8 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
             onClick = { navigator.push(Route.SettingsScrcpy) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsScrcpy, containerColor = colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .navTransitionSource(Route.SettingsScrcpy, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         ArrowPreference(
@@ -103,8 +102,8 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
             onClick = { navigator.push(Route.SettingsAppearance) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsAppearance, containerColor = colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .navTransitionSource(Route.SettingsAppearance, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         // 叠加层为桌面端专有能力：Android 端不显示该入口
@@ -115,8 +114,8 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
                 onClick = { navigator.push(Route.SettingsOverlay) },
                 modifier =
                     Modifier
-                        .navTransitionSource(Route.SettingsOverlay, containerColor = colorScheme.surfaceContainer)
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 16.dp)
+                        .navTransitionSource(Route.SettingsOverlay, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
             )
             HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         }
@@ -126,8 +125,8 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
             onClick = { navigator.push(Route.SettingsAbout) },
             modifier =
                 Modifier
-                    .navTransitionSource(Route.SettingsAbout, containerColor = colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .navTransitionSource(Route.SettingsAbout, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
         )
         if (isDeveloperModeEnabled) {
             HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
@@ -137,8 +136,8 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
                 onClick = { navigator.push(Route.SettingsDeveloperMode) },
                 modifier =
                     Modifier
-                        .navTransitionSource(Route.SettingsDeveloperMode, containerColor = colorScheme.surfaceContainer)
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 16.dp)
+                        .navTransitionSource(Route.SettingsDeveloperMode, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
             )
         }
     }

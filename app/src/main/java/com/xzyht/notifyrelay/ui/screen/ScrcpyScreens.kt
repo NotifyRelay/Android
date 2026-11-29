@@ -6,7 +6,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import io.github.miuzarte.scrcpyforandroid.pages.ScrcpyAdvancedPage
 import io.github.miuzarte.scrcpyforandroid.pages.ScrcpyUiViewModel
-import io.github.miuzarte.scrcpyforandroid.pages.ScrcpyVirtualButtonOrderPage
 import notifyrelay.shared.ui.navigation.Navigator
 
 @Composable
@@ -19,14 +18,5 @@ fun ScrcpyAdvancedScreen(
     ScrcpyAdvancedPage(
         onBack = { navigator.pop() },
         viewModel = scrcpyViewModel,
-    )
-}
-
-@Composable
-fun ScrcpyVirtualButtonOrderScreen(
-    navigator: Navigator,
-) {
-    ScrcpyVirtualButtonOrderPage(
-        onBack = { navigator.pop() },
     )
 }

@@ -3,7 +3,6 @@
 package notifyrelay.desktop
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -98,7 +97,6 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -553,17 +551,6 @@ private fun DesktopRoot(
                     settingsContent = { SettingsScreen(showOverlayEntry = true) },
                 )
             }
-            // 与 MainScreen 页签同源：单独 push 这两个路由时复用同一内容，避免未注册 entry 报错
-            entry<Route.History> {
-                HistoryTabContent(navigator) {
-                    UIChatTest(
-                        deviceManager = devicePortsProviderChatPort(devicePortsProvider),
-                        onSendMessage = { input -> sendChatMessage(devicePortsProvider, input) },
-                    )
-                }
-            }
-
-            entry<Route.Settings> { SettingsScreen(showOverlayEntry = true) }
             entry<Route.SettingsRemoteFilter> { SettingsRemoteFilterScreen() }
             entry<Route.SettingsLocalFilter> { SettingsLocalFilterScreen() }
             entry<Route.SettingsSuperIsland> { SettingsSuperIslandScreen { UISuperIslandSettings() } }
@@ -649,8 +636,6 @@ private fun DesktopRoot(
             entry<Route.SettingsScrcpy> { ScrcpySettingsPage() }
             // 高级设置与基础设置同页：桌面端参数集较移动端少，不再分组
             entry<Route.ScrcpyAdvanced> { ScrcpySettingsPage() }
-            // 虚拟按钮排序在桌面端不接线（无触摸注入语义）
-            entry<Route.ScrcpyVirtualButtonOrder> { DesktopUnavailableScreen("虚拟按钮排序") { navigator.pop() } }
         }
     }
 }
@@ -693,29 +678,4 @@ private fun sendChatMessage(
         message = message,
         deviceManager = provider.message(),
     )
-}
-
-/** 桌面端未接线功能的占位页。 */
-@Composable
-private fun DesktopUnavailableScreen(
-    title: String,
-    onBack: () -> Unit,
-) {
-    androidx.compose.foundation.layout.Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-    ) {
-        top.yukonga.miuix.kmp.basic
-            .Text(text = title, color = MiuixTheme.colorScheme.onBackground)
-        top.yukonga.miuix.kmp.basic.Text(
-            text = "桌面端暂未提供该功能",
-            color = MiuixTheme.colorScheme.onBackground,
-        )
-        top.yukonga.miuix.kmp.basic
-            .TextButton(text = "返回", onClick = onBack)
-    }
 }

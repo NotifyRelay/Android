@@ -17,32 +17,11 @@ sealed interface Route : NavKey {
     data object Main : Route
 
     /**
-     * 历史页面
-     * History page
-     */
-    @Serializable
-    data object History : Route
-
-    /**
-     * 设置页面
-     * Settings page
-     */
-    @Serializable
-    data object Settings : Route
-
-    /**
      * Scrcpy高级设置页面
      * Scrcpy advanced settings page
      */
     @Serializable
     data object ScrcpyAdvanced : Route
-
-    /**
-     * Scrcpy虚拟按钮排序页面
-     * Scrcpy virtual button order page
-     */
-    @Serializable
-    data object ScrcpyVirtualButtonOrder : Route
 
     /**
      * 设置-远程过滤子页面
