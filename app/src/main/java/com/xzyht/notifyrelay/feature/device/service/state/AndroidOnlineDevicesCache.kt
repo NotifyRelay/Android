@@ -13,8 +13,11 @@ class AndroidOnlineDevicesCache(
 ) : OnlineDevicesCache() {
     override fun onCacheUpdated() {
         try {
-            io.github.miuzarte.scrcpyforandroid.services.DynamicShortcutManager
-                .updateShortcuts(context)
+            io.github.miuzarte.scrcpyforandroid.services.DynamicShortcutManager.updateShortcuts(
+                context = context,
+                targetActivity = com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity::class.java,
+                iconResId = notifyrelay.shared.R.drawable.ic_screen_mirroring,
+            )
         } catch (_: Exception) {
         }
     }

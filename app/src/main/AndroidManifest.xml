@@ -81,6 +81,15 @@
             </intent-filter>
         </activity>
         <activity android:name=".ui.activity.MainActivity" android:exported="true" />
+
+        <!-- 全屏投屏：承载窗口，界面与引擎能力经端口注入 -->
+        <activity
+            android:name=".feature.scrcpy.ScrcpyFullscreenActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:taskAffinity="com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity" />
         <!-- 通知监听服务声明，用于系统识别通知访问权限 -->
         <service
             android:name=".feature.notification.service.NotifyRelayNotificationListenerService"

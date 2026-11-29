@@ -61,13 +61,12 @@ class AndroidRemoteAppsPort(
                 .w("AndroidRemoteApps", "未找到在线设备: " + deviceUuid)
             return
         }
-        io.github.miuzarte.scrcpyforandroid.pages.ShortcutLaunchActivity.startFullscreenControl(
+        com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity.start(
             context = context,
             ip = device.ip,
             port = 5555,
             name = app.appName,
             startApp = app.packageName,
-            useScrcpyStartApp = useScrcpyStartApp,
         )
     }
 }

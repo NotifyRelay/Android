@@ -6,7 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.feature.scrcpy.AndroidScrcpySessionPort
 import com.xzyht.notifyrelay.feature.scrcpy.AndroidScrcpySettingsPort
-import io.github.miuzarte.scrcpyforandroid.pages.ShortcutLaunchActivity
+import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyDevicePage
 import notifyrelay.shared.ui.port.LocalScrcpySessionPort
 import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
@@ -24,7 +24,7 @@ fun ScrcpyDeviceScreen() {
     val sessionPort =
         remember(context) {
             AndroidScrcpySessionPort(context) { endpoint, deviceName, settings ->
-                ShortcutLaunchActivity.startFullscreenControl(
+                ScrcpyFullscreenActivity.start(
                     context = context,
                     ip = endpoint.host,
                     port = endpoint.port,

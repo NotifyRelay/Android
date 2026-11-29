@@ -14,9 +14,9 @@ import com.xzyht.notifyrelay.feature.appslist.launch.AppLaunchManager
 import com.xzyht.notifyrelay.feature.device.model.NotificationRepository
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
+import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity
 import com.xzyht.notifyrelay.ui.port.ProvideAndroidUiPorts
 import com.xzyht.notifyrelay.ui.port.ProvidePairingDependencies
-import io.github.miuzarte.scrcpyforandroid.pages.ShortcutLaunchActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
@@ -54,7 +54,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        ShortcutLaunchActivity.setAppLaunchCallback { deviceIp, packageName, displayId ->
+        ScrcpyFullscreenActivity.appLaunchCallback = { deviceIp, packageName, displayId ->
             val deviceManager = DeviceConnectionManagerSingleton.getDeviceMessage(this)
             val devices = deviceManager.getAuthenticatedOnlineDevices()
             val targetDevice = devices.find { it.ip == deviceIp }

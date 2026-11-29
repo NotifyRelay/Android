@@ -16,6 +16,12 @@ kotlin {
         // 下限由 miuix-glass 的传递依赖 miuix-blur 决定，见下方依赖声明处。
         minSdk = 33
 
+        // Android 资源：屏幕镜像图标既要供 Compose 绘制，也要供快捷方式等平台接口取用资源标识，
+        // 因此以 Android 资源形式随库分发，而不是只走 composeResources。
+        androidResources {
+            enable = true
+        }
+
         // 启用测试编译，使 KGP 默认创建的 commonTest 源集被挂到 Android 目标的 compilation 上
         withHostTest {
         }

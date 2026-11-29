@@ -178,7 +178,15 @@ class AndroidScrcpySessionPort(
     override fun createPinnedShortcut(
         endpoint: ScrcpyEndpoint,
         deviceName: String,
-    ): Boolean = PinShortcutManager.createPinnedShortcut(context, deviceName, endpoint.host, endpoint.port)
+    ): Boolean =
+        PinShortcutManager.createPinnedShortcut(
+            context = context,
+            targetActivity = ScrcpyFullscreenActivity::class.java,
+            iconResId = notifyrelay.shared.R.drawable.ic_screen_mirroring,
+            deviceName = deviceName,
+            deviceIp = endpoint.host,
+            devicePort = endpoint.port,
+        )
 
     private companion object {
         const val TAG = "AndroidScrcpySession"
