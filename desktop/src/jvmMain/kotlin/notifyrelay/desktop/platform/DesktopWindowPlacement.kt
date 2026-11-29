@@ -1,5 +1,6 @@
 package notifyrelay.desktop.platform
 
+import androidx.compose.ui.unit.dp
 import notifyrelay.data.Storage
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
@@ -40,18 +41,18 @@ object DesktopWindowPlacement {
     /** 把窗口矩形限制在屏幕内，避免保存的坐标落在已断开的显示器上。 */
     fun clampToScreen(bounds: Rectangle): Rectangle {
         val screen = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
-        val width = bounds.width.coerceIn(MIN_WIDTH, screen.width)
-        val height = bounds.height.coerceIn(MIN_HEIGHT, screen.height)
+        val width = bounds.width.coerceIn(MIN_WIDTH_DP.value.toInt(), screen.width)
+        val height = bounds.height.coerceIn(MIN_HEIGHT_DP.value.toInt(), screen.height)
         val x = bounds.x.coerceIn(screen.x - width + VISIBLE_MARGIN, screen.x + screen.width - VISIBLE_MARGIN)
         val y = bounds.y.coerceIn(screen.y, screen.y + screen.height - VISIBLE_MARGIN)
         return Rectangle(x, y, width, height)
     }
 
-    /** 还原时允许的最小宽度。 */
-    private const val MIN_WIDTH = 720
+    /** 窗口最小宽度；窗口最小尺寸与还原裁剪共用同一口径。 */
+    internal val MIN_WIDTH_DP = 720.dp
 
-    /** 还原时允许的最小高度。 */
-    private const val MIN_HEIGHT = 480
+    /** 窗口最小高度；窗口最小尺寸与还原裁剪共用同一口径。 */
+    internal val MIN_HEIGHT_DP = 480.dp
 
     /** 至少保留在屏幕内的像素。 */
     private const val VISIBLE_MARGIN = 120

@@ -44,6 +44,7 @@ import notifyrelay.desktop.device.DesktopScrcpyScreen
 import notifyrelay.desktop.platform.DesktopAdbService
 import notifyrelay.desktop.platform.DesktopDeveloperContent
 import notifyrelay.desktop.platform.DesktopDeviceListPort
+import notifyrelay.desktop.platform.DesktopMainWindow
 import notifyrelay.desktop.platform.DesktopMsixUpdater
 import notifyrelay.desktop.platform.DesktopNotificationActionPort
 import notifyrelay.desktop.platform.DesktopOverlayBalanceContent
@@ -59,7 +60,6 @@ import notifyrelay.desktop.platform.DesktopWindowPlacement
 import notifyrelay.desktop.platform.ProvideDesktopExtraPorts
 import notifyrelay.desktop.platform.ProvideDesktopPairingDependencies
 import notifyrelay.desktop.platform.ProvideDesktopUiPorts
-import notifyrelay.shared.ui.common.NotifyRelayTheme
 import notifyrelay.shared.ui.navigation.AppNavDisplay
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.navigation.Navigator
@@ -100,7 +100,6 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.MiuixWindow
 import kotlin.math.abs
 
 /** 等待窗口尺寸就绪的上限。 */
@@ -323,12 +322,29 @@ fun main(args: Array<String>) {
                 height = restoredBounds?.let { with(windowDensity) { it.height.toDp() } } ?: DEFAULT_WINDOW_HEIGHT.dp,
             )
 
-        // 主窗口：标题栏、最小化/最大化/关闭、圆角与边缘缩放由 miuix-window 提供。
-        // 全进程只在此处创建 AWT 窗口，内容里的 DesktopMiuixWindowFrame 只绘制标题栏。
-        MiuixWindow(
-            onCloseRequest = { windowController.onCloseRequest() },
+        // 主题在窗口外层提供，窗口背景与标题栏读同一份 MiuixTheme
+        DesktopMainWindow(
+            darkTheme = darkTheme,
             state = windowState,
+            onCloseRequest = { windowController.onCloseRequest() },
             title = "NotifyRelay",
+            icon =
+                iconImages
+                    .minByOrNull { abs(it.getWidth(null) - 32) }
+                    ?.let { img ->
+                        remember(img) {
+                            (img as java.awt.image.BufferedImage).toComposeImageBitmap()
+                        }
+                    },
+            onMaximizedChanged = { maximized ->
+                mainMaximized.value = maximized
+                DesktopWindowPlacement.saveMaximized(maximized)
+            },
+            onGeometrySettled = { bounds ->
+                if (!mainMaximized.value) {
+                    DesktopWindowPlacement.saveBounds(bounds)
+                }
+            },
         ) {
             LaunchedEffect(window) {
                 // 窗口的 AWT 操作必须离开组合提交所在的 FlushCoroutineDispatcher：
@@ -460,29 +476,8 @@ fun main(args: Array<String>) {
                                 ) {
                                     DesktopRoot(
                                         navigator = navigator,
-                                        darkTheme = darkTheme,
                                         devicePortsProvider = devicePortsProvider,
-                                        windowState = windowState,
-                                        window = window,
-                                        titleIcon =
-                                            iconImages
-                                                .minByOrNull { abs(it.getWidth(null) - 32) }
-                                                ?.let { img ->
-                                                    remember(img) {
-                                                        (img as java.awt.image.BufferedImage).toComposeImageBitmap()
-                                                    }
-                                                },
-                                        title = "NotifyRelay",
                                         onQuit = { windowController.exit() },
-                                        onMaximizedChanged = { maximized ->
-                                            mainMaximized.value = maximized
-                                            DesktopWindowPlacement.saveMaximized(maximized)
-                                        },
-                                        onGeometrySettled = { bounds ->
-                                            if (!mainMaximized.value) {
-                                                DesktopWindowPlacement.saveBounds(bounds)
-                                            }
-                                        },
                                     )
                                 }
                             }
@@ -502,178 +497,160 @@ fun main(args: Array<String>) {
 @Composable
 private fun DesktopRoot(
     navigator: Navigator,
-    darkTheme: Boolean,
     devicePortsProvider: DesktopDevicePortsProvider,
-    windowState: androidx.compose.ui.window.WindowState,
-    window: androidx.compose.ui.awt.ComposeWindow,
-    titleIcon: androidx.compose.ui.graphics.ImageBitmap?,
-    title: String,
     onQuit: () -> Unit,
-    onMaximizedChanged: (Boolean) -> Unit,
-    onGeometrySettled: (java.awt.Rectangle) -> Unit,
 ) {
-    NotifyRelayTheme(darkTheme = darkTheme) {
-        // 全局提示承载：桌面端 Toast 经此 Snackbar 展示（任意线程入队）
-        val snackbarHostState = remember { SnackbarHostState() }
-        LaunchedEffect(snackbarHostState) {
-            DesktopToastHost.messages.collect { message ->
-                snackbarHostState.showSnackbar(
-                    message = message.text,
-                    duration =
-                        when (message.duration) {
-                            // Miuix 的 Short 约 4s、Long 约 10s，对桌面端偏长，改用自定义时长
-                            DesktopToastHost.Duration.SHORT -> SnackbarDuration.Custom(DesktopToastHost.SHORT_MILLIS)
-                            DesktopToastHost.Duration.LONG -> SnackbarDuration.Custom(DesktopToastHost.LONG_MILLIS)
-                        },
-                )
-            }
+    // 全局提示承载：桌面端 Toast 经此 Snackbar 展示（任意线程入队）
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(snackbarHostState) {
+        DesktopToastHost.messages.collect { message ->
+            snackbarHostState.showSnackbar(
+                message = message.text,
+                duration =
+                    when (message.duration) {
+                        // Miuix 的 Short 约 4s、Long 约 10s，对桌面端偏长，改用自定义时长
+                        DesktopToastHost.Duration.SHORT -> SnackbarDuration.Custom(DesktopToastHost.SHORT_MILLIS)
+                        DesktopToastHost.Duration.LONG -> SnackbarDuration.Custom(DesktopToastHost.LONG_MILLIS)
+                    },
+            )
         }
+    }
 
-        notifyrelay.desktop.platform.DesktopMiuixWindowFrame(
-            state = windowState,
-            window = window,
-            title = title,
-            icon = titleIcon,
-            onMaximizedChanged = onMaximizedChanged,
-            onGeometrySettled = onGeometrySettled,
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MiuixTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { paddingValues ->
+        notifyrelay.shared.ui.dialog.ShareTargetDialogHost(
+            queryPort = devicePortsProvider.query(),
+        )
+        AppNavDisplay(
+            navigator = navigator,
+            modifier = Modifier.padding(paddingValues),
         ) {
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = MiuixTheme.colorScheme.background,
-                snackbarHost = { SnackbarHost(snackbarHostState) },
-            ) { paddingValues ->
-                notifyrelay.shared.ui.dialog.ShareTargetDialogHost(
-                    queryPort = devicePortsProvider.query(),
-                )
-                AppNavDisplay(
+            entry<Route.Main> {
+                MainScreen(
                     navigator = navigator,
-                    modifier = Modifier.padding(paddingValues),
-                ) {
-                    entry<Route.Main> {
-                        MainScreen(
-                            navigator = navigator,
-                            deviceListContent = { args -> DeviceListTabContent(args) },
-                            historyContent = {
-                                HistoryTabContent(navigator) {
-                                    UIChatTest(
-                                        deviceManager = devicePortsProviderChatPort(devicePortsProvider),
-                                        onSendMessage = { input -> sendChatMessage(devicePortsProvider, input) },
-                                    )
-                                }
-                            },
-                            forwardContent = {
-                                DeviceForwardScreen(
-                                    filterViewModel = remoteFilterViewModel(),
-                                    clipboardSync = { ClipboardSyncPage() },
-                                    musicControl = { MusicControlPage() },
-                                    scrcpyScreen = { deviceInfo, _ ->
-                                        DesktopScrcpyScreen(devicePortsProvider, deviceInfo)
-                                    },
-                                )
-                            },
-                            settingsContent = { SettingsScreen(showOverlayEntry = true) },
-                        )
-                    }
-                    // 与 MainScreen 页签同源：单独 push 这两个路由时复用同一内容，避免未注册 entry 报错
-                    entry<Route.History> {
+                    deviceListContent = { args -> DeviceListTabContent(args) },
+                    historyContent = {
                         HistoryTabContent(navigator) {
                             UIChatTest(
                                 deviceManager = devicePortsProviderChatPort(devicePortsProvider),
                                 onSendMessage = { input -> sendChatMessage(devicePortsProvider, input) },
                             )
                         }
-                    }
-
-                    entry<Route.Settings> { SettingsScreen(showOverlayEntry = true) }
-                    entry<Route.SettingsRemoteFilter> { SettingsRemoteFilterScreen() }
-                    entry<Route.SettingsLocalFilter> { SettingsLocalFilterScreen() }
-                    entry<Route.SettingsSuperIsland> { SettingsSuperIslandScreen { UISuperIslandSettings() } }
-                    entry<Route.SettingsDeveloperMode> {
-                        SettingsDeveloperModeScreen {
-                            DeveloperModeScreen(desktopExtraContent = { DesktopDeveloperContent() })
-                        }
-                    }
-                    entry<Route.SettingsAbout> {
-                        SettingsAboutScreen {
-                            val versionName = BuildInfo.VERSION_NAME
-                            val updateManager =
-                                remember {
-                                    CheckUpdateManager(DesktopMsixUpdater.cacheRoot().absolutePath)
-                                }
-                            // 更新编排与界面均来自 :shared，桌面端只提供 MSIX 的筛选、下载与安装
-                            val updatePlatform =
-                                remember {
-                                    object : UpdatePlatform {
-                                        override val currentVersion: String = versionName
-
-                                        override fun manager(): CheckUpdateManager = updateManager
-
-                                        override fun assetFilter(): (ReleaseInfo.ReleaseAsset) -> Boolean = { asset -> asset.name.endsWith(".msix", ignoreCase = true) }
-
-                                        override fun download(
-                                            release: ReleaseInfo,
-                                            proxyUrl: String,
-                                        ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetFilter())
-                                    }
-                                }
-                            val iconBitmap =
-                                remember {
-                                    notifyrelay.desktop.platform.DesktopLogActions
-                                        .appIcon()
-                                        ?.let {
-                                            org.jetbrains.skia.Image
-                                                .makeFromEncoded(
-                                                    java.io
-                                                        .ByteArrayOutputStream()
-                                                        .also { bos ->
-                                                            javax.imageio.ImageIO.write(it, "png", bos)
-                                                        }.toByteArray(),
-                                                ).toComposeImageBitmap()
-                                        }
-                                }
-                            notifyrelay.shared.ui.screen.AboutScreen(
-                                versionSummary = "版本 " + versionName,
-                                appIcon = iconBitmap,
-                                updatePlatform = updatePlatform,
-                                onOpenDirectory = {
-                                    notifyrelay.desktop.platform.DesktopLogActions
-                                        .openDirectory()
-                                },
-                                onExport = {
-                                    notifyrelay.desktop.platform.DesktopLogActions
-                                        .exportArchive()
-                                },
-                                autoLaunchSlot = { notifyrelay.desktop.platform.DesktopAboutAutoLaunch() },
-                                onDownloaded = { result -> installMsix(result.fileName, versionName, onQuit) },
-                            )
-                        }
-                    }
-                    entry<Route.SettingsAppearance> { SettingsAppearanceScreen() }
-                    entry<Route.SettingsOverlay> {
-                        SettingsOverlayScreen { DesktopOverlaySettingsContent() }
-                    }
-                    entry<Route.SettingsOverlayNotifications> {
-                        SettingsOverlayNotificationsScreen { DesktopOverlayNotificationContent() }
-                    }
-                    entry<Route.SettingsOverlayBalance> {
-                        SettingsOverlayBalanceScreen { DesktopOverlayBalanceContent() }
-                    }
-                    entry<Route.SettingsOverlayBattery> {
-                        SettingsOverlayBatteryScreen { DesktopOverlayBatteryContent() }
-                    }
-                    entry<Route.SettingsOverlayKeyboard> {
-                        SettingsOverlayKeyboardScreen { DesktopOverlayKeyboardContent() }
-                    }
-                    entry<Route.SettingsOverlayClock> {
-                        SettingsOverlayClockScreen { DesktopOverlayClockContent() }
-                    }
-                    entry<Route.SettingsScrcpy> { ScrcpySettingsPage() }
-                    // 高级设置与基础设置同页：桌面端参数集较移动端少，不再分组
-                    entry<Route.ScrcpyAdvanced> { ScrcpySettingsPage() }
-                    // 虚拟按钮排序在桌面端不接线（无触摸注入语义）
-                    entry<Route.ScrcpyVirtualButtonOrder> { DesktopUnavailableScreen("虚拟按钮排序") { navigator.pop() } }
+                    },
+                    forwardContent = {
+                        DeviceForwardScreen(
+                            filterViewModel = remoteFilterViewModel(),
+                            clipboardSync = { ClipboardSyncPage() },
+                            musicControl = { MusicControlPage() },
+                            scrcpyScreen = { deviceInfo, _ ->
+                                DesktopScrcpyScreen(devicePortsProvider, deviceInfo)
+                            },
+                        )
+                    },
+                    settingsContent = { SettingsScreen(showOverlayEntry = true) },
+                )
+            }
+            // 与 MainScreen 页签同源：单独 push 这两个路由时复用同一内容，避免未注册 entry 报错
+            entry<Route.History> {
+                HistoryTabContent(navigator) {
+                    UIChatTest(
+                        deviceManager = devicePortsProviderChatPort(devicePortsProvider),
+                        onSendMessage = { input -> sendChatMessage(devicePortsProvider, input) },
+                    )
                 }
             }
+
+            entry<Route.Settings> { SettingsScreen(showOverlayEntry = true) }
+            entry<Route.SettingsRemoteFilter> { SettingsRemoteFilterScreen() }
+            entry<Route.SettingsLocalFilter> { SettingsLocalFilterScreen() }
+            entry<Route.SettingsSuperIsland> { SettingsSuperIslandScreen { UISuperIslandSettings() } }
+            entry<Route.SettingsDeveloperMode> {
+                SettingsDeveloperModeScreen {
+                    DeveloperModeScreen(desktopExtraContent = { DesktopDeveloperContent() })
+                }
+            }
+            entry<Route.SettingsAbout> {
+                SettingsAboutScreen {
+                    val versionName = BuildInfo.VERSION_NAME
+                    val updateManager =
+                        remember {
+                            CheckUpdateManager(DesktopMsixUpdater.cacheRoot().absolutePath)
+                        }
+                    // 更新编排与界面均来自 :shared，桌面端只提供 MSIX 的筛选、下载与安装
+                    val updatePlatform =
+                        remember {
+                            object : UpdatePlatform {
+                                override val currentVersion: String = versionName
+
+                                override fun manager(): CheckUpdateManager = updateManager
+
+                                override fun assetFilter(): (ReleaseInfo.ReleaseAsset) -> Boolean = { asset -> asset.name.endsWith(".msix", ignoreCase = true) }
+
+                                override fun download(
+                                    release: ReleaseInfo,
+                                    proxyUrl: String,
+                                ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetFilter())
+                            }
+                        }
+                    val iconBitmap =
+                        remember {
+                            notifyrelay.desktop.platform.DesktopLogActions
+                                .appIcon()
+                                ?.let {
+                                    org.jetbrains.skia.Image
+                                        .makeFromEncoded(
+                                            java.io
+                                                .ByteArrayOutputStream()
+                                                .also { bos ->
+                                                    javax.imageio.ImageIO.write(it, "png", bos)
+                                                }.toByteArray(),
+                                        ).toComposeImageBitmap()
+                                }
+                        }
+                    notifyrelay.shared.ui.screen.AboutScreen(
+                        versionSummary = "版本 " + versionName,
+                        appIcon = iconBitmap,
+                        updatePlatform = updatePlatform,
+                        onOpenDirectory = {
+                            notifyrelay.desktop.platform.DesktopLogActions
+                                .openDirectory()
+                        },
+                        onExport = {
+                            notifyrelay.desktop.platform.DesktopLogActions
+                                .exportArchive()
+                        },
+                        autoLaunchSlot = { notifyrelay.desktop.platform.DesktopAboutAutoLaunch() },
+                        onDownloaded = { result -> installMsix(result.fileName, versionName, onQuit) },
+                    )
+                }
+            }
+            entry<Route.SettingsAppearance> { SettingsAppearanceScreen() }
+            entry<Route.SettingsOverlay> {
+                SettingsOverlayScreen { DesktopOverlaySettingsContent() }
+            }
+            entry<Route.SettingsOverlayNotifications> {
+                SettingsOverlayNotificationsScreen { DesktopOverlayNotificationContent() }
+            }
+            entry<Route.SettingsOverlayBalance> {
+                SettingsOverlayBalanceScreen { DesktopOverlayBalanceContent() }
+            }
+            entry<Route.SettingsOverlayBattery> {
+                SettingsOverlayBatteryScreen { DesktopOverlayBatteryContent() }
+            }
+            entry<Route.SettingsOverlayKeyboard> {
+                SettingsOverlayKeyboardScreen { DesktopOverlayKeyboardContent() }
+            }
+            entry<Route.SettingsOverlayClock> {
+                SettingsOverlayClockScreen { DesktopOverlayClockContent() }
+            }
+            entry<Route.SettingsScrcpy> { ScrcpySettingsPage() }
+            // 高级设置与基础设置同页：桌面端参数集较移动端少，不再分组
+            entry<Route.ScrcpyAdvanced> { ScrcpySettingsPage() }
+            // 虚拟按钮排序在桌面端不接线（无触摸注入语义）
+            entry<Route.ScrcpyVirtualButtonOrder> { DesktopUnavailableScreen("虚拟按钮排序") { navigator.pop() } }
         }
     }
 }
