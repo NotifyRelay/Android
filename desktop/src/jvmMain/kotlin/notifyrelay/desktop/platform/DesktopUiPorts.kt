@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import notifyrelay.base.util.decodeImageBitmap
 import notifyrelay.data.Storage
 import notifyrelay.desktop.DataLayerDesktop
+import notifyrelay.shared.ui.common.AppGlass
+import notifyrelay.shared.ui.common.rememberAppGlassEnabled
 import notifyrelay.shared.ui.port.ClipboardPort
 import notifyrelay.shared.ui.port.GlassRenderPortBase
 import notifyrelay.shared.ui.port.IntentLaunchPort
@@ -169,6 +171,7 @@ fun ProvideDesktopUiPorts(
         LocalIntentLaunchPort provides DesktopIntentLaunchPort,
         LocalThemePort provides DesktopThemePort,
         LocalGlassRenderPort provides DesktopGlassRenderPort,
+        AppGlass.Enabled provides rememberAppGlassEnabled(),
         LocalSystemBarPort provides DesktopSystemBarPort,
         LocalBitmapPort provides DesktopBitmapPort,
         LocalClipboardSyncPort provides DataLayerDesktop.clipboardSync,

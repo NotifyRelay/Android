@@ -17,8 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import notifyrelay.shared.ui.common.AppGlass
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
+import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -68,26 +71,41 @@ fun TabbedScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             leading?.invoke()
-            TabRowWithContour(
-                tabs = tabTitles,
-                selectedTabIndex = selectedTabIndex,
-                onTabSelected = { index ->
-                    coroutineScope.launch {
-                        pagerState.springAnimateToPage(index)
-                    }
-                },
-                modifier = Modifier.weight(1f),
-                colors =
-                    TabRowDefaults.tabRowColors(
-                        backgroundColor = colorScheme.surface,
-                        contentColor = colorScheme.onSurface,
-                        selectedBackgroundColor = colorScheme.primary,
-                        selectedContentColor = colorScheme.onPrimary,
-                    ),
-                minWidth = 100.dp,
-                height = 48.dp,
-                cornerRadius = 16.dp,
-            )
+            if (AppGlass.Enabled.current) {
+                GlassTabRow(
+                    tabs = tabTitles,
+                    selectedIndex = selectedTabIndex,
+                    onSelect = { index ->
+                        coroutineScope.launch {
+                            pagerState.springAnimateToPage(index)
+                        }
+                    },
+                    backdrop = AppGlass.Backdrop.current,
+                    modifier = Modifier.weight(1f),
+                    colors = GlassTabRowDefaults.primaryColors(),
+                )
+            } else {
+                TabRowWithContour(
+                    tabs = tabTitles,
+                    selectedTabIndex = selectedTabIndex,
+                    onTabSelected = { index ->
+                        coroutineScope.launch {
+                            pagerState.springAnimateToPage(index)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors =
+                        TabRowDefaults.tabRowColors(
+                            backgroundColor = colorScheme.surface,
+                            contentColor = colorScheme.onSurface,
+                            selectedBackgroundColor = colorScheme.primary,
+                            selectedContentColor = colorScheme.onPrimary,
+                        ),
+                    minWidth = 100.dp,
+                    height = 48.dp,
+                    cornerRadius = 16.dp,
+                )
+            }
         }
 
         HorizontalPager(

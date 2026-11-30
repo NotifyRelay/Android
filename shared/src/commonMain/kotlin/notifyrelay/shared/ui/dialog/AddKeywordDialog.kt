@@ -14,9 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import notifyrelay.shared.ui.common.AppDialog
 import notifyrelay.shared.ui.common.AppDialogButton
 import notifyrelay.shared.ui.common.AppTextField
-import notifyrelay.shared.ui.dialog.AppDialog
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 

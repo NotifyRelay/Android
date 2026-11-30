@@ -17,7 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DeviceAdminPort
-import notifyrelay.shared.ui.dialog.AppDialog
+import notifyrelay.shared.ui.common.AppDialog
 import notifyrelay.shared.ui.dialog.PairingCodeDialog
 import notifyrelay.shared.ui.dialog.PairingMode
 import notifyrelay.shared.ui.dialog.RejectedDevicesDialog

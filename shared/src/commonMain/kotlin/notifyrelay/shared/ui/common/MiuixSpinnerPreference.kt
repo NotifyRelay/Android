@@ -2,7 +2,6 @@ package notifyrelay.shared.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import notifyrelay.shared.ui.dialog.AppDropdownPreference
 
 /**
  * miuix 下拉偏好的兼容封装层。

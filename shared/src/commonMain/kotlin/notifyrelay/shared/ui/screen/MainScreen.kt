@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import notifyrelay.shared.ui.common.AppGlass
+import notifyrelay.shared.ui.common.AppGlassHost
 import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.screen.DeviceForwardScreen
@@ -58,7 +60,6 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarResult
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.nav.gesture.PredictiveBackHandler
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -133,178 +134,182 @@ fun MainScreen(
         }
     }
 
-    // 底栏是唯一采样的表面：内容进录制层，底栏作为兄弟节点悬浮在它之上取景。
-    // 采样源不下发给录制层内部的任何节点——同一次绘制既写该图层又读它，会让 Skia 反复
-    // 递归录制直至栈溢出。录制层内的卡片、输入框、弹窗因此一律不采样。
-    val barBackdrop = rememberLayerBackdrop()
+    // 采样源由 AppGlassHost 统一创建并分发：内容进录制层，玻璃表面作为兄弟节点取景。
+    // 开关关闭时 backdrop 为 null，layerBackdrop 不挂录制层，卡片与输入框走普通形态。
     val layoutDirection = LocalLayoutDirection.current
 
     // 内容区在 Scaffold 内边距之下的高度，展开态设备栏与之等高
     var contentAreaHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            snackbarHost = {
-                SnackbarHost(
-                    state = snackbarHostState,
-                    content = { data ->
-                        Snackbar(
-                            data = data,
-                            colors =
-                                SnackbarDefaults.snackbarColors(
-                                    containerColor = MiuixTheme.colorScheme.error,
-                                    contentColor = MiuixTheme.colorScheme.onError,
-                                    actionContainerColor = MiuixTheme.colorScheme.onError,
-                                    actionContentColor = MiuixTheme.colorScheme.error,
-                                    dismissActionContentColor = MiuixTheme.colorScheme.onError,
-                                ),
-                        )
-                    },
-                )
-            },
-            bottomBar = {
-                // 横屏由左侧 rail 承担一级导航。底栏按 miuix 的导航显隐弹簧整块缩放淡出，
-                // 过渡结束后连同玻璃材质一起离开组合，不在场时不再采样与绘制。
-                AnimatedVisibility(
-                    visible = !isLandscape,
-                    enter =
-                        fadeIn(animationSpec = GlassMotion.navContentFloat()) +
-                            scaleIn(
-                                animationSpec = GlassMotion.navShowHide(),
-                                initialScale = GlassMotion.NAV_HIDE_SCALE,
-                            ),
-                    exit =
-                        fadeOut(animationSpec = GlassMotion.navContentFloat()) +
-                            scaleOut(
-                                animationSpec = GlassMotion.navShowHide(),
-                                targetScale = GlassMotion.NAV_HIDE_SCALE,
-                            ),
-                ) {
-                    MainBottomBar(
-                        selectedTab = selectedTab,
-                        onSelect = { index -> navState.select(index) },
-                        backdrop = barBackdrop,
+    AppGlassHost {
+        val barBackdrop = AppGlass.Backdrop.current
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                snackbarHost = {
+                    SnackbarHost(
+                        state = snackbarHostState,
+                        content = { data ->
+                            Snackbar(
+                                data = data,
+                                colors =
+                                    SnackbarDefaults.snackbarColors(
+                                        containerColor = MiuixTheme.colorScheme.error,
+                                        contentColor = MiuixTheme.colorScheme.onError,
+                                        actionContainerColor = MiuixTheme.colorScheme.onError,
+                                        actionContentColor = MiuixTheme.colorScheme.error,
+                                        dismissActionContentColor = MiuixTheme.colorScheme.onError,
+                                    ),
+                            )
+                        },
                     )
-                }
-            },
-            containerColor = colorScheme.background,
-        ) { paddingValues ->
-            // 底栏悬浮覆盖、不占内容高度：内容完整延伸到其下方，
-            // 固定在底部的操作按钮各自抬高（见 HistoryClearScaffold）。
-            val contentPadding =
-                PaddingValues(
-                    start = paddingValues.calculateStartPadding(layoutDirection),
-                    top = paddingValues.calculateTopPadding(),
-                    end = paddingValues.calculateEndPadding(layoutDirection),
+                },
+                bottomBar = {
+                    // 横屏由左侧 rail 承担一级导航。底栏按 miuix 的导航显隐弹簧整块缩放淡出，
+                    // 过渡结束后连同玻璃材质一起离开组合，不在场时不再采样与绘制。
+                    AnimatedVisibility(
+                        visible = !isLandscape,
+                        enter =
+                            fadeIn(animationSpec = GlassMotion.navContentFloat()) +
+                                scaleIn(
+                                    animationSpec = GlassMotion.navShowHide(),
+                                    initialScale = GlassMotion.NAV_HIDE_SCALE,
+                                ),
+                        exit =
+                            fadeOut(animationSpec = GlassMotion.navContentFloat()) +
+                                scaleOut(
+                                    animationSpec = GlassMotion.navShowHide(),
+                                    targetScale = GlassMotion.NAV_HIDE_SCALE,
+                                ),
+                    ) {
+                        MainBottomBar(
+                            selectedTab = selectedTab,
+                            onSelect = { index -> navState.select(index) },
+                            backdrop = barBackdrop,
+                        )
+                    }
+                },
+                containerColor = colorScheme.background,
+            ) { paddingValues ->
+                // 底栏悬浮覆盖、不占内容高度：内容完整延伸到其下方，
+                // 固定在底部的操作按钮各自抬高（见 HistoryClearScaffold）。
+                val contentPadding =
+                    PaddingValues(
+                        start = paddingValues.calculateStartPadding(layoutDirection),
+                        top = paddingValues.calculateTopPadding(),
+                        end = paddingValues.calculateEndPadding(layoutDirection),
+                    )
+                // 竖屏设备栏宽度：展开走向外生长的弹簧，收起用更短的弹簧。
+                // 宽度到零后面板离开组合，不留下占位的空栏。
+                val panelWidth by animateDpAsState(
+                    targetValue = if (devicePanelExpanded && !isLandscape) DevicePanelBodyWidth else 0.dp,
+                    animationSpec = if (devicePanelExpanded) GlassMotion.barExpand<Dp>() else GlassMotion.barCollapse<Dp>(),
+                    label = "DevicePanelWidth",
                 )
-            // 竖屏设备栏宽度：展开走向外生长的弹簧，收起用更短的弹簧。
-            // 宽度到零后面板离开组合，不留下占位的空栏。
-            val panelWidth by animateDpAsState(
-                targetValue = if (devicePanelExpanded && !isLandscape) DevicePanelBodyWidth else 0.dp,
-                animationSpec = if (devicePanelExpanded) GlassMotion.barExpand<Dp>() else GlassMotion.barCollapse<Dp>(),
-                label = "DevicePanelWidth",
-            )
 
-            Box(
-                modifier = Modifier.fillMaxSize().layerBackdrop(barBackdrop),
-            ) {
                 Box(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .background(colorScheme.background)
-                            .padding(contentPadding)
-                            .onSizeChanged { contentAreaHeight = with(density) { it.height.toDp() } },
+                            .then(if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier),
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            // 左侧 rail：竖屏离场，横屏落位。固定窄条形态，宽度取 RailWidth。
-                            // 选中项由组件自身的圆角底衬标出，按压反馈与无障碍语义一并由组件提供。
-                            AnimatedVisibility(
-                                visible = isLandscape,
-                                enter = fadeIn(animationSpec = GlassMotion.navContentFloat()),
-                                exit = fadeOut(animationSpec = GlassMotion.navContentFloat()),
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(colorScheme.background)
+                                .padding(contentPadding)
+                                .onSizeChanged { contentAreaHeight = with(density) { it.height.toDp() } },
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
                             ) {
-                                MainRail(
-                                    selectedTab = selectedTab,
-                                    onSelect = { index -> navState.select(index) },
-                                )
-                            }
+                                // 左侧 rail：竖屏离场，横屏落位。固定窄条形态，宽度取 RailWidth。
+                                // 选中项由组件自身的圆角底衬标出，按压反馈与无障碍语义一并由组件提供。
+                                AnimatedVisibility(
+                                    visible = isLandscape,
+                                    enter = fadeIn(animationSpec = GlassMotion.navContentFloat()),
+                                    exit = fadeOut(animationSpec = GlassMotion.navContentFloat()),
+                                ) {
+                                    MainRail(
+                                        selectedTab = selectedTab,
+                                        onSelect = { index -> navState.select(index) },
+                                    )
+                                }
 
-                            // 二级设备栏：横屏为常驻侧栏，竖屏为可收起面板，二者都占 Row 的一列
-                            if (isLandscape) {
+                                // 二级设备栏：横屏为常驻侧栏，竖屏为可收起面板，二者都占 Row 的一列
+                                if (isLandscape) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .width(DevicePanelBodyWidth)
+                                                .fillMaxHeight()
+                                                .background(colorScheme.background),
+                                    ) {
+                                        DeviceListScreen(navigator, deviceListState, content = deviceListContent)
+                                    }
+                                }
+
                                 Box(
                                     modifier =
                                         Modifier
-                                            .width(DevicePanelBodyWidth)
+                                            .weight(1f)
                                             .fillMaxHeight()
-                                            .background(colorScheme.background),
+                                            .then(
+                                                if (isLandscape) {
+                                                    Modifier
+                                                } else {
+                                                    Modifier.clickable(
+                                                        interactionSource = contentInteraction,
+                                                        indication = null,
+                                                    ) { devicePanelExpanded = false }
+                                                },
+                                            ),
                                 ) {
-                                    DeviceListScreen(navigator, deviceListState, content = deviceListContent)
-                                }
-                            }
-
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .then(
-                                            if (isLandscape) {
-                                                Modifier
-                                            } else {
-                                                Modifier.clickable(
-                                                    interactionSource = contentInteraction,
-                                                    indication = null,
-                                                ) { devicePanelExpanded = false }
-                                            },
-                                        ),
-                            ) {
-                                // 入口在两种状态下都占住页签行左侧的位置，展开后仍可见
-                                val tabRowLeading: (@Composable () -> Unit)? =
-                                    if (!isLandscape) {
-                                        {
-                                            // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
-                                            val current = selectedDevice
-                                            Box(modifier = Modifier.widthIn(max = DevicePanelEntryMaxWidth)) {
-                                                DeviceButton(
-                                                    device = current,
-                                                    selected = true,
-                                                    onClick = { devicePanelExpanded = true },
-                                                    batteryLevel = current?.batteryLevel ?: localBatteryLevel,
-                                                    chargingState = current?.chargingStatus ?: localChargingState,
-                                                    // 本机入口恒在线；选中设备沿用设备列表的在线状态
-                                                    isOnline = current?.let { deviceStates[it.uuid] == true } ?: true,
-                                                    isLandscape = false,
-                                                    colorScheme = colorScheme,
-                                                    textStyles = MiuixTheme.textStyles,
-                                                )
+                                    // 入口在两种状态下都占住页签行左侧的位置，展开后仍可见
+                                    val tabRowLeading: (@Composable () -> Unit)? =
+                                        if (!isLandscape) {
+                                            {
+                                                // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
+                                                val current = selectedDevice
+                                                Box(modifier = Modifier.widthIn(max = DevicePanelEntryMaxWidth)) {
+                                                    DeviceButton(
+                                                        device = current,
+                                                        selected = true,
+                                                        onClick = { devicePanelExpanded = true },
+                                                        batteryLevel = current?.batteryLevel ?: localBatteryLevel,
+                                                        chargingState = current?.chargingStatus ?: localChargingState,
+                                                        // 本机入口恒在线；选中设备沿用设备列表的在线状态
+                                                        isOnline = current?.let { deviceStates[it.uuid] == true } ?: true,
+                                                        isLandscape = false,
+                                                        colorScheme = colorScheme,
+                                                        textStyles = MiuixTheme.textStyles,
+                                                    )
+                                                }
                                             }
+                                        } else {
+                                            null
                                         }
-                                    } else {
-                                        null
-                                    }
-                                CompositionLocalProvider(LocalTabRowLeading provides tabRowLeading) {
-                                    when (selectedTab) {
-                                        0 -> historyContent()
-                                        1 -> forwardContent()
-                                        else -> settingsContent()
+                                    CompositionLocalProvider(LocalTabRowLeading provides tabRowLeading) {
+                                        when (selectedTab) {
+                                            0 -> historyContent()
+                                            1 -> forwardContent()
+                                            else -> settingsContent()
+                                        }
                                     }
                                 }
                             }
-                        }
 
-                        // 竖屏展开面板覆盖在内容区左侧，宽度生长；收起后整块离开组合
-                        if (panelWidth > 0.dp) {
-                            DevicePanel(
-                                width = panelWidth,
-                                height = contentAreaHeight,
-                            ) {
-                                DeviceListScreen(navigator, deviceListState, content = portraitDeviceListContent)
+                            // 竖屏展开面板覆盖在内容区左侧，宽度生长；收起后整块离开组合
+                            if (panelWidth > 0.dp) {
+                                DevicePanel(
+                                    width = panelWidth,
+                                    height = contentAreaHeight,
+                                ) {
+                                    DeviceListScreen(navigator, deviceListState, content = portraitDeviceListContent)
+                                }
                             }
                         }
                     }

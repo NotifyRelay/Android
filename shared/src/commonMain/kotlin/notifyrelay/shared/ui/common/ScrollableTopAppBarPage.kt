@@ -12,6 +12,8 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -34,19 +36,36 @@ fun ScrollableTopAppBarPage(
     Scaffold(
         containerColor = colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = title,
-                largeTitle = title,
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = "返回",
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
+            if (AppGlass.Enabled.current) {
+                GlassTopAppBar(
+                    title = title,
+                    largeTitle = title,
+                    backdrop = AppGlass.Backdrop.current,
+                    scrollBehavior = scrollBehavior,
+                    navigationIcon = {
+                        GlassIconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = MiuixIcons.Back,
+                                contentDescription = "返回",
+                            )
+                        }
+                    },
+                )
+            } else {
+                TopAppBar(
+                    title = title,
+                    largeTitle = title,
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = MiuixIcons.Back,
+                                contentDescription = "返回",
+                            )
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            }
         },
     ) { paddingValues ->
         Box(

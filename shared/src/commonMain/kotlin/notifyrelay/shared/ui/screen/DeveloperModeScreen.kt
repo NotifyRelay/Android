@@ -13,8 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.base.log.Logger
+import notifyrelay.shared.ui.common.AppDropdownPreference
 import notifyrelay.shared.ui.common.DebugFlags
-import notifyrelay.shared.ui.dialog.AppDropdownPreference
 import notifyrelay.shared.ui.port.LocalPreferencePort
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem

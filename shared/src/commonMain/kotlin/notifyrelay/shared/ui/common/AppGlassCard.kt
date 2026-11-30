@@ -8,19 +8,20 @@ import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 页面卡片。
  *
- * 卡片位于页面内容之中，玻璃采样范围收敛到底栏后卡片不取样，一律使用 miuix 的 [Card]；
- * 被录制的子树里再叠加取景层会让同一次绘制读取自身。
+ * 玻璃开关开启时用 [GlassCard] 的半透明填充，关闭时用普通 [Card]；[GlassCard] 不对自身取景，
+ * 因此可放在被录制的页面子树里，不会触发同一次绘制既写图层又读图层的递归。
  *
  * @param modifier 应用于卡片的修饰符。
  * @param cornerRadius 卡片圆角。
  * @param insideMargin 卡片内边距。
- * @param colors 卡片配色；为 null 时取默认配色。
+ * @param colors 卡片配色；为 null 时取当前形态的默认配色。
  * @param pressFeedbackType 按压反馈类型。
  * @param showIndication 是否显示按下指示。
  * @param holdDownState 是否处于长按状态。
@@ -41,16 +42,31 @@ fun AppCard(
     onLongPress: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier,
-        cornerRadius = cornerRadius,
-        insideMargin = insideMargin,
-        colors = colors ?: CardDefaults.defaultColors(),
-        pressFeedbackType = pressFeedbackType,
-        showIndication = showIndication,
-        holdDownState = holdDownState,
-        onClick = onClick,
-        onLongPress = onLongPress,
-        content = content,
-    )
+    if (AppGlass.Enabled.current) {
+        GlassCard(
+            modifier = modifier,
+            cornerRadius = cornerRadius,
+            insideMargin = insideMargin,
+            colors = colors ?: GlassCardDefaults.colors(),
+            pressFeedbackType = pressFeedbackType,
+            showIndication = showIndication,
+            holdDownState = holdDownState,
+            onClick = onClick,
+            onLongPress = onLongPress,
+            content = content,
+        )
+    } else {
+        Card(
+            modifier = modifier,
+            cornerRadius = cornerRadius,
+            insideMargin = insideMargin,
+            colors = colors ?: CardDefaults.defaultColors(),
+            pressFeedbackType = pressFeedbackType,
+            showIndication = showIndication,
+            holdDownState = holdDownState,
+            onClick = onClick,
+            onLongPress = onLongPress,
+            content = content,
+        )
+    }
 }

@@ -1,4 +1,4 @@
-package notifyrelay.shared.ui.dialog
+package notifyrelay.shared.ui.common
 
 import androidx.compose.runtime.Composable
 

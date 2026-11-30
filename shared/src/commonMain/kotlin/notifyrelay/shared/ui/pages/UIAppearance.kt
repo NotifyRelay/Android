@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import notifyrelay.shared.ui.dialog.AppDropdownPreference
+import notifyrelay.shared.ui.common.AppDropdownPreference
 import notifyrelay.shared.ui.port.LocalGlassRenderPort
 import notifyrelay.shared.ui.port.LocalThemePort
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -33,7 +33,8 @@ private val THEME_BASE_OPTIONS =
  * 默认自带垂直滚动；当嵌入到外层滚动容器（如引导页基础设置）时需传 [scrollable] = false，
  * 避免嵌套滚动导致无限高度约束崩溃。
  *
- * 玻璃渲染开关不经参数传入：它由 [LocalGlassRenderPort] 单一持有，默认关闭。
+ * 玻璃渲染开关不经参数传入：它由 [LocalGlassRenderPort] 单一持有，默认关闭；开启后
+ * 各公共组件经 AppGlass 统一切换到玻璃形态。
  */
 @Composable
 fun UIAppearance(
@@ -78,7 +79,7 @@ fun UIAppearance(
         )
         SwitchPreference(
             title = "玻璃渲染",
-            summary = "使用玻璃动效，默认关闭",
+            summary = "统一切换卡片的玻璃形态，默认关闭",
             checked = glassEnabled,
             onCheckedChange = { enabled ->
                 glassEnabled = enabled

@@ -12,12 +12,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import notifyrelay.shared.ui.common.AppGlass
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
 import notifyrelay.shared.ui.screen.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.theme.Colors
 
 /**
@@ -40,32 +42,44 @@ fun HistoryClearScaffold(
     contentPadding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val clearButton: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DoubleClickConfirmButton(
+                text = "清除",
+                confirmText = "确认?",
+                onClick = {},
+                onConfirm = onClear,
+                colors = ButtonDefaults.buttonColorsPrimary(),
+                confirmColors = ButtonDefaults.buttonColors(color = colorScheme.error),
+                textColor = colorScheme.onPrimary,
+                confirmTextColor = colorScheme.onError,
+            )
+        }
+    }
     Scaffold(
         containerColor = colorScheme.background,
         floatingToolbar = {
             if (showClearAction) {
                 // 主界面底栏悬浮在页面之上；只把悬浮按钮抬到它上方，内容仍可延伸进去
                 Box(modifier = Modifier.padding(bottom = BottomBarClearance)) {
-                    FloatingToolbar(
-                        color = colorScheme.primary,
-                        cornerRadius = 20.dp,
-                        showDivider = false,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                    if (AppGlass.Enabled.current) {
+                        GlassFloatingToolbar(
+                            backdrop = AppGlass.Backdrop.current,
+                            cornerRadius = 20.dp,
                         ) {
-                            DoubleClickConfirmButton(
-                                text = "清除",
-                                confirmText = "确认?",
-                                onClick = {},
-                                onConfirm = onClear,
-                                colors = ButtonDefaults.buttonColorsPrimary(),
-                                confirmColors = ButtonDefaults.buttonColors(color = colorScheme.error),
-                                textColor = colorScheme.onPrimary,
-                                confirmTextColor = colorScheme.onError,
-                            )
+                            clearButton()
+                        }
+                    } else {
+                        FloatingToolbar(
+                            color = colorScheme.primary,
+                            cornerRadius = 20.dp,
+                            showDivider = false,
+                        ) {
+                            clearButton()
                         }
                     }
                 }

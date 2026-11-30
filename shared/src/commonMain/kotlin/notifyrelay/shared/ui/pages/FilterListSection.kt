@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.shared.feature.appslist.SharedAppIcon
-import notifyrelay.shared.ui.dialog.AppBottomSheet
+import notifyrelay.shared.ui.common.AppBottomSheet
 import notifyrelay.shared.ui.dialog.AppPickerDialog
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.appIconViewModel

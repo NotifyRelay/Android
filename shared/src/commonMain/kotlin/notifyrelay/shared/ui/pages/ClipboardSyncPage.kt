@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import notifyrelay.shared.ui.common.AppDropdownPreference
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
-import notifyrelay.shared.ui.dialog.AppDropdownPreference
 import notifyrelay.shared.ui.dialog.PairingCodeInputField
 import notifyrelay.shared.ui.port.LocalClipboardSyncPort
 import notifyrelay.shared.ui.port.LocalFcitxPairingPort

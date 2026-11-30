@@ -29,7 +29,7 @@ import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DevicePairingPort
 import notifyrelay.shared.feature.device.pairing.LocalPairingDependencies
 import notifyrelay.shared.feature.device.pairing.PairingViewModel
-import notifyrelay.shared.ui.dialog.AppDialog
+import notifyrelay.shared.ui.common.AppDialog
 import notifyrelay.shared.ui.dialog.PairingCodeInputField
 import notifyrelay.shared.ui.dialog.PairingMode
 import top.yukonga.miuix.kmp.basic.Text

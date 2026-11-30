@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import notifyrelay.domain.feature.device.model.DeviceInfo
+import notifyrelay.shared.ui.common.AppDialog
 import notifyrelay.shared.ui.common.AppDialogButton
-import notifyrelay.shared.ui.dialog.AppDialog
 
 /**
  * 连接设备弹窗

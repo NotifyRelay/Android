@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.shared.feature.appslist.SharedAppIcon
+import notifyrelay.shared.ui.common.AppBottomSheet
 import notifyrelay.shared.ui.viewmodel.AppPickerViewModel
 import notifyrelay.shared.ui.viewmodel.appPickerViewModel
 import top.yukonga.miuix.kmp.basic.HorizontalDivider

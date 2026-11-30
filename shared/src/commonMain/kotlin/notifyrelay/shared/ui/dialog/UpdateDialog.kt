@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import github.xzynine.checkupdata.model.ReleaseInfo
 import notifyrelay.shared.ui.common.AppCard
+import notifyrelay.shared.ui.common.NotifyRelayDialog
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme

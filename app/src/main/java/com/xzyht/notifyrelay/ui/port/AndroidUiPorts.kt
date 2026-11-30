@@ -24,6 +24,8 @@ import notifyrelay.base.util.SystemBarUtils
 import notifyrelay.base.util.ThemeSettingsManager
 import notifyrelay.base.util.ToastUtils
 import notifyrelay.base.util.image.toBitmapOrDefault
+import notifyrelay.shared.ui.common.AppGlass
+import notifyrelay.shared.ui.common.rememberAppGlassEnabled
 import notifyrelay.shared.ui.pages.history.LocalNotificationActionPort
 import notifyrelay.shared.ui.pages.remoteapps.LocalAppLaunchPort
 import notifyrelay.shared.ui.pages.remoteapps.LocalDisplayPort
@@ -162,6 +164,7 @@ fun ProvideAndroidUiPorts(
         LocalIntentLaunchPort provides AndroidIntentLaunchPort(context),
         LocalThemePort provides AndroidThemePort(context),
         LocalGlassRenderPort provides AndroidGlassRenderPort(context),
+        AppGlass.Enabled provides rememberAppGlassEnabled(),
         LocalSystemBarPort provides AndroidSystemBarPort(view),
         LocalBitmapPort provides AndroidBitmapPort,
         LocalDisplayPort provides AndroidDisplayPort(context),
