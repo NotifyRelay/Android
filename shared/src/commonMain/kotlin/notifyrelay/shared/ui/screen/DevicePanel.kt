@@ -25,11 +25,13 @@ internal val DevicePanelEntryMaxWidth = 160.dp
  *
  * 设备列表按 [DevicePanelBodyWidth] 排版；外层宽度由伸缩动画给出，超出部分由面板裁切。
  *
+ * @param width 面板当前宽度，由展开动画给出
  * @param height 面板高度，取内容区高度
  * @param content 设备列表内容
  */
 @Composable
 internal fun DevicePanel(
+    width: Dp,
     height: Dp,
     content: @Composable () -> Unit,
 ) {
@@ -37,7 +39,7 @@ internal fun DevicePanel(
     Box(
         modifier =
             Modifier
-                .width(DevicePanelBodyWidth)
+                .width(width)
                 .height(height)
                 .clipToBounds()
                 .background(colorScheme.background),

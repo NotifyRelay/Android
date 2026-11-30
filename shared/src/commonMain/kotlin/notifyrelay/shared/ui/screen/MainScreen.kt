@@ -1,14 +1,11 @@
 package notifyrelay.shared.ui.screen
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,11 +30,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -178,27 +175,29 @@ fun MainScreen(
                 )
             },
             bottomBar = {
-                // 横屏由左侧 rail 承担一级导航。底栏以缩小加淡出的方式退场，
-                // 与 rail 从左侧滑入配合，读作同一个导航换了位置。
-                val barProgress by animateFloatAsState(
-                    targetValue = if (isLandscape) 0f else 1f,
-                    animationSpec = GlassMotion.navShowHide<Float>(),
-                    label = "BottomBarProgress",
-                )
-                MainBottomBar(
-                    selectedTab = selectedTab,
-                    onSelect = { index -> navState.select(index) },
-                    backdrop = barBackdrop,
-                    alpha = barProgress,
-                    modifier =
-                        Modifier
-                            .graphicsLayer {
-                                val scale =
-                                    GlassMotion.NAV_HIDE_SCALE + (1f - GlassMotion.NAV_HIDE_SCALE) * barProgress
-                                scaleX = scale
-                                scaleY = scale
-                            },
-                )
+                // 横屏由左侧 rail 承担一级导航。底栏按 miuix 的导航显隐弹簧整块缩放淡出，
+                // 过渡结束后连同玻璃材质一起离开组合，不在场时不再采样与绘制。
+                AnimatedVisibility(
+                    visible = !isLandscape,
+                    enter =
+                        fadeIn(animationSpec = GlassMotion.navContentFloat()) +
+                            scaleIn(
+                                animationSpec = GlassMotion.navShowHide(),
+                                initialScale = GlassMotion.NAV_HIDE_SCALE,
+                            ),
+                    exit =
+                        fadeOut(animationSpec = GlassMotion.navContentFloat()) +
+                            scaleOut(
+                                animationSpec = GlassMotion.navShowHide(),
+                                targetScale = GlassMotion.NAV_HIDE_SCALE,
+                            ),
+                ) {
+                    MainBottomBar(
+                        selectedTab = selectedTab,
+                        onSelect = { index -> navState.select(index) },
+                        backdrop = barBackdrop,
+                    )
+                }
             },
             containerColor = colorScheme.background,
         ) { paddingValues ->
@@ -210,16 +209,20 @@ fun MainScreen(
                     top = paddingValues.calculateTopPadding(),
                     end = paddingValues.calculateEndPadding(layoutDirection),
                 )
-            // 横竖屏共用同一棵内容树：rail 宽度随之生长，内容区让出左侧宽度。
+            // 横竖屏共用同一棵内容树：rail 宽度按导航显隐弹簧生长，内容区让出左侧宽度；
+            // 内容位移取同一段宽度的比例，两个属性由一条动画驱动。
             val railWidth by animateDpAsState(
                 targetValue = if (isLandscape) RailWidth else 0.dp,
-                animationSpec = tween(LAYOUT_SWITCH_DURATION_MS, easing = FastOutSlowInEasing),
+                animationSpec = GlassMotion.navShowHide<Dp>(),
                 label = "RailWidth",
             )
-            val railProgress by animateFloatAsState(
-                targetValue = if (isLandscape) 1f else 0f,
-                animationSpec = tween(LAYOUT_SWITCH_DURATION_MS, easing = FastOutSlowInEasing),
-                label = "RailProgress",
+            val railProgress = (railWidth / RailWidth).coerceIn(0f, 1f)
+            // 竖屏设备栏宽度：展开走向外生长的弹簧，收起用更短的弹簧。
+            // 宽度到零后面板离开组合，不留下占位的空栏。
+            val panelWidth by animateDpAsState(
+                targetValue = if (devicePanelExpanded && !isLandscape) DevicePanelBodyWidth else 0.dp,
+                animationSpec = if (devicePanelExpanded) GlassMotion.barExpand<Dp>() else GlassMotion.barCollapse<Dp>(),
+                label = "DevicePanelWidth",
             )
 
             Box(
@@ -236,7 +239,9 @@ fun MainScreen(
                     Row(
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        // 左侧 rail：宽度生长，内容从左侧滑入
+                        // 左侧 rail：宽度生长，内容从左侧滑入。
+                        // rail 与底栏共用同一段导航过渡：竖屏由底栏承担一级导航，
+                        // 横屏时 rail 接管，底栏用自身的 visible 过渡整体退场。
                         if (railWidth > 0.dp) {
                             val railOffsetPx = with(LocalDensity.current) { RailWidth.toPx() }
                             Box(
@@ -328,21 +333,12 @@ fun MainScreen(
                         }
                     }
 
-                    // 竖屏展开面板覆盖在内容区左侧，宽度按标准伸缩动画展开
-                    AnimatedVisibility(
-                        visible = !isLandscape && devicePanelExpanded,
-                        enter =
-                            fadeIn(animationSpec = tween(LAYOUT_SWITCH_DURATION_MS)) +
-                                expandHorizontally(
-                                    animationSpec = tween(LAYOUT_SWITCH_DURATION_MS, easing = FastOutSlowInEasing),
-                                ),
-                        exit =
-                            fadeOut(animationSpec = tween(LAYOUT_SWITCH_DURATION_MS)) +
-                                shrinkHorizontally(
-                                    animationSpec = tween(LAYOUT_SWITCH_DURATION_MS, easing = FastOutSlowInEasing),
-                                ),
-                    ) {
-                        DevicePanel(height = contentAreaHeight) {
+                    // 竖屏展开面板覆盖在内容区左侧，宽度生长；收起后整块离开组合
+                    if (panelWidth > 0.dp) {
+                        DevicePanel(
+                            width = panelWidth,
+                            height = contentAreaHeight,
+                        ) {
                             DeviceListScreen(navigator, deviceListState, content = portraitDeviceListContent)
                         }
                     }
@@ -406,9 +402,6 @@ private fun MainScreenBackHandler(
  */
 val BottomBarClearance = 72.dp
 
-/** 横竖屏布局切换的动画时长（毫秒）。 */
-private const val LAYOUT_SWITCH_DURATION_MS = 260
-
 /** 左侧 NavigationRail 的宽度。 */
 private val RailWidth = 72.dp
 
@@ -429,23 +422,17 @@ private val MAIN_BOTTOM_ITEMS =
  * @param selectedTab 当前选中页索引，点击后立即更新以让底栏动画与切页同步开始。
  * @param onSelect 选中某页时回调，参数为目标页索引。
  * @param backdrop 底栏的玻璃采样源。
- * @param modifier 应用于底栏的修饰符。
- * @param alpha 胶囊材质不透明度；横竖屏切换时随导航过渡淡出。
  */
 @Composable
 private fun MainBottomBar(
     selectedTab: Int,
     onSelect: (Int) -> Unit,
     backdrop: Backdrop?,
-    modifier: Modifier = Modifier,
-    alpha: Float = 1f,
 ) {
     GlassNavigationBar(
         items = MAIN_BOTTOM_ITEMS.map { (label, icon, _) -> GlassNavigationItem(icon = icon, label = label) },
         selectedIndex = selectedTab,
         onSelect = onSelect,
         backdrop = backdrop,
-        modifier = modifier,
-        alpha = alpha,
     )
 }
