@@ -24,8 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import notifyrelay.shared.feature.appslist.SharedAppIcon
 import notifyrelay.shared.ui.common.AppBottomSheet
+import notifyrelay.shared.ui.common.FileTypeIcon
+import notifyrelay.shared.ui.common.FileTypeResolver
 import notifyrelay.shared.ui.dialog.AppPickerDialog
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.appIconViewModel
@@ -75,8 +76,6 @@ fun FilterListSection(
     var showBuiltinSheet by remember { mutableStateOf(false) }
     var showCustomSheet by remember { mutableStateOf(false) }
     var showAppPickerDialog by remember { mutableStateOf(false) }
-
-    val defaultAppIconBitmap = SharedAppIcon.bitmap()
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -157,9 +156,9 @@ fun FilterListSection(
         onDismiss = { showAppPickerDialog = false },
         onAppSelected = { packageName ->
             newPackage = packageName
-            newPackageIcon = defaultAppIconBitmap
+            newPackageIcon = null
             viewModel.loadIcon(packageName) { icon ->
-                newPackageIcon = icon ?: defaultAppIconBitmap
+                newPackageIcon = icon
             }
         },
         title = "选择要过滤的应用",
@@ -185,7 +184,6 @@ fun FilterListSection(
                     EntrySwitch(
                         entry = entry,
                         viewModel = viewModel,
-                        defaultIcon = defaultAppIconBitmap,
                         checked = entryEnabled(entry),
                         onCheckedChange = onEntryEnabledChange,
                     )
@@ -218,7 +216,6 @@ fun FilterListSection(
                         EntrySwitch(
                             entry = entry,
                             viewModel = viewModel,
-                            defaultIcon = defaultAppIconBitmap,
                             checked = entryEnabled(entry),
                             onCheckedChange = onEntryEnabledChange,
                             modifier = Modifier.weight(1f),
@@ -236,11 +233,10 @@ fun FilterListSection(
 }
 
 /**
- * 条目开关行：图标按包名异步加载，缺失时回落到 [defaultIcon]。
+ * 条目开关行：图标按包名异步加载，缺失时回落到 apk 文件图标。
  *
  * @param entry 条目。
  * @param viewModel 图标来源。
- * @param defaultIcon 图标缺失时的回落位图。
  * @param checked 开关状态。
  * @param onCheckedChange 开关回调，null 时开关不可切换。
  * @param modifier 应用到偏好项的修饰符。
@@ -249,7 +245,6 @@ fun FilterListSection(
 private fun EntrySwitch(
     entry: FilterEntryItem,
     viewModel: AppIconViewModel,
-    defaultIcon: ImageBitmap?,
     checked: Boolean,
     onCheckedChange: ((FilterEntryItem, Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
@@ -258,7 +253,7 @@ private fun EntrySwitch(
     LaunchedEffect(entry) {
         if (entry.packageName.isNotBlank() && iconBitmap == null) {
             viewModel.loadIcon(entry.packageName) { icon ->
-                iconBitmap = icon ?: defaultIcon
+                iconBitmap = icon
             }
         }
     }
@@ -266,12 +261,14 @@ private fun EntrySwitch(
         title = entryLabel(entry),
         startAction = {
             if (entry.packageName.isNotBlank()) {
-                iconBitmap?.let {
+                if (iconBitmap != null) {
                     Image(
-                        bitmap = it,
+                        bitmap = iconBitmap!!,
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                     )
+                } else {
+                    FileTypeIcon(type = FileTypeResolver.APK, iconSize = 24.dp)
                 }
             }
         },

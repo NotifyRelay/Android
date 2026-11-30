@@ -30,8 +30,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
-import notifyrelay.shared.feature.appslist.SharedAppIcon
 import notifyrelay.shared.ui.common.AppBottomSheet
+import notifyrelay.shared.ui.common.FileTypeIcon
+import notifyrelay.shared.ui.common.FileTypeResolver
 import notifyrelay.shared.ui.viewmodel.AppPickerViewModel
 import notifyrelay.shared.ui.viewmodel.appPickerViewModel
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -78,8 +79,6 @@ fun AppPickerDialog(
         }
     }
 
-    val defaultAppIconBitmap = SharedAppIcon.bitmap()
-
     val onPicked: (String) -> Unit = { pkg ->
         onAppSelected(pkg)
         appSearchQuery = ""
@@ -124,7 +123,6 @@ fun AppPickerDialog(
                 filteredApps = filteredApps,
                 query = appSearchQuery,
                 iconUpdateKey = iconUpdateKey,
-                defaultAppIconBitmap = defaultAppIconBitmap,
                 viewModel = viewModel,
                 onPicked = onPicked,
             )
@@ -140,7 +138,6 @@ fun AppPickerDialog(
  * @param filteredApps 按搜索词过滤后的应用列表。
  * @param query 当前搜索词；用于判断是否提供「添加自定义包名」条目。
  * @param iconUpdateKey 图标缓存版本号；变化时重新加载图标。
- * @param defaultAppIconBitmap 图标缺失时的回落位图。
  * @param viewModel 应用列表来源。
  * @param onPicked 选中某个包名时的回调。
  * @param listState 列表滚动状态；为空时列表自行创建。
@@ -152,7 +149,6 @@ private fun AppPickerResults(
     filteredApps: List<LocalAppInfo>,
     query: String,
     iconUpdateKey: Pair<String, Long>?,
-    defaultAppIconBitmap: ImageBitmap,
     viewModel: AppPickerViewModel,
     onPicked: (String) -> Unit,
     listState: LazyListState? = null,
@@ -206,7 +202,7 @@ private fun AppPickerResults(
                         if (iconBitmap != null) {
                             Image(bitmap = iconBitmap!!, contentDescription = null, modifier = Modifier.size(22.dp))
                         } else {
-                            Image(bitmap = defaultAppIconBitmap, contentDescription = null, modifier = Modifier.size(22.dp))
+                            FileTypeIcon(type = FileTypeResolver.APK, iconSize = 22.dp)
                         }
                         Column(modifier = Modifier.padding(start = 8.dp)) {
                             Text(label, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurface)
@@ -232,7 +228,7 @@ private fun AppPickerResults(
                                 }.padding(horizontal = 4.dp, vertical = 10.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(bitmap = defaultAppIconBitmap, contentDescription = null, modifier = Modifier.size(22.dp))
+                            FileTypeIcon(type = FileTypeResolver.APK, iconSize = 22.dp)
                             Text(
                                 "添加自定义包名：$query",
                                 style = MiuixTheme.textStyles.body2,
