@@ -36,7 +36,9 @@ import kotlin.math.roundToInt
  * @param busy 是否忙
  * @param sessionStarted 会话是否进行中
  * @param onOpenAdvanced 打开高级参数页
+ * @param hasFullscreen 平台是否提供全屏控制页；否时启动按钮直接开始会话
  * @param onOpenFullscreen 启动全屏控制
+ * @param onStartSession 直接开始会话；仅 [hasFullscreen] 为 false 时使用
  * @param onStop 停止会话
  */
 @Composable
@@ -47,7 +49,9 @@ fun ScrcpyConfigPanel(
     busy: Boolean,
     sessionStarted: Boolean,
     onOpenAdvanced: () -> Unit,
+    hasFullscreen: Boolean,
     onOpenFullscreen: () -> Unit,
+    onStartSession: () -> Unit,
     onStop: () -> Unit,
 ) {
     val videoCodecItems = remember { ScrcpyOptions.videoCodecs.map { ScrcpyOptions.videoCodecLabels[it] ?: it } }
@@ -150,13 +154,13 @@ fun ScrcpyConfigPanel(
             )
         } else {
             Button(
-                onClick = onOpenFullscreen,
+                onClick = if (hasFullscreen) onOpenFullscreen else onStartSession,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = UiSpacing.CardContent, vertical = UiSpacing.CardContent),
             ) {
                 Icon(MiuixIcons.ScreenMirroring, contentDescription = null)
                 Spacer(Modifier.width(UiSpacing.SectionTitleBottom))
-                Text("全屏启动")
+                Text(if (hasFullscreen) "全屏启动" else "启动投屏")
             }
         }
     }

@@ -168,6 +168,9 @@ class AndroidScrcpySessionPort(
         return instance.listings.getCameraSizes(forceRefresh = true)
     }
 
+    /** Android 端有全屏投屏活动。 */
+    override fun hasFullscreen(): Boolean = true
+
     override fun openFullscreen(
         endpoint: ScrcpyEndpoint,
         deviceName: String,

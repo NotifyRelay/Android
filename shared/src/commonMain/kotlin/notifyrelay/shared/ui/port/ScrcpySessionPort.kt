@@ -106,6 +106,9 @@ interface ScrcpySessionPort {
     /** 刷新设备提供的摄像头尺寸列表；失败时抛异常，由页面展示。 */
     suspend fun listCameraSizes(): List<String>
 
+    /** 平台是否提供全屏控制页；false 时界面直接经 [startSession] 启动会话。 */
+    fun hasFullscreen(): Boolean = false
+
     /** 打开全屏控制页。 */
     fun openFullscreen(
         endpoint: ScrcpyEndpoint,

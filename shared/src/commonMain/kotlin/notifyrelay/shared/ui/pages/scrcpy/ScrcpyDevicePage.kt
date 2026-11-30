@@ -313,6 +313,8 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
                     busy = busy,
                     sessionStarted = sessionStarted,
                     onOpenAdvanced = { navigator.push(Route.ScrcpyAdvanced) },
+                    hasFullscreen = sessionPort.hasFullscreen(),
+                    onStartSession = { startSession() },
                     onOpenFullscreen = {
                         // 全屏控制页自带会话，启动与停止由它负责
                         endpoint?.let { current ->
