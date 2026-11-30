@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import notifyrelay.shared.ui.common.AppGlass
+import notifyrelay.shared.ui.common.material
+import notifyrelay.shared.ui.common.surfaceAlphaMultiplier
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
@@ -66,11 +68,14 @@ internal fun MainBottomBar(
     backdrop: Backdrop?,
 ) {
     if (AppGlass.Enabled.current) {
+        val appearance = AppGlass.Appearance.current
         GlassNavigationBar(
             items = MAIN_NAV_ITEMS.map { (label, icon, _) -> GlassNavigationItem(icon = icon, label = label) },
             selectedIndex = selectedTab,
             onSelect = onSelect,
             backdrop = backdrop,
+            material = appearance.material(),
+            alpha = appearance.surfaceAlphaMultiplier,
         )
     } else {
         NavigationBar {

@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import notifyrelay.shared.ui.common.AppGlass
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
+import notifyrelay.shared.ui.common.material
+import notifyrelay.shared.ui.common.surfaceAlphaMultiplier
 import notifyrelay.shared.ui.screen.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.FloatingToolbar
@@ -67,9 +69,12 @@ fun HistoryClearScaffold(
                 // 主界面底栏悬浮在页面之上；只把悬浮按钮抬到它上方，内容仍可延伸进去
                 Box(modifier = Modifier.padding(bottom = BottomBarClearance)) {
                     if (AppGlass.Enabled.current) {
+                        val appearance = AppGlass.Appearance.current
                         GlassFloatingToolbar(
                             backdrop = AppGlass.Backdrop.current,
                             cornerRadius = 20.dp,
+                            material = appearance.material(),
+                            surfaceAlpha = appearance.surfaceAlphaMultiplier,
                         ) {
                             clearButton()
                         }

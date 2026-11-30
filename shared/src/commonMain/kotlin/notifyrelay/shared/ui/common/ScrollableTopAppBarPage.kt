@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -37,13 +38,16 @@ fun ScrollableTopAppBarPage(
         containerColor = colorScheme.background,
         topBar = {
             if (AppGlass.Enabled.current) {
+                val appearance = AppGlass.Appearance.current
+                val isDark = colorScheme.background.luminance() < 0.5f
                 GlassTopAppBar(
                     title = title,
                     largeTitle = title,
                     backdrop = AppGlass.Backdrop.current,
+                    style = appearance.style(isDark),
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {
-                        GlassIconButton(onClick = onBack) {
+                        GlassIconButton(onClick = onBack, style = appearance.style(isDark)) {
                             Icon(
                                 imageVector = MiuixIcons.Back,
                                 contentDescription = "返回",

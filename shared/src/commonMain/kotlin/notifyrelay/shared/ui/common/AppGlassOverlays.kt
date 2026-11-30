@@ -32,12 +32,14 @@ fun AppDialog(
     content: @Composable () -> Unit,
 ) {
     if (AppGlass.Enabled.current) {
+        val appearance = AppGlass.Appearance.current
         GlassDialog(
             show = show,
             onDismissRequest = onDismissRequest,
             backdrop = AppGlass.Backdrop.current,
             title = title,
             summary = summary,
+            material = appearance.material(dialog = true),
             content = { content() },
         )
     } else {
@@ -86,12 +88,14 @@ fun AppBottomSheet(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     if (AppGlass.Enabled.current) {
+        val appearance = AppGlass.Appearance.current
         GlassBottomSheet(
             show = show,
             onDismissRequest = onDismissRequest,
             backdrop = AppGlass.Backdrop.current,
             title = title,
-            progressiveBlur = progressiveBlur,
+            material = appearance.material(dialog = true),
+            progressiveBlur = progressiveBlur || appearance.progressiveBlur,
             headerBottomContent = headerBottomContent,
             scrollOffset = scrollOffset,
             content = content,

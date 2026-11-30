@@ -25,6 +25,9 @@ object AppGlass {
 
     /** 当前页面的采样源；由页面宿主提供，缺失时 Glass 组件走不透明 fallback。 */
     val Backdrop = compositionLocalOf<LayerBackdrop?> { null }
+
+    /** 当前玻璃外观配置；由两端根组合提供。 */
+    val Appearance = compositionLocalOf { GlassAppearance.DEFAULT }
 }
 
 /**
@@ -59,7 +62,11 @@ fun AppGlassHost(
     content: @Composable () -> Unit,
 ) {
     val backdrop = rememberAppGlassBackdrop(AppGlass.Enabled.current)
-    CompositionLocalProvider(AppGlass.Backdrop provides backdrop) {
+    val appearance = rememberGlassAppearance()
+    CompositionLocalProvider(
+        AppGlass.Backdrop provides backdrop,
+        AppGlass.Appearance provides appearance,
+    ) {
         content()
     }
 }
