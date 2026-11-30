@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.domain.feature.device.model.SelectedDeviceInfo
 import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.SectionSmallTitle
 import notifyrelay.shared.ui.common.UiSpacing
@@ -52,7 +53,7 @@ private const val EVENT_LOG_LINES = ScrcpyDefaults.EVENT_LOG_LINES
  * 页面不持有原生对象；未连接时只展示设备卡与配对入口。
  */
 @Composable
-fun ScrcpyDevicePage() {
+fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
     val navigator = LocalNavigator.current
     val sessionPort =
         LocalScrcpySessionPort.current
@@ -65,6 +66,8 @@ fun ScrcpyDevicePage() {
 
     val selectedDevice by GlobalSelectedDeviceHolder.current()
     val deviceUuid = selectedDevice?.uuid
+    // PC 设备不能作为投屏目标；null 表示当前选中本机
+    val deviceType = selectedDeviceInfo?.deviceType
     var settings by remember(deviceUuid, settingsPort) { mutableStateOf(settingsPort.load(deviceUuid)) }
 
     var adbConnected by rememberSaveable { mutableStateOf(false) }
@@ -236,31 +239,49 @@ fun ScrcpyDevicePage() {
         }
 
         if (currentDevice != null) {
+            // PC 设备没有可通过 adb 投屏的显示端，条目保留但动作禁用
+            val isPcDevice = deviceType == "pc"
             item {
                 ScrcpyDeviceTile(
                     device = currentDevice,
-                    actionText = if (adbConnected) "断开" else "连接",
-                    actionEnabled = !busy && !adbConnecting,
+                    actionText =
+                        when {
+                            isPcDevice -> "无法连接"
+                            adbConnected -> "断开"
+                            else -> "连接"
+                        },
+                    actionEnabled = !isPcDevice && !busy && !adbConnecting,
                     actionInProgress = adbConnecting,
-                    onContentClick = { toast.short("点击连接按钮可连接设备") },
+                    onContentClick = { toast.short(if (isPcDevice) "PC 设备无法连接" else "点击连接按钮可连接设备") },
                     onAction = {
-                        if (adbConnected) disconnect() else endpoint?.let { connect(it) }
+                        if (isPcDevice) {
+                            toast.short("PC 设备无法连接")
+                        } else if (adbConnected) {
+                            disconnect()
+                        } else {
+                            endpoint?.let { connect(it) }
+                        }
                     },
                     onLongClick = {
-                        val current = endpoint
-                        if (current != null) {
-                            val ok = sessionPort.createPinnedShortcut(current, currentDevice.displayName)
-                            log(if (ok) "已创建桌面快捷方式" else "创建快捷方式失败")
-                            toast.short(if (ok) "已创建快捷方式" else "创建快捷方式失败")
+                        if (isPcDevice) {
+                            toast.short("PC 设备无法连接")
+                        } else {
+                            val current = endpoint
+                            if (current != null) {
+                                val ok = sessionPort.createPinnedShortcut(current, currentDevice.displayName)
+                                log(if (ok) "已创建桌面快捷方式" else "创建快捷方式失败")
+                                toast.short(if (ok) "已创建快捷方式" else "创建快捷方式失败")
+                            }
                         }
                     },
                 )
             }
         } else {
+            // 选中项为空表示当前是本机，投屏依赖另一台可寻址设备
             item {
-                SectionSmallTitle("未选中设备")
+                SectionSmallTitle("当前为本机")
                 Text(
-                    text = "请先在设备列表页面选择一个设备",
+                    text = "请在设备列表中选择一台非本机、非 PC 的设备",
                     modifier = Modifier.padding(horizontal = UiSpacing.PageHorizontal),
                 )
             }

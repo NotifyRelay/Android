@@ -78,6 +78,21 @@ internal object DesktopAdbService {
     fun pairedAdbStatus(): Map<String, Boolean> = pairedStatus
 
     /**
+     * 已配对设备当前使用的在线 adb 序列号。
+     *
+     * 只读：取最近一轮轮询得到的 AndroidId 表（仅保留在线设备），不执行 adb 命令、
+     * 不建立连接、不改动失败冷却。同一设备有多条在线序列号时优先非无线序列号。
+     *
+     * @param deviceUuid 设备 UUID
+     * @return 在线序列号；设备不在线或本轮未读到 AndroidId 时返回 null
+     */
+    fun serialOf(deviceUuid: String): String? {
+        val serials = androidIdCache.entries.filter { it.value == deviceUuid }.map { it.key }
+        if (serials.isEmpty()) return null
+        return serials.firstOrNull { lastDevices[it]?.isWireless == false } ?: serials.first()
+    }
+
+    /**
      * 启动常驻服务；重复调用无副作用。
      *
      * adb 路径未配置时仍然启动轮询：用户可能在运行期补配路径，

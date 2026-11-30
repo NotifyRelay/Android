@@ -3,6 +3,7 @@ package notifyrelay.desktop.platform
 import notifyrelay.base.log.Logger
 import notifyrelay.data.Storage
 import notifyrelay.data.config.ScrcpyOptions
+import notifyrelay.data.config.ScrcpyPreferenceKeys
 import notifyrelay.data.config.ScrcpySettings
 import notifyrelay.data.config.ScrcpySettingsStore
 import java.io.File
@@ -14,15 +15,35 @@ import java.util.concurrent.ConcurrentHashMap
  * 与 Windows 端 `ScreenMirrorService` 同方式：调用外部 scrcpy 可执行文件，
  * 每台设备最多一个进程，按设备序列号索引；进程退出码 0 / 2 / -1 视为正常结束
  * （2 与 -1 是 scrcpy 在设备断开时的既有取值），其余上报提示。
+ *
+ * scrcpy 与 adb 的可执行文件路径存放在 `ScrcpyPreferenceKeys` 声明的 scrcpy 偏好集合里，
+ * 首次读取后缓存，写入时同步更新缓存；读取前等待数据层注入存储后端。
  */
 object DesktopScrcpyLauncher {
     private const val TAG = "DesktopScrcpy"
 
-    /** scrcpy 可执行文件路径的存储键。 */
-    private const val KEY_SCRCPY_PATH = "scrcpy_path"
+    /** 工具路径使用的偏好集合：`ScrcpyPreferenceKeys` 的工具路径键属于该集合。 */
+    private val PATH_PREFS_TYPE = Storage.PrefsType.SCRCPY
 
-    /** adb 可执行文件路径的存储键。 */
-    private const val KEY_ADB_PATH = "adb_path"
+    /** 通用偏好里历史写入的 scrcpy 路径键，仅作读取回退。 */
+    private const val LEGACY_KEY_SCRCPY_PATH = "scrcpy_path"
+
+    /** 通用偏好里历史写入的 adb 路径键，仅作读取回退。 */
+    private const val LEGACY_KEY_ADB_PATH = "adb_path"
+
+    /** 等待数据层就绪的上限（毫秒）。 */
+    private const val STORAGE_READY_TIMEOUT_MS = 3_000L
+
+    /** 等待数据层就绪的轮询间隔（毫秒）。 */
+    private const val STORAGE_READY_POLL_MS = 20L
+
+    /** 已读取的 scrcpy 路径；null 表示尚未读取。 */
+    @Volatile
+    private var cachedScrcpyPath: String? = null
+
+    /** 已读取的 adb 路径；null 表示尚未读取。 */
+    @Volatile
+    private var cachedAdbPath: String? = null
 
     /** scrcpy 图标环境变量：由宿主导出后 scrcpy 用作窗口图标。 */
     private const val ENV_ICON_PATH = "SCRCPY_ICON_PATH"
@@ -33,21 +54,34 @@ object DesktopScrcpyLauncher {
     /** 正在运行的进程：设备序列号 → 进程。 */
     private val runningProcesses = ConcurrentHashMap<String, Process>()
 
-    /** 读取已保存的 scrcpy 路径。 */
-    fun scrcpyPath(): String = Storage.getString(KEY_SCRCPY_PATH, "")
+    /** 读取已保存的 scrcpy 路径；未配置时为空串。 */
+    fun scrcpyPath(): String {
+        cachedScrcpyPath?.let { return it }
+        val path = readPath(ScrcpyPreferenceKeys.SCRCPY_EXECUTABLE_PATH, LEGACY_KEY_SCRCPY_PATH)
+        cachedScrcpyPath = path
+        return path
+    }
 
     /** 保存 scrcpy 路径；同目录下存在 adb 时一并记录（对应 Windows `TrySetCompanionTool`）。 */
     fun setScrcpyPath(path: String) {
-        Storage.putString(KEY_SCRCPY_PATH, path)
-        val directory = File(path).parentFile ?: return
+        val normalized = path.trim()
+        Storage.putString(ScrcpyPreferenceKeys.SCRCPY_EXECUTABLE_PATH, normalized, PATH_PREFS_TYPE)
+        Storage.remove(LEGACY_KEY_SCRCPY_PATH, Storage.PrefsType.GENERAL)
+        cachedScrcpyPath = normalized
+        val directory = File(normalized).parentFile ?: return
         val companion = File(directory, "adb.exe")
-        if (companion.exists()) {
+        if (companion.isFile) {
             setAdbPath(companion.absolutePath)
         }
     }
 
-    /** 读取已保存的 adb 路径。 */
-    fun adbPath(): String = Storage.getString(KEY_ADB_PATH, "")
+    /** 读取已保存的 adb 路径；未配置时为空串。 */
+    fun adbPath(): String {
+        cachedAdbPath?.let { return it }
+        val path = readPath(ScrcpyPreferenceKeys.ADB_EXECUTABLE_PATH, LEGACY_KEY_ADB_PATH)
+        cachedAdbPath = path
+        return path
+    }
 
     /**
      * 保存 adb 路径并让常驻服务立即切换。
@@ -56,23 +90,90 @@ object DesktopScrcpyLauncher {
      * 并重建监控，避免沿用一个由旧路径建立、现已失效的设备表。
      */
     fun setAdbPath(path: String) {
-        Storage.putString(KEY_ADB_PATH, path)
-        DesktopAdbService.restart(path)
+        val normalized = path.trim()
+        Storage.putString(ScrcpyPreferenceKeys.ADB_EXECUTABLE_PATH, normalized, PATH_PREFS_TYPE)
+        Storage.remove(LEGACY_KEY_ADB_PATH, Storage.PrefsType.GENERAL)
+        cachedAdbPath = normalized
+        DesktopAdbService.restart(normalized)
     }
 
-    /** 解析可执行文件路径并校验存在性；缺失时返回 null。 */
+    /**
+     * 读取一个工具路径。
+     *
+     * 先取 scrcpy 偏好集合中 [ScrcpyPreferenceKeys] 声明的键，未命中时回退到通用偏好里
+     * 历史写入的同名键。数据层未就绪时先等待，超时抛出异常，不返回空串。
+     */
+    private fun readPath(
+        key: String,
+        legacyKey: String,
+    ): String {
+        awaitStorageReady()
+        val current = Storage.getString(key, "", PATH_PREFS_TYPE).trim()
+        if (current.isNotEmpty()) return current
+        return Storage.getString(legacyKey, "", Storage.PrefsType.GENERAL).trim()
+    }
+
+    /** 等待数据层把存储后端注入 `Storage`；超时抛 [IllegalStateException]。 */
+    private fun awaitStorageReady() {
+        if (Storage.isInitialized()) return
+        val deadline = System.currentTimeMillis() + STORAGE_READY_TIMEOUT_MS
+        while (!Storage.isInitialized() && System.currentTimeMillis() < deadline) {
+            try {
+                Thread.sleep(STORAGE_READY_POLL_MS)
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw IllegalStateException("等待数据层就绪被中断，读取不到工具路径", e)
+            }
+        }
+        if (!Storage.isInitialized()) {
+            throw IllegalStateException("数据层未就绪，读取不到工具路径")
+        }
+    }
+
+    /**
+     * 解析 scrcpy 可执行文件。
+     *
+     * 校验口径：路径先去首尾空白与包裹的双引号；指向目录时取该目录下的 `scrcpy.exe`；
+     * 指向无扩展名的文件时补 `.exe` 再判定；最终要求存在且为普通文件。
+     *
+     * @return 可执行文件；未配置或路径不可用时返回 null
+     */
     fun resolveScrcpy(): File? {
         val path = scrcpyPath()
         if (path.isBlank()) {
             Logger.w(TAG, "尚未配置 scrcpy 路径")
             return null
         }
-        val file = File(path)
-        if (!file.exists()) {
-            Logger.w(TAG, "scrcpy 路径不存在: " + path)
-            return null
-        }
-        return file
+        return executableFile(path, "scrcpy.exe")
+            ?: run {
+                Logger.w(TAG, "scrcpy 路径不可用: " + path)
+                null
+            }
+    }
+
+    /**
+     * 取 scrcpy 可执行文件；未配置或路径不可用时抛出说明性异常。
+     *
+     * @throws IllegalStateException 未配置路径，或配置的路径不指向存在的可执行文件
+     */
+    fun requireScrcpy(): File {
+        val path = scrcpyPath()
+        return resolveScrcpy() ?: throw IllegalStateException(
+            if (path.isBlank()) "未配置 scrcpy 可执行文件" else "scrcpy 可执行文件路径无效：" + path,
+        )
+    }
+
+    /** 把配置的路径解析为可执行文件：目录取其中的 [exeName]，无扩展名时补 `.exe`。 */
+    private fun executableFile(
+        rawPath: String,
+        exeName: String,
+    ): File? {
+        val path = rawPath.trim().trim('"')
+        if (path.isEmpty()) return null
+        val direct = File(path)
+        if (direct.isFile) return direct
+        if (direct.isDirectory) return File(direct, exeName).takeIf { it.isFile }
+        return File(path + ".exe").takeIf { it.isFile }
     }
 
     /**
@@ -239,6 +340,17 @@ object DesktopScrcpyLauncher {
         val serials = deviceSerials.remove(deviceUuid) ?: return emptySet()
         return serials.toSet()
     }
+
+    /**
+     * 该设备在当前进程中登记过的序列号。
+     *
+     * 只读：不改变登记表，供界面判断「本设备是否有投屏进程」。进程退出后登记项仍在，
+     * 调用方需再按 [isRunning] 确认。
+     *
+     * @param deviceUuid 设备 UUID
+     * @return 序列号集合；未登记过时为空集
+     */
+    fun registeredSerials(deviceUuid: String): Set<String> = deviceSerials[deviceUuid]?.toSet().orEmpty()
 
     /** 停止指定设备的投屏进程。 */
     fun stop(serial: String) {

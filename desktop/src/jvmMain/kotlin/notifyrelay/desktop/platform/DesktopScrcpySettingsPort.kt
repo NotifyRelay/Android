@@ -12,7 +12,14 @@ import javax.swing.SwingUtilities
  * 文件选择经 Swing 的 COM 文件对话框完成。
  */
 internal object DesktopScrcpySettingsPort : ScrcpySettingsPort {
-    override fun load(deviceUuid: String?): ScrcpySettings = ScrcpySettingsStore.load(deviceUuid)
+    override fun load(deviceUuid: String?): ScrcpySettings {
+        notifyrelay.base.log.Logger
+            .i("DesktopScrcpySettings", "load 开始, thread=" + Thread.currentThread().name + ", uuid=" + deviceUuid)
+        val value = ScrcpySettingsStore.load(deviceUuid)
+        notifyrelay.base.log.Logger
+            .i("DesktopScrcpySettings", "load 完成")
+        return value
+    }
 
     override fun save(
         deviceUuid: String?,
@@ -21,25 +28,72 @@ internal object DesktopScrcpySettingsPort : ScrcpySettingsPort {
 
     override fun usesExternalExecutable(): Boolean = true
 
-    override fun scrcpyExecutablePath(): String = DesktopScrcpyLauncher.scrcpyPath()
+    override fun scrcpyExecutablePath(): String {
+        notifyrelay.base.log.Logger
+            .i("DesktopScrcpySettings", "scrcpyExecutablePath 开始, thread=" + Thread.currentThread().name)
+        val value = DesktopScrcpyLauncher.scrcpyPath()
+        notifyrelay.base.log.Logger
+            .i("DesktopScrcpySettings", "scrcpyExecutablePath 完成: " + value)
+        return value
+    }
 
     override fun setScrcpyExecutablePath(path: String) = DesktopScrcpyLauncher.setScrcpyPath(path)
 
-    override fun adbExecutablePath(): String = DesktopScrcpyLauncher.adbPath()
+    override fun adbExecutablePath(): String {
+        notifyrelay.base.log.Logger
+            .i("DesktopScrcpySettings", "adbExecutablePath 开始, thread=" + Thread.currentThread().name)
+        val value = DesktopScrcpyLauncher.adbPath()
+        notifyrelay.base.log.Logger
+            .i("DesktopScrcpySettings", "adbExecutablePath 完成: " + value)
+        return value
+    }
 
     override fun setAdbExecutablePath(path: String) = DesktopScrcpyLauncher.setAdbPath(path)
 
     override fun pickScrcpyExecutable(onPicked: (String?) -> Unit) {
-        var picked: String? = null
-        val task =
-            Runnable {
-                picked = ComFileOpenDialog.open("选择 scrcpy 可执行文件", initialPath = DesktopScrcpyLauncher.scrcpyPath())
+        chooseFile("选择 scrcpy 可执行文件", DesktopScrcpyLauncher.scrcpyPath()) { picked ->
+            picked?.let {
+                DesktopScrcpyLauncher.setScrcpyPath(it)
+                DesktopToastHost.show("已设置 scrcpy 路径", DesktopToastHost.Duration.SHORT)
             }
-        if (SwingUtilities.isEventDispatchThread()) task.run() else SwingUtilities.invokeAndWait(task)
-        picked?.let {
-            DesktopScrcpyLauncher.setScrcpyPath(it)
-            DesktopToastHost.show("已设置 scrcpy 路径", DesktopToastHost.Duration.SHORT)
+            onPicked(picked)
         }
-        onPicked(picked)
     }
+
+    override fun pickAdbExecutable(onPicked: (String?) -> Unit) {
+        chooseFile("选择 adb 可执行文件", DesktopScrcpyLauncher.adbPath()) { picked ->
+            picked?.let {
+                DesktopScrcpyLauncher.setAdbPath(it)
+                DesktopToastHost.show("已设置 adb 路径", DesktopToastHost.Duration.SHORT)
+            }
+            onPicked(picked)
+        }
+    }
+
+    /**
+     * 弹出文件选择对话框，回调在对话框关闭后于 Swing 事件线程执行。
+     *
+     * 对话框打开期间再次调用直接忽略：对话框是模态的，重复投递只会堆出更多窗口。
+     */
+    private fun chooseFile(
+        title: String,
+        initialPath: String,
+        onDone: (String?) -> Unit,
+    ) {
+        if (!dialogOpen.compareAndSet(false, true)) return
+        SwingUtilities.invokeLater {
+            val picked =
+                try {
+                    ComFileOpenDialog.open(title, initialPath = initialPath)
+                } finally {
+                    dialogOpen.set(false)
+                }
+            onDone(picked)
+        }
+    }
+
+    /** 是否有文件选择对话框正在显示。 */
+    private val dialogOpen =
+        java.util.concurrent.atomic
+            .AtomicBoolean(false)
 }

@@ -107,6 +107,27 @@ internal object DesktopAdbDeviceResolver {
         return selectByPreference(adbPath, candidates, preference)
     }
 
+    /**
+     * 在当前 adb 设备表中查找指定设备的在线序列号。
+     *
+     * 只读：不建立无线 adb、不启用 tcpip、不改动失败冷却。匹配口径与 [resolveSerial] 相同。
+     *
+     * @param adbPath adb 可执行文件路径
+     * @param deviceUuid 已配对设备 UUID
+     * @param deviceName 设备显示名
+     * @return 在线序列号；设备不在线或 adb 不可用时返回 null
+     */
+    fun resolveOnlineSerial(
+        adbPath: String,
+        deviceUuid: String,
+        deviceName: String,
+    ): String? {
+        if (adbPath.isBlank()) return null
+        return matchCandidates(adbPath, DesktopAdbRunner.devices(adbPath), deviceUuid, deviceName)
+            .firstOrNull()
+            ?.serial
+    }
+
     /** 按 AndroidId 精确匹配，取不到时按型号模糊匹配；均无命中则返回空。 */
     private fun matchCandidates(
         adbPath: String,

@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.feature.scrcpy.AndroidScrcpySessionPort
 import com.xzyht.notifyrelay.feature.scrcpy.AndroidScrcpySettingsPort
 import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity
+import notifyrelay.domain.feature.device.model.SelectedDeviceInfo
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyDevicePage
 import notifyrelay.shared.ui.port.LocalScrcpySessionPort
 import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
@@ -14,11 +15,12 @@ import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
 /**
  * 屏幕镜像设备页。
  *
- * 提供配置端口与会话端口后渲染共享设备页；全屏入口交给子模块的活动页，
- * 该活动页自带引擎交互。
+ * 提供配置端口与会话端口后渲染共享设备页；全屏入口交给应用内的全屏活动。
+ *
+ * @param selectedDeviceInfo 设备列表传来的选中设备展示信息；设备类型用于排除 PC
  */
 @Composable
-fun ScrcpyDeviceScreen() {
+fun ScrcpyDeviceScreen(selectedDeviceInfo: SelectedDeviceInfo? = null) {
     val context = LocalContext.current
     val settingsPort = remember { AndroidScrcpySettingsPort { it(null) } }
     val sessionPort =
@@ -36,6 +38,6 @@ fun ScrcpyDeviceScreen() {
         LocalScrcpySettingsPort provides settingsPort,
         LocalScrcpySessionPort provides sessionPort,
     ) {
-        ScrcpyDevicePage()
+        ScrcpyDevicePage(selectedDeviceInfo)
     }
 }

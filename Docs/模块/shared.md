@@ -9,7 +9,7 @@ KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目�
 | `ui/pages`、`ui/dialog`、`ui/guide`、`ui/common` | 各功能页、对话框与公共组件（`ScrollableTopAppBarPage`、`DoubleClickConfirmButton`、`SwipeToDeleteContainer`、`FileTypeIcon`、`NotifyRelayTheme`、`DebugFlags` 等）；`SuperIslandHistory*`、`FileTransferHistoryScreen`、`ChatTest`、`DeveloperModeScreen` 为公共页面，平台专属动作经槽位注入；玻璃分流层见[子页](shared/玻璃分流层.md) |
 | `ui/pages/scrcpy` | 屏幕镜像设备页、设置页、高级参数页、虚拟按钮排序页与全屏控制页；画面触摸、配置、会话分别走 `ScrcpyDisplayPort`、`ScrcpySettingsPort`、`ScrcpySessionPort` / `ScrcpyFullscreenSessionPort` |
 | `ui/viewmodel` | 各页面 ViewModel；构造默认值由 `ViewModelFactories.kt` 经端口注册表装配，调用方写 `= xxxViewModel()` |
-| `ui/port` | 界面能力端口：`ToastPort`、`ClipboardPort`、`ThemePort`、`GlassRenderPort`、`PreferencePort`、`ClipboardSyncPort`、`FileSharePort`、`FileTransferHistoryPort`（实现 `StoredFileTransferHistoryPort` 两端共用）与四组 scrcpy 端口等 |
+| `ui/port` | 端口：`ToastPort`、`ClipboardPort`、`ThemePort`、`GlassRenderPort`、`PreferencePort`、`ClipboardSyncPort`、`FileSharePort`、`FileTransferHistoryPort`（实现 `StoredFileTransferHistoryPort` 两端共用）与四组 scrcpy 端口等 |
 | `feature/appslist` | `AppIconPort`、`LocalAppsPort`、`PinnedAppsPort` 及其 Registry，`SharedAppIcon` |
 | `feature/device/pairing` | `PairingViewModel`、`PairingDependencies` |
 | `feature/notification/superisland` | `ComposeFloatingView`、`ReplicaDisplayCache`、`LocalSuperIslandTracker` |

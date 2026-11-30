@@ -39,6 +39,9 @@ interface ScrcpySettingsPort {
 
     /** 弹出文件选择器选择 scrcpy 可执行文件；取消或平台无选择器时回调 null。 */
     fun pickScrcpyExecutable(onPicked: (String?) -> Unit) = onPicked(null)
+
+    /** 弹出文件选择器选择 adb 可执行文件；取消或平台无选择器时回调 null。 */
+    fun pickAdbExecutable(onPicked: (String?) -> Unit) = onPicked(null)
 }
 
 /** 由宿主提供实现。 */

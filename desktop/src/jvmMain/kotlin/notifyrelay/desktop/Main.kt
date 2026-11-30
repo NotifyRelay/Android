@@ -491,8 +491,8 @@ fun main(args: Array<String>) {
 /**
  * 桌面端导航根：复用公共端 [MainScreen] 与各子页。
  *
- * 屏幕镜像在桌面端只接配置页与高级页：投屏走外部 scrcpy 可执行文件，不提供会话端口，
- * 因此高级页的「重新获取编码器/摄像头尺寸」在桌面端置灰。超级岛不接线，对应槽位给出空内容。
+ * 屏幕镜像在桌面端只接配置页与高级页：投屏走外部 scrcpy 可执行文件，会话端口由
+ * DesktopScrcpySessionPort 提供，设备页与全屏页不挂载。超级岛不接线，对应槽位给出空内容。
  */
 @Composable
 private fun DesktopRoot(
@@ -545,9 +545,7 @@ private fun DesktopRoot(
                             filterViewModel = remoteFilterViewModel(),
                             clipboardSync = { ClipboardSyncPage() },
                             musicControl = { MusicControlPage() },
-                            scrcpyScreen = { deviceInfo, _ ->
-                                DesktopScrcpyScreen(devicePortsProvider, deviceInfo)
-                            },
+                            scrcpyScreen = { deviceInfo, _ -> DesktopScrcpyScreen(deviceInfo) },
                         )
                     },
                     settingsContent = { SettingsScreen(showOverlayEntry = true) },

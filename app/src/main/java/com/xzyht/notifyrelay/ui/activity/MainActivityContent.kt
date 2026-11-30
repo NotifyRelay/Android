@@ -105,7 +105,7 @@ internal fun MainActivityContent(navigator: Navigator) {
                                 )
                             }
                         },
-                        forwardContent = { DeviceForwardScreen(filterViewModel = filterViewModel, clipboardSync = { ClipboardSyncPage() }, musicControl = { MusicControlPage() }, scrcpyScreen = { _, _ -> ScrcpyDeviceScreen() }) },
+                        forwardContent = { DeviceForwardScreen(filterViewModel = filterViewModel, clipboardSync = { ClipboardSyncPage() }, musicControl = { MusicControlPage() }, scrcpyScreen = { deviceInfo, _ -> ScrcpyDeviceScreen(deviceInfo) }) },
                         settingsContent = { SettingsScreen() },
                     )
                 }

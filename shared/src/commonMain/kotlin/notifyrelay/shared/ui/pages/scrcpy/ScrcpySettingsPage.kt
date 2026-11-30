@@ -89,42 +89,79 @@ fun ScrcpySettingsPage() {
             }
 
             item {
-                SectionSmallTitle("scrcpy-server")
+                SectionSmallTitle(if (settingsPort.usesExternalExecutable()) "scrcpy 可执行文件" else "scrcpy-server")
                 Card {
-                    Text(
-                        text = "自定义 server jar",
-                        modifier =
-                            Modifier
-                                .padding(horizontal = UiSpacing.CardTitle)
-                                .padding(top = UiSpacing.CardContent, bottom = UiSpacing.FieldLabelBottom),
-                        fontWeight = FontWeight.Medium,
-                    )
-                    ServerUriField(
-                        settingsPort = settingsPort,
-                        uri = settings.customServerUri,
-                        onPicked = { picked -> update(settings.copy(customServerUri = picked)) },
-                        onClear = { update(settings.copy(customServerUri = null)) },
-                    )
-                    Text(
-                        text = "设备侧路径",
-                        modifier =
-                            Modifier
-                                .padding(horizontal = UiSpacing.CardTitle)
-                                .padding(bottom = UiSpacing.FieldLabelBottom),
-                        fontWeight = FontWeight.Medium,
-                    )
-                    TextField(
-                        value = settings.serverRemotePath,
-                        onValueChange = { update(settings.copy(serverRemotePath = it)) },
-                        label = ScrcpyDefaults.SERVER_REMOTE_PATH,
-                        useLabelAsPlaceholder = true,
-                        singleLine = true,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = UiSpacing.CardContent)
-                                .padding(bottom = UiSpacing.CardContent),
-                    )
+                    if (settingsPort.usesExternalExecutable()) {
+                        var scrcpyPath by remember(settingsPort) { mutableStateOf(settingsPort.scrcpyExecutablePath()) }
+                        var adbPath by remember(settingsPort) { mutableStateOf(settingsPort.adbExecutablePath()) }
+                        ToolPathField(
+                            title = "scrcpy",
+                            path = scrcpyPath,
+                            onPick = {
+                                settingsPort.pickScrcpyExecutable { picked ->
+                                    if (picked != null) {
+                                        settingsPort.setScrcpyExecutablePath(picked)
+                                        scrcpyPath = picked
+                                    }
+                                }
+                            },
+                            onClear = {
+                                settingsPort.setScrcpyExecutablePath("")
+                                scrcpyPath = ""
+                            },
+                        )
+                        ToolPathField(
+                            title = "adb",
+                            path = adbPath,
+                            onPick = {
+                                settingsPort.pickAdbExecutable { picked ->
+                                    if (picked != null) {
+                                        settingsPort.setAdbExecutablePath(picked)
+                                        adbPath = picked
+                                    }
+                                }
+                            },
+                            onClear = {
+                                settingsPort.setAdbExecutablePath("")
+                                adbPath = ""
+                            },
+                        )
+                    } else {
+                        Text(
+                            text = "自定义 server jar",
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = UiSpacing.CardTitle)
+                                    .padding(top = UiSpacing.CardContent, bottom = UiSpacing.FieldLabelBottom),
+                            fontWeight = FontWeight.Medium,
+                        )
+                        ServerUriField(
+                            settingsPort = settingsPort,
+                            uri = settings.customServerUri,
+                            onPicked = { picked -> update(settings.copy(customServerUri = picked)) },
+                            onClear = { update(settings.copy(customServerUri = null)) },
+                        )
+                        Text(
+                            text = "设备侧路径",
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = UiSpacing.CardTitle)
+                                    .padding(bottom = UiSpacing.FieldLabelBottom),
+                            fontWeight = FontWeight.Medium,
+                        )
+                        TextField(
+                            value = settings.serverRemotePath,
+                            onValueChange = { update(settings.copy(serverRemotePath = it)) },
+                            label = ScrcpyDefaults.SERVER_REMOTE_PATH,
+                            useLabelAsPlaceholder = true,
+                            singleLine = true,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = UiSpacing.CardContent)
+                                    .padding(bottom = UiSpacing.CardContent),
+                        )
+                    }
                 }
             }
 
@@ -183,6 +220,40 @@ private fun ServerUriField(
             IconButton(onClick = { settingsPort.pickServerJar(onPicked) }) {
                 Icon(MiuixIcons.Folder, contentDescription = "选择文件")
             }
+        },
+    )
+}
+
+/** 外部工具路径的展示与选择；未配置时以提示文本占位。 */
+@Composable
+private fun ToolPathField(
+    title: String,
+    path: String,
+    onPick: () -> Unit,
+    onClear: () -> Unit,
+) {
+    Text(
+        text = title,
+        modifier =
+            Modifier
+                .padding(horizontal = UiSpacing.CardTitle)
+                .padding(top = UiSpacing.CardContent, bottom = UiSpacing.FieldLabelBottom),
+        fontWeight = FontWeight.Medium,
+    )
+    TextField(
+        value = path,
+        onValueChange = {},
+        readOnly = true,
+        label = "未配置",
+        useLabelAsPlaceholder = path.isBlank(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = UiSpacing.CardContent)
+                .padding(bottom = UiSpacing.CardContent),
+        trailingIcon = {
+            IconButton(onClick = onClear) { Icon(MiuixIcons.Clear, contentDescription = "清空") }
+            IconButton(onClick = onPick) { Icon(MiuixIcons.Folder, contentDescription = "选择文件") }
         },
     )
 }
