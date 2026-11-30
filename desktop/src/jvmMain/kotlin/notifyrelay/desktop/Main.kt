@@ -491,7 +491,8 @@ fun main(args: Array<String>) {
 /**
  * 桌面端导航根：复用公共端 [MainScreen] 与各子页。
  *
- * 屏幕镜像（scrcpy）与超级岛在桌面端不接线，对应槽位给出空内容。
+ * 屏幕镜像在桌面端只接配置页与高级页：投屏走外部 scrcpy 可执行文件，不提供会话端口，
+ * 因此高级页的「重新获取编码器/摄像头尺寸」在桌面端置灰。超级岛不接线，对应槽位给出空内容。
  */
 @Composable
 private fun DesktopRoot(
@@ -635,7 +636,6 @@ private fun DesktopRoot(
                 SettingsOverlayClockScreen { DesktopOverlayClockContent() }
             }
             entry<Route.SettingsScrcpy> { ScrcpySettingsPage() }
-            // 高级设置与基础设置同页：桌面端参数集较移动端少，不再分组
             entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedPage() }
         }
     }
