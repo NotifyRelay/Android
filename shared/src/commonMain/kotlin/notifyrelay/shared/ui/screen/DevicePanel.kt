@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -44,7 +45,14 @@ internal fun DevicePanel(
                 .clipToBounds()
                 .background(colorScheme.background),
     ) {
-        Column(modifier = Modifier.requiredWidth(DevicePanelBodyWidth).fillMaxHeight()) {
+        // 底栏悬浮在面板之上，列表末尾留出等高空白，避免设备过多时最后一项被遮住
+        Column(
+            modifier =
+                Modifier
+                    .requiredWidth(DevicePanelBodyWidth)
+                    .fillMaxHeight()
+                    .padding(bottom = BottomBarClearance),
+        ) {
             content()
         }
     }
