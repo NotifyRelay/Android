@@ -24,7 +24,7 @@ Status: implemented
 
 **转场源按组件轮廓绑定。** `navTransitionSource` 一律挂在外部 padding 之后，`containerColor` 取组件自身背景，`cornerRadius` 取组件自身轮廓（设置项是无圆角整行，故传 `0.dp`）。
 
-**不可达路由删除。** 三个路由连同对应 entry、Android 端的虚拟按钮排序页面包装与桌面端的占位页一并移除；`ScrcpyVirtualButtonOrder` 在应用级返回栈上不再存在，其页面由 `ScrcpyScreenHost` 的内层栈承载。
+**不可达路由删除。** 三个路由连同对应 entry、Android 端的虚拟按钮排序页面包装与桌面端的占位页一并移除。
 
 **结果通道删除。** 结果在页面之间用 `CompositionLocal` 承载的宿主状态（如 `HistoryTabRequest`）传递，`Navigator` 只保留返回栈与返回动作。
 
@@ -48,7 +48,7 @@ Status: implemented
 
 设置项与叠加层子页的展开起跳帧与组件轮廓对齐。此前的差异只有左右各 16dp，因此没有截图留档可对比。
 
-删除三个路由后，`Route` 的 `@Serializable` 全部成员都可达；`ScrcpyScreenHost` 的内层栈明确不参与应用级返回栈与状态恢复，进程重建后回到 `startScreen`。
+删除三个路由后，`Route` 的 `@Serializable` 全部成员都可达。屏幕镜像随后并入应用级返回栈：排序页由 `Route.SettingsScrcpyVirtualButtons` 承载，子模块的内层栈随之删除，见[屏幕镜像界面的收入](2026-11-29-scrcpy-ui-consolidation.md)。
 
 ## Testing
 

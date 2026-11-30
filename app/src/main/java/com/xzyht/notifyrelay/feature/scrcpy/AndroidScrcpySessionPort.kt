@@ -3,7 +3,6 @@ package com.xzyht.notifyrelay.feature.scrcpy
 import android.content.Context
 import io.github.miuzarte.scrcpyforandroid.nativecore.NativeAdbService
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
-import io.github.miuzarte.scrcpyforandroid.services.PinShortcutManager
 import io.github.miuzarte.scrcpyforandroid.services.fetchConnectedDeviceInfo
 import io.github.miuzarte.scrcpyforandroid.services.toClientOptions
 import kotlinx.coroutines.Dispatchers
@@ -179,10 +178,8 @@ class AndroidScrcpySessionPort(
         endpoint: ScrcpyEndpoint,
         deviceName: String,
     ): Boolean =
-        PinShortcutManager.createPinnedShortcut(
+        ScrcpyShortcuts.requestPin(
             context = context,
-            targetActivity = ScrcpyFullscreenActivity::class.java,
-            iconResId = notifyrelay.shared.R.drawable.ic_screen_mirroring,
             deviceName = deviceName,
             deviceIp = endpoint.host,
             devicePort = endpoint.port,

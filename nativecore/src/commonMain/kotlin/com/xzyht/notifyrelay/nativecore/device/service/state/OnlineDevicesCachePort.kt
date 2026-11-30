@@ -20,6 +20,10 @@ interface OnlineDevicesCachePort {
         addressable: List<DeviceSnapshot>,
     )
 
-    /** 缓存内容变化后的平台回调（如刷新动态快捷方式）。 */
-    fun onCacheUpdated()
+    /**
+     * 缓存内容变化后的平台回调（如刷新动态快捷方式）。
+     *
+     * @param onlineDevices 本次写入的在线设备记录
+     */
+    fun onCacheUpdated(onlineDevices: List<OnlineDeviceRecord>)
 }

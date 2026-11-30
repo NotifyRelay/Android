@@ -1,6 +1,8 @@
 package com.xzyht.notifyrelay.feature.device.service.state
 
 import android.content.Context
+import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyShortcuts
+import com.xzyht.notifyrelay.nativecore.device.service.state.OnlineDeviceRecord
 import com.xzyht.notifyrelay.nativecore.device.service.state.OnlineDevicesCache
 
 /**
@@ -11,13 +13,9 @@ import com.xzyht.notifyrelay.nativecore.device.service.state.OnlineDevicesCache
 class AndroidOnlineDevicesCache(
     private val context: Context,
 ) : OnlineDevicesCache() {
-    override fun onCacheUpdated() {
+    override fun onCacheUpdated(onlineDevices: List<OnlineDeviceRecord>) {
         try {
-            io.github.miuzarte.scrcpyforandroid.services.DynamicShortcutManager.updateShortcuts(
-                context = context,
-                targetActivity = com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity::class.java,
-                iconResId = notifyrelay.shared.R.drawable.ic_screen_mirroring,
-            )
+            ScrcpyShortcuts.updateDynamic(context, onlineDevices)
         } catch (_: Exception) {
         }
     }

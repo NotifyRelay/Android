@@ -52,14 +52,18 @@ open class OnlineDevicesCache : OnlineDevicesCachePort {
                 json,
                 Storage.PrefsType.SCRCPY,
             )
-            onCacheUpdated()
+            onCacheUpdated(onlineDevices)
             lastCacheJson = json
         } catch (_: Exception) {
         }
     }
 
-    /** 平台专属副作用；默认无操作。 */
-    override fun onCacheUpdated() = Unit
+    /**
+     * 平台专属副作用；默认无操作。
+     *
+     * @param onlineDevices 本次写入缓存前的在线设备记录，供平台侧刷新快捷方式等派生数据
+     */
+    override fun onCacheUpdated(onlineDevices: List<OnlineDeviceRecord>) = Unit
 
     private companion object {
         val json = Json { ignoreUnknownKeys = true }

@@ -34,6 +34,7 @@
 | `feature/notification/superisland/replica` | `FloatingReplicaManager`（展示+关闭统一门面）/ `FloatingReplicaWindowManager`（纯 overlay 宿主）/ `FloatingReplicaNotificationManager`（通知通道薄壳）/ `ReplicaTtlRegistry`（两组 TTL）/ `ReplicaNotificationCloser`（取消通知副作用）/ `ReplicaDisplayCache`（通道切换时的展示内容重建来源）/ `ReplicaErrorHandling`（包内异常吞没 helper） | 悬浮岛镜像副本（多窗口/列表模式）；状态与副作用分离 |
 | `feature/notification/superisland/store` | `SuperIslandSourceStore` | 超级岛按 sourceId 聚合的状态存储（单一来源）：远端载荷（sourceId → `DiffSystem.State`）与本地生命周期（sourceId → entryKey 集合 / 通知 id / 版本号 / 内容指纹 / 注入模式 / 超时任务 / 隐藏条目）同处一个对象；`clear()` 只清远端载荷，`clearAllMappings()` 清本地生命周期 |
 | `ui/activity` | `MainActivity`(+`MainActivityContent` / `MainActivityPermissions` / `ScreenCaptureCoordinator` / `SuperIslandTestLauncher`) / `GuideActivity` / `DeveloperModeActivity` / `ClipboardSyncActivity` | 四大 Activity 与主界面组件 |
+| `feature/scrcpy` | `AndroidScrcpySettingsPort` / `AndroidScrcpySessionPort` / `AndroidScrcpyFullscreenPorts` / `ScrcpyFullscreenActivity` / `ScrcpyShortcuts` / `ScrcpyIconBitmap` | 屏幕镜像的平台接线：四组端口的实现（引擎在 `:scrcpy`）、全屏活动与画中画、设备快捷方式、图标位图化 |
 | `ui/navigation` | `Navigator` / `Route` | `miuix-nav` 导航（返回栈、路由 DSL、predictive back） |
 | `ui/screen` | `DeviceListScreen` / `DeviceForwardScreen` / `HistoryScreen` / `SettingsScreen` / `MainScreen` | 主界面四个 Tab 与容器 |
 | `ui/screen/devicelist` | `DeviceListScreenState` / `GlobalSelectedDeviceHolder` / `DeviceListButtons`（含 `DeviceListScreenContent`） / `DeviceListDialogs` | 设备列表状态持有、按钮组件与对话框 |
