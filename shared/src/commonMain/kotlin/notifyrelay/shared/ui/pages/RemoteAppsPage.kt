@@ -1,18 +1,12 @@
 package notifyrelay.shared.ui.pages
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.shared.ui.common.AppTextField
-import notifyrelay.shared.ui.common.LocalGlassBackdrop
 import notifyrelay.shared.ui.pages.remoteapps.DisplayNavigationBar
 import notifyrelay.shared.ui.pages.remoteapps.LocalAppLaunchPort
 import notifyrelay.shared.ui.pages.remoteapps.LocalAppsContent
@@ -27,7 +21,6 @@ import notifyrelay.shared.ui.viewmodel.remoteAppsViewModel
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Replace
 
@@ -50,10 +43,6 @@ fun RemoteAppsPage(
 
     val searchQuery = if (isLocalMode) localState.searchQuery else remoteState.searchQuery
     val searchFieldState = rememberTextFieldState(searchQuery)
-
-    // 玻璃渲染开启时搜索层浮在页面之上：输入框与取消按钮随内容滚动由实心填充变为玻璃材质
-    val glassBackdrop = LocalGlassBackdrop.current
-    var searchOverlayExpanded by remember { mutableStateOf(false) }
 
     // 输入框的文本回写到视图模型：搜索词是过滤条件的唯一来源
     LaunchedEffect(searchFieldState.text) {
@@ -91,40 +80,14 @@ fun RemoteAppsPage(
                         .padding(bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (glassBackdrop != null) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp),
-                    ) {
-                        AppTextField(
-                            state = searchFieldState,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = "搜索应用",
-                            enabled = false,
-                        )
-                        Box(
-                            modifier = Modifier.matchParentSize(),
-                        ) {
-                            Spacer(
-                                modifier =
-                                    Modifier
-                                        .matchParentSize()
-                                        .clickable { searchOverlayExpanded = true },
-                            )
-                        }
-                    }
-                } else {
-                    AppTextField(
-                        state = searchFieldState,
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp),
-                        label = "搜索应用",
-                    )
-                }
+                AppTextField(
+                    state = searchFieldState,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                    label = "搜索应用",
+                )
                 IconButton(
                     onClick = {
                         if (isLocalMode) {
@@ -188,17 +151,4 @@ fun RemoteAppsPage(
         remoteViewModel = remoteViewModel,
         onDismiss = { showMenuForApp = null },
     )
-
-    if (glassBackdrop != null) {
-        GlassSearchOverlay(
-            expanded = searchOverlayExpanded,
-            onDismissRequest = { searchOverlayExpanded = false },
-            label = "搜索应用",
-            topInsets = WindowInsets.statusBars,
-        ) { overlayQuery ->
-            if (overlayQuery != searchFieldState.text.toString()) {
-                searchFieldState.setTextAndPlaceCursorAtEnd(overlayQuery)
-            }
-        }
-    }
 }

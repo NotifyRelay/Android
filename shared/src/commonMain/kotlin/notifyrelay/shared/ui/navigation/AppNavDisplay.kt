@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import notifyrelay.shared.ui.common.GlassBackdropHost
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
@@ -21,7 +20,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 返回只在这一层判定：栈深大于 1 才回退，停在根路由时不做处理——后续由系统承担
  * （Android 结束 Activity，桌面端无系统返回，等同于不响应）。
  *
- * 玻璃采样源在此建立：页面内容进 [GlassBackdropHost] 的录制层，供本层与下层玻璃组件采样。
+ * 本层不建立玻璃采样层：玻璃采样范围收敛到底栏，采样源由底栏宿主显式传入。
+ * 页面内容与浮层都不取样，避免被录制的子树在同一次绘制里读取自身。
  *
  * 导航动效取 [NavTransitions.Expansion]：绑定 navTransitionSource 的组件展开为目标页，
  * 未绑定的路由回落到默认的横向滑动。展开的移动帧圆角由 [NavDisplayEffects.cornerClipRadius]
@@ -40,22 +40,21 @@ fun AppNavDisplay(
     content: NavEntryBuilder.() -> Unit,
 ) {
     val background = MiuixTheme.colorScheme.background
-    GlassBackdropHost(modifier = modifier.background(background)) {
-        NavDisplay(
-            backStack = navigator.backStack,
-            onBack = {
-                if (navigator.backStackSize() > 1) {
-                    navigator.pop()
-                }
-            },
-            transition = NavTransitions.Expansion,
-            effects =
-                NavDisplayEffects(
-                    cornerClipRadius = cornerClipRadius,
-                    backdropColor = background,
-                    blockInputDuringTransition = true,
-                ),
-            content = content,
-        )
-    }
+    NavDisplay(
+        backStack = navigator.backStack,
+        modifier = modifier.background(background),
+        onBack = {
+            if (navigator.backStackSize() > 1) {
+                navigator.pop()
+            }
+        },
+        transition = NavTransitions.Expansion,
+        effects =
+            NavDisplayEffects(
+                cornerClipRadius = cornerClipRadius,
+                backdropColor = background,
+                blockInputDuringTransition = true,
+            ),
+        content = content,
+    )
 }

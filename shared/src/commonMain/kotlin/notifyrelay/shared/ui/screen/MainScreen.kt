@@ -16,13 +16,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -32,10 +29,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import notifyrelay.shared.ui.common.LocalGlassBackdrop
 import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.navigation.Route
-import notifyrelay.shared.ui.port.LocalGlassRenderPort
 import notifyrelay.shared.ui.screen.DeviceForwardScreen
 import notifyrelay.shared.ui.screen.DeviceListContentArgs
 import notifyrelay.shared.ui.screen.DeviceListScreen
@@ -125,118 +120,108 @@ fun MainScreen(
         }
     }
 
-    // 底栏始终为玻璃形态，因此始终建立不含自身的采样源：内容进录制层，底栏作为兄弟节点
-    // 悬浮在它之上。弹窗等其余玻璃组件仍受开关控制，未开启时不下发采样源。
+    // 底栏是唯一采样的表面：内容进录制层，底栏作为兄弟节点悬浮在它之上取景。
+    // 采样源不下发给录制层内部的任何节点——同一次绘制既写该图层又读它，会让 Skia 反复
+    // 递归录制直至栈溢出。录制层内的卡片、输入框、弹窗因此一律不采样。
     val barBackdrop = rememberLayerBackdrop()
-    // 订阅玻璃开关：切换后弹窗与抽屉的采样源随之启停
-    val glassPort = LocalGlassRenderPort.current
-    var glassEnabled by remember { mutableStateOf(glassPort.enabled()) }
-    DisposableEffect(glassPort) {
-        val listener = { glassEnabled = glassPort.enabled() }
-        glassPort.addListener(listener)
-        onDispose { glassPort.removeListener(listener) }
-    }
-    val overlayBackdrop = if (glassEnabled) barBackdrop else null
     val layoutDirection = LocalLayoutDirection.current
 
     Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalGlassBackdrop provides overlayBackdrop) {
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                snackbarHost = {
-                    SnackbarHost(
-                        state = snackbarHostState,
-                        content = { data ->
-                            Snackbar(
-                                data = data,
-                                colors =
-                                    SnackbarDefaults.snackbarColors(
-                                        containerColor = MiuixTheme.colorScheme.error,
-                                        contentColor = MiuixTheme.colorScheme.onError,
-                                        actionContainerColor = MiuixTheme.colorScheme.onError,
-                                        actionContentColor = MiuixTheme.colorScheme.error,
-                                        dismissActionContentColor = MiuixTheme.colorScheme.onError,
-                                    ),
-                            )
-                        },
-                    )
-                },
-                bottomBar = {
-                    MainBottomBar(
-                        selectedTab = selectedTab,
-                        onSelect = { index -> navState.animateToPage(index) },
-                        backdrop = barBackdrop,
-                    )
-                },
-                containerColor = colorScheme.background,
-            ) { paddingValues ->
-                // 底栏悬浮覆盖、不占内容高度：内容完整延伸到其下方，
-                // 固定在底部的操作按钮各自抬高（见 HistoryClearScaffold）。
-                val contentPadding =
-                    PaddingValues(
-                        start = paddingValues.calculateStartPadding(layoutDirection),
-                        top = paddingValues.calculateTopPadding(),
-                        end = paddingValues.calculateEndPadding(layoutDirection),
-                    )
-                Box(
-                    modifier = Modifier.fillMaxSize().layerBackdrop(barBackdrop),
-                ) {
-                    if (isLandscape) {
-                        Row(
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            snackbarHost = {
+                SnackbarHost(
+                    state = snackbarHostState,
+                    content = { data ->
+                        Snackbar(
+                            data = data,
+                            colors =
+                                SnackbarDefaults.snackbarColors(
+                                    containerColor = MiuixTheme.colorScheme.error,
+                                    contentColor = MiuixTheme.colorScheme.onError,
+                                    actionContainerColor = MiuixTheme.colorScheme.onError,
+                                    actionContentColor = MiuixTheme.colorScheme.error,
+                                    dismissActionContentColor = MiuixTheme.colorScheme.onError,
+                                ),
+                        )
+                    },
+                )
+            },
+            bottomBar = {
+                MainBottomBar(
+                    selectedTab = selectedTab,
+                    onSelect = { index -> navState.animateToPage(index) },
+                    backdrop = barBackdrop,
+                )
+            },
+            containerColor = colorScheme.background,
+        ) { paddingValues ->
+            // 底栏悬浮覆盖、不占内容高度：内容完整延伸到其下方，
+            // 固定在底部的操作按钮各自抬高（见 HistoryClearScaffold）。
+            val contentPadding =
+                PaddingValues(
+                    start = paddingValues.calculateStartPadding(layoutDirection),
+                    top = paddingValues.calculateTopPadding(),
+                    end = paddingValues.calculateEndPadding(layoutDirection),
+                )
+            Box(
+                modifier = Modifier.fillMaxSize().layerBackdrop(barBackdrop),
+            ) {
+                if (isLandscape) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(colorScheme.background)
+                                .padding(contentPadding),
+                    ) {
+                        Box(
                             modifier =
                                 Modifier
-                                    .fillMaxSize()
-                                    .background(colorScheme.background)
-                                    .padding(contentPadding),
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .width(220.dp)
-                                        .fillMaxHeight()
-                                        .background(colorScheme.background),
-                            ) {
-                                DeviceListScreen(navigator, deviceListState, content = deviceListContent)
-                            }
-                            HorizontalPager(
-                                state = pagerState,
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                userScrollEnabled = false,
-                                flingBehavior = pagerFling,
-                            ) { page ->
-                                when (page) {
-                                    0 -> historyContent()
-                                    1 -> forwardContent()
-                                    2 -> settingsContent()
-                                }
-                            }
-                        }
-                    } else {
-                        Column(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .background(colorScheme.background)
-                                    .padding(contentPadding),
+                                    .width(220.dp)
+                                    .fillMaxHeight()
+                                    .background(colorScheme.background),
                         ) {
                             DeviceListScreen(navigator, deviceListState, content = deviceListContent)
-                            HorizontalPager(
-                                state = pagerState,
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxWidth(),
-                                userScrollEnabled = false,
-                                flingBehavior = pagerFling,
-                            ) { page ->
-                                when (page) {
-                                    0 -> historyContent()
-                                    1 -> forwardContent()
-                                    2 -> settingsContent()
-                                }
+                        }
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            userScrollEnabled = false,
+                            flingBehavior = pagerFling,
+                        ) { page ->
+                            when (page) {
+                                0 -> historyContent()
+                                1 -> forwardContent()
+                                2 -> settingsContent()
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(colorScheme.background)
+                                .padding(contentPadding),
+                    ) {
+                        DeviceListScreen(navigator, deviceListState, content = deviceListContent)
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                            userScrollEnabled = false,
+                            flingBehavior = pagerFling,
+                        ) { page ->
+                            when (page) {
+                                0 -> historyContent()
+                                1 -> forwardContent()
+                                2 -> settingsContent()
                             }
                         }
                     }

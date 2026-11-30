@@ -2,15 +2,13 @@ package notifyrelay.shared.ui.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import notifyrelay.shared.ui.common.LocalGlassBackdrop
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 
 /**
- * 按玻璃开关分流的下拉偏好。
+ * 下拉偏好。
  *
- * 宿主提供了采样源（玻璃渲染开启）时用 [GlassDropdownPreference]，否则用
- * [WindowDropdownPreference]。两者选项、选中索引与回调语义一致。
+ * 浮层不做玻璃采样：采样层只服务底栏，页面内容与浮层一律不取景，
+ * 避免被录制的子树在同一次绘制里读取自身。
  *
  * @param title 标题。
  * @param items 选项文本。
@@ -28,20 +26,6 @@ fun AppDropdownPreference(
     summary: String? = null,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
-    val backdrop = LocalGlassBackdrop.current
-    if (backdrop != null) {
-        GlassDropdownPreference(
-            onSelectedIndexChange = onSelectedIndexChange,
-            items = items,
-            selectedIndex = selectedIndex,
-            title = title,
-            backdrop = backdrop,
-            modifier = modifier,
-            summary = summary,
-        )
-        return
-    }
-
     WindowDropdownPreference(
         title = title,
         items = items,
