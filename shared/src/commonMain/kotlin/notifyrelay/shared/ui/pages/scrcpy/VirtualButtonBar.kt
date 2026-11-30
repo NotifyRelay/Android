@@ -2,6 +2,7 @@ package notifyrelay.shared.ui.pages.scrcpy
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +14,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import notifyrelay.data.config.VirtualButtonAction
+import notifyrelay.shared.ui.common.AppGlass
 import notifyrelay.shared.ui.common.MiuixSpinnerItem
 import notifyrelay.shared.ui.common.MiuixSpinnerOption
 import notifyrelay.shared.ui.common.UiSpacing
@@ -26,6 +31,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 
 /**
@@ -48,10 +55,20 @@ class VirtualButtonBar(
     ) {
         val haptics = rememberAppHaptics()
         var showMorePopup by remember { mutableStateOf(false) }
+        var moreAnchorBounds by remember { mutableStateOf(Rect.Zero) }
 
         Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
             outsideActions.forEach { action ->
-                Box(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .onGloballyPositioned { coords ->
+                                if (action == VirtualButtonAction.MORE) {
+                                    moreAnchorBounds = coords.boundsInWindow()
+                                }
+                            },
+                ) {
                     Button(
                         onClick = {
                             haptics.contextClick()
@@ -69,6 +86,7 @@ class VirtualButtonBar(
                         MorePopup(
                             show = showMorePopup,
                             moreActions = moreActions,
+                            anchorBounds = moreAnchorBounds,
                             onDismiss = { showMorePopup = false },
                             onAction = {
                                 onAction(it)
@@ -82,9 +100,10 @@ class VirtualButtonBar(
     }
 
     @Composable
-    private fun MorePopup(
+    private fun BoxScope.MorePopup(
         show: Boolean,
         moreActions: List<VirtualButtonAction>,
+        anchorBounds: Rect,
         onDismiss: () -> Unit,
         onAction: (VirtualButtonAction) -> Unit,
     ) {
@@ -105,26 +124,46 @@ class VirtualButtonBar(
                 }
             }
 
-        OverlayListPopup(
-            show = show,
-            popupPositionProvider = ListPopupDefaults.ContextMenuPositionProvider,
-            alignment = PopupPositionProvider.Align.TopEnd,
-            onDismissRequest = onDismiss,
-            renderInRootScaffold = true,
-            enableWindowDim = false,
-        ) {
-            ListPopupColumn {
-                items.forEachIndexed { index, option ->
-                    MiuixSpinnerItem(
-                        option = option,
-                        entryCount = items.size,
-                        isSelected = false,
-                        index = index,
-                        onSelectedIndexChange = { selected ->
+        if (AppGlass.Enabled.current) {
+            GlassPopup(
+                show = show,
+                onDismissRequest = onDismiss,
+                anchorBounds = anchorBounds,
+                backdrop = AppGlass.Backdrop.current,
+            ) {
+                moreActions.forEach { action ->
+                    GlassPopupItem(
+                        text = action.title,
+                        icon = virtualButtonIcon(action),
+                        onClick = {
                             haptics.confirm()
-                            onAction(moreActions[selected])
+                            onAction(action)
                         },
                     )
+                }
+            }
+        } else {
+            OverlayListPopup(
+                show = show,
+                popupPositionProvider = ListPopupDefaults.ContextMenuPositionProvider,
+                alignment = PopupPositionProvider.Align.TopEnd,
+                onDismissRequest = onDismiss,
+                renderInRootScaffold = true,
+                enableWindowDim = false,
+            ) {
+                ListPopupColumn {
+                    items.forEachIndexed { index, option ->
+                        MiuixSpinnerItem(
+                            option = option,
+                            entryCount = items.size,
+                            isSelected = false,
+                            index = index,
+                            onSelectedIndexChange = { selected ->
+                                haptics.confirm()
+                                onAction(moreActions[selected])
+                            },
+                        )
+                    }
                 }
             }
         }
