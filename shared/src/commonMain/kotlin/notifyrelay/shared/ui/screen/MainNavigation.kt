@@ -15,9 +15,6 @@ import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
-import top.yukonga.miuix.kmp.glass.GlassNavigationRail
-import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
-import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Community
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
@@ -104,21 +101,6 @@ internal fun MainRail(
     onSelect: (Int) -> Unit,
 ) {
     val colorScheme = MiuixTheme.colorScheme
-    if (AppGlass.Enabled.current) {
-        val railState: GlassNavigationRailState = rememberGlassNavigationRailState(initialExpanded = false)
-        GlassNavigationRail(
-            items = MAIN_NAV_ITEMS.map { (label, icon, _) -> GlassNavigationItem(icon = icon, label = label) },
-            selectedIndex = selectedTab,
-            onSelect = onSelect,
-            backdrop = AppGlass.Backdrop.current,
-            state = railState,
-            showToggle = false,
-            modifier = Modifier.fillMaxHeight(),
-            defaultWindowInsetsPadding = false,
-            expandedWidth = RailWidth,
-        )
-        return
-    }
     MiuixTheme(
         colors =
             colorScheme.copy(

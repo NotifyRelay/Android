@@ -158,13 +158,14 @@ fun ProvideAndroidUiPorts(
     val view = LocalView.current
     val clipboardSync = remember(context) { AndroidClipboardSyncPort(context) }
     val fcitxPairing = remember(context) { AndroidFcitxPairingPort(context) }
+    val glassRenderPort = remember(context) { AndroidGlassRenderPort(context) }
     CompositionLocalProvider(
         LocalToastPort provides AndroidToastPort(context),
         LocalClipboardPort provides AndroidClipboardPort(context),
         LocalIntentLaunchPort provides AndroidIntentLaunchPort(context),
         LocalThemePort provides AndroidThemePort(context),
-        LocalGlassRenderPort provides AndroidGlassRenderPort(context),
-        AppGlass.Enabled provides rememberAppGlassEnabled(),
+        LocalGlassRenderPort provides glassRenderPort,
+        AppGlass.Enabled provides rememberAppGlassEnabled(glassRenderPort),
         LocalSystemBarPort provides AndroidSystemBarPort(view),
         LocalBitmapPort provides AndroidBitmapPort,
         LocalDisplayPort provides AndroidDisplayPort(context),

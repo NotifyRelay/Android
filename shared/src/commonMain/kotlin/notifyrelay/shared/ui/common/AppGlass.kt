@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import notifyrelay.shared.ui.port.LocalGlassRenderPort
+import notifyrelay.shared.ui.port.GlassRenderPort
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
@@ -34,8 +34,7 @@ object AppGlass {
  * 这里注册监听并写入 state，让开关翻转后整棵界面树拿到新值。
  */
 @Composable
-fun rememberAppGlassEnabled(): Boolean {
-    val port = LocalGlassRenderPort.current
+fun rememberAppGlassEnabled(port: GlassRenderPort): Boolean {
     var enabled by remember { mutableStateOf(port.enabled()) }
     DisposableEffect(port) {
         val listener = { enabled = port.enabled() }

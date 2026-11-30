@@ -134,8 +134,6 @@ fun MainScreen(
         }
     }
 
-    // 采样源由 AppGlassHost 统一创建并分发：内容进录制层，玻璃表面作为兄弟节点取景。
-    // 开关关闭时 backdrop 为 null，layerBackdrop 不挂录制层，卡片与输入框走普通形态。
     val layoutDirection = LocalLayoutDirection.current
 
     // 内容区在 Scaffold 内边距之下的高度，展开态设备栏与之等高
@@ -214,101 +212,103 @@ fun MainScreen(
                             .fillMaxSize()
                             .then(if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier),
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .background(colorScheme.background)
-                                .padding(contentPadding)
-                                .onSizeChanged { contentAreaHeight = with(density) { it.height.toDp() } },
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                            ) {
-                                // 左侧 rail：竖屏离场，横屏落位。固定窄条形态，宽度取 RailWidth。
-                                // 选中项由组件自身的圆角底衬标出，按压反馈与无障碍语义一并由组件提供。
-                                AnimatedVisibility(
-                                    visible = isLandscape,
-                                    enter = fadeIn(animationSpec = GlassMotion.navContentFloat()),
-                                    exit = fadeOut(animationSpec = GlassMotion.navContentFloat()),
+                    CompositionLocalProvider(AppGlass.Backdrop provides null) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(colorScheme.background)
+                                    .padding(contentPadding)
+                                    .onSizeChanged { contentAreaHeight = with(density) { it.height.toDp() } },
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
                                 ) {
-                                    MainRail(
-                                        selectedTab = selectedTab,
-                                        onSelect = { index -> navState.select(index) },
-                                    )
-                                }
+                                    // 左侧 rail：竖屏离场，横屏落位。固定窄条形态，宽度取 RailWidth。
+                                    // 选中项由组件自身的圆角底衬标出，按压反馈与无障碍语义一并由组件提供。
+                                    AnimatedVisibility(
+                                        visible = isLandscape,
+                                        enter = fadeIn(animationSpec = GlassMotion.navContentFloat()),
+                                        exit = fadeOut(animationSpec = GlassMotion.navContentFloat()),
+                                    ) {
+                                        MainRail(
+                                            selectedTab = selectedTab,
+                                            onSelect = { index -> navState.select(index) },
+                                        )
+                                    }
 
-                                // 二级设备栏：横屏为常驻侧栏，竖屏为可收起面板，二者都占 Row 的一列
-                                if (isLandscape) {
+                                    // 二级设备栏：横屏为常驻侧栏，竖屏为可收起面板，二者都占 Row 的一列
+                                    if (isLandscape) {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .width(DevicePanelBodyWidth)
+                                                    .fillMaxHeight()
+                                                    .background(colorScheme.background),
+                                        ) {
+                                            DeviceListScreen(navigator, deviceListState, content = deviceListContent)
+                                        }
+                                    }
+
                                     Box(
                                         modifier =
                                             Modifier
-                                                .width(DevicePanelBodyWidth)
+                                                .weight(1f)
                                                 .fillMaxHeight()
-                                                .background(colorScheme.background),
+                                                .then(
+                                                    if (isLandscape) {
+                                                        Modifier
+                                                    } else {
+                                                        Modifier.clickable(
+                                                            interactionSource = contentInteraction,
+                                                            indication = null,
+                                                        ) { devicePanelExpanded = false }
+                                                    },
+                                                ),
                                     ) {
-                                        DeviceListScreen(navigator, deviceListState, content = deviceListContent)
-                                    }
-                                }
-
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
-                                            .then(
-                                                if (isLandscape) {
-                                                    Modifier
-                                                } else {
-                                                    Modifier.clickable(
-                                                        interactionSource = contentInteraction,
-                                                        indication = null,
-                                                    ) { devicePanelExpanded = false }
-                                                },
-                                            ),
-                                ) {
-                                    // 入口在两种状态下都占住页签行左侧的位置，展开后仍可见
-                                    val tabRowLeading: (@Composable () -> Unit)? =
-                                        if (!isLandscape) {
-                                            {
-                                                // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
-                                                val current = selectedDevice
-                                                Box(modifier = Modifier.widthIn(max = DevicePanelEntryMaxWidth)) {
-                                                    DeviceButton(
-                                                        device = current,
-                                                        selected = true,
-                                                        onClick = { devicePanelExpanded = true },
-                                                        batteryLevel = current?.batteryLevel ?: localBatteryLevel,
-                                                        chargingState = current?.chargingStatus ?: localChargingState,
-                                                        // 本机入口恒在线；选中设备沿用设备列表的在线状态
-                                                        isOnline = current?.let { deviceStates[it.uuid] == true } ?: true,
-                                                        isLandscape = false,
-                                                        colorScheme = colorScheme,
-                                                        textStyles = MiuixTheme.textStyles,
-                                                    )
+                                        // 入口在两种状态下都占住页签行左侧的位置，展开后仍可见
+                                        val tabRowLeading: (@Composable () -> Unit)? =
+                                            if (!isLandscape) {
+                                                {
+                                                    // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
+                                                    val current = selectedDevice
+                                                    Box(modifier = Modifier.widthIn(max = DevicePanelEntryMaxWidth)) {
+                                                        DeviceButton(
+                                                            device = current,
+                                                            selected = true,
+                                                            onClick = { devicePanelExpanded = true },
+                                                            batteryLevel = current?.batteryLevel ?: localBatteryLevel,
+                                                            chargingState = current?.chargingStatus ?: localChargingState,
+                                                            // 本机入口恒在线；选中设备沿用设备列表的在线状态
+                                                            isOnline = current?.let { deviceStates[it.uuid] == true } ?: true,
+                                                            isLandscape = false,
+                                                            colorScheme = colorScheme,
+                                                            textStyles = MiuixTheme.textStyles,
+                                                        )
+                                                    }
                                                 }
+                                            } else {
+                                                null
                                             }
-                                        } else {
-                                            null
-                                        }
-                                    CompositionLocalProvider(LocalTabRowLeading provides tabRowLeading) {
-                                        when (selectedTab) {
-                                            0 -> historyContent()
-                                            1 -> forwardContent()
-                                            else -> settingsContent()
+                                        CompositionLocalProvider(LocalTabRowLeading provides tabRowLeading) {
+                                            when (selectedTab) {
+                                                0 -> historyContent()
+                                                1 -> forwardContent()
+                                                else -> settingsContent()
+                                            }
                                         }
                                     }
                                 }
-                            }
 
-                            // 竖屏展开面板覆盖在内容区左侧，宽度生长；收起后整块离开组合
-                            if (panelWidth > 0.dp) {
-                                DevicePanel(
-                                    width = panelWidth,
-                                    height = contentAreaHeight,
-                                ) {
-                                    DeviceListScreen(navigator, deviceListState, content = portraitDeviceListContent)
+                                // 竖屏展开面板覆盖在内容区左侧，宽度生长；收起后整块离开组合
+                                if (panelWidth > 0.dp) {
+                                    DevicePanel(
+                                        width = panelWidth,
+                                        height = contentAreaHeight,
+                                    ) {
+                                        DeviceListScreen(navigator, deviceListState, content = portraitDeviceListContent)
+                                    }
                                 }
                             }
                         }
