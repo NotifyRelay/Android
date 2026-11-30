@@ -38,6 +38,7 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
  * 设备条目：名称、地址与连接动作。
  *
  * @param device 设备信息
+ * @param connected 该设备是否已连上 adb
  * @param actionText 动作按钮文案
  * @param actionEnabled 动作是否可用
  * @param actionInProgress 动作进行中
@@ -48,6 +49,7 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 @Composable
 fun ScrcpyDeviceTile(
     device: DeviceInfo,
+    connected: Boolean,
     actionText: String,
     actionEnabled: Boolean,
     actionInProgress: Boolean,
@@ -76,7 +78,10 @@ fun ScrcpyDeviceTile(
                 Spacer(
                     Modifier
                         .size(8.dp)
-                        .background(color = MiuixTheme.colorScheme.outline, shape = CircleShape),
+                        .background(
+                            color = if (connected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.outline,
+                            shape = CircleShape,
+                        ),
                 )
                 Spacer(Modifier.width(UiSpacing.PageItem))
                 Column(modifier = Modifier.weight(1f)) {
@@ -110,10 +115,10 @@ fun ScrcpyDeviceTile(
 /**
  * 会话状态卡：投屏中、ADB 已连接、未连接三态。
  *
- * @param statusLine 状态行文本
+ * @param statusLine 已连接目标地址；空串时不展示
  * @param adbConnected adb 是否已连接
  * @param snapshot 会话快照；非空表示正在投屏
- * @param connectedDeviceLabel 已连接设备标签
+ * @param connectedDeviceLabel 已连接设备的型号；空串时不展示
  * @param selectedDevice 选中的设备
  */
 @Composable
@@ -148,19 +153,25 @@ fun ScrcpyStatusCard(
         }
 
         adbConnected -> {
-            Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+            val container = MiuixTheme.colorScheme.tertiaryContainer
+            val content = MiuixTheme.colorScheme.onTertiaryContainer
+            Card(colors = CardDefaults.defaultColors(color = container)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(UiSpacing.CardContent)) {
                     Text(
                         "ADB 已连接",
                         fontWeight = FontWeight.SemiBold,
-                        color = MiuixTheme.colorScheme.onSecondaryContainer,
+                        color = content,
                     )
-                    Text(statusLine, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSecondaryContainer)
-                    Text(
-                        "设备：" + connectedDeviceLabel,
-                        fontSize = 13.sp,
-                        color = MiuixTheme.colorScheme.onSecondaryContainer,
-                    )
+                    if (statusLine.isNotBlank()) {
+                        Text(statusLine, fontSize = 13.sp, color = content)
+                    }
+                    if (connectedDeviceLabel.isNotBlank()) {
+                        Text(
+                            "设备：" + connectedDeviceLabel,
+                            fontSize = 13.sp,
+                            color = content,
+                        )
+                    }
                 }
             }
         }

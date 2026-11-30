@@ -1,9 +1,16 @@
 package notifyrelay.shared.ui.pages.scrcpy
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,8 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import notifyrelay.data.config.ScrcpyDefaults
@@ -27,6 +37,7 @@ import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.port.LocalScrcpySessionPort
 import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
 import notifyrelay.shared.ui.port.LocalToastPort
+import notifyrelay.shared.ui.port.ScrcpyConnectedTarget
 import notifyrelay.shared.ui.port.ScrcpyEndpoint
 import notifyrelay.shared.ui.port.ScrcpySessionPort
 import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
@@ -34,6 +45,7 @@ import notifyrelay.shared.ui.screen.ScrcpySessionHolder
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 自动重连的重试间隔（毫秒）。 */
 private const val AUTO_RECONNECT_INTERVAL_MS = 1_500L
@@ -73,12 +85,13 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
     var adbConnected by rememberSaveable { mutableStateOf(false) }
     var adbConnecting by rememberSaveable { mutableStateOf(false) }
     var busy by rememberSaveable { mutableStateOf(false) }
-    var statusLine by rememberSaveable { mutableStateOf("未连接") }
-    var connectedDeviceLabel by rememberSaveable { mutableStateOf("未连接") }
+    var statusLine by rememberSaveable { mutableStateOf("") }
+    var connectedDeviceLabel by rememberSaveable { mutableStateOf("") }
     var audioSupported by rememberSaveable { mutableStateOf(true) }
     var sessionStarted by remember { mutableStateOf(false) }
     var showPairDialog by remember { mutableStateOf(false) }
     var eventLog by remember { mutableStateOf(emptyList<String>()) }
+    var connectedTargets by remember { mutableStateOf<List<ScrcpyConnectedTarget>>(emptyList()) }
     val endpoint =
         selectedDevice?.let {
             ScrcpyEndpoint(it.ip, if (it.port > 0) it.port else ScrcpyDefaults.ADB_PORT)
@@ -93,11 +106,15 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
         settingsPort.save(deviceUuid, next)
     }
 
-    LaunchedEffect(sessionPort) {
+    LaunchedEffect(sessionPort, endpoint) {
+        connectedTargets = sessionPort.connectedTargets()
         adbConnected = sessionPort.isAdbConnected()
         sessionStarted = sessionPort.isSessionRunning()
         ScrcpySessionHolder.running = sessionStarted
-        if (adbConnected) statusLine = "已连接"
+        if (adbConnected) {
+            endpoint?.let { statusLine = it.host + ":" + it.port }
+            connectedDeviceLabel = sessionPort.deviceCapabilities()?.model ?: endpoint?.host.orEmpty()
+        }
     }
 
     // 连接巡检：断开后停止投屏并复位状态
@@ -171,8 +188,8 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
             adbConnected = false
             sessionStarted = false
             ScrcpySessionHolder.running = false
-            statusLine = "未连接"
-            connectedDeviceLabel = "未连接"
+            statusLine = ""
+            connectedDeviceLabel = ""
             busy = false
             log("ADB 已断开")
             toast.short("ADB 已断开")
@@ -226,8 +243,50 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
 
     val snapshot = if (sessionStarted) sessionPort.sessionSnapshot() else null
     val currentDevice = selectedDevice
+    // 本机与 PC 没有可作为投屏目标的显示端，只展示已连接的 adb 设备
+    val readonlyTargetsOnly = currentDevice == null || deviceType == "pc"
 
     AppPageLazyColumn(contentPadding = PaddingValues(0.dp), scrollBehavior = null) {
+        if (readonlyTargetsOnly) {
+            item { SectionSmallTitle("已连接的 ADB 设备") }
+            if (connectedTargets.isEmpty()) {
+                item {
+                    Text(
+                        text = "当前没有已连接的 ADB 设备",
+                        modifier = Modifier.padding(horizontal = UiSpacing.PageHorizontal),
+                    )
+                }
+            } else {
+                connectedTargets.forEach { target ->
+                    item {
+                        Card {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(UiSpacing.CardContent),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Spacer(
+                                    Modifier
+                                        .size(8.dp)
+                                        .background(MiuixTheme.colorScheme.primary, CircleShape),
+                                )
+                                Spacer(Modifier.width(UiSpacing.CardContent))
+                                Column {
+                                    Text(target.label, fontWeight = FontWeight.Medium)
+                                    Text(
+                                        target.endpoint.host + ":" + target.endpoint.port,
+                                        fontSize = 13.sp,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(UiSpacing.BottomContent)) }
+            return@AppPageLazyColumn
+        }
+
         item {
             ScrcpyStatusCard(
                 statusLine = statusLine,
@@ -241,13 +300,16 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
         if (currentDevice != null) {
             // PC 设备没有可通过 adb 投屏的显示端，条目保留但动作禁用
             val isPcDevice = deviceType == "pc"
+            // 「断开」只对当前已连上的那台设备显示，其余设备给「连接」
+            val isConnectedTarget = adbConnected && statusLine == currentDevice.ip + ":" + endpoint?.port
             item {
                 ScrcpyDeviceTile(
                     device = currentDevice,
+                    connected = isConnectedTarget,
                     actionText =
                         when {
                             isPcDevice -> "无法连接"
-                            adbConnected -> "断开"
+                            isConnectedTarget -> "断开"
                             else -> "连接"
                         },
                     actionEnabled = !isPcDevice && !busy && !adbConnecting,
@@ -256,7 +318,7 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
                     onAction = {
                         if (isPcDevice) {
                             toast.short("PC 设备无法连接")
-                        } else if (adbConnected) {
+                        } else if (isConnectedTarget) {
                             disconnect()
                         } else {
                             endpoint?.let { connect(it) }

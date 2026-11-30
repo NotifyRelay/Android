@@ -24,6 +24,17 @@ data class ScrcpySessionSnapshot(
     val codecLabel: String,
 )
 
+/**
+ * 已建立 adb 连接的设备。
+ *
+ * @param label 展示名，优先取设备型号
+ * @param endpoint 连接端点
+ */
+data class ScrcpyConnectedTarget(
+    val label: String,
+    val endpoint: ScrcpyEndpoint,
+)
+
 /** 视频与音频编码器列表，以及各自的硬件/软件标记。 */
 data class ScrcpyEncoderLists(
     val videoEncoders: List<String> = emptyList(),
@@ -81,6 +92,9 @@ interface ScrcpySessionPort {
 
     /** 已连接设备的型号与能力；未连接时返回 null。 */
     suspend fun deviceCapabilities(): ScrcpyDeviceCapabilities?
+
+    /** 当前已建立 adb 连接的设备列表；无连接时为空。 */
+    suspend fun connectedTargets(): List<ScrcpyConnectedTarget> = emptyList()
 
     /** 启动投屏会话；返回 false 表示启动失败。 */
     fun startSession(settings: ScrcpySettings): Boolean

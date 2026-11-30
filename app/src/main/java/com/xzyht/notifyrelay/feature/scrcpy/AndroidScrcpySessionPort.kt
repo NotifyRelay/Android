@@ -11,6 +11,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import notifyrelay.base.log.Logger
 import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.shared.ui.port.ScrcpyConnectedTarget
 import notifyrelay.shared.ui.port.ScrcpyDeviceCapabilities
 import notifyrelay.shared.ui.port.ScrcpyEncoderLists
 import notifyrelay.shared.ui.port.ScrcpyEndpoint
@@ -89,6 +90,21 @@ class AndroidScrcpySessionPort(
         port: Int,
         code: String,
     ): Boolean = runCatching { NativeAdbService.pair(host, port, code) }.getOrDefault(false)
+
+    /**
+     * 当前已建立 adb 连接的设备列表。
+     *
+     * Android 端由投屏会话自身持有连接，未建立连接时为空。
+     */
+    override suspend fun connectedTargets(): List<ScrcpyConnectedTarget> {
+        val endpoint = lastEndpoint ?: return emptyList()
+        if (!isAdbConnected()) return emptyList()
+        val label =
+            withContext(Dispatchers.IO) {
+                runCatching { fetchConnectedDeviceInfo(endpoint.host, endpoint.port) }.getOrNull()
+            }?.model ?: endpoint.host
+        return listOf(ScrcpyConnectedTarget(label = label, endpoint = endpoint))
+    }
 
     override suspend fun deviceCapabilities(): ScrcpyDeviceCapabilities? {
         val endpoint = lastEndpoint ?: return null

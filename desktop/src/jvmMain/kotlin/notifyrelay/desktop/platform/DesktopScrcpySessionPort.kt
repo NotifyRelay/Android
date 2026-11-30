@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
 import notifyrelay.data.config.ScrcpySettings
 import notifyrelay.data.config.ScrcpySettingsStore
+import notifyrelay.shared.ui.port.ScrcpyConnectedTarget
 import notifyrelay.shared.ui.port.ScrcpyDeviceCapabilities
 import notifyrelay.shared.ui.port.ScrcpyEncoderLists
 import notifyrelay.shared.ui.port.ScrcpyEndpoint
@@ -77,6 +78,24 @@ internal object DesktopScrcpySessionPort : ScrcpySessionPort {
 
     /** 连接巡检：读取常驻服务的当前设备表，不额外发起 adb 命令。 */
     override suspend fun keepAlive(): Boolean = isAdbConnected()
+
+    /**
+     * 当前已建立 adb 连接的设备列表。
+     *
+     * 取常驻服务最近一轮轮询的设备表，只保留在线项；展示名优先用型号，缺失时用序列号。
+     */
+    override suspend fun connectedTargets(): List<ScrcpyConnectedTarget> {
+        if (!DesktopAdbService.isRunning) return emptyList()
+        return DesktopAdbService
+            .devices()
+            .filter { it.isOnline }
+            .map { device ->
+                ScrcpyConnectedTarget(
+                    label = device.model.ifBlank { device.serial },
+                    endpoint = ScrcpyEndpoint(device.serial, device.port),
+                )
+            }
+    }
 
     /** 无线调试配对端口在桌面端没有对应能力，恒为 null。 */
     override suspend fun discoverPairingPort(includeLanDevices: Boolean): ScrcpyEndpoint? = null
