@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -209,14 +210,6 @@ fun MainScreen(
                     top = paddingValues.calculateTopPadding(),
                     end = paddingValues.calculateEndPadding(layoutDirection),
                 )
-            // 横竖屏共用同一棵内容树：rail 宽度按导航显隐弹簧生长，内容区让出左侧宽度；
-            // 内容位移取同一段宽度的比例，两个属性由一条动画驱动。
-            val railWidth by animateDpAsState(
-                targetValue = if (isLandscape) RailWidth else 0.dp,
-                animationSpec = GlassMotion.navShowHide<Dp>(),
-                label = "RailWidth",
-            )
-            val railProgress = (railWidth / RailWidth).coerceIn(0f, 1f)
             // 竖屏设备栏宽度：展开走向外生长的弹簧，收起用更短的弹簧。
             // 宽度到零后面板离开组合，不留下占位的空栏。
             val panelWidth by animateDpAsState(
@@ -236,110 +229,123 @@ fun MainScreen(
                             .padding(contentPadding)
                             .onSizeChanged { contentAreaHeight = with(density) { it.height.toDp() } },
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        // 左侧 rail：宽度生长，内容从左侧滑入。
-                        // rail 与底栏共用同一段导航过渡：竖屏由底栏承担一级导航，
-                        // 横屏时 rail 接管，底栏用自身的 visible 过渡整体退场。
-                        if (railWidth > 0.dp) {
-                            val railOffsetPx = with(LocalDensity.current) { RailWidth.toPx() }
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .width(railWidth)
-                                        .fillMaxHeight()
-                                        .graphicsLayer {
-                                            translationX = -railOffsetPx * (1f - railProgress)
-                                        },
-                            ) {
-                                NavigationRail(
-                                    modifier = Modifier.fillMaxHeight(),
-                                    color = colorScheme.background,
-                                    showDivider = false,
-                                ) {
-                                    MAIN_BOTTOM_ITEMS.forEach { (label, icon, index) ->
-                                        NavigationRailItem(
-                                            selected = selectedTab == index,
-                                            onClick = { navState.select(index) },
-                                            icon = icon,
-                                            label = label,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // 二级设备栏：横屏为常驻侧栏，竖屏为可收起面板，二者都占 Row 的一列
-                        if (isLandscape) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .width(DevicePanelBodyWidth)
-                                        .fillMaxHeight()
-                                        .background(colorScheme.background),
-                            ) {
-                                DeviceListScreen(navigator, deviceListState, content = deviceListContent)
-                            }
-                        }
-
-                        Box(
-                            modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .then(
-                                        if (isLandscape) {
-                                            Modifier
-                                        } else {
-                                            Modifier.clickable(
-                                                interactionSource = contentInteraction,
-                                                indication = null,
-                                            ) { devicePanelExpanded = false }
-                                        },
-                                    ),
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
                         ) {
-                            // 入口在两种状态下都占住页签行左侧的位置，展开后仍可见
-                            val tabRowLeading: (@Composable () -> Unit)? =
-                                if (!isLandscape) {
-                                    {
-                                        // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
-                                        val current = selectedDevice
-                                        Box(modifier = Modifier.widthIn(max = DevicePanelEntryMaxWidth)) {
-                                            DeviceButton(
-                                                device = current,
-                                                selected = true,
-                                                onClick = { devicePanelExpanded = true },
-                                                batteryLevel = current?.batteryLevel ?: localBatteryLevel,
-                                                chargingState = current?.chargingStatus ?: localChargingState,
-                                                // 本机入口恒在线；选中设备沿用设备列表的在线状态
-                                                isOnline = current?.let { deviceStates[it.uuid] == true } ?: true,
-                                                isLandscape = false,
-                                                colorScheme = colorScheme,
-                                                textStyles = MiuixTheme.textStyles,
+                            // 左侧 rail：竖屏离场，横屏落位。固定窄条形态，宽度取 RailWidth。
+                            // 选中项由组件自身的圆角底衬标出，按压反馈与无障碍语义一并由组件提供。
+                            AnimatedVisibility(
+                                visible = isLandscape,
+                                enter = fadeIn(animationSpec = GlassMotion.navContentFloat()),
+                                exit = fadeOut(animationSpec = GlassMotion.navContentFloat()),
+                            ) {
+                                // 选中底衬的颜色取 MiuixTheme 的 surfaceContainerHigh 角色，组件本身不开放参数。
+                                // 在此局部覆盖该角色为主色淡染，作用范围只到侧栏，页面其余部分沿用主题值。
+                                MiuixTheme(
+                                    colors =
+                                        colorScheme.copy(
+                                            surfaceContainerHigh = colorScheme.primary.copy(alpha = RailSelectedAlpha),
+                                        ),
+                                ) {
+                                    NavigationRail(
+                                        expanded = false,
+                                        modifier = Modifier.fillMaxHeight(),
+                                        color = colorScheme.background,
+                                        showDivider = true,
+                                        defaultWindowInsetsPadding = false,
+                                        minWidth = RailWidth,
+                                        expandedWidth = RailWidth,
+                                    ) {
+                                        MAIN_BOTTOM_ITEMS.forEach { (label, icon, index) ->
+                                            NavigationRailItem(
+                                                selected = selectedTab == index,
+                                                onClick = { navState.select(index) },
+                                                icon = icon,
+                                                label = label,
+                                                // 按压与聚焦的反馈由主题的 Indication 画成一层矩形覆盖。
+                                                // 在条目上先内缩再加圆角裁切，反馈落在图标与文字所在的圆角块内。
+                                                modifier =
+                                                    Modifier
+                                                        .padding(horizontal = RailItemInset)
+                                                        .clip(RoundedCornerShape(RailItemCornerRadius)),
                                             )
                                         }
                                     }
-                                } else {
-                                    null
                                 }
-                            CompositionLocalProvider(LocalTabRowLeading provides tabRowLeading) {
-                                when (selectedTab) {
-                                    0 -> historyContent()
-                                    1 -> forwardContent()
-                                    else -> settingsContent()
+                            }
+
+                            // 二级设备栏：横屏为常驻侧栏，竖屏为可收起面板，二者都占 Row 的一列
+                            if (isLandscape) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .width(DevicePanelBodyWidth)
+                                            .fillMaxHeight()
+                                            .background(colorScheme.background),
+                                ) {
+                                    DeviceListScreen(navigator, deviceListState, content = deviceListContent)
+                                }
+                            }
+
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .then(
+                                            if (isLandscape) {
+                                                Modifier
+                                            } else {
+                                                Modifier.clickable(
+                                                    interactionSource = contentInteraction,
+                                                    indication = null,
+                                                ) { devicePanelExpanded = false }
+                                            },
+                                        ),
+                            ) {
+                                // 入口在两种状态下都占住页签行左侧的位置，展开后仍可见
+                                val tabRowLeading: (@Composable () -> Unit)? =
+                                    if (!isLandscape) {
+                                        {
+                                            // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
+                                            val current = selectedDevice
+                                            Box(modifier = Modifier.widthIn(max = DevicePanelEntryMaxWidth)) {
+                                                DeviceButton(
+                                                    device = current,
+                                                    selected = true,
+                                                    onClick = { devicePanelExpanded = true },
+                                                    batteryLevel = current?.batteryLevel ?: localBatteryLevel,
+                                                    chargingState = current?.chargingStatus ?: localChargingState,
+                                                    // 本机入口恒在线；选中设备沿用设备列表的在线状态
+                                                    isOnline = current?.let { deviceStates[it.uuid] == true } ?: true,
+                                                    isLandscape = false,
+                                                    colorScheme = colorScheme,
+                                                    textStyles = MiuixTheme.textStyles,
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    }
+                                CompositionLocalProvider(LocalTabRowLeading provides tabRowLeading) {
+                                    when (selectedTab) {
+                                        0 -> historyContent()
+                                        1 -> forwardContent()
+                                        else -> settingsContent()
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    // 竖屏展开面板覆盖在内容区左侧，宽度生长；收起后整块离开组合
-                    if (panelWidth > 0.dp) {
-                        DevicePanel(
-                            width = panelWidth,
-                            height = contentAreaHeight,
-                        ) {
-                            DeviceListScreen(navigator, deviceListState, content = portraitDeviceListContent)
+                        // 竖屏展开面板覆盖在内容区左侧，宽度生长；收起后整块离开组合
+                        if (panelWidth > 0.dp) {
+                            DevicePanel(
+                                width = panelWidth,
+                                height = contentAreaHeight,
+                            ) {
+                                DeviceListScreen(navigator, deviceListState, content = portraitDeviceListContent)
+                            }
                         }
                     }
                 }
@@ -404,6 +410,15 @@ val BottomBarClearance = 72.dp
 
 /** 左侧 NavigationRail 的宽度。 */
 private val RailWidth = 72.dp
+
+/** 侧栏选中底衬的不透明度：主色在此透明度下深浅两套主题都能与侧栏底色分开。 */
+private val RailSelectedAlpha = 0.12f
+
+/** 侧栏条目相对栏宽的内缩，按压反馈不贴到栏边。 */
+private val RailItemInset = 8.dp
+
+/** 侧栏条目按压反馈的圆角，与选中底衬的圆角一致。 */
+private val RailItemCornerRadius = 16.dp
 
 /** 一级导航的三个目的地，索引即页下标。 */
 private val MAIN_BOTTOM_ITEMS =
