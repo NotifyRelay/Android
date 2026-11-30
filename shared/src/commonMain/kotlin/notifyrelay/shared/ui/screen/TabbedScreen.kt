@@ -1,7 +1,9 @@
 package notifyrelay.shared.ui.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +13,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -36,6 +39,7 @@ fun TabbedScreen(
     requestedTab: androidx.compose.runtime.MutableState<Int?>? = null,
     content: @Composable (Int) -> Unit,
 ) {
+    val leading = LocalTabRowLeading.current
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = 0) { tabTitles.size }
     val pagerFling = PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = PagerNavigationSpringSpec)
@@ -58,26 +62,33 @@ fun TabbedScreen(
                 .background(colorScheme.background)
                 .padding(12.dp),
     ) {
-        TabRowWithContour(
-            tabs = tabTitles,
-            selectedTabIndex = selectedTabIndex,
-            onTabSelected = { index ->
-                coroutineScope.launch {
-                    pagerState.springAnimateToPage(index)
-                }
-            },
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            colors =
-                TabRowDefaults.tabRowColors(
-                    backgroundColor = colorScheme.surface,
-                    contentColor = colorScheme.onSurface,
-                    selectedBackgroundColor = colorScheme.primary,
-                    selectedContentColor = colorScheme.onPrimary,
-                ),
-            minWidth = 100.dp,
-            height = 48.dp,
-            cornerRadius = 16.dp,
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            leading?.invoke()
+            TabRowWithContour(
+                tabs = tabTitles,
+                selectedTabIndex = selectedTabIndex,
+                onTabSelected = { index ->
+                    coroutineScope.launch {
+                        pagerState.springAnimateToPage(index)
+                    }
+                },
+                modifier = Modifier.weight(1f),
+                colors =
+                    TabRowDefaults.tabRowColors(
+                        backgroundColor = colorScheme.surface,
+                        contentColor = colorScheme.onSurface,
+                        selectedBackgroundColor = colorScheme.primary,
+                        selectedContentColor = colorScheme.onPrimary,
+                    ),
+                minWidth = 100.dp,
+                height = 48.dp,
+                cornerRadius = 16.dp,
+            )
+        }
 
         HorizontalPager(
             state = pagerState,

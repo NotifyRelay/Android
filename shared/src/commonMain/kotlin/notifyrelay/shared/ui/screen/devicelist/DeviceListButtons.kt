@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.sp
 import notifyrelay.base.util.BatteryIconConverter
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
-import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -41,6 +40,11 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.TextStyles
+
+/**
+ * 未选中任何设备时按钮显示的设备名。
+ */
+private val LocalDeviceDisplayName = "本机"
 
 /**
  * 设备列表按钮的最小高度。
@@ -74,6 +78,10 @@ fun DeviceListScreenContent(
     colorScheme: Colors,
     textStyles: TextStyles,
 ) {
+    // 选中设备的 uuid；null 表示选中本机。按钮按 uuid 匹配，避免设备实例随电量更新换代导致匹配中断
+    val selectedUuid = selectedDevice?.uuid
+    // 组合期读取（不进 remember）：实现方读平台可观察状态时，充电变化可驱动重组
+    val localChargingState = LocalDeviceListPort.current?.localChargingState() ?: '0'
     if (isLandscape) {
         Column(
             modifier =
@@ -89,24 +97,25 @@ fun DeviceListScreenContent(
                 onDiscoveryChange = onDiscoveryChange,
                 textStyles = textStyles,
             )
-            LocalDeviceButton(
-                selectedDevice = selectedDevice,
-                onSelectDevice = onSelectDevice,
-                localBatteryLevel = localBatteryLevel,
+            LocalDeviceEntry(
                 isLandscape = isLandscape,
+                selected = selectedUuid == null,
+                onSelect = { onSelectDevice(null) },
+                localBatteryLevel = localBatteryLevel,
+                localChargingState = localChargingState,
                 colorScheme = colorScheme,
                 textStyles = textStyles,
             )
 
             allDevices.forEach { device: DeviceInfo? ->
                 if (device != null && authedDeviceUuids.contains(device.uuid)) {
-                    AuthenticatedDeviceButton(
+                    AuthenticatedDeviceEntry(
                         device = device,
-                        deviceStates = deviceStates,
-                        selectedDevice = selectedDevice,
-                        onSelectDevice = onSelectDevice,
-                        onRequestDelete = onRequestDelete,
                         isLandscape = isLandscape,
+                        selected = selectedUuid == device.uuid,
+                        isOnline = deviceStates[device.uuid] == true,
+                        onSelect = { onSelectDevice(device) },
+                        onDelete = { onRequestDelete(device) },
                         colorScheme = colorScheme,
                         textStyles = textStyles,
                     )
@@ -149,24 +158,25 @@ fun DeviceListScreenContent(
                 verticalAlignment = Alignment.Top,
             ) {
                 item {
-                    LocalDeviceButton(
-                        selectedDevice = selectedDevice,
-                        onSelectDevice = onSelectDevice,
-                        localBatteryLevel = localBatteryLevel,
+                    LocalDeviceEntry(
                         isLandscape = isLandscape,
+                        selected = selectedUuid == null,
+                        onSelect = { onSelectDevice(null) },
+                        localBatteryLevel = localBatteryLevel,
+                        localChargingState = localChargingState,
                         colorScheme = colorScheme,
                         textStyles = textStyles,
                     )
                 }
 
                 items(allDevices.filterNotNull().filter { authedDeviceUuids.contains(it.uuid) }) {
-                    AuthenticatedDeviceButton(
+                    AuthenticatedDeviceEntry(
                         device = it,
-                        deviceStates = deviceStates,
-                        selectedDevice = selectedDevice,
-                        onSelectDevice = onSelectDevice,
-                        onRequestDelete = onRequestDelete,
                         isLandscape = isLandscape,
+                        selected = selectedUuid == it.uuid,
+                        isOnline = deviceStates[it.uuid] == true,
+                        onSelect = { onSelectDevice(it) },
+                        onDelete = { onRequestDelete(it) },
                         colorScheme = colorScheme,
                         textStyles = textStyles,
                     )
@@ -214,125 +224,120 @@ fun DiscoverySwitch(
 }
 
 /**
- * 本机（未指定设备）按钮。
+ * 本机按钮：设备为 null、恒在线、电量取平台侧本机电量。
+ *
+ * @param selected 是否为本机被选中
+ * @param onSelect 点击本机按钮时的动作
  */
 @Composable
-fun LocalDeviceButton(
-    selectedDevice: DeviceInfo?,
-    onSelectDevice: (DeviceInfo?) -> Unit,
-    localBatteryLevel: Int,
+private fun LocalDeviceEntry(
     isLandscape: Boolean,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    localBatteryLevel: Int,
+    localChargingState: Char,
     colorScheme: Colors,
     textStyles: TextStyles,
 ) {
-    val batteryLevel = localBatteryLevel
-    // 组合期读取（不进 remember）：实现方读平台可观察状态时，充电变化可驱动重组
-    val isCharging = LocalDeviceListPort.current?.localChargingState() ?: '0'
-    val batteryIcon = BatteryIconConverter.getBatteryIcon(batteryLevel, isCharging)
-
-    val buttonColors =
-        if (selectedDevice == null) {
-            ButtonDefaults.buttonColorsPrimary()
-        } else {
-            ButtonDefaults.buttonColors()
-        }
-
-    val buttonModifier =
-        if (isLandscape) {
-            Modifier
-                .defaultMinSize(minHeight = ButtonMinHeight)
-                .fillMaxWidth()
-                .padding(bottom = 4.dp)
-        } else {
-            Modifier
-                .defaultMinSize(minHeight = ButtonMinHeight)
-                .wrapContentWidth()
-                .padding(end = 6.dp)
-        }
-
-    Column(
-        horizontalAlignment = if (isLandscape) Alignment.Start else Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Button(
-            onClick = { onSelectDevice(null) },
-            modifier = buttonModifier,
-            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-            colors = buttonColors,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = "本机",
-                    style = textStyles.body2.copy(color = if (selectedDevice == null) colorScheme.onPrimary else colorScheme.primary),
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    DeviceButton(
+        device = null,
+        selected = selected,
+        onClick = onSelect,
+        batteryLevel = localBatteryLevel,
+        chargingState = localChargingState,
+        isOnline = true,
+        isLandscape = isLandscape,
+        colorScheme = colorScheme,
+        textStyles = textStyles,
+    )
 }
 
 /**
- * 已认证设备按钮（含选中态下的删除按钮）。
+ * 已认证设备按钮：在线状态与电量取设备上报值，选中时显示删除按钮。
+ *
+ * @param selected 是否为当前选中项
+ * @param isOnline 设备是否在线
+ * @param onSelect 点击按钮时的动作
+ * @param onDelete 确认后的删除动作
  */
 @Composable
-fun AuthenticatedDeviceButton(
+private fun AuthenticatedDeviceEntry(
     device: DeviceInfo,
-    deviceStates: Map<String, Boolean>,
-    selectedDevice: DeviceInfo?,
-    onSelectDevice: (DeviceInfo?) -> Unit,
-    onRequestDelete: (DeviceInfo) -> Unit,
     isLandscape: Boolean,
+    selected: Boolean,
+    isOnline: Boolean,
+    onSelect: () -> Unit,
+    onDelete: () -> Unit,
     colorScheme: Colors,
     textStyles: TextStyles,
 ) {
-    val isOnline = deviceStates[device.uuid] == true
+    DeviceButton(
+        device = device,
+        selected = selected,
+        onClick = onSelect,
+        batteryLevel = device.batteryLevel,
+        chargingState = device.chargingStatus,
+        isOnline = isOnline,
+        isLandscape = isLandscape,
+        onDelete = onDelete,
+        colorScheme = colorScheme,
+        textStyles = textStyles,
+    )
+}
+
+/**
+ * 设备按钮：本机与已认证设备共用同一套尺寸、选中态、电量图标与离线灰点。
+ *
+ * 电量与充电状态取设备上报的原始值；未知电量（绝对值大于 100）与未知充电状态（'*'）保持已显示的值。
+ *
+ * @param device 设备信息；null 表示本机
+ * @param selected 是否为当前选中项，决定按钮配色与删除按钮
+ * @param onClick 点击按钮时的动作
+ * @param batteryLevel 设备上报的电量，绝对值为 0-100 时生效
+ * @param chargingState 充电状态字符：'1' 充电 / '0' 未充电 / '*' 未知
+ * @param isOnline 设备是否在线；离线时按钮右上角显示灰点并省略电量图标
+ * @param isLandscape 横屏占满整行，竖屏按内容宽度
+ * @param onDelete 选中时显示的删除动作；null 时按钮只有选中态
+ */
+@Composable
+fun DeviceButton(
+    device: DeviceInfo?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    batteryLevel: Int,
+    chargingState: Char,
+    isOnline: Boolean,
+    isLandscape: Boolean,
+    onDelete: (() -> Unit)? = null,
+    colorScheme: Colors,
+    textStyles: TextStyles,
+) {
     val port = LocalDeviceListPort.current
+    // 设备换代时重置显示值，避免沿用上一台设备的电量
+    val resetKey = device?.uuid
+    val level = remember(resetKey) { mutableIntStateOf(knownLevel(batteryLevel)) }
+    val charging = remember(resetKey) { mutableStateOf(chargingState) }
 
-    val batteryLevel = remember { mutableIntStateOf(100) }
-    val isCharging = remember { mutableStateOf(device.chargingStatus) }
-
-    LaunchedEffect(device.batteryLevel) {
-        // 未知电量（超出 [-100,100]）不更新显示
-        val level = kotlin.math.abs(device.batteryLevel)
-        if (level <= 100 && level != batteryLevel.intValue) {
-            batteryLevel.intValue = level
+    LaunchedEffect(resetKey, batteryLevel) {
+        val next = kotlin.math.abs(batteryLevel)
+        if (next <= 100 && next != level.intValue) {
+            level.intValue = next
         }
     }
 
-    LaunchedEffect(device.chargingStatus) {
-        if (device.chargingStatus != '*' && device.chargingStatus != isCharging.value) {
-            isCharging.value = device.chargingStatus
+    LaunchedEffect(resetKey, chargingState) {
+        if (chargingState != '*' && chargingState != charging.value) {
+            charging.value = chargingState
         }
     }
 
-    val batteryIcon = BatteryIconConverter.getBatteryIcon(batteryLevel.intValue, isCharging.value)
-
-    val buttonColors =
-        if (selectedDevice?.uuid == device.uuid) {
-            ButtonDefaults.buttonColorsPrimary()
-        } else {
-            ButtonDefaults.buttonColors()
-        }
+    val batteryIcon = BatteryIconConverter.getBatteryIcon(level.intValue, charging.value)
 
     Row(
         verticalAlignment = Alignment.Top,
         modifier = if (isLandscape) Modifier.padding(bottom = 4.dp) else Modifier.padding(end = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val buttonModifier =
-            if (isLandscape) {
-                Modifier
-                    .defaultMinSize(minHeight = ButtonMinHeight)
-                    .fillMaxWidth()
-            } else {
-                Modifier
-                    .defaultMinSize(minHeight = ButtonMinHeight)
-                    .wrapContentWidth()
-            }
-
         Column(
             modifier = if (isLandscape) Modifier.weight(1f) else Modifier,
             horizontalAlignment = if (isLandscape) Alignment.Start else Alignment.CenterHorizontally,
@@ -340,10 +345,18 @@ fun AuthenticatedDeviceButton(
         ) {
             Box {
                 Button(
-                    onClick = { onSelectDevice(device) },
-                    modifier = buttonModifier,
+                    onClick = onClick,
+                    modifier =
+                        Modifier
+                            .defaultMinSize(minHeight = ButtonMinHeight)
+                            .then(if (isLandscape) Modifier.fillMaxWidth() else Modifier.wrapContentWidth()),
                     insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    colors = buttonColors,
+                    colors =
+                        if (selected) {
+                            ButtonDefaults.buttonColorsPrimary()
+                        } else {
+                            ButtonDefaults.buttonColors()
+                        },
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -354,48 +367,60 @@ fun AuthenticatedDeviceButton(
                                 text = batteryIcon,
                                 fontFamily = port?.iconFontFamily(),
                                 fontSize = 16.sp,
-                                color = port?.localBatteryColor(batteryLevel.intValue) ?: colorScheme.primary,
+                                color = port?.localBatteryColor(level.intValue) ?: colorScheme.primary,
                                 modifier = Modifier.padding(end = 8.dp),
                             )
                         }
                         Text(
-                            text = device.displayName,
-                            style = textStyles.body2.copy(color = if (selectedDevice?.uuid == device.uuid) colorScheme.onPrimary else colorScheme.primary),
+                            text = device?.displayName ?: LocalDeviceDisplayName,
+                            style =
+                                textStyles.body2.copy(
+                                    color = if (selected) colorScheme.onPrimary else colorScheme.primary,
+                                ),
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
                 if (!isOnline) {
-                    Badge(
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = -OfflineBadgeInset, y = OfflineBadgeInset),
-                        containerColor = colorScheme.disabledOnSurface,
-                    )
+                    OfflineBadge(modifier = Modifier.align(Alignment.TopEnd), colorScheme = colorScheme)
                 }
             }
         }
 
-        if (selectedDevice?.uuid == device.uuid) {
+        if (selected && device != null && onDelete != null) {
             Spacer(Modifier.width(4.dp))
-            DoubleClickConfirmButton(
-                text = "删除",
-                confirmText = "确认?",
-                onClick = {},
-                onConfirm = { onRequestDelete(device) },
-                modifier =
-                    Modifier
-                        .defaultMinSize(minHeight = ButtonMinHeight, minWidth = 60.dp)
-                        .heightIn(min = ButtonMinHeight)
-                        .widthIn(min = 60.dp),
-                colors = ButtonDefaults.buttonColors(color = colorScheme.error),
-                confirmColors = ButtonDefaults.buttonColors(color = colorScheme.error),
-                textColor = colorScheme.onError,
-                confirmTextColor = colorScheme.onError,
-            )
+            DeleteDeviceButton(onDelete = onDelete, colorScheme = colorScheme)
         }
     }
+}
+
+/**
+ * 选中设备旁的删除按钮：首次点击进入确认文案，二次点击执行删除。
+ *
+ * @param onDelete 确认后的删除动作
+ * @param colorScheme 按钮配色来源
+ */
+@Composable
+private fun DeleteDeviceButton(
+    onDelete: () -> Unit,
+    colorScheme: Colors,
+) {
+    DoubleClickConfirmButton(
+        text = "删除",
+        confirmText = "确认?",
+        onClick = {},
+        onConfirm = onDelete,
+        modifier =
+            Modifier
+                .defaultMinSize(minHeight = ButtonMinHeight, minWidth = 60.dp)
+                .heightIn(min = ButtonMinHeight)
+                .widthIn(min = 60.dp),
+        colors = ButtonDefaults.buttonColors(color = colorScheme.error),
+        confirmColors = ButtonDefaults.buttonColors(color = colorScheme.error),
+        textColor = colorScheme.onError,
+        confirmTextColor = colorScheme.onError,
+    )
 }
 
 /**
@@ -425,13 +450,7 @@ fun UnauthenticatedDeviceButton(
             )
         }
         if (!isOnline) {
-            Badge(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = -OfflineBadgeInset, y = OfflineBadgeInset),
-                containerColor = colorScheme.disabledOnSurface,
-            )
+            OfflineBadge(modifier = Modifier.align(Alignment.TopEnd), colorScheme = colorScheme)
         }
     }
 }
@@ -458,6 +477,31 @@ fun RejectedDevicesButton(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/**
+ * 按钮右上角的离线灰点。
+ *
+ * @param modifier 对齐修饰符，由调用方给出
+ * @param colorScheme 灰点配色来源
+ */
+@Composable
+private fun OfflineBadge(
+    modifier: Modifier,
+    colorScheme: Colors,
+) {
+    Badge(
+        modifier = modifier.offset(x = -OfflineBadgeInset, y = OfflineBadgeInset),
+        containerColor = colorScheme.disabledOnSurface,
+    )
+}
+
+/**
+ * 电量初值：取上报值的绝对值，落在 0-100 时直接使用，超出时按满电显示。
+ */
+private fun knownLevel(batteryLevel: Int): Int {
+    val level = kotlin.math.abs(batteryLevel)
+    return if (level <= 100) level else 100
 }
 
 /**

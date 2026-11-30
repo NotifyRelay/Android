@@ -1,0 +1,49 @@
+package notifyrelay.shared.ui.screen
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 展开态设备栏的宽度。 */
+internal val DevicePanelBodyWidth = 220.dp
+
+/** 竖屏收起态设备入口按钮的最大宽度；设备名过长时在此宽度内省略，页签行保持可见。 */
+internal val DevicePanelEntryMaxWidth = 160.dp
+
+/**
+ * 竖屏展开态的设备栏：覆盖在内容区左侧，与内容区等高。
+ *
+ * 设备列表按 [DevicePanelBodyWidth] 排版；外层宽度由伸缩动画给出，超出部分由面板裁切。
+ *
+ * @param height 面板高度，取内容区高度
+ * @param content 设备列表内容
+ */
+@Composable
+internal fun DevicePanel(
+    height: Dp,
+    content: @Composable () -> Unit,
+) {
+    val colorScheme = MiuixTheme.colorScheme
+    Box(
+        modifier =
+            Modifier
+                .width(DevicePanelBodyWidth)
+                .height(height)
+                .clipToBounds()
+                .background(colorScheme.background),
+    ) {
+        Column(modifier = Modifier.requiredWidth(DevicePanelBodyWidth).fillMaxHeight()) {
+            content()
+        }
+    }
+}

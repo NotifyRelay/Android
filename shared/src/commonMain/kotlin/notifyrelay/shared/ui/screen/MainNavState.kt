@@ -1,65 +1,36 @@
 package notifyrelay.shared.ui.screen
 
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /**
- * 大页导航状态：底栏选中态独立于 Pager，点击时立即更新以让底栏动画与切页同步开始。
+ * 大页选中态：当前只记录选中的页下标，切换即时生效。
  *
- * 程序化切页期间以 isNavigating 屏蔽 Pager 的 currentPage 反向同步，避免底栏先回退再归位。
+ * 页内容按 [selectedPage] 直接渲染，滚动手势不再参与页切换。
  */
 @Stable
-class MainNavState(
-    private val pagerState: PagerState,
-    private val coroutineScope: CoroutineScope,
-) {
-    private val _selectedPage = mutableIntStateOf(pagerState.currentPage)
+class MainNavState {
+    private val _selectedPage = mutableIntStateOf(0)
+
+    /** 选中页下标的状态，供 Compose 订阅。 */
     val selectedPageState = _selectedPage
+
+    /** 当前选中的页下标。 */
     val selectedPage: Int get() = _selectedPage.intValue
 
-    private var isNavigating = false
-    private var navJob: Job? = null
-
-    fun animateToPage(target: Int) {
+    /**
+     * 切到指定页。
+     *
+     * @param target 目标页下标；越界或已是当前页时不动作
+     */
+    fun select(target: Int) {
         if (target == selectedPage) return
-        navJob?.cancel()
         _selectedPage.intValue = target
-        isNavigating = true
-        navJob =
-            coroutineScope.launch {
-                val myJob = currentCoroutineContext()[Job]
-                try {
-                    pagerState.springAnimateToPage(target)
-                } finally {
-                    if (navJob == myJob) {
-                        isNavigating = false
-                        if (pagerState.currentPage != target) {
-                            _selectedPage.intValue = pagerState.currentPage
-                        }
-                    }
-                }
-            }
-    }
-
-    fun syncPage() {
-        if (!isNavigating && selectedPage != pagerState.currentPage) {
-            _selectedPage.intValue = pagerState.currentPage
-        }
     }
 }
 
 /** 创建并记住 [MainNavState]。 */
 @Composable
-fun rememberMainNavState(
-    pagerState: PagerState,
-    coroutineScope: CoroutineScope = rememberCoroutineScope(),
-): MainNavState = remember(pagerState, coroutineScope) { MainNavState(pagerState, coroutineScope) }
+fun rememberMainNavState(): MainNavState = remember { MainNavState() }

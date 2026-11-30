@@ -48,8 +48,8 @@ object DesktopWindowPlacement {
         return Rectangle(x, y, width, height)
     }
 
-    /** 窗口最小宽度；窗口最小尺寸与还原裁剪共用同一口径。 */
-    internal val MIN_WIDTH_DP = 720.dp
+    /** 窗口最小宽度；窗口最小尺寸与还原裁剪共用同一口径。取值贴近手机竖屏宽度，允许窗口收成手机形态。 */
+    internal val MIN_WIDTH_DP = 360.dp
 
     /** 窗口最小高度；窗口最小尺寸与还原裁剪共用同一口径。 */
     internal val MIN_HEIGHT_DP = 480.dp

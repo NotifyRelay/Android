@@ -37,7 +37,7 @@
 | `feature/scrcpy` | `AndroidScrcpySettingsPort` / `AndroidScrcpySessionPort` / `AndroidScrcpyFullscreenPorts` / `ScrcpyFullscreenActivity` / `ScrcpyShortcuts` / `ScrcpyIconBitmap` | 屏幕镜像的平台接线：四组端口的实现（引擎在 `:scrcpy`）、全屏活动与画中画、设备快捷方式、图标位图化 |
 | `ui/navigation` | `Navigator` / `Route` | `miuix-nav` 导航（返回栈、路由 DSL、predictive back） |
 | `ui/screen` | `DeviceListScreen` / `DeviceForwardScreen` / `HistoryScreen` / `SettingsScreen` / `MainScreen` | 主界面四个 Tab 与容器 |
-| `ui/screen/devicelist` | `DeviceListScreenState` / `GlobalSelectedDeviceHolder` / `DeviceListButtons`（含 `DeviceListScreenContent`） / `DeviceListDialogs` | 设备列表状态持有、按钮组件与对话框 |
+| `ui/screen/devicelist` | `DeviceListScreenState` / `GlobalSelectedDeviceHolder` / `DeviceListButtons`（含 `DeviceListScreenContent` 与统一的 `DeviceButton`） / `DeviceListDialogs` | 设备列表状态持有、按钮组件与对话框 |
 | `ui/pages` | `NotificationHistory` / `SuperIslandHistory` / `RemoteAppsPage` / `MusicControlPage` / `ClipboardSyncPage` / `SuperIslandSettings` / `UILocalFilter` / `UIRemoteFilter` / `FilterListSection` / `UIAbout` / `UIAppearance` / `ChatTest` / `DeleteButton` / `DeleteSwipeWidth` / `TimeFormatters` | 二级页面 |
 | `ui/pages/history` | `NotificationListBlock` / `NotificationCard` / `NotificationHistoryScaffold` / `FileTransferHistoryScreen` / `HistoryClearScaffold` / `SwipeToDeleteContainer` | 三个历史子页的列表块、卡片、侧滑删除容器与清除外壳（`NotificationCard` 含可选长按等参数，供字段转储页复用） |
 | `ui/devtools` | `NotificationFieldDumpPage` / `NotificationFieldDumpViewModel` / `NotificationFieldDump` / `NotificationDumpCache` | 通知字段转储页（开发者选项入口）：抓取当前活跃通知的全部字段，卡片外显包名、长按按下拉框选择复制或分享 JSON；字段数据仅内存留存，导出文件集中在 `externalCacheDir/notification_dump/` 并可一键清理 |
