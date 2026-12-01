@@ -83,13 +83,15 @@ commonMain 的 `device/` 子包承载跨平台编排，Android 与桌面共用�
 
 ## 锁与阻塞边界
 
-核心状态由 `SafeContext`（`Mutex<CoreContext>`）保护，另有三处状态持有独立锁、不参与该互斥：音频流、去重状态与子模块内部的守护集合。需要它们的路径先在上文锁内取 `Arc` 句柄，再在锁外锁定，避免把查重等短操作串到网络与持久化之后。
+锁边界、离线告警与卡死恢复的取舍见[决策记录](../../.agents/notes/implemented/bug-fix/2026-11-04-core-context-lock-deadlock.md)。
 
-锁内只取句柄与读写字段；网络收发、拨号、mDNS 重注册与线程 `join` 在锁外执行且自带超时（发送 5s / 握手 8s）。后台线程锁序恒为「上下文锁 → 组件锁」。发送队列在丢弃或替换队列项时无法就地取锁，改为登记待补清理的去重键，由未持锁的一侧统一释放，否则相同负载会被永久判为重复。
+核心状态由 `SafeContext`（`Mutex<CoreContext>`）保护，另有三处状态持有独立锁、不参与该互斥：音频流、去重状态与子模块内部的守护集合。需要它们的路径先在上文锁内取 `Arc` 句柄，再在锁外锁定。
+
+锁内只取句柄与读写字段；网络收发、拨号、mDNS 重注册与线程 `join` 在锁外执行且自带超时（发送 5s / 握手 8s）。后台线程锁序恒为「上下文锁 → 组件锁」。发送队列丢弃或替换队列项时登记待补清理的去重键，由未持锁的一侧统一释放；不补登记会让相同负载被永久判为重复。
 
 设备离线是正常状态：发送队列只记信息级日志并退避重试，已在线却失败才告警。
 
-`CoreWatchdog` 统计核心调用在途数量，自首个未返回调用起超过 10s 即 `requestShutdown()`；该接口只置位信号、不取核心锁，因此核心卡死时仍可返回。恢复依赖 `createContext()` 重建实例，重建后调用 `reset()` 复位统计以获得完整超时窗口。
+`CoreWatchdog` 统计核心调用在途数量，自首个未返回调用起超过 10s 即 `requestShutdown()`；该接口只置位信号、不取核心锁，核心卡死时仍可返回。恢复依赖 `createContext()` 重建实例，重建后调用 `reset()` 复位统计以获得完整超时窗口。
 
 ## 剪贴板同步
 
@@ -101,4 +103,4 @@ commonMain 的 `device/` 子包承载跨平台编排，Android 与桌面共用�
 
 文件通道用报文类型 `MessageType::FILE`（类型号 200）与 wire header `DATA_FILE`，载荷为二进制。整笔传输复用一条 QUIC 双向流，接收端拉取、发送端应答。帧格式、上限、落盘、导出与事件见[文件传输](core/文件传输.md)。
 
-FTP 通道已由文件通道取代，`DATA_FTP` 映射、`FtpMessage` 与 `derive_ftp_credentials` 一并移除。
+文件传输只走 `MessageType::FILE` 通道，`DATA_FTP`、`FtpMessage` 与 `derive_ftp_credentials` 均不在代码中；[取舍理由](../../.agents/notes/implemented/feature/2026-11-27-file-transfer-binary-protocol.md)。
