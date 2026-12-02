@@ -7,9 +7,7 @@ import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.sync.notification.data.NotificationRecordDto
 
-class NotificationRecordStore private constructor(
-    private val context: Context,
-) {
+class NotificationRecordStore private constructor() {
     // 数据库仓库实例
     private val repository = DatabaseRepository.getInstance()
 
@@ -78,7 +76,7 @@ class NotificationRecordStore private constructor(
 
         fun getInstance(context: Context): NotificationRecordStore =
             instance ?: synchronized(this) {
-                instance ?: NotificationRecordStore(context.applicationContext).also { instance = it }
+                instance ?: NotificationRecordStore().also { instance = it }
             }
     }
 }

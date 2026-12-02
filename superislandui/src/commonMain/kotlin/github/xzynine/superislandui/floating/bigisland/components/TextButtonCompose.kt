@@ -16,10 +16,7 @@ import top.yukonga.miuix.kmp.basic.Text
  * 文本按钮Compose组件
  */
 @Composable
-fun TextButtonCompose(
-    textButton: TextButton,
-    picMap: Map<String, String>? = null,
-) {
+fun TextButtonCompose(textButton: TextButton) {
     Column(modifier = Modifier.padding(16.dp)) {
         // 按钮列表
         textButton.actions.forEach { action ->

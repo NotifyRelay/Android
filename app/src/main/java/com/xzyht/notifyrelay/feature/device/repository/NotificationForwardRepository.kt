@@ -10,10 +10,6 @@ import notifyrelay.base.log.Logger
 import notifyrelay.base.util.image.toBitmapOrDefault
 import kotlin.time.Duration.Companion.milliseconds
 
-// 延迟去重缓存（10秒内）
-// private val dedupCache = mutableListOf<Triple<String, String, Long>>() // title, text, time
-private val pendingDelayedNotifications = mutableListOf<Triple<String, String, String>>() // title, text, rawData
-
 // 远程通知过滤与复刻到系统通知中心
 fun remoteNotificationFilter(
     data: String,

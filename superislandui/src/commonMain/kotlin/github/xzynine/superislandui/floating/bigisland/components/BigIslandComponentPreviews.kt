@@ -11,7 +11,6 @@ import github.xzynine.superislandui.common.PreviewData
 fun ActionComposePreview() {
     ActionCompose(
         actions = PreviewData.sampleActions,
-        picMap = PreviewData.samplePicMap,
     )
 }
 
@@ -235,7 +234,6 @@ fun ProgressInfoComposePreview() {
 fun TextButtonComposePreview() {
     TextButtonCompose(
         textButton = PreviewData.sampleTextButton,
-        picMap = PreviewData.samplePicMap,
     )
 }
 
@@ -244,7 +242,6 @@ fun TextButtonComposePreview() {
 fun TimerInfoComposePreview() {
     TimerInfoCompose(
         timerInfo = PreviewData.sampleTimerInfo,
-        picMap = PreviewData.samplePicMap,
     )
 }
 
@@ -253,6 +250,5 @@ fun TimerInfoComposePreview() {
 fun TimerInfoComposeCountdownPreview() {
     TimerInfoCompose(
         timerInfo = PreviewData.sampleTimerInfoCountdown,
-        picMap = PreviewData.samplePicMap,
     )
 }

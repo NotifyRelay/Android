@@ -243,11 +243,11 @@ private fun TemplateCompose(
             when {
                 paramV2.highlightInfoV3 != null -> HighlightInfoV3Compose(paramV2.highlightInfoV3, picMap)
                 paramV2.hintInfo != null -> HintInfoCompose(paramV2.hintInfo, picMap)
-                paramV2.textButton != null -> TextButtonCompose(paramV2.textButton, picMap)
+                paramV2.textButton != null -> TextButtonCompose(paramV2.textButton)
             }
             // 动作区独立于上方分支：actions 非空即渲染，避免被其它按钮组件吞掉
             if (!paramV2.actions.isNullOrEmpty()) {
-                ActionCompose(paramV2.actions, picMap)
+                ActionCompose(paramV2.actions)
             }
         }
     }

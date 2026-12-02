@@ -2,7 +2,6 @@ package notifyrelay.data.repository
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import notifyrelay.base.config.FilterConfigDefaults
 import notifyrelay.data.database.entity.SuperIslandMirrorFilterEntity
 import notifyrelay.data.database.repository.DatabaseRepository
 
@@ -12,9 +11,6 @@ import notifyrelay.data.database.repository.DatabaseRepository
  * 供设置页读写「镜像应用过滤」的排除名单；条目落在 `super_island_mirror_filter` 表。
  */
 object MirrorFilterRepository {
-    /** 默认镜像过滤包名（过滤列表的固定前置项）。 */
-    val defaultPackages: List<String> get() = FilterConfigDefaults.defaultMirrorPackages
-
     /** 全部条目。 */
     suspend fun getAll(): List<SuperIslandMirrorFilterEntity> =
         withContext(Dispatchers.IO) {

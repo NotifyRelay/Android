@@ -15,10 +15,7 @@ import top.yukonga.miuix.kmp.basic.Text
  * 计时器信息Compose组件（简化）
  */
 @Composable
-fun TimerInfoCompose(
-    timerInfo: TimerInfo,
-    picMap: Map<String, String>? = null,
-) {
+fun TimerInfoCompose(timerInfo: TimerInfo) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text(
             text = rememberTimerText(timerInfo),

@@ -15,10 +15,7 @@ import top.yukonga.miuix.kmp.basic.Text
  * 操作按钮Compose组件
  */
 @Composable
-fun ActionCompose(
-    actions: List<ActionInfo>,
-    picMap: Map<String, String>? = null,
-) {
+fun ActionCompose(actions: List<ActionInfo>) {
     Column(modifier = Modifier.padding(16.dp)) {
         actions.forEachIndexed { index, actionInfo ->
             Row(modifier = Modifier.padding(bottom = 8.dp)) {
