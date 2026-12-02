@@ -7,6 +7,7 @@ import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Icon
 import com.xzyht.notifyrelay.nativecore.device.service.state.OnlineDeviceRecord
 import notifyrelay.data.config.ScrcpyDefaults
+import notifyrelay.domain.feature.device.model.DeviceTypePolicy
 
 /**
  * 设备快捷方式。
@@ -103,14 +104,23 @@ object ScrcpyShortcuts {
 
         val shortcuts =
             onlineDevices
-                .filter { it.deviceType?.lowercase() != "pc" }
+                .filter { !DeviceTypePolicy.isPc(it.deviceType) }
                 .take(MAX_SHORTCUTS)
                 .map { device ->
+                    // 携带缓存里的真实设备端口，缺省才回落到 adb 默认端口
+                    val target =
+                        intent(
+                            context = context,
+                            deviceIp = device.ip,
+                            devicePort = device.port.takeIf { it > 0 } ?: ScrcpyDefaults.ADB_PORT,
+                            deviceName = device.displayName,
+                            deviceUuid = device.uuid,
+                        )
                     ShortcutInfo
                         .Builder(context, "device_" + device.uuid)
                         .setShortLabel(device.displayName)
                         .setIcon(Icon.createWithBitmap(icon))
-                        .setIntent(intent(context, device.ip, deviceName = device.displayName, deviceUuid = device.uuid))
+                        .setIntent(target)
                         .build()
                 }
 

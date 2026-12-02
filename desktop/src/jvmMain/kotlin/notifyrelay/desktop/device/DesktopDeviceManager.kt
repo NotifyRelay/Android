@@ -18,7 +18,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.desktop.platform.BatteryLevel
+import notifyrelay.desktop.platform.DesktopAdbDeviceResolver
 import notifyrelay.desktop.platform.DesktopAdbService
+import notifyrelay.desktop.platform.DesktopScrcpyLauncher
 import notifyrelay.desktop.platform.PowerStatusMonitor
 import notifyrelay.domain.feature.device.model.AuthInfo
 import notifyrelay.domain.feature.device.model.DeviceInfo
@@ -28,6 +30,17 @@ import notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandle
 import notifyrelay.domain.feature.device.service.contract.DeviceAdminPort
 import notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
 import notifyrelay.domain.feature.device.service.pairing.HandshakeWaiterRegistry
+
+/**
+ * 托盘镜像设备条目。
+ *
+ * @param record 在线设备记录，取自公共在线设备缓存
+ * @param adbConnected 该设备当前是否已有 adb 连接
+ */
+data class MirrorDevice(
+    val record: OnlineDeviceRecord,
+    val adbConnected: Boolean,
+)
 
 /**
  * 桌面端设备管理。
@@ -100,16 +113,44 @@ class DesktopDeviceManager(
     fun knownDeviceUuids(): List<String> = getPairedDeviceUuids().sorted()
 
     /**
-     * 可投屏设备：在线且已有 adb 连接的安卓设备。
+     * 可投屏设备：在线且非 PC 的安卓设备，附带 adb 连接状态。
      *
-     * 设备集合取 [OnlineDevicesCache] 的公共缓存（与安卓长按快捷菜单同源），
-     * 再按 [DesktopAdbService.pairedAdbStatus] 过滤出 adb 已连接的设备；PC 设备不作为投屏目标。
+     * 设备集合取 [OnlineDevicesCache.mirrorTargets]，与安卓长按快捷菜单同源；
+     * adb 连接状态取 [DesktopAdbService.pairedAdbStatus]，未连接的设备仍然列出，由界面决定置灰。
      */
-    fun mirrorDevices(): List<OnlineDeviceRecord> {
+    fun mirrorDevices(): List<MirrorDevice> {
         val adbConnected = DesktopAdbService.pairedAdbStatus()
         return onlineCache
-            .current()
-            .filter { it.deviceType.lowercase() != "pc" && adbConnected[it.uuid] == true }
+            .mirrorTargets()
+            .map { record ->
+                MirrorDevice(
+                    record = record,
+                    adbConnected = adbConnected[record.uuid] == true,
+                )
+            }
+    }
+
+    /**
+     * 尝试为设备建立 adb 连接。
+     *
+     * 仅在设备尚未连接时调用；建联结果异步回落到下一轮 [mirrorDevices] 快照。
+     *
+     * @param deviceUuid 设备标识
+     * @param deviceName 设备显示名，供解析器按型号匹配
+     * @param deviceIp 设备地址
+     */
+    fun connectAdbFor(
+        deviceUuid: String,
+        deviceName: String,
+        deviceIp: String,
+    ) {
+        DesktopAdbDeviceResolver.ensureWireless(
+            adbPath = DesktopScrcpyLauncher.adbPath(),
+            deviceUuid = deviceUuid,
+            host = deviceIp,
+            tcpipEnabled = true,
+        )
+        snapshotStore.requestRefresh()
     }
 
     /** 已自动请求过应用列表的设备，避免重复触发。 */

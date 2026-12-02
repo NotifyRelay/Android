@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
+import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.data.config.ScrcpySettingsStore
 import java.util.concurrent.ConcurrentHashMap
 
@@ -309,7 +310,7 @@ internal object DesktopAdbService {
         val adbPath = adbPath()
         if (adbPath.isBlank()) return
         scope.launch {
-            if (DesktopAdbRunner.isOnline(adbPath, host + ":5555")) {
+            if (DesktopAdbRunner.isOnline(adbPath, host + ":" + ScrcpyDefaults.ADB_PORT)) {
                 Logger.d(TAG, "握手触发：无线 adb 已在线，跳过: " + host)
                 return@launch
             }

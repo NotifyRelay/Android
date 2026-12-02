@@ -241,20 +241,56 @@ fun main(args: Array<String>) {
                     .mirrorDevices()
                     .map { device ->
                         notifyrelay.desktop.platform.TrayMirrorDevice(
-                            uuid = device.uuid,
-                            displayName = device.displayName,
+                            uuid = device.record.uuid,
+                            displayName = device.record.displayName,
+                            adbConnected = device.adbConnected,
                         )
                     }
             },
             onMirrorDevice = { device ->
-                // 与设备镜像页同一后端：ip 由在线设备缓存按 uuid 取回
-                val record = deviceManager.mirrorDevices().firstOrNull { it.uuid == device.uuid }
-                if (record != null) {
+                // 与设备镜像页同一后端；菜单构建后设备可能已离线，取不到时给出提示
+                val record =
+                    deviceManager
+                        .mirrorDevices()
+                        .firstOrNull { it.record.uuid == device.uuid }
+                        ?.record
+                if (record == null) {
+                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                        device.displayName + " 已离线，无法投屏",
+                        notifyrelay.desktop.platform.DesktopToastHost.Duration.LONG,
+                    )
+                } else {
                     notifyrelay.desktop.platform.DesktopScrcpyLauncher.launch(
                         deviceUuid = record.uuid,
                         deviceName = record.displayName,
                         deviceIp = record.ip,
                     )
+                }
+            },
+            onConnectDevice = { device ->
+                // 未连 adb：先尝试建联，连接结果回落到下一轮菜单刷新
+                val record =
+                    deviceManager
+                        .mirrorDevices()
+                        .firstOrNull { it.record.uuid == device.uuid }
+                        ?.record
+                if (record == null) {
+                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                        device.displayName + " 已离线",
+                        notifyrelay.desktop.platform.DesktopToastHost.Duration.LONG,
+                    )
+                } else {
+                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                        "正在连接 " + record.displayName,
+                        notifyrelay.desktop.platform.DesktopToastHost.Duration.SHORT,
+                    )
+                    Thread(
+                        { deviceManager.connectAdbFor(record.uuid, record.displayName, record.ip) },
+                        "tray-adb-connect",
+                    ).apply {
+                        isDaemon = true
+                        start()
+                    }
                 }
             },
         )

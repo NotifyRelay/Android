@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.data.config.ScrcpySettingsStore
 import notifyrelay.shared.ui.common.NotifyRelayTheme
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyFullscreenPage
@@ -38,6 +39,9 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // 设备标识用于读取该设备的 scrcpy 配置；快捷方式会带上它，其它入口可能为空
+        val deviceUuid = intent?.getStringExtra(EXTRA_DEVICE_UUID).orEmpty()
 
         val deviceIp = intent?.getStringExtra(EXTRA_DEVICE_IP) ?: intent?.getStringExtra(LEGACY_DEVICE_IP)
         val devicePort =
@@ -63,7 +67,7 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
         val ports = AndroidScrcpyFullscreenPorts(applicationContext, deviceIp, devicePort, deviceName)
-        val settings = ScrcpySettingsStore.load(null)
+        val settings = ScrcpySettingsStore.load(deviceUuid.ifBlank { null })
 
         setContent {
             val isInPip by pipMode
@@ -118,7 +122,8 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
         private const val LEGACY_DEVICE_IP = "shortcut_device_ip"
         private const val LEGACY_DEVICE_PORT = "shortcut_device_port"
         private const val LEGACY_DEVICE_NAME = "shortcut_device_name"
-        private const val DEFAULT_PORT = 5555
+        private const val EXTRA_DEVICE_UUID = "shortcut_device_uuid"
+        private const val DEFAULT_PORT = ScrcpyDefaults.ADB_PORT
 
         /** 应用侧启动回调：虚拟显示上拉起应用时通知宿主。 */
         var appLaunchCallback: ((deviceIp: String, packageName: String, displayId: Int) -> Unit)? = null
@@ -131,6 +136,7 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
          * @param port adb 端口
          * @param name 设备显示名
          * @param startApp 启动后拉起的包名；空表示仅投屏
+         * @param deviceUuid 设备标识，用于读取该设备的 scrcpy 配置；无关入口留空
          */
         fun start(
             context: Context,
@@ -138,6 +144,7 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
             port: Int,
             name: String,
             startApp: String = "",
+            deviceUuid: String = "",
         ) {
             val intent =
                 Intent(context, ScrcpyFullscreenActivity::class.java).apply {
@@ -145,6 +152,7 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
                     putExtra(EXTRA_DEVICE_PORT, port)
                     putExtra(EXTRA_DEVICE_NAME, name)
                     putExtra(EXTRA_START_APP, startApp)
+                    if (deviceUuid.isNotBlank()) putExtra(EXTRA_DEVICE_UUID, deviceUuid)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             context.startActivity(intent)

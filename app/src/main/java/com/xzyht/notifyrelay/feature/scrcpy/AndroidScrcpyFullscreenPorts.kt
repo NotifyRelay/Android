@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
+import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.data.config.ScrcpySettingsStore
 import notifyrelay.shared.ui.port.ScrcpyDisplayPort
 import notifyrelay.shared.ui.port.ScrcpyFullscreenSessionPort
@@ -208,7 +209,7 @@ class AndroidScrcpyFullscreenPorts(
                 Scrcpy(
                     appContext = context.applicationContext,
                     customServerUri = settings.customServerUri,
-                    serverRemotePath = settings.serverRemotePath.ifBlank { Scrcpy.DEFAULT_REMOTE_PATH },
+                    serverRemotePath = settings.serverRemotePath.ifBlank { ScrcpyDefaults.SERVER_REMOTE_PATH },
                     lowLatency = settings.lowLatency,
                 )
             scrcpy = instance

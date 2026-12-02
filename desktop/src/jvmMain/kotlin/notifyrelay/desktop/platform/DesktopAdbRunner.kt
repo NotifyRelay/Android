@@ -1,6 +1,7 @@
 package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
+import notifyrelay.data.config.ScrcpyDefaults
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -162,7 +163,7 @@ internal object DesktopAdbRunner {
 
         /** 该设备的 adb 端口；无线序列号取冒号后的端口，无则按 5555。 */
         val port: Int
-            get() = serial.substringAfterLast(':', "5555").toIntOrNull() ?: 5555
+            get() = serial.substringAfterLast(':', ScrcpyDefaults.ADB_PORT.toString()).toIntOrNull() ?: ScrcpyDefaults.ADB_PORT
     }
 
     /**
@@ -229,7 +230,7 @@ internal object DesktopAdbRunner {
     fun connect(
         adbPath: String,
         host: String,
-        port: Int = 5555,
+        port: Int = ScrcpyDefaults.ADB_PORT,
     ): Boolean {
         if (host.isBlank()) return false
         val result = run(adbPath, listOf("connect", host + ":" + port)) ?: return false
@@ -246,7 +247,7 @@ internal object DesktopAdbRunner {
     fun enableTcpip(
         adbPath: String,
         serial: String,
-        port: Int = 5555,
+        port: Int = ScrcpyDefaults.ADB_PORT,
     ): Boolean {
         val result = run(adbPath, listOf("-s", serial, "tcpip", port.toString())) ?: return false
         if (result.exitCode != 0) {

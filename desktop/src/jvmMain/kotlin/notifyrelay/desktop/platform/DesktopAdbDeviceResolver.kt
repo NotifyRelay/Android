@@ -1,6 +1,7 @@
 package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
+import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.data.config.ScrcpyDevicePreference
 import java.util.concurrent.ConcurrentHashMap
 
@@ -172,7 +173,7 @@ internal object DesktopAdbDeviceResolver {
             Logger.d(TAG, "无线 adb 处于失败冷却，跳过: " + deviceUuid)
             return false
         }
-        val serial = host + ":5555"
+        val serial = host + ":" + ScrcpyDefaults.ADB_PORT
         // 幂等：已在线则直接成功
         if (DesktopAdbRunner.isOnline(adbPath, serial)) return true
 

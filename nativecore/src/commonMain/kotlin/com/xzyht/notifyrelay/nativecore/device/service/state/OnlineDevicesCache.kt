@@ -6,6 +6,7 @@ import notifyrelay.data.Storage
 import notifyrelay.data.config.ScrcpyPreferenceKeys
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.model.DeviceSnapshot
+import notifyrelay.domain.feature.device.model.DeviceTypePolicy
 
 /** 在线设备的持久化记录（供 scrcpy 等外部能力读取）。 */
 @Serializable
@@ -72,6 +73,13 @@ open class OnlineDevicesCache : OnlineDevicesCachePort {
 
     /** 当前在线设备记录快照；尚未写过缓存时为空列表。 */
     fun current(): List<OnlineDeviceRecord> = lastOnlineDevices
+
+    /**
+     * 可投屏设备：当前在线设备中排除 PC 后的候选集。
+     *
+     * 两端的投屏入口共用这一份筛选口径；条数上限与连接可用性由平台侧再叠。
+     */
+    fun mirrorTargets(): List<OnlineDeviceRecord> = lastOnlineDevices.filter { !DeviceTypePolicy.isPc(it.deviceType) }
 
     private companion object {
         val json = Json { ignoreUnknownKeys = true }
