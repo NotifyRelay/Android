@@ -217,8 +217,7 @@ class RemoteFilterRepository(
         text: String,
     ): Boolean {
         val port = nativeFilter ?: return true
-        if (!port.isReady()) return true
-        return port.checkFilterMode(packageName, packageName, title, text)
+        return !port.isReady() || port.checkFilterMode(packageName, packageName, title, text)
     }
 
     /** 把当前配置同步到 Rust Core；成功返回 true。 */

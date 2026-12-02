@@ -29,11 +29,7 @@ object DeviceUtils {
             // 1. 蓝牙名称（Android 12+ 需要 BLUETOOTH_CONNECT 权限）
             try {
                 val canReadBt =
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-                    } else {
-                        true
-                    }
+                    Build.VERSION.SDK_INT < 31 || ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
                 if (canReadBt) {
                     val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as android.bluetooth.BluetoothManager
 

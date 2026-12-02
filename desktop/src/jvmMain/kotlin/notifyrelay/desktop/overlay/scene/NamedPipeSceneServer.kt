@@ -126,10 +126,7 @@ internal class NamedPipeSceneServer(
 
         // 头部与像素必须连续写入，中间不能插入心跳回应
         synchronized(writeLock) {
-            if (!writeHeader(handle, header)) {
-                return false
-            }
-            return writeAll(handle, Pointer(frame.address), frame.byteCount)
+            return writeHeader(handle, header) && writeAll(handle, Pointer(frame.address), frame.byteCount)
         }
     }
 
@@ -339,8 +336,7 @@ internal class NamedPipeSceneServer(
         val connectIo = OverlappedIo()
         try {
             if (!kernel32.ConnectNamedPipe(handle, connectIo.overlapped)) {
-                val error = kernel32.GetLastError()
-                when (error) {
+                when (val error = kernel32.GetLastError()) {
                     // 客户端在 ConnectNamedPipe 之前就已连上，属正常
                     ERROR_PIPE_CONNECTED -> Unit
                     ERROR_IO_PENDING -> {
@@ -414,8 +410,7 @@ internal class NamedPipeSceneServer(
         // 若与读取、心跳判定同线程，写阻塞会让心跳停摆，双方互相判定失效。
         // 帧不走这条线程：像素缓冲复用且只在渲染回调内有效，排队会被下一帧覆盖。
         val sendRunning =
-            java.util.concurrent.atomic
-                .AtomicBoolean(true)
+            AtomicBoolean(true)
         val sender =
             thread(isDaemon = true, name = "overlay-scene-sender") {
                 while (sendRunning.get() && running.get()) {

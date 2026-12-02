@@ -219,9 +219,7 @@ object ClipboardSyncManager {
                                         appContext.packageName + AUTHORITY_SUFFIX,
                                         file,
                                     )
-                                cm.setPrimaryClip(
-                                    ClipData.newUri(appContext.contentResolver, "synced_image", uri),
-                                )
+                                cm.setPrimaryClip(ClipData.newUri(appContext.contentResolver, "synced_image", uri))
                                 removeOtherClipboardImages(appContext, file)
                                 Logger.d(TAG, "已更新剪贴板为图片：" + uri)
                             } catch (e: Exception) {
@@ -386,7 +384,7 @@ object ClipboardSyncManager {
                         .cacheDir(appContext)
                 val isText = type == CLIPBOARD_TYPE_TEXT
                 val file =
-                    java.io.File(
+                    File(
                         dir,
                         "clipboard_" + System.currentTimeMillis() + if (isText) ".txt" else ".png",
                     )

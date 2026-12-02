@@ -138,7 +138,7 @@ class DesktopMediaControlPort(
         when (mode) {
             MediaMessageReceiveMode.On -> true
             MediaMessageReceiveMode.Off -> false
-            MediaMessageReceiveMode.AudioOnly -> notifyrelay.desktop.platform.DesktopPcmPlayer.isRunning
+            MediaMessageReceiveMode.AudioOnly -> DesktopPcmPlayer.isRunning
         }
 
     /** 是否上报本机媒体状态；默认开启。 */

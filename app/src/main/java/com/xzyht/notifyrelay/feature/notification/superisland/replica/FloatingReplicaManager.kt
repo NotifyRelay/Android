@@ -147,7 +147,7 @@ object FloatingReplicaManager {
                 return@runReplicaCatching
             }
 
-            val floatingEnabled = if (ctx != null) SuperIslandConfigUtils.isFloatingWindowEnabled(ctx) else true
+            val floatingEnabled = ctx == null || SuperIslandConfigUtils.isFloatingWindowEnabled(ctx)
 
             val entryKeys = SuperIslandSourceStore.getSourceIdEntryKeys(sourceId)
 

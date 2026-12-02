@@ -380,7 +380,7 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
                     onOpenFullscreen = {
                         // 全屏控制页自带会话，启动与停止由它负责
                         endpoint?.let { current ->
-                            sessionPort.openFullscreen(current, currentDevice?.displayName ?: connectedDeviceLabel, settings)
+                            sessionPort.openFullscreen(current, currentDevice.displayName ?: connectedDeviceLabel, settings)
                         }
                     },
                     onStop = { stopSession() },

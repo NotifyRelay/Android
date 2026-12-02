@@ -126,7 +126,7 @@ class DeviceSnapshotStore(
     fun deviceType(uuid: String): String? = projection[uuid]?.deviceType?.takeIf { it.isNotBlank() && it != DeviceSnapshot.UNKNOWN_DEVICE_TYPE }
 
     /** 指定设备的名称（core 快照优先，其次上帧兜底，最后 uuid→名称缓存）。 */
-    fun displayName(uuid: String): String? = projection[uuid]?.name?.takeIf { it.isNotBlank() } ?: DeviceNameCache.getDisplayNameByUuid(uuid)
+    fun displayName(uuid: String): String = projection[uuid]?.name?.takeIf { it.isNotBlank() } ?: DeviceNameCache.getDisplayNameByUuid(uuid)
 
     /** 当前 devices 流中的展示模型。 */
     fun currentInfo(uuid: String): DeviceInfo? = _devices.value[uuid]?.first

@@ -67,8 +67,7 @@ internal object MediaCardExpansion {
         nowMs: Long,
     ): Boolean {
         val current = states[cardKey] ?: return true
-        if (current.trackKey != trackKey) return true
-        return current.untilMs > nowMs
+        return current.trackKey != trackKey || current.untilMs > nowMs
     }
 
     /** 卡片移除时丢弃其状态。 */

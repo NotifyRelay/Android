@@ -60,11 +60,7 @@ object PermissionHelper {
 
         // 检查通知发送权限
         val hasPost =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
-            }
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
         // 本地网络权限：仅 Android 17+（API 37）需要；低版本由 INTERNET 隐式授予，
         // checkLocalNetworkPermission 内部已做 SDK 守卫，低版本直接返回 true，不影响必需权限判定。
@@ -109,12 +105,7 @@ object PermissionHelper {
      * @param context 用于检查权限的上下文。
      * @return 在 API 31+（Android 12）时检查 `BLUETOOTH_CONNECT` 是否已授予，低版本始终返回 true。
      */
-    fun checkBluetoothConnectPermission(context: Context): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
+    fun checkBluetoothConnectPermission(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     /**
      * 检查应用是否具有悬浮窗（覆盖层）权限。
@@ -255,10 +246,7 @@ object PermissionHelper {
      * 检查本地网络权限是否已授予。
      * 低版本（不需要该权限）直接返回 true，避免影响旧安卓设备的权限判断与引导流程。
      */
-    fun checkLocalNetworkPermission(context: Context): Boolean {
-        if (!isLocalNetworkPermissionRequired()) return true
-        return context.checkSelfPermission(LOCAL_NETWORK_PERMISSION) == PackageManager.PERMISSION_GRANTED
-    }
+    fun checkLocalNetworkPermission(context: Context): Boolean = !isLocalNetworkPermissionRequired() || context.checkSelfPermission(LOCAL_NETWORK_PERMISSION) == PackageManager.PERMISSION_GRANTED
 
     /**
      * 从声明权限集合中剔除「当前设备版本不需要 / 无法授予」的权限。
@@ -291,12 +279,7 @@ object PermissionHelper {
      * @param context 用于检查权限的上下文。
      * @return 在 API 30+（Android 11）时检查是否具有文件管理权限，低版本始终返回 true。
      */
-    fun checkManageExternalStoragePermission(context: Context): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            android.os.Environment.isExternalStorageManager()
-        } else {
-            true // 低版本默认有权限
-        }
+    fun checkManageExternalStoragePermission(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager() // 低版本默认有权限
 
     /**
      * 请求文件管理权限（MANAGE_EXTERNAL_STORAGE）。
@@ -364,13 +347,12 @@ object PermissionHelper {
      * @param context 用于访问 PackageManager 的上下文。
      * @return 如果判断为 MIUI/澎湃返回 true，否则返回 false。
      */
-    fun detectMiuiOrPengpai(context: Context): Boolean {
-        if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) return true
-        return kotlin
-            .runCatching {
-                context.packageManager.getPermissionInfo("com.android.permission.GET_INSTALLED_APPS", 0).packageName == "com.lbe.security.miui"
-            }.getOrElse { false }
-    }
+    fun detectMiuiOrPengpai(context: Context): Boolean =
+        Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true) ||
+            kotlin
+                .runCatching {
+                    context.packageManager.getPermissionInfo("com.android.permission.GET_INSTALLED_APPS", 0).packageName == "com.lbe.security.miui"
+                }.getOrElse { false }
 
     /**
      * 检查设备是否处于锁屏状态。

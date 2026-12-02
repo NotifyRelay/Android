@@ -30,7 +30,7 @@ object LocalForwardBridge : LocalForwardPort {
             entries,
         )
 
-    override fun normalizeTitle(title: String): String? = NativeCore.normalizeNotificationTitle(title)
+    override fun normalizeTitle(title: String): String = NativeCore.normalizeNotificationTitle(title)
 
     override fun isSelfNotification(
         packageName: String,

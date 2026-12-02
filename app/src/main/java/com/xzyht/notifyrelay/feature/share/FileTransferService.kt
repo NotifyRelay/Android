@@ -91,7 +91,7 @@ class FileTransferService : Service() {
             reason: String,
         ) {
             val appContext = context.applicationContext
-            val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val manager = appContext.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             val channel = NotificationChannel(CHANNEL_ID, "文件传输", NotificationManager.IMPORTANCE_LOW)
             if (manager.getNotificationChannel(CHANNEL_ID) == null) {
                 manager.createNotificationChannel(channel)
@@ -150,7 +150,7 @@ class FileTransferService : Service() {
     /** 更新通知内容；结束时转入完结通知并停止前台服务。 */
     fun update(item: TransferItem?) {
         current = item
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (item == null) {
             manager.cancel(NOTIFICATION_ID)
             stopSelf()
@@ -171,7 +171,7 @@ class FileTransferService : Service() {
     }
 
     private fun ensureChannel() {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         val channel =
             NotificationChannel(

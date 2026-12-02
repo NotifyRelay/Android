@@ -4,7 +4,7 @@
   "minTokens": 50,
   "count": 130,
   "fingerprints": [
-    "checkupdata/src/androidMain/kotlin/github/xzynine/checkupdata/internal/Platform.android.kt|checkupdata/src/jvmMain/kotlin/github/xzynine/checkupdata/internal/Platform.jvm.kt|83|765a2d8a65d68fbf",
+    "checkupdata/src/androidMain/kotlin/github/xzynine/checkupdata/internal/Platform.android.kt|checkupdata/src/jvmMain/kotlin/github/xzynine/checkupdata/internal/Platform.jvm.kt|83|1efe95065de50315",
     "checkupdata/src/commonMain/kotlin/github/xzynine/checkupdata/CheckUpdateManager.kt|checkupdata/src/commonMain/kotlin/github/xzynine/checkupdata/version/VersionComparator.kt|7|aaa0e224b1d04eaa",
     "data/src/commonMain/kotlin/notifyrelay/data/database/entity/SuperIslandHistoryEntity.kt|domain/src/commonMain/kotlin/notifyrelay/domain/feature/notification/history/NotificationHistoryModels.kt|9|e8e5ed32a6d24b8c",
     "desktop/device-battery-lib/crates/openlogi-core/src/bindings.rs|desktop/device-battery-lib/crates/openlogi-core/src/bindings.rs|7|d9d5727bca4277cc",

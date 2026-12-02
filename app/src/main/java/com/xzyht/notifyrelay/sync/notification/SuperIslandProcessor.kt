@@ -45,10 +45,7 @@ object SuperIslandProcessor {
     }
 
     /** 锁屏去重：命中返回 true（应丢弃） */
-    private fun dedupCheck(dedupKey: String): Boolean {
-        if (!NativeCore.isReady()) return false
-        return NativeCore.dedup(0, dedupKey, SI_DEDUP_TTL_MS) == 0
-    }
+    private fun dedupCheck(dedupKey: String): Boolean = NativeCore.isReady() && NativeCore.dedup(0, dedupKey, SI_DEDUP_TTL_MS) == 0
 
     /** 清除锁屏去重登记（结束包 / 合并失败时调用） */
     private fun dedupClear(dedupKey: String) {

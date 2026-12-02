@@ -19,7 +19,7 @@ object DesktopOverlaySettings {
      *
      * 渲染侧不逐帧读设置（读存储是阻塞调用），只在版本号变化时重取快照。
      */
-    val revision = androidx.compose.runtime.mutableStateOf(0)
+    val revision = mutableStateOf(0)
 
     /** 通知渲染侧设置已变更。 */
     fun notifyChanged() {

@@ -66,9 +66,7 @@ object ShareClipboardWriter {
                         appContext.packageName + AUTHORITY_SUFFIX,
                         target,
                     )
-                manager.setPrimaryClip(
-                    ClipData.newUri(appContext.contentResolver, "synced_image", uri),
-                )
+                manager.setPrimaryClip(ClipData.newUri(appContext.contentResolver, "synced_image", uri))
             }
             ShareKind.FILE -> Unit
         }

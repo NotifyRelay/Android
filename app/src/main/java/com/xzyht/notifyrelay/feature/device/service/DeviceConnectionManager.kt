@@ -394,7 +394,7 @@ class DeviceConnectionManager(
                 systemStateMonitor.seedSignedBattery(it)
             }
         if (downloadDir.fallback) {
-            notifyrelay.base.log.Logger.w(
+            Logger.w(
                 "DeviceConnectionManager",
                 "未授予存储权限，接收文件回退到应用目录: " + downloadDir.path,
             )

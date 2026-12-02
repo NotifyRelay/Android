@@ -87,10 +87,7 @@ class FloatingComposeContainer
         // 重写dispatchTouchEvent，确保触摸事件能够被正确传递和处理
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             // 先处理触摸事件，再调用父类方法
-            if (onTouchEvent(event)) {
-                return true
-            }
-            return super.dispatchTouchEvent(event)
+            return onTouchEvent(event) || super.dispatchTouchEvent(event)
         }
 
         // 处理触摸事件，实现浮窗拖动

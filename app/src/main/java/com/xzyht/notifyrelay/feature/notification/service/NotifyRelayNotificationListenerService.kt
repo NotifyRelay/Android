@@ -312,7 +312,7 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
         sbn: StatusBarNotification,
         superIslandEnabled: Boolean,
     ): Boolean =
-        if (superIslandEnabled) {
+        superIslandEnabled &&
             try {
                 if (sbn.packageName == applicationContext.packageName) {
                     false
@@ -357,9 +357,14 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
             } catch (_: Exception) {
                 false
             }
-        } else {
-            false
-        }
+    // 不再使用包名前缀标记；通过通道头 DATA_SUPERISLAND 区分超级岛
+
+    // 严格以通知 sbn.key 作为会话键：一条系统通知只对应一座"岛"，内容变化不影响会话
+
+    // 图片处理（本地 URI 读取/Base64）可能在 IO 线程耗时，异步发送避免阻塞监听线程；
+    // sendSuperIslandData 内部已捕获全部异常
+
+    // 尝试把 simple pic map 提取为 string map（仅支持 string/url 类值）
 
     /**
      * 本地过滤 + 去重缓存判定。

@@ -145,7 +145,7 @@ object FloatingReplicaWindowManager {
                                         paramV2 = resolved.paramV2,
                                         paramV2Raw = resolved.formattedData.paramV2Raw,
                                         picMap = resolved.formattedData.resolvedPicMap,
-                                        isExpanded = if (content.isLocked) false else !resolved.summaryOnly,
+                                        isExpanded = !content.isLocked && !resolved.summaryOnly,
                                         summaryOnly = resolved.summaryOnly,
                                         business = resolved.paramV2?.business,
                                         title = resolved.displayTitle,

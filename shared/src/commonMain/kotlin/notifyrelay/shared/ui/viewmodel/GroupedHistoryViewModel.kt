@@ -74,7 +74,7 @@ abstract class GroupedHistoryViewModel<TGroup : Any, TEntry : Any>(
      *
      * @param changes 变化信号。
      */
-    protected fun observeHistoryChanged(changes: kotlinx.coroutines.flow.Flow<Long>) {
+    protected fun observeHistoryChanged(changes: Flow<Long>) {
         viewModelScope.launch {
             changes.collect { signal ->
                 groupEntries.clear()
@@ -84,7 +84,7 @@ abstract class GroupedHistoryViewModel<TGroup : Any, TEntry : Any>(
     }
 
     /** 订阅图标更新信号，使缓存中的图标随之失效并补回。 */
-    protected fun observeIcons(updates: kotlinx.coroutines.flow.Flow<Pair<String, Long>?>) = observeIconUpdates(updates, iconCache)
+    protected fun observeIcons(updates: Flow<Pair<String, Long>?>) = observeIconUpdates(updates, iconCache)
 
     /**
      * 展开或收起分组；展开时若组内条目尚未取回则请求一次。

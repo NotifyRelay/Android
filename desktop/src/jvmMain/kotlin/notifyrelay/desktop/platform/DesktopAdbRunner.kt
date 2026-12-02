@@ -235,8 +235,7 @@ internal object DesktopAdbRunner {
         if (host.isBlank()) return false
         val result = run(adbPath, listOf("connect", host + ":" + port)) ?: return false
         val output = (result.stdout + result.stderr).lowercase()
-        if (output.contains("failed") || output.contains("refused")) return false
-        return output.contains("connected")
+        return !(output.contains("failed") || output.contains("refused")) && output.contains("connected")
     }
 
     /**

@@ -58,11 +58,7 @@ internal fun readGuidePermissionState(context: Context): GuidePermissionUiState 
         notificationListener = hasNotification,
         queryApps = canQueryApps,
         postNotifications =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
-            },
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
         bluetoothConnect = PermissionHelper.checkBluetoothConnectPermission(context),
         localNetworkGranted = PermissionHelper.checkLocalNetworkPermission(context),
         manageExternalStorage = PermissionHelper.checkManageExternalStoragePermission(context),

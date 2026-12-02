@@ -159,7 +159,7 @@ fun main(args: Array<String>) {
     if (!notifyrelay.desktop.platform.DesktopSingleInstance
             .acquire(sharedPaths)
     ) {
-        notifyrelay.base.log.Logger
+        Logger
             .i("DesktopSingle", "已有实例在运行，已请求其显示窗口")
         return
     }
@@ -254,9 +254,9 @@ fun main(args: Array<String>) {
                         .firstOrNull { it.record.uuid == device.uuid }
                         ?.record
                 if (record == null) {
-                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                    DesktopToastHost.show(
                         device.displayName + " 已离线，无法投屏",
-                        notifyrelay.desktop.platform.DesktopToastHost.Duration.LONG,
+                        DesktopToastHost.Duration.LONG,
                     )
                 } else {
                     notifyrelay.desktop.platform.DesktopScrcpyLauncher.launch(
@@ -274,14 +274,14 @@ fun main(args: Array<String>) {
                         .firstOrNull { it.record.uuid == device.uuid }
                         ?.record
                 if (record == null) {
-                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                    DesktopToastHost.show(
                         device.displayName + " 已离线",
-                        notifyrelay.desktop.platform.DesktopToastHost.Duration.LONG,
+                        DesktopToastHost.Duration.LONG,
                     )
                 } else {
-                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                    DesktopToastHost.show(
                         "正在连接 " + record.displayName,
-                        notifyrelay.desktop.platform.DesktopToastHost.Duration.SHORT,
+                        DesktopToastHost.Duration.SHORT,
                     )
                     Thread(
                         { deviceManager.connectAdbFor(record.uuid, record.displayName, record.ip) },
@@ -301,9 +301,9 @@ fun main(args: Array<String>) {
                     windowController.showWindow()
                     // 二次启动可能夹带共享批次：主实例直接登记待发送
                     if (paths.isNotEmpty()) {
-                        notifyrelay.desktop.platform.DesktopToastHost.show(
+                        DesktopToastHost.show(
                             "收到 " + paths.size + " 个待发送文件，请选择目标设备",
-                            notifyrelay.desktop.platform.DesktopToastHost.Duration.SHORT,
+                            DesktopToastHost.Duration.SHORT,
                         )
                         DataLayerDesktop.fileShare?.sharePaths(paths)
                     }
@@ -343,7 +343,7 @@ fun main(args: Array<String>) {
                 onDispose { features.close() }
             }
         } else {
-            notifyrelay.base.log.Logger
+            Logger
                 .i("DesktopOverlay", "叠加层总开关关闭，不启动场景服务与扩展点")
         }
 
@@ -389,7 +389,7 @@ fun main(args: Array<String>) {
                     .minByOrNull { abs(it.getWidth(null) - 32) }
                     ?.let { img ->
                         remember(img) {
-                            (img as java.awt.image.BufferedImage).toComposeImageBitmap()
+                            img.toComposeImageBitmap()
                         }
                     },
             onMaximizedChanged = { maximized ->
@@ -410,7 +410,7 @@ fun main(args: Array<String>) {
                     windowController.bindWindow(window)
                     mainWindow.value = window
                     window.setIconImages(iconImages)
-                    notifyrelay.base.log.Logger.i(
+                    Logger.i(
                         "DesktopWindow",
                         "窗口状态: 矩形=" + restoredBounds + " 最大化=" + savedMaximized,
                     )
@@ -440,7 +440,7 @@ fun main(args: Array<String>) {
                     window.isVisible = true
                     window.toFront()
                     window.requestFocus()
-                    notifyrelay.base.log.Logger.i(
+                    Logger.i(
                         "DesktopWindow",
                         "窗口已显示: " + window.bounds + " 状态=" + window.extendedState,
                     )
@@ -487,9 +487,9 @@ fun main(args: Array<String>) {
             LaunchedEffect(navigator) {
                 DataLayerDesktop.fileShare?.sendError?.collect { message ->
                     if (message.isNullOrBlank()) return@collect
-                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                    DesktopToastHost.show(
                         "发送失败：" + message,
-                        notifyrelay.desktop.platform.DesktopToastHost.Duration.LONG,
+                        DesktopToastHost.Duration.LONG,
                     )
                     DataLayerDesktop.fileShare?.clearSendError()
                 }
@@ -504,9 +504,9 @@ fun main(args: Array<String>) {
                             notifyrelay.shared.ui.port.TransferState.FAILED -> "接收失败 " + item.fileName
                             else -> "正在接收 " + item.fileName
                         }
-                    notifyrelay.desktop.platform.DesktopToastHost.show(
+                    DesktopToastHost.show(
                         text,
-                        notifyrelay.desktop.platform.DesktopToastHost.Duration.SHORT,
+                        DesktopToastHost.Duration.SHORT,
                     )
                 }
             }

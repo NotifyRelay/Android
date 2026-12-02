@@ -101,10 +101,7 @@ object SuperIslandContentFingerprint {
     private fun matchesAny(
         path: List<String>,
         patterns: List<String>,
-    ): Boolean {
-        if (path.isEmpty()) return false
-        return patterns.any { pattern -> matchesSuffix(path, pattern.split(PATH_SEPARATOR)) }
-    }
+    ): Boolean = path.isNotEmpty() && patterns.any { pattern -> matchesSuffix(path, pattern.split(PATH_SEPARATOR)) }
 
     /** 模式是否与路径的全部尾段逐段相等；模式中的星号匹配任意单段。 */
     private fun matchesSuffix(

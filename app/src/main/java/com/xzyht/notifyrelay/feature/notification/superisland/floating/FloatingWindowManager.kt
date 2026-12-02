@@ -302,7 +302,7 @@ class FloatingWindowManager {
             val currentEntry = entryWithTimestamp.entry
 
             // 如果是摘要态，不允许设置为展开状态
-            val finalIsExpanded = if (currentEntry.summaryOnly) false else isExpanded
+            val finalIsExpanded = !currentEntry.summaryOnly && isExpanded
 
             // 取消之前的任务
             cancelAllTasks(key)

@@ -64,11 +64,7 @@ class AndroidScrcpySessionPort(
 
     override suspend fun keepAlive(): Boolean =
         withTimeoutOrNull(ADB_KEEPALIVE_TIMEOUT_MS) {
-            if (!NativeAdbService.isConnected()) {
-                false
-            } else {
-                runCatching { NativeAdbService.shell("echo -n 1") }.isSuccess
-            }
+            NativeAdbService.isConnected() && runCatching { NativeAdbService.shell("echo -n 1") }.isSuccess
         } ?: false
 
     override suspend fun discoverPairingPort(includeLanDevices: Boolean): ScrcpyEndpoint? =

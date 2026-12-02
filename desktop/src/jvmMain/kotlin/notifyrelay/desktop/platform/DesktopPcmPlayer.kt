@@ -35,24 +35,23 @@ internal object DesktopPcmPlayer {
     fun open(
         sampleRate: Int = 48000,
         channels: Int = 2,
-    ): Boolean {
-        if (running) return true
-        return try {
-            val format = AudioFormat(sampleRate.toFloat(), 16, channels, true, false)
-            val info = DataLine.Info(SourceDataLine::class.java, format)
-            val opened = AudioSystem.getLine(info) as SourceDataLine
-            opened.open(format, BUFFER_BYTES)
-            opened.start()
-            line = opened
-            running = true
-            Logger.i(TAG, "音频播放通道已打开: " + sampleRate + "Hz/" + channels + "ch")
-            true
-        } catch (e: Exception) {
-            Logger.e(TAG, "打开音频播放通道失败", e)
-            running = false
-            false
-        }
-    }
+    ): Boolean =
+        running ||
+            try {
+                val format = AudioFormat(sampleRate.toFloat(), 16, channels, true, false)
+                val info = DataLine.Info(SourceDataLine::class.java, format)
+                val opened = AudioSystem.getLine(info) as SourceDataLine
+                opened.open(format, BUFFER_BYTES)
+                opened.start()
+                line = opened
+                running = true
+                Logger.i(TAG, "音频播放通道已打开: " + sampleRate + "Hz/" + channels + "ch")
+                true
+            } catch (e: Exception) {
+                Logger.e(TAG, "打开音频播放通道失败", e)
+                running = false
+                false
+            }
 
     /**
      * 写入一帧 PCM（16 位小端）。

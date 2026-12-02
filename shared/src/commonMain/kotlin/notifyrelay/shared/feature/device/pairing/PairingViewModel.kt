@@ -83,9 +83,7 @@ class PairingViewModel(
             try {
                 val initSuccess =
                     kotlinx.coroutines.withContext(dispatcher) {
-                        if (!core.isReady()) {
-                            false
-                        } else {
+                        core.isReady() &&
                             core.sendPairingInit(
                                 pairingPort.localUuid,
                                 targetDevice.uuid,
@@ -93,7 +91,6 @@ class PairingViewModel(
                                 battery,
                                 platform,
                             ) == 0
-                        }
                     }
                 if (!initSuccess) {
                     onComplete(false, "配对初始化失败")

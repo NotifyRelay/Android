@@ -268,7 +268,7 @@ object RemoteMediaSessionManager {
                     title,
                     text,
                     "",
-                ) ?: ""
+                )
 
             mediaFeatureIdCache[device.uuid] = currentFeatureId
             mediaLastUpdateTime[device.uuid] = System.currentTimeMillis()

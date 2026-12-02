@@ -168,18 +168,17 @@ internal object SuperIslandSourceStore {
     fun isAnyNotificationActive(
         context: Context,
         ids: List<Int>?,
-    ): Boolean {
-        if (ids.isNullOrEmpty()) return false
-        return try {
-            val notificationManager =
-                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val ownPackage = context.packageName
-            notificationManager.activeNotifications.any { sbn -> sbn.packageName == ownPackage && sbn.id in ids }
-        } catch (e: Exception) {
-            Logger.w(TAG, "查询活动通知失败: ${e.message}")
-            false
-        }
-    }
+    ): Boolean =
+        !ids.isNullOrEmpty() &&
+            try {
+                val notificationManager =
+                    context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val ownPackage = context.packageName
+                notificationManager.activeNotifications.any { sbn -> sbn.packageName == ownPackage && sbn.id in ids }
+            } catch (e: Exception) {
+                Logger.w(TAG, "查询活动通知失败: ${e.message}")
+                false
+            }
 
     fun removeNotificationIdsBySourceId(sourceId: String): List<Int>? {
         lastNotificationFingerprints.remove(sourceId)
@@ -343,7 +342,7 @@ internal object SuperIslandSourceStore {
         text: String?,
         paramV2Raw: String?,
         pics: Map<String, String>,
-    ): DiffSystem.State? {
+    ): DiffSystem.State {
         val state = DiffSystem.State(title, text, paramV2Raw, pics.toMutableMap())
         store[sourceId] = state
         receivedAt[sourceId] = System.currentTimeMillis()

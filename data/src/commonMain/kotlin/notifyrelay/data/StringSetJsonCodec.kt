@@ -116,8 +116,7 @@ internal object StringSetJsonCodec {
             expect('"')
             val builder = StringBuilder()
             while (true) {
-                val ch = next()
-                when (ch) {
+                when (val ch = next()) {
                     '"' -> return builder.toString()
                     '\\' -> builder.append(parseEscape())
                     else -> builder.append(ch)

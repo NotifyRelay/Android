@@ -49,7 +49,7 @@ abstract class SharedFileSharePort(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private val sentSignal = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private val sentSignal = MutableStateFlow(0)
 
     /**
      * 入站传输信号：每次收到对端发来的新批次（offer 已接受）或某笔传输结束时发出。
@@ -59,7 +59,7 @@ abstract class SharedFileSharePort(
     private val inboundSignal = MutableSharedFlow<TransferItem>(extraBufferCapacity = 8)
 
     /** 本机发出批次的来源类型；core 的终态事件把 kind 固定写成 `file`，方向与来源都以此为准。 */
-    private val outboundKinds = kotlinx.coroutines.flow.MutableStateFlow<Map<UInt, ShareKind>>(emptyMap())
+    private val outboundKinds = MutableStateFlow<Map<UInt, ShareKind>>(emptyMap())
 
     /**
      * 已发起发送的计数；宿主据此进入传输页。

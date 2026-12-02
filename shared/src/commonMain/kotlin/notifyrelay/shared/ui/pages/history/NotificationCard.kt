@@ -37,9 +37,9 @@ internal object ToastDebounce {
 @Composable
 fun NotificationCard(
     record: NotificationHistoryEntry,
-    appIcon: androidx.compose.ui.graphics.ImageBitmap?,
+    appIcon: ImageBitmap?,
     actionPort: NotificationActionPort,
-    getCachedAppInfo: (String?) -> Pair<String, androidx.compose.ui.graphics.ImageBitmap?>,
+    getCachedAppInfo: (String?) -> Pair<String, ImageBitmap?>,
     cardColor: Color,
     contentColor: Color,
     installedPackages: Set<String>,
@@ -62,7 +62,7 @@ fun NotificationCard(
      */
     mappedPackageName: String? = null,
     /** 映射后包名的图标；调用方已按包名缓存时直接传入。 */
-    mappedAppIcon: androidx.compose.ui.graphics.ImageBitmap? = null,
+    mappedAppIcon: ImageBitmap? = null,
     viewModel: RemoteFilterViewModel? = null,
 ) {
     val notificationTextStyles = MiuixTheme.textStyles
@@ -163,7 +163,7 @@ fun NotificationCard(
 }
 
 /** 以已注册端口构造 [RemoteFilterViewModel]（供卡片独立使用时）。 */
-@androidx.compose.runtime.Composable
+@Composable
 private fun remoteFilterViewModel(): RemoteFilterViewModel {
     val filterPort =
         notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry.current
@@ -174,7 +174,7 @@ private fun remoteFilterViewModel(): RemoteFilterViewModel {
     val iconPort =
         notifyrelay.shared.feature.appslist.AppIconPortRegistry.current
             ?: error("AppIconPort 未注册")
-    return androidx.lifecycle.viewmodel.compose.viewModel(
+    return viewModel(
         factory =
             object : androidx.lifecycle.ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")

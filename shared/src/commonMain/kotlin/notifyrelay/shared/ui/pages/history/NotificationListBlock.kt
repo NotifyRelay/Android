@@ -78,7 +78,7 @@ fun NotificationListBlock(
     pagingItems: LazyPagingItems<GroupedNotifications>,
     scrollStateKey: Any,
     entriesOf: (GroupedNotifications) -> List<NotificationHistoryEntry>,
-    getCachedAppInfo: (String?) -> Pair<String, androidx.compose.ui.graphics.ImageBitmap?>,
+    getCachedAppInfo: (String?) -> Pair<String, ImageBitmap?>,
     expandedGroups: Set<String>,
     installedPackages: Set<String>,
     actionPort: NotificationActionPort,
@@ -162,7 +162,7 @@ fun NotificationListBlock(
 private fun NotificationGroupCard(
     group: GroupedNotifications,
     groupKey: String,
-    sortedList: List<notifyrelay.domain.feature.notification.history.NotificationHistoryEntry>,
+    sortedList: List<NotificationHistoryEntry>,
     expanded: Boolean,
     getCachedAppInfo: (String?) -> Pair<String, ImageBitmap?>,
     actionPort: NotificationActionPort,

@@ -100,7 +100,7 @@ object DataLayerDesktop {
 
     /** 媒体控制端口实例，由入口启动与释放。 */
     @Volatile
-    var mediaControl: notifyrelay.desktop.platform.DesktopMediaControlPort? = null
+    var mediaControl: DesktopMediaControlPort? = null
         private set
 
     /**
@@ -161,13 +161,10 @@ object DataLayerDesktop {
             // 控制报文发送：音频转发与系统媒体中心共用
             val sendMediaControl = { device: notifyrelay.domain.feature.device.model.DeviceInfo, plaintext: String ->
                 val host = deviceCallbackHost()
-                if (host == null) {
-                    false
-                } else {
+                host != null &&
                     runCatching {
                         host.sendDataMessage(device, "DATA_MEDIA_CONTROL", plaintext)
                     }.isSuccess
-                }
             }
             // 音频端口需要按 UUID 找设备并发送控制报文；两者都依赖设备消息端口
             AudioRelayPortRegistry.install(
@@ -182,19 +179,15 @@ object DataLayerDesktop {
             // 媒体状态上报：走 Rust 合并引擎（与 Android 同一条 DATA_MEDIAPLAY 通道），
             // 差异计算、合并与 ACK 由 core 负责，平台只交全量。
             val sendMediaState = { device: notifyrelay.domain.feature.device.model.DeviceInfo, content: String, isEnd: Boolean ->
-                if (!com.xzyht.notifyrelay.nativecore.NativeCore
-                        .isReady()
-                ) {
-                    false
-                } else {
+                com.xzyht.notifyrelay.nativecore.NativeCore
+                    .isReady() &&
                     runCatching {
                         com.xzyht.notifyrelay.nativecore.NativeCore
                             .pushMediaState(device.uuid, content, isEnd, false)
                     }.getOrDefault(false)
-                }
             }
             mediaControl =
-                notifyrelay.desktop.platform.DesktopMediaControlPort(
+                DesktopMediaControlPort(
                     onlineDevices = { onlineDevices() },
                     sendControl = sendMediaControl,
                     sendMediaState = sendMediaState,
