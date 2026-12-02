@@ -1,5 +1,6 @@
 package notifyrelay.data.database.paging
 
+import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.data.database.history.toDomainEntry
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
@@ -9,8 +10,11 @@ import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
  * 超级岛历史分页源：按包名分组，每组内按 id 倒序。
  *
  * 首次加载一次查询取回全部分组的头部（每组前 [PREVIEW_SIZE] 条）与组内总数，
- * 图片引用按整批装配；后续翻页只用缓存切片，不再访问数据库。
+ * 图片引用按整批装配并解析为原文；后续翻页只用缓存切片，不再访问数据库。
  * 组内超出头部的条目由界面经仓储按组另取。
+ *
+ * 头部必须解析图片引用：界面用头部条目画分组图标，拿到未解析的图片 id 时只能回落到按包名取图标，
+ * 展开后组内条目再经 [SuperIslandHistoryStore.loadGroupEntries] 解析，表现为「展开后才出现岛内图标」。
  */
 class SuperIslandHistoryPagingSource(
     private val repository: DatabaseRepository,
@@ -22,7 +26,11 @@ class SuperIslandHistoryPagingSource(
         val rows = repository.getSuperIslandHistoryPreviews(PREVIEW_SIZE)
         val grouped = rows.groupBy { it.groupPackage }
         previews =
-            grouped.mapValues { (_, groupRows) -> groupRows.sortedByDescending { it.entity.id }.map { it.entity.toDomainEntry(it.entity.picMap) } }
+            grouped.mapValues { (_, groupRows) ->
+                groupRows
+                    .sortedByDescending { it.entity.id }
+                    .map { it.entity.toDomainEntry(SuperIslandHistoryStore.resolvePicMap(it.entity.picMap)) }
+            }
         return grouped
             .map { (groupPackage, groupRows) ->
                 GroupPreview(

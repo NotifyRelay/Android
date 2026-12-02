@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.shared.ui.port.LocalImageDecodePort
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.appIconViewModel
@@ -111,6 +112,39 @@ fun rememberAppIconBitmap(packageName: String?): ImageBitmap? {
             viewModel.iconWithAutoRequest(target) { value = it }
         }
     return bitmapState.value
+}
+
+/**
+ * 历史条目的应用图标。
+ *
+ * 优先使用岛数据自带的 `miui.focus.pic_app_icon`（发送端提供的图标最贴近真实来源），
+ * 缺失或尚未解码时按包名取本机图标缓存。
+ *
+ * 岛内图标要解码才有位图，首帧只能先给包名图标；解码完成后自动换成岛内图标。
+ * 直接返回空会让头部在展开前一直显示占位，视觉上像「展开后才加载」。
+ *
+ * @param entry 该行对应的历史条目；为空表示只按包名取图标。
+ * @param packageName 包名，用于回落。
+ * @param packageIcons 包名到「应用名 + 图标」的缓存。
+ * @returns 图标位图；两者都不可得时为 null，由 [SuperIslandAppIcon] 画占位。
+ */
+@Composable
+fun SuperIslandHistoryIcon(
+    entry: SuperIslandHistoryEntry?,
+    packageName: String?,
+    packageIcons: Map<String, Pair<String, ImageBitmap?>>,
+): ImageBitmap? {
+    val fallback = packageName?.takeIf { it.isNotBlank() }?.let { packageIcons[it]?.second }
+    val embedded = appIconDataOf(entry) ?: return fallback
+    val port = LocalImageDecodePort.current ?: return fallback
+    val state =
+        produceState(initialValue = port.cached(embedded), key1 = embedded) {
+            if (value != null) return@produceState
+            val decoded = port.decode(embedded)
+            if (decoded != null) port.putCache(embedded, decoded)
+            value = decoded
+        }
+    return state.value ?: fallback
 }
 
 @Composable

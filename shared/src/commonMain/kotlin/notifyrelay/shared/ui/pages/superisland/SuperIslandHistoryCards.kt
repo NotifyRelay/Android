@@ -70,7 +70,7 @@ import kotlin.math.roundToInt
 fun SuperIslandHistoryListBlock(
     pagingItems: LazyPagingItems<GroupedSuperIslandHistory>,
     entriesOf: (GroupedSuperIslandHistory) -> List<SuperIslandHistoryEntry>,
-    appIconFor: (String?) -> ImageBitmap?,
+    appIconFor: @Composable (SuperIslandHistoryEntry?, String?) -> ImageBitmap?,
     expandedGroups: Set<String>,
     includeImageDataOnCopy: Boolean,
     onToggleGroup: (String) -> Unit,
@@ -177,7 +177,7 @@ fun SuperIslandHistoryListBlock(
 private fun SuperIslandHistoryGroupCard(
     group: GroupedSuperIslandHistory,
     entries: List<SuperIslandHistoryEntry>,
-    appIconFor: (String?) -> ImageBitmap?,
+    appIconFor: @Composable (SuperIslandHistoryEntry?, String?) -> ImageBitmap?,
     includeImageDataOnCopy: Boolean,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
@@ -202,7 +202,8 @@ private fun SuperIslandHistoryGroupCard(
                 ?: headerEntry?.originalPackage?.takeIf { it.isNotBlank() }
                 ?: group.packageName.takeIf { group.packageName != UNKNOWN_PACKAGE_LABEL }
         }
-    val appIconBitmap = appIconFor(iconPackage)
+    // 优先用岛内自带的 app 图标，没有时按包名取本机图标
+    val appIconBitmap = appIconFor(headerEntry, iconPackage)
     val latestTimestamp =
         remember(headerEntry?.id) {
             headerEntry?.let { TimestampFormatter.format(it.id) }

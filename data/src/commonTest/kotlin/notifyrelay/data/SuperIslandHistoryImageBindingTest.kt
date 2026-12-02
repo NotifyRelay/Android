@@ -218,6 +218,37 @@ class SuperIslandHistoryImageBindingTest {
         }
     }
 
+    /**
+     * 分组头部条目也必须携带解析后的图片原文。
+     *
+     * 界面用头部条目画分组图标：拿到未解析的图片 id 时只能回落到按包名取图标，
+     * 表现为「展开分组后才出现岛内图标」。
+     */
+    @Test
+    fun groupHeaderEntriesCarryResolvedIconData() =
+        runBlocking {
+            val repository = DatabaseRepository(newDatabase())
+            val icon = "data:image/png;base64,APP-ICON"
+            repository.saveSuperIslandHistory(
+                SuperIslandHistoryEntity(
+                    id = 1,
+                    originalPackage = "com.android.incallui",
+                    mappedPackage = "com.android.incallui",
+                    featureId = "f1",
+                    title = "通话",
+                ).apply { picMap = mapOf("miui.focus.pic_app_icon" to icon) },
+            )
+
+            // 分页源的头部取自 getSuperIslandHistoryPreviews
+            val headers = repository.getSuperIslandHistoryPreviews(perGroupLimit = 3)
+            val resolved =
+                SuperIslandHistoryStore.resolvePicMap(
+                    headers.single().entity.picMap,
+                ) { id -> repository.resolveSuperIslandImageById(id) }
+
+            assertEquals(icon, resolved.getValue("miui.focus.pic_app_icon"))
+        }
+
     /** 构造一条只带一张图片的历史。 */
     private fun singleImageHistory(
         id: Long,

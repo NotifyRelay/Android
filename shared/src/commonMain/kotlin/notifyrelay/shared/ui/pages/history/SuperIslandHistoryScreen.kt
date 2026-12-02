@@ -16,6 +16,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import notifyrelay.base.SuperIslandStorageKeys
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.shared.ui.pages.rememberDeleteSwipeWidth
+import notifyrelay.shared.ui.pages.superisland.SuperIslandHistoryIcon
 import notifyrelay.shared.ui.pages.superisland.SuperIslandHistoryListBlock
 import notifyrelay.shared.ui.pages.superisland.buildEntryCopyText
 import notifyrelay.shared.ui.port.LocalClipboardPort
@@ -62,10 +63,9 @@ fun SuperIslandHistoryScreen(
         viewModel.preloadAppIcons(groupPackages)
     }
 
-    // 图标按包名缓存一次，卡片只查表，不再各自挂 ViewModel 与 produceState
-    val appIconFor: (String?) -> androidx.compose.ui.graphics.ImageBitmap? = { packageName ->
-        if (packageName.isNullOrBlank()) null else appIconCache[packageName]?.second
-    }
+    // 图标按包名缓存一次，卡片只查表，不再各自挂 ViewModel 与 produceState；
+    // 岛内自带的 app 图标优先于包名图标，见 SuperIslandHistoryIcon
+    val packageIcons = appIconCache
 
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
@@ -110,7 +110,7 @@ fun SuperIslandHistoryScreen(
                 SuperIslandHistoryListBlock(
                     pagingItems = pagingItems,
                     entriesOf = { group -> groupEntriesCache[group.packageName] ?: group.entries },
-                    appIconFor = appIconFor,
+                    appIconFor = { entry, packageName -> SuperIslandHistoryIcon(entry, packageName, packageIcons) },
                     expandedGroups = expandedGroups,
                     includeImageDataOnCopy = includeImageDataOnCopy,
                     onToggleGroup = { packageName -> viewModel.toggleGroupExpansion(packageName) },
