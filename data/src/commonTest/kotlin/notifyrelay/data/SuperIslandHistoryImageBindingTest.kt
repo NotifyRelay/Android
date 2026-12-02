@@ -92,7 +92,7 @@ class SuperIslandHistoryImageBindingTest {
             val migration = AppDatabaseMigrations.ALL.first { it.startVersion == 9 && it.endVersion == 10 }
             migration.migrate(c)
 
-            assertTrue(columnNames(c, "super_island_history").none { it == "picMap" })
+            assertTrue(columnNames(c).none { it == "picMap" })
             assertEquals(2, c.scalarLong("SELECT COUNT(*) FROM super_island_history"))
             assertEquals("kept", c.scalarString("SELECT title FROM super_island_history WHERE id = 10"))
             assertEquals(1L, c.scalarLong("SELECT COUNT(*) FROM super_island_history_images"))
@@ -303,11 +303,8 @@ class SuperIslandHistoryImageBindingTest {
         }
 
     /** 列出某张表的列名。 */
-    private fun columnNames(
-        connection: SQLiteConnection,
-        table: String,
-    ): List<String> =
-        connection.prepare("PRAGMA table_info($table)").use { statement ->
+    private fun columnNames(connection: SQLiteConnection): List<String> =
+        connection.prepare("PRAGMA table_info(super_island_history)").use { statement ->
             val names = mutableListOf<String>()
             while (statement.step()) names.add(statement.getText(1))
             names
