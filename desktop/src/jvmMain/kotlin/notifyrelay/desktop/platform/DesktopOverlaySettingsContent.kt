@@ -51,18 +51,6 @@ fun DesktopOverlaySettingsContent() {
             },
         )
 
-        var interactiveEnabled by remember { mutableStateOf(DesktopOverlaySettings.interactiveEnabled) }
-        SwitchPreference(
-            title = "允许点击交互",
-            summary = "鼠标悬停在媒体卡、超级岛或通知图标上时可点击；离开区域自动恢复点击穿透",
-            checked = interactiveEnabled,
-            onCheckedChange = {
-                interactiveEnabled = it
-                DesktopOverlaySettings.interactiveEnabled = it
-                DesktopOverlaySettings.notifyChanged()
-            },
-        )
-
         HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
 
         ArrowPreference(

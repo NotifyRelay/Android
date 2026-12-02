@@ -27,6 +27,10 @@ data class OnlineDeviceRecord(
 open class OnlineDevicesCache : OnlineDevicesCachePort {
     private var lastCacheJson: String? = null
 
+    /** 最近一次写入的在线设备记录；供平台侧只读取用，不触发写盘。 */
+    @Volatile
+    private var lastOnlineDevices: List<OnlineDeviceRecord> = emptyList()
+
     override fun update(
         deviceMap: Map<String, Pair<DeviceInfo, Boolean>>,
         addressable: List<DeviceSnapshot>,
@@ -52,6 +56,7 @@ open class OnlineDevicesCache : OnlineDevicesCachePort {
                 json,
                 Storage.PrefsType.SCRCPY,
             )
+            lastOnlineDevices = onlineDevices
             onCacheUpdated(onlineDevices)
             lastCacheJson = json
         } catch (_: Exception) {
@@ -64,6 +69,9 @@ open class OnlineDevicesCache : OnlineDevicesCachePort {
      * @param onlineDevices 本次写入缓存前的在线设备记录，供平台侧刷新快捷方式等派生数据
      */
     override fun onCacheUpdated(onlineDevices: List<OnlineDeviceRecord>) = Unit
+
+    /** 当前在线设备记录快照；尚未写过缓存时为空列表。 */
+    fun current(): List<OnlineDeviceRecord> = lastOnlineDevices
 
     private companion object {
         val json = Json { ignoreUnknownKeys = true }

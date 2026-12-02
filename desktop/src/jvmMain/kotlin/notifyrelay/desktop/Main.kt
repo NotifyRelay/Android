@@ -230,11 +230,33 @@ fun main(args: Array<String>) {
                 }
             }
 
-        // 托盘：原生图标与原生右键菜单，左键单击显示主窗口
+        // 托盘：原生图标与原生右键菜单，左键单击显示主窗口。
+        // 镜像设备与设备镜像页共用同一后端启动路径，设备集合取 core 在线设备缓存
         notifyrelay.desktop.platform.DesktopTray(
             tooltip = "NotifyRelay",
             onShowWindow = { windowController.showWindow() },
             onExit = { windowController.exit() },
+            mirrorDevices = {
+                deviceManager
+                    .mirrorDevices()
+                    .map { device ->
+                        notifyrelay.desktop.platform.TrayMirrorDevice(
+                            uuid = device.uuid,
+                            displayName = device.displayName,
+                        )
+                    }
+            },
+            onMirrorDevice = { device ->
+                // 与设备镜像页同一后端：ip 由在线设备缓存按 uuid 取回
+                val record = deviceManager.mirrorDevices().firstOrNull { it.uuid == device.uuid }
+                if (record != null) {
+                    notifyrelay.desktop.platform.DesktopScrcpyLauncher.launch(
+                        deviceUuid = record.uuid,
+                        deviceName = record.displayName,
+                        deviceIp = record.ip,
+                    )
+                }
+            },
         )
 
         // 重复启动时的窗口唤起：报文来自监听线程，需投递到事件线程

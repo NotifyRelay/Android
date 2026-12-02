@@ -46,8 +46,6 @@ object DesktopOverlaySettings {
 
     private const val KEY_HIDE_FULLSCREEN = "desktop_overlay_hide_fullscreen"
 
-    private const val KEY_INTERACTIVE_ENABLED = "desktop_overlay_interactive_enabled"
-
     private const val KEY_SPECTRUM_ENABLED = "desktop_overlay_spectrum_enabled"
 
     private const val KEY_MEDIA_CONTROLS_ENABLED = "desktop_overlay_media_controls_enabled"
@@ -61,11 +59,6 @@ object DesktopOverlaySettings {
     var hideFullscreen: Boolean
         get() = Storage.getBoolean(KEY_HIDE_FULLSCREEN, false)
         set(value) = Storage.putBoolean(KEY_HIDE_FULLSCREEN, value)
-
-    /** 媒体卡与通知图标是否可点击交互；默认开启。 */
-    var interactiveEnabled: Boolean
-        get() = Storage.getBoolean(KEY_INTERACTIVE_ENABLED, true)
-        set(value) = Storage.putBoolean(KEY_INTERACTIVE_ENABLED, value)
 
     /** 媒体卡右侧显示频谱条；默认关闭。 */
     var spectrumEnabled: Boolean

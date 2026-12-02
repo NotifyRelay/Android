@@ -8,6 +8,7 @@ import com.xzyht.notifyrelay.nativecore.device.service.callback.DeviceCallbackHo
 import com.xzyht.notifyrelay.nativecore.device.service.callback.StateQueryPort
 import com.xzyht.notifyrelay.nativecore.device.service.pairing.PairingCoordinator
 import com.xzyht.notifyrelay.nativecore.device.service.state.DeviceSnapshotStore
+import com.xzyht.notifyrelay.nativecore.device.service.state.OnlineDeviceRecord
 import com.xzyht.notifyrelay.nativecore.device.service.state.OnlineDevicesCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -97,6 +98,19 @@ class DesktopDeviceManager(
 
     /** 当前已知的远端设备 UUID（供通知历史的设备维度使用）。 */
     fun knownDeviceUuids(): List<String> = getPairedDeviceUuids().sorted()
+
+    /**
+     * 可投屏设备：在线且已有 adb 连接的安卓设备。
+     *
+     * 设备集合取 [OnlineDevicesCache] 的公共缓存（与安卓长按快捷菜单同源），
+     * 再按 [DesktopAdbService.pairedAdbStatus] 过滤出 adb 已连接的设备；PC 设备不作为投屏目标。
+     */
+    fun mirrorDevices(): List<OnlineDeviceRecord> {
+        val adbConnected = DesktopAdbService.pairedAdbStatus()
+        return onlineCache
+            .current()
+            .filter { it.deviceType.lowercase() != "pc" && adbConnected[it.uuid] == true }
+    }
 
     /** 已自动请求过应用列表的设备，避免重复触发。 */
     private val autoRequestedDevices = java.util.Collections.synchronizedSet(mutableSetOf<String>())

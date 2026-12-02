@@ -294,11 +294,12 @@ internal class OverlaySceneBridge {
         heightPx: Int,
     ): @Composable () -> Unit =
         {
-            // 读版本号使这两个开关在改动后立即生效，无需重建叠加层
+            // 读版本号使频谱等开关在改动后立即生效，无需重建叠加层
             DesktopOverlaySettings.revision.value
             Box {
                 OverlayContent(
-                    interactiveEnabled = DesktopOverlaySettings.interactiveEnabled,
+                    // 交互恒定开启：叠加层的点击由 Gamebar 小组件送回，不受本机设置控制
+                    interactiveEnabled = true,
                     spectrumEnabled = DesktopOverlaySettings.spectrumEnabled,
                     interactiveRegions = regions,
                     contentSize = IntSize(widthPx, heightPx),
