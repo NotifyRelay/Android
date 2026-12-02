@@ -57,10 +57,7 @@ object DownloadDirOpener {
      * document id 整串作为一段路径追加，`:` 与 `/` 由 Uri.Builder 百分号编码；
      * DocumentsUI 按编码后的 `primary%3ADownload%2F…` 解析该 id。
      */
-    fun intentFor(
-        context: Context,
-        path: String,
-    ): Intent? {
+    fun intentFor(path: String): Intent? {
         val relative = externalRelativePath(File(path)) ?: return null
         val documentId = "primary:" + relative
         val uri =
@@ -82,7 +79,7 @@ object DownloadDirOpener {
         context: Context,
         dir: File,
     ): Boolean {
-        val intent = intentFor(context, dir.absolutePath) ?: return false
+        val intent = intentFor(dir.absolutePath) ?: return false
         return runCatching { context.startActivity(intent) }
             .onFailure { Logger.w(TAG, "DocumentsUI 打开目录失败: " + dir.absolutePath, it) }
             .isSuccess
@@ -99,7 +96,7 @@ object DownloadDirOpener {
             if (absolute == root) "" else absolute.removePrefix(root + File.separator).takeIf { it != absolute }
         }
 
-    /** 外部存储根的候选绝对路径。 */
+    /** 外部存储根的候选绝对路径。`/sdcard` 是旧设备的兼容别名，与主根并存不重复。 */
     private fun externalRoots(): List<String> =
         buildList {
             runCatching {

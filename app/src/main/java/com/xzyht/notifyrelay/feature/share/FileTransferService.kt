@@ -237,7 +237,7 @@ class FileTransferService : Service() {
         val dir = item?.takeIf { isFinished(it) && it.direction == TransferDirection.INBOUND }?.let(::landingPathOf).orEmpty()
         val intent =
             if (dir.isNotEmpty()) {
-                DownloadDirOpener.intentFor(this, dir)
+                DownloadDirOpener.intentFor(dir)
                     ?: Intent(this, MainActivity::class.java).apply {
                         putExtra(EXTRA_NAVIGATE, NAVIGATE_FILE_TRANSFERS)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
