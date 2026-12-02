@@ -15,39 +15,11 @@ import notifyrelay.domain.feature.notification.filter.toCoreEntries
 /**
  * 本机通知过滤判定（Android 侧）。
  *
- * 条目与开关的读写位于公共端 [LocalFilterRepository]；「是否应转发」的规则由 Rust core
- * 判定，本类只负责从 [StatusBarNotification] 取出判定所需字段（含常驻、重要性等
+ * 条目与开关的读写位于公共端 [LocalFilterRepository]，调用方直连仓储；「是否应转发」的规则由
+ * Rust core 判定，本类只负责从 [StatusBarNotification] 取出判定所需字段（含常驻、重要性等
  * 只在平台侧可读的标志），以及为通知监听服务的同步回调提供的阻塞兜底。
  */
 object BackendLocalFilter {
-    /** 过滤本应用通知。 */
-    var filterSelf: Boolean
-        get() = LocalFilterRepository.filterSelf
-        set(value) {
-            LocalFilterRepository.filterSelf = value
-        }
-
-    /** 过滤持久化（常驻）通知。 */
-    var filterOngoing: Boolean
-        get() = LocalFilterRepository.filterOngoing
-        set(value) {
-            LocalFilterRepository.filterOngoing = value
-        }
-
-    /** 过滤无标题或无内容通知。 */
-    var filterNoTitleOrText: Boolean
-        get() = LocalFilterRepository.filterNoTitleOrText
-        set(value) {
-            LocalFilterRepository.filterNoTitleOrText = value
-        }
-
-    /** 过滤重要性为无的通知。 */
-    var filterImportanceNone: Boolean
-        get() = LocalFilterRepository.filterImportanceNone
-        set(value) {
-            LocalFilterRepository.filterImportanceNone = value
-        }
-
     /**
      * 判断本机通知是否应该被转发（suspend 版本，热路径仅一次查询）。
      *

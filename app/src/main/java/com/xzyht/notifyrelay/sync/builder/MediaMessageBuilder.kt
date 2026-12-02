@@ -118,13 +118,7 @@ object MediaMessageBuilder {
     /**
      * 发送媒体播放结束通知
      */
-    fun sendMediaPlayEndNotification(
-        context: Context,
-        packageName: String,
-        appName: String?,
-        time: Long,
-        deviceManager: DeviceAuthTablePort,
-    ) {
+    fun sendMediaPlayEndNotification(deviceManager: DeviceAuthTablePort) {
         try {
             // 推送结束标记：Rust 合并引擎会回传 terminateValue="__END__" 全量，接收端据此移除媒体卡片。
             if (!NativeCore.isReady()) return

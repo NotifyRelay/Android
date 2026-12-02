@@ -89,21 +89,18 @@ object RemoteMediaSessionManager {
             },
         )
 
-        val mode = getReceiveMode(context)
+        val mode = getReceiveMode()
         isEnabled = mode != MediaMessageReceiveMode.Off
         Logger.i("RemoteMediaSessionManager", "远端媒体超级岛接收模式: $mode")
     }
 
-    fun isEnabled(context: Context): Boolean = getReceiveMode(context) != MediaMessageReceiveMode.Off
+    fun isEnabled(): Boolean = getReceiveMode() != MediaMessageReceiveMode.Off
 
-    fun setEnabled(
-        context: Context,
-        enabled: Boolean,
-    ) {
-        setReceiveMode(context, if (enabled) MediaMessageReceiveMode.On else MediaMessageReceiveMode.Off)
+    fun setEnabled(enabled: Boolean) {
+        setReceiveMode(if (enabled) MediaMessageReceiveMode.On else MediaMessageReceiveMode.Off)
     }
 
-    fun getReceiveMode(context: Context): MediaMessageReceiveMode {
+    fun getReceiveMode(): MediaMessageReceiveMode {
         val stored =
             try {
                 Storage.getInt(KEY_RECEIVE_MODE, -1)
@@ -128,10 +125,7 @@ object RemoteMediaSessionManager {
         }
     }
 
-    fun setReceiveMode(
-        context: Context,
-        mode: MediaMessageReceiveMode,
-    ) {
+    fun setReceiveMode(mode: MediaMessageReceiveMode) {
         try {
             val value =
                 when (mode) {
@@ -151,8 +145,8 @@ object RemoteMediaSessionManager {
         }
     }
 
-    private fun shouldReceiveMediaMessage(context: Context): Boolean =
-        when (getReceiveMode(context)) {
+    private fun shouldReceiveMediaMessage(): Boolean =
+        when (getReceiveMode()) {
             MediaMessageReceiveMode.On -> true
             MediaMessageReceiveMode.Off -> false
             MediaMessageReceiveMode.AudioOnly -> AudioForwardingService.isAudioForwardingRunning()
@@ -182,9 +176,9 @@ object RemoteMediaSessionManager {
         json: JSONObject,
         device: DeviceInfo,
     ) {
-        if (!shouldReceiveMediaMessage(context)) {
+        if (!shouldReceiveMediaMessage()) {
             Logger.d("RemoteMediaSessionManager", "远端媒体消息未接收或未满足音频条件，伪造结束以关闭浮窗")
-            closeSessionForDevice(device, "接收条件不满足")
+            closeSessionForDevice(device)
             return
         }
 
@@ -202,7 +196,7 @@ object RemoteMediaSessionManager {
 
             if (isEndPackage) {
                 Logger.i("RemoteMediaSessionManager", "收到媒体会话结束包，关闭浮窗: ${device.displayName}")
-                closeSessionForDevice(device, "收到结束包")
+                closeSessionForDevice(device)
                 return
             }
 
@@ -335,10 +329,7 @@ object RemoteMediaSessionManager {
         MediaSessionTimeoutCleaner.stopCleanupLoop()
     }
 
-    private fun closeSessionForDevice(
-        device: DeviceInfo,
-        reason: String,
-    ) {
+    private fun closeSessionForDevice(device: DeviceInfo) {
         // 无活跃会话时跳过，避免反复 dismiss 已关闭的 sourceKey 产生无谓日志
         if (!mediaSessionCache.containsKey(device.uuid) &&
             !mediaFeatureIdCache.containsKey(device.uuid) &&
@@ -390,7 +381,6 @@ object RemoteMediaSessionManager {
     }
 
     fun sendMediaControl(
-        context: Context,
         deviceManager: DeviceAuthTablePort,
         action: String,
     ) {
@@ -410,24 +400,15 @@ object RemoteMediaSessionManager {
         }
     }
 
-    fun onPlayPause(
-        context: Context,
-        deviceManager: DeviceAuthTablePort,
-    ) {
-        sendMediaControl(context, deviceManager, "playPause")
+    fun onPlayPause(deviceManager: DeviceAuthTablePort) {
+        sendMediaControl(deviceManager, "playPause")
     }
 
-    fun onPrevious(
-        context: Context,
-        deviceManager: DeviceAuthTablePort,
-    ) {
-        sendMediaControl(context, deviceManager, "previous")
+    fun onPrevious(deviceManager: DeviceAuthTablePort) {
+        sendMediaControl(deviceManager, "previous")
     }
 
-    fun onNext(
-        context: Context,
-        deviceManager: DeviceAuthTablePort,
-    ) {
-        sendMediaControl(context, deviceManager, "next")
+    fun onNext(deviceManager: DeviceAuthTablePort) {
+        sendMediaControl(deviceManager, "next")
     }
 }

@@ -30,19 +30,7 @@ object MessageSender {
     /**
      * 发送媒体播放结束通知
      */
-    fun sendMediaPlayEndNotification(
-        context: Context,
-        packageName: String,
-        appName: String?,
-        time: Long,
-        deviceManager: DeviceMessagePort,
-    ) = MediaMessageBuilder.sendMediaPlayEndNotification(
-        context,
-        packageName,
-        appName,
-        time,
-        deviceManager,
-    )
+    fun sendMediaPlayEndNotification(deviceManager: DeviceMessagePort) = MediaMessageBuilder.sendMediaPlayEndNotification(deviceManager)
 
     /**
      * 发送普通通知转发消息

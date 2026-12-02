@@ -101,15 +101,8 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
             if (isMediaNotification) {
                 // 媒体通知被移除，发送媒体结束包
                 Logger.i(TAG, "媒体通知被移除，发送结束包: pkg=${sbn.packageName}")
-                val appName = getAppName(sbn.packageName)
                 // 发送媒体结束包
-                MessageSender.sendMediaPlayEndNotification(
-                    applicationContext,
-                    sbn.packageName,
-                    appName,
-                    System.currentTimeMillis(),
-                    deviceManager,
-                )
+                MessageSender.sendMediaPlayEndNotification(deviceManager)
                 // 更新全局最新媒体通知
                 if (latestMediaSbn?.key == sbn.key) {
                     latestMediaSbn = null
