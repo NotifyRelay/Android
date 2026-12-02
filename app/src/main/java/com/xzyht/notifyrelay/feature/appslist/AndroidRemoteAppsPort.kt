@@ -4,34 +4,22 @@ import android.content.Context
 import com.xzyht.notifyrelay.nativecore.device.appsync.AppListSyncManagerCore
 import com.xzyht.notifyrelay.nativecore.device.appsync.RemoteAppsCacheCore
 import kotlinx.coroutines.flow.StateFlow
-import notifyrelay.domain.feature.appslist.RemoteAppsPort
 import notifyrelay.domain.feature.appslist.model.RemoteAppInfo
 import notifyrelay.domain.feature.device.model.DeviceInfo
-import notifyrelay.shared.feature.appslist.PinnedAppsPortRegistry
-import notifyrelay.shared.feature.appslist.RepositoryPinnedAppsPort
+import notifyrelay.shared.feature.appslist.RepositoryRemoteAppsPort
 
-/** 以公共缓存与同步管理器实现 [RemoteAppsPort]。 */
+/**
+ * 远端应用列表端口的 Android 侧实现。
+ *
+ * 置顶状态取自 [RepositoryRemoteAppsPort]；本类补图标更新信号、列表读取、刷新请求、
+ * 设备解析与应用启动。
+ */
 class AndroidRemoteAppsPort(
     private val context: Context,
-) : RemoteAppsPort {
+) : RepositoryRemoteAppsPort() {
     override val iconUpdates: StateFlow<Pair<String, Long>?> get() = AppIconRepository.iconUpdates
 
-    override val pinnedApps: StateFlow<Map<String, Set<String>>>
-        get() = PinnedAppsPortRegistry.current?.pinnedApps ?: RepositoryPinnedAppsPort.pinnedApps
-
     override suspend fun remoteApps(deviceUuid: String): List<RemoteAppInfo> = RemoteAppsCacheCore.list(deviceUuid)
-
-    override fun loadPinned(deviceUuid: String) = RepositoryPinnedAppsPort.load(deviceUuid)
-
-    override fun pin(
-        deviceUuid: String,
-        packageName: String,
-    ) = RepositoryPinnedAppsPort.pin(deviceUuid, packageName)
-
-    override fun unpin(
-        deviceUuid: String,
-        packageName: String,
-    ) = RepositoryPinnedAppsPort.unpin(deviceUuid, packageName)
 
     override suspend fun requestAppList(deviceUuid: String): Boolean {
         val deviceManager =

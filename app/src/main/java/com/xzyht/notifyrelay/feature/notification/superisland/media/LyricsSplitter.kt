@@ -13,8 +13,8 @@ import notifyrelay.data.Storage
  * 现统一到此处。
  */
 object LyricsSplitter {
-    /** 歌词分割阈值：远端和本地都保持 6 字符开始分割（超阈值才拆）。 */
-    private const val THRESHOLD = 12
+    /** 歌词分割阈值：视觉权重超过该值才拆分。 */
+    internal const val THRESHOLD = 12
 
     /** `lyrics_split_mode` 存储 key：0=默认（平板不分割，手机分割）1=分割 2=不分割。 */
     private const val LYRICS_SPLIT_MODE_KEY = "lyrics_split_mode"

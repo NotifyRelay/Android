@@ -8,6 +8,7 @@ import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingW
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
 import com.xzyht.notifyrelay.feature.notification.superisland.pipeline.SuperIslandDisplayPipeline
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
+import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,7 @@ import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.notification.superisland.list.SuperIslandListManager
 import notifyrelay.domain.feature.notification.superisland.replica.runReplicaCatching
 import notifyrelay.domain.feature.notification.superisland.replica.runReplicaCatchingSuspend
+import kotlin.time.Duration.Companion.seconds
 
 object FloatingReplicaListModeManager {
     private const val TAG = "超级岛列表模式"
@@ -25,33 +27,27 @@ object FloatingReplicaListModeManager {
 
     fun showFloatingListMode(
         context: Context,
-        sourceId: String,
-        title: String?,
-        text: String?,
-        paramV2Raw: String?,
-        picMap: Map<String, String>?,
-        appName: String?,
-        isLocked: Boolean,
+        content: ReplicaDisplayContent,
     ) {
         // 媒体判定统一走 SuperIslandDataFormatter.isMediaType（含 raw 字符串兜底）
-        val isMedia = SuperIslandDataFormatter.isMediaType(null, paramV2Raw)
+        val isMedia = SuperIslandDataFormatter.isMediaType(null, content.paramV2Raw)
         SuperIslandListManager.addOrUpdate(
             SuperIslandListManager.ListEntry(
-                sourceId = sourceId,
-                title = title,
-                text = text,
-                paramV2Raw = paramV2Raw,
-                picMap = picMap,
-                appName = appName,
-                isLocked = isLocked,
+                sourceId = content.sourceId,
+                title = content.title,
+                text = content.text,
+                paramV2Raw = content.paramV2Raw,
+                picMap = content.picMap,
+                appName = content.appName,
+                isLocked = content.isLocked,
                 isMedia = isMedia,
             ),
         )
-        scheduleListModeTimeoutFor(sourceId)
+        scheduleListModeTimeoutFor(content.sourceId)
         // 列表条目增减不在设备状态流/网络回调覆盖范围内，需主动刷新前台常驻通知的「可切换」提示
         ListenerForegroundController.onSuperIslandListChanged()
         val active = SuperIslandListManager.getActive()
-        if (active != null && active.sourceId == sourceId) {
+        if (active != null && active.sourceId == content.sourceId) {
             sendListModeNotification(context, active)
         }
     }
@@ -72,12 +68,16 @@ object FloatingReplicaListModeManager {
                         context = context,
                         request =
                             SuperIslandDisplayPipeline.DisplayRequest(
-                                sourceId = entry.sourceId,
-                                title = entry.title,
-                                text = entry.text,
-                                paramV2Raw = entry.paramV2Raw,
-                                picMap = entry.picMap,
-                                appName = entry.appName,
+                                content =
+                                    ReplicaDisplayContent(
+                                        sourceId = entry.sourceId,
+                                        title = entry.title,
+                                        text = entry.text,
+                                        paramV2Raw = entry.paramV2Raw,
+                                        picMap = entry.picMap,
+                                        appName = entry.appName,
+                                        isLocked = entry.isLocked,
+                                    ),
                                 channel = SuperIslandDisplayPipeline.Channel.LIST,
                                 tag = TAG,
                                 forceRefresh = forceRefresh,
@@ -105,7 +105,7 @@ object FloatingReplicaListModeManager {
         SuperIslandSourceStore.cancelTimeoutJob(sourceId)
         val job =
             CoroutineScope(Dispatchers.Main).launch {
-                delay(30_000L)
+                delay(30.seconds)
                 runReplicaCatching(TAG, "列表模式超时移除") {
                     FloatingReplicaManager.dismissBySourceInternal(sourceId, FloatingWindowManager.RemovalReason.TIMEOUT)
                 }

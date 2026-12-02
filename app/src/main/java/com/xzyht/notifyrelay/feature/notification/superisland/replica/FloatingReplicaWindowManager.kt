@@ -83,25 +83,19 @@ object FloatingReplicaWindowManager {
 
     fun showFloatingInternal(
         context: Context,
-        sourceId: String,
-        title: String?,
-        text: String?,
-        paramV2Raw: String? = null,
-        picMap: Map<String, String>? = null,
-        appName: String? = null,
-        isLocked: Boolean = false,
+        content: ReplicaDisplayContent,
         isRestoring: Boolean = false,
         mediaProgress: MediaProgress? = null,
         contentKey: String? = null,
     ) {
         runReplicaCatching(TAG, "显示浮窗") {
             if (!isFloatingWindowEnabled(context)) {
-                Logger.i(TAG, "超级岛: 浮窗功能已关闭，不创建浮窗, sourceId=$sourceId")
+                Logger.i(TAG, "超级岛: 浮窗功能已关闭，不创建浮窗, sourceId=${content.sourceId}")
                 return@runReplicaCatching
             }
 
-            if (!isRestoring && sourceId.isNotBlank() && ReplicaTtlRegistry.isInstanceBlocked(sourceId)) {
-                Logger.i(TAG, "超级岛: instanceId=$sourceId 已在本轮会话中被屏蔽，忽略展示")
+            if (!isRestoring && content.sourceId.isNotBlank() && ReplicaTtlRegistry.isInstanceBlocked(content.sourceId)) {
+                Logger.i(TAG, "超级岛: instanceId=${content.sourceId} 已在本轮会话中被屏蔽，忽略展示")
                 return@runReplicaCatching
             }
 
@@ -126,12 +120,7 @@ object FloatingReplicaWindowManager {
                         context = context,
                         request =
                             SuperIslandDisplayPipeline.DisplayRequest(
-                                sourceId = sourceId,
-                                title = title,
-                                text = text,
-                                paramV2Raw = paramV2Raw,
-                                picMap = picMap,
-                                appName = appName,
+                                content = content,
                                 mediaProgress = mediaProgress,
                                 channel = SuperIslandDisplayPipeline.Channel.FLOATING,
                                 tag = TAG,
@@ -144,32 +133,32 @@ object FloatingReplicaWindowManager {
                                 // 导致版本被 computeIfAbsent 重建、isLatestVersion 误判通过。
                                 // 此处复检关闭窗口（dismissBySource 已登记关闭），命中即中止；
                                 // 浮窗通道与展示入口同口径，认全部关闭原因
-                                extraGuard = { ReplicaTtlRegistry.isSourceRecentlyClosed(sourceId, contentKey) },
+                                extraGuard = { ReplicaTtlRegistry.isSourceRecentlyClosed(content.sourceId, contentKey) },
                                 abortMessage = "在异步发送期间被关闭，中止显示",
                                 skipRefreshMessage = "内容无变更，跳过系统通知刷新，仅重置内部撤回计时器",
-                                onContentReady = { content ->
+                                onContentReady = { resolved ->
                                     // 记录更新前浮窗条目是否已存在：存在说明系统通知已发出过，保活包无变更时可跳过通知刷新
-                                    val entryExistedBefore = floatingWindowManager.getEntry(sourceId) != null
+                                    val entryExistedBefore = floatingWindowManager.getEntry(content.sourceId) != null
 
                                     floatingWindowManager.addOrUpdateEntry(
-                                        key = sourceId,
-                                        paramV2 = content.paramV2,
-                                        paramV2Raw = content.formattedData.paramV2Raw,
-                                        picMap = content.formattedData.resolvedPicMap,
-                                        isExpanded = if (isLocked) false else !content.summaryOnly,
-                                        summaryOnly = content.summaryOnly,
-                                        business = content.paramV2?.business,
-                                        title = content.displayTitle,
-                                        text = content.displayText,
-                                        appName = appName,
-                                        mediaProgress = content.mediaProgress,
+                                        key = content.sourceId,
+                                        paramV2 = resolved.paramV2,
+                                        paramV2Raw = resolved.formattedData.paramV2Raw,
+                                        picMap = resolved.formattedData.resolvedPicMap,
+                                        isExpanded = if (content.isLocked) false else !resolved.summaryOnly,
+                                        summaryOnly = resolved.summaryOnly,
+                                        business = resolved.paramV2?.business,
+                                        title = resolved.displayTitle,
+                                        text = resolved.displayText,
+                                        appName = content.appName,
+                                        mediaProgress = resolved.mediaProgress,
                                         // 与本条内容的来源记录同一接收时刻：计时器换算到本地时钟
-                                        receivedAtMs = SuperIslandSourceStore.receivedAtOf(sourceId) ?: System.currentTimeMillis(),
+                                        receivedAtMs = SuperIslandSourceStore.receivedAtOf(content.sourceId) ?: System.currentTimeMillis(),
                                     )
 
-                                    SuperIslandSourceStore.addSourceIdMapping(sourceId, sourceId)
+                                    SuperIslandSourceStore.addSourceIdMapping(content.sourceId, content.sourceId)
 
-                                    addOrUpdateEntry(context, sourceId, content.summaryOnly)
+                                    addOrUpdateEntry(context)
 
                                     entryExistedBefore
                                 },
@@ -186,14 +175,9 @@ object FloatingReplicaWindowManager {
 
     fun toggleFloating(
         context: Context,
-        subscription: ReplicaSubscription,
+        content: ReplicaDisplayContent,
     ) {
-        val sourceId = subscription.sourceId
-        val title = subscription.title
-        val text = subscription.text
-        val paramV2Raw = subscription.paramV2Raw
-        val picMap = subscription.picMap
-        val appName = subscription.appName
+        val sourceId = content.sourceId
         if (!isFloatingWindowEnabled(context)) {
             if (SuperIslandConfigUtils.isNotificationListMode(context)) {
                 FloatingReplicaListModeManager.switchNotificationInList(context.applicationContext)
@@ -221,28 +205,19 @@ object FloatingReplicaWindowManager {
                 if (existingEntry != null) {
                     showFloatingInternal(
                         context,
-                        sourceId,
-                        existingEntry.title,
-                        existingEntry.text,
-                        existingEntry.paramV2Raw,
-                        existingEntry.picMap,
-                        existingEntry.appName,
-                        isLocked = false,
+                        ReplicaDisplayContent(
+                            sourceId = sourceId,
+                            title = existingEntry.title,
+                            text = existingEntry.text,
+                            paramV2Raw = existingEntry.paramV2Raw,
+                            picMap = existingEntry.picMap,
+                            appName = existingEntry.appName,
+                        ),
                         isRestoring = true,
                     )
                     SuperIslandSourceStore.removeHiddenEntry(sourceId)
                 } else {
-                    showFloatingInternal(
-                        context,
-                        sourceId,
-                        title,
-                        text,
-                        paramV2Raw,
-                        picMap,
-                        appName,
-                        isLocked = false,
-                        isRestoring = true,
-                    )
+                    showFloatingInternal(context, content, isRestoring = true)
                 }
             }
         }
@@ -302,11 +277,7 @@ object FloatingReplicaWindowManager {
         SuperIslandSourceStore.setOverlayView(null)
     }
 
-    private fun addOrUpdateEntry(
-        context: Context,
-        key: String,
-        summaryOnly: Boolean,
-    ) {
+    private fun addOrUpdateEntry(context: Context) {
         runReplicaCatching(TAG, "addOrUpdateEntry") {
             if (overlayView?.get() == null || windowManager?.get() == null || overlayLayoutParams == null) {
                 runReplicaCatching(TAG, "创建浮窗容器") {

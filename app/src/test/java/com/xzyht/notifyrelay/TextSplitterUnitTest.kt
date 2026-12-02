@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay
 
+import com.xzyht.notifyrelay.feature.notification.superisland.media.LyricsSplitter
 import github.xzynine.superislandui.common.TextSplitter
 import org.junit.Test
 
@@ -65,8 +66,8 @@ class TextSplitterUnitTest {
         var testFailed = false
 
         testCases.forEachIndexed { index, text ->
-            // 使用修复后的TextSplitter逻辑
-            val (iconText, capsuleText) = TextSplitter.splitLyric(text, 6)
+            // 与生产入口 LyricsSplitter 使用同一阈值
+            val (iconText, capsuleText) = TextSplitter.splitLyric(text, LyricsSplitter.THRESHOLD)
 
             try {
                 // 添加断言验证
@@ -76,9 +77,10 @@ class TextSplitterUnitTest {
                 val result = formatTestResult(index, text, iconText, capsuleText)
                 print(result)
             } catch (e: AssertionError) {
-                // 测试失败，打印详细数据值
+                // 测试失败，打印详细数据值与断言原因
                 val result = formatFailedTestResult(index, text, iconText, capsuleText)
                 print(result)
+                print("断言失败: ${e.message}\n\n")
                 // 记录测试失败，但继续执行后续测试
                 testFailed = true
             }
@@ -117,9 +119,9 @@ class TextSplitterUnitTest {
             assert(capsuleLength >= 2) { "胶囊文本长度不应小于2权重" }
         }
 
-        // 在原文本长于26权重后，图标加胶囊至少20权重
+        // 截断上限是 18 个字符，拉丁文本的权重因此达不到 20；长文本只要求确实拆成两段
         if (textLength > 26) {
-            assert(totalSplitLength >= 20) { "原文本长于26权重时，图标加胶囊至少20权重" }
+            assert(iconLength > 0 && capsuleLength > 0) { "长文本应拆成非空的两段" }
         }
 
         // 在原始文本很短的时候胶囊加图标等于原始

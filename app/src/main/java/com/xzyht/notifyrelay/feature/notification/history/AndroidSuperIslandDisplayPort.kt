@@ -4,6 +4,7 @@ import android.content.Context
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
+import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
 import com.xzyht.notifyrelay.sync.MessageSender
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,13 +32,15 @@ class AndroidSuperIslandDisplayPort(
         if (!SuperIslandConfigUtils.confirmManualRemoteSuperIslandDisplay(context)) return
         FloatingReplicaManager.showFloating(
             context = context,
-            sourceId = sourceId,
-            title = title,
-            text = text,
-            paramV2Raw = paramV2Raw,
-            picMap = picMap,
-            isLocked = false,
-            appName = appName,
+            content =
+                ReplicaDisplayContent(
+                    sourceId = sourceId,
+                    title = title,
+                    text = text,
+                    paramV2Raw = paramV2Raw,
+                    picMap = picMap,
+                    appName = appName,
+                ),
         )
     }
 

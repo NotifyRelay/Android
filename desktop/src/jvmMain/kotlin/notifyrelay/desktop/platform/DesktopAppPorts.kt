@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.data.database.repository.DatabaseRepository
-import notifyrelay.domain.feature.appslist.RemoteAppsPort
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.domain.feature.appslist.model.RemoteAppInfo
 import notifyrelay.domain.feature.appslist.model.appMatchesQuery
@@ -22,36 +21,22 @@ import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 import notifyrelay.shared.feature.appslist.AppIconPort
 import notifyrelay.shared.feature.appslist.LocalAppsPort
-import notifyrelay.shared.feature.appslist.RepositoryPinnedAppsPort
+import notifyrelay.shared.feature.appslist.RepositoryRemoteAppsPort
 
 /**
- * 桌面端远端应用列表端口。
+ * 远端应用列表端口的桌面端实现。
  *
- * 列表来自公共缓存；请求经公共同步管理器发出，与 Android 同一条报文链路。
- * 本机应用不列出；[launchApp] 经 scrcpy 以 `--start-app` 在远端拉起应用。
+ * 置顶状态取自 [RepositoryRemoteAppsPort]；本类补图标更新信号、列表读取、刷新请求、
+ * 设备解析与应用启动。本机应用不列出；[launchApp] 经 scrcpy 以 `--start-app` 在远端拉起应用。
  *
  * @param deviceMessagePort 提供当前设备消息端口的访问器（设备管理器在数据层之后创建）
  */
 class DesktopRemoteAppsPort(
     private val deviceMessagePort: () -> DeviceMessagePort?,
-) : RemoteAppsPort {
+) : RepositoryRemoteAppsPort() {
     override val iconUpdates: StateFlow<Pair<String, Long>?> get() = RemoteAppIconCache.iconUpdates
 
-    override val pinnedApps: StateFlow<Map<String, Set<String>>> get() = RepositoryPinnedAppsPort.pinnedApps
-
     override suspend fun remoteApps(deviceUuid: String): List<RemoteAppInfo> = RemoteAppsCacheCore.list(deviceUuid)
-
-    override fun loadPinned(deviceUuid: String) = RepositoryPinnedAppsPort.load(deviceUuid)
-
-    override fun pin(
-        deviceUuid: String,
-        packageName: String,
-    ) = RepositoryPinnedAppsPort.pin(deviceUuid, packageName)
-
-    override fun unpin(
-        deviceUuid: String,
-        packageName: String,
-    ) = RepositoryPinnedAppsPort.unpin(deviceUuid, packageName)
 
     override suspend fun requestAppList(deviceUuid: String): Boolean {
         val manager = deviceMessagePort() ?: return false

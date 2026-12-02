@@ -31,7 +31,7 @@ const SOURCE_PATTERNS = ['*.kt', '*.kts', '*.rs', '*.ts']
 const FORMATS = ['kotlin', 'rust', 'typescript']
 
 /** 属于子模块的源码前缀；这些文件的改动只能在所属仓库进行。 */
-export const SUBMODULE_PREFIXES = ['scrcpy/', 'checkupdata/', 'nativecore/notify-relay-core/', 'desktop/logi-battery/', 'desktop/winbridge/']
+export const SUBMODULE_PREFIXES = ['scrcpy/', 'checkupdata/', 'nativecore/notify-relay-core/', 'desktop/device-battery-lib/', 'desktop/winbridge/']
 
 /** 一段克隆。 */
 export type Clone = Awaited<ReturnType<typeof detectClones>>[number]

@@ -23,13 +23,7 @@ object FloatingReplicaManager {
 
     fun showFloating(
         context: Context,
-        sourceId: String,
-        title: String?,
-        text: String?,
-        paramV2Raw: String? = null,
-        picMap: Map<String, String>? = null,
-        appName: String? = null,
-        isLocked: Boolean = false,
+        content: ReplicaDisplayContent,
         cacheForChannelSwitch: Boolean = true,
         mediaProgress: MediaProgress? = null,
     ) {
@@ -40,16 +34,24 @@ object FloatingReplicaManager {
         // 远端媒体胶囊传 false：媒体有独立开关，不参与超级岛通道迁移。
         fun cacheDisplay() {
             if (cacheForChannelSwitch) {
-                ReplicaDisplayCache.put(sourceId, title, text, paramV2Raw, picMap, appName, isLocked)
+                ReplicaDisplayCache.put(
+                    content.sourceId,
+                    content.title,
+                    content.text,
+                    content.paramV2Raw,
+                    content.picMap,
+                    content.appName,
+                    content.isLocked,
+                )
             }
         }
 
         // 关闭标记对三个通道都生效：展示前清除标记会让「媒体通知被移除」之后的同名重发
         // 绕过关闭意图，胶囊被重新拉起。屏蔽按内容身份判定，来源换了内容即解除。
-        val contentKey = ReplicaTtlRegistry.contentKeyOf(title, text, paramV2Raw)
+        val contentKey = ReplicaTtlRegistry.contentKeyOf(content.title, content.text, content.paramV2Raw)
 
-        if (ReplicaTtlRegistry.isSourceRecentlyClosed(sourceId, contentKey)) {
-            Logger.i(TAG, "超级岛: sourceId=$sourceId 的这一份内容已关闭，跳过展示")
+        if (ReplicaTtlRegistry.isSourceRecentlyClosed(content.sourceId, contentKey)) {
+            Logger.i(TAG, "超级岛: sourceId=${content.sourceId} 的这一份内容已关闭，跳过展示")
             return
         }
 
@@ -58,13 +60,7 @@ object FloatingReplicaManager {
                 cacheDisplay()
                 FloatingReplicaWindowManager.showFloatingInternal(
                     context = context,
-                    sourceId = sourceId,
-                    title = title,
-                    text = text,
-                    paramV2Raw = paramV2Raw,
-                    picMap = picMap,
-                    appName = appName,
-                    isLocked = isLocked,
+                    content = content,
                     isRestoring = false,
                     mediaProgress = mediaProgress,
                     contentKey = contentKey,
@@ -72,20 +68,20 @@ object FloatingReplicaManager {
             }
             SuperIslandConfigUtils.isNotificationListMode(context) -> {
                 cacheDisplay()
-                FloatingReplicaListModeManager.showFloatingListMode(context, sourceId, title, text, paramV2Raw, picMap, appName, isLocked)
+                FloatingReplicaListModeManager.showFloatingListMode(context, content)
             }
             else -> {
                 cacheDisplay()
-                FloatingReplicaNotificationManager.sendNotification(context, sourceId, title, text, paramV2Raw, picMap, appName, contentKey)
+                FloatingReplicaNotificationManager.sendNotification(context, content, contentKey)
             }
         }
     }
 
     fun toggleFloating(
         context: Context,
-        subscription: ReplicaSubscription,
+        content: ReplicaDisplayContent,
     ) {
-        FloatingReplicaWindowManager.toggleFloating(context, subscription)
+        FloatingReplicaWindowManager.toggleFloating(context, content)
     }
 
     fun closeByNotificationId(notificationId: Int) {
@@ -153,7 +149,6 @@ object FloatingReplicaManager {
 
             val floatingEnabled = if (ctx != null) SuperIslandConfigUtils.isFloatingWindowEnabled(ctx) else true
 
-            val notificationIdsBefore = SuperIslandSourceStore.getNotificationIdsBySourceId(sourceId)
             val entryKeys = SuperIslandSourceStore.getSourceIdEntryKeys(sourceId)
 
             // 浮窗通道：移除 overlay 条目（含映射清理）
@@ -167,7 +162,7 @@ object FloatingReplicaManager {
             }
 
             // 系统通知通道（复刻 / Live Updates）由通知管理器关闭
-            FloatingReplicaNotificationManager.closeNotificationsBySourceId(sourceId, reason, notificationIdsBefore, entryKeys, ctx)
+            FloatingReplicaNotificationManager.closeNotificationsBySourceId(sourceId, reason, entryKeys, ctx)
         }
     }
 
@@ -244,13 +239,16 @@ object FloatingReplicaManager {
                 ReplicaTtlRegistry.removeClosedSource(entry.sourceId)
                 showFloating(
                     context = context,
-                    sourceId = entry.sourceId,
-                    title = entry.title,
-                    text = entry.text,
-                    paramV2Raw = entry.paramV2Raw,
-                    picMap = entry.picMap,
-                    appName = entry.appName,
-                    isLocked = entry.isLocked,
+                    content =
+                        ReplicaDisplayContent(
+                            sourceId = entry.sourceId,
+                            title = entry.title,
+                            text = entry.text,
+                            paramV2Raw = entry.paramV2Raw,
+                            picMap = entry.picMap,
+                            appName = entry.appName,
+                            isLocked = entry.isLocked,
+                        ),
                 )
             } catch (e: Exception) {
                 Logger.w(TAG, "超级岛: 切换通道重建展示失败: sourceId=${entry.sourceId}, ${e.message}")

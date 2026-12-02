@@ -9,6 +9,7 @@ import com.xzyht.notifyrelay.feature.notification.superisland.image.SuperIslandI
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaWindowManager
+import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaNotificationCloser
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
 import github.xzynine.superislandui.model.components.MediaProgress
@@ -94,12 +95,8 @@ internal object SuperIslandDisplayPipeline {
      *   列表为 false：仅在成功时登记，失败则清指纹）。
      */
     class DisplayRequest(
-        val sourceId: String,
-        val title: String?,
-        val text: String?,
-        val paramV2Raw: String?,
-        val picMap: Map<String, String>?,
-        val appName: String?,
+        /** 待展示内容；三通道共用的字段收在 [ReplicaDisplayContent] 内。 */
+        val content: ReplicaDisplayContent,
         /** 媒体进度；仅媒体通道非空，供渲染侧显示进度条。 */
         val mediaProgress: MediaProgress? = null,
         val channel: Channel,
@@ -141,7 +138,7 @@ internal object SuperIslandDisplayPipeline {
         context: Context,
         request: DisplayRequest,
     ): Boolean {
-        val sourceId = request.sourceId
+        val sourceId = request.content.sourceId
 
         // ① 版本守卫的起点（原三份实现均在此调用 nextVersion）
         val taskVersion = SuperIslandSourceStore.nextVersion(sourceId)
@@ -153,7 +150,7 @@ internal object SuperIslandDisplayPipeline {
 
         val internedPicMap =
             withContext(Dispatchers.IO) {
-                SuperIslandImageStore.internAll(context, sourceId, request.picMap)
+                SuperIslandImageStore.internAll(context, sourceId, request.content.picMap)
             }
 
         if (!SuperIslandSourceStore.isLatestVersion(sourceId, taskVersion)) {
@@ -171,25 +168,25 @@ internal object SuperIslandDisplayPipeline {
             return false
         }
 
-        val formattedData = SuperIslandDataFormatter.formatForDisplay(context, request.paramV2Raw, internedPicMap)
+        val formattedData = SuperIslandDataFormatter.formatForDisplay(context, request.content.paramV2Raw, internedPicMap)
         val paramV2 = formattedData.paramV2
 
         val summaryOnly =
             when {
                 paramV2?.business == "miui_flashlight" -> true
-                request.paramV2Raw?.contains("miui_flashlight") == true -> true
+                request.content.paramV2Raw?.contains("miui_flashlight") == true -> true
                 else -> false
             }
 
         // 标题/正文三级回退：入参 → highlightInfo → baseInfo（浮窗/列表无兜底，普通通知为「未知」）
         val displayTitle =
-            request.title?.takeIf { it.isNotBlank() }
+            request.content.title?.takeIf { it.isNotBlank() }
                 ?: paramV2?.highlightInfo?.title?.takeIf { it.isNotBlank() }
                 ?: paramV2?.baseInfo?.title?.takeIf { it.isNotBlank() }
                 ?: request.titleFallback
 
         val displayText =
-            request.text?.takeIf { it.isNotBlank() }
+            request.content.text?.takeIf { it.isNotBlank() }
                 ?: paramV2?.highlightInfo?.content?.takeIf { it.isNotBlank() }
                 ?: paramV2?.baseInfo?.content?.takeIf { it.isNotBlank() }
                 ?: request.textFallback
@@ -260,7 +257,7 @@ internal object SuperIslandDisplayPipeline {
                             sourceId,
                             displayTitle,
                             displayText,
-                            request.appName,
+                            request.content.appName,
                             formattedData,
                             overrideNotificationId = overrideNotificationId,
                         )
@@ -291,7 +288,7 @@ internal object SuperIslandDisplayPipeline {
                         key = sourceId,
                         title = displayTitle,
                         text = displayText,
-                        appName = request.appName,
+                        appName = request.content.appName,
                         paramV2 = formattedData.paramV2,
                         paramV2Raw = formattedData.paramV2Raw,
                         picMap = formattedData.resolvedPicMap,

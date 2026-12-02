@@ -19,18 +19,14 @@ import notifyrelay.domain.feature.notification.superisland.notification.SuperIsl
 import notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
 import notifyrelay.domain.feature.notification.superisland.replica.runReplicaCatching
 import notifyrelay.domain.feature.notification.superisland.replica.runReplicaCatchingSuspend
+import kotlin.time.Duration.Companion.milliseconds
 
 object FloatingReplicaNotificationManager {
     private const val TAG = "超级岛通知管理"
 
     fun sendNotification(
         context: Context,
-        sourceId: String,
-        title: String?,
-        text: String?,
-        paramV2Raw: String?,
-        picMap: Map<String, String>?,
-        appName: String?,
+        content: ReplicaDisplayContent,
         contentKey: String? = null,
     ) {
         CoroutineScope(Dispatchers.Main).launch {
@@ -41,12 +37,7 @@ object FloatingReplicaNotificationManager {
                         context = context,
                         request =
                             SuperIslandDisplayPipeline.DisplayRequest(
-                                sourceId = sourceId,
-                                title = title,
-                                text = text,
-                                paramV2Raw = paramV2Raw,
-                                picMap = picMap,
-                                appName = appName,
+                                content = content,
                                 channel = SuperIslandDisplayPipeline.Channel.NOTIFICATION,
                                 tag = TAG,
                                 contentKey = contentKey,
@@ -54,7 +45,7 @@ object FloatingReplicaNotificationManager {
                                 // 导致版本被 computeIfAbsent 重建、isLatestVersion 误判通过。
                                 // 此处复检关闭窗口（dismissBySource 已登记关闭），命中即中止；
                                 // 与展示入口同口径，只拦来源驱动的关闭
-                                extraGuard = { ReplicaTtlRegistry.isSourceRecentlyClosed(sourceId, contentKey) },
+                                extraGuard = { ReplicaTtlRegistry.isSourceRecentlyClosed(content.sourceId, contentKey) },
                                 abortMessage = "在异步发送期间被关闭，中止发送",
                                 skipRefreshMessage = "内容无变更，跳过系统通知刷新",
                                 registerMappingBeforeSend = true,
@@ -65,17 +56,17 @@ object FloatingReplicaNotificationManager {
 
                 if (!dispatched) return@runReplicaCatchingSuspend
 
-                SuperIslandSourceStore.cancelTimeoutJob(sourceId)
+                SuperIslandSourceStore.cancelTimeoutJob(content.sourceId)
                 val timeoutJob =
                     CoroutineScope(Dispatchers.Main).launch {
                         // 媒体撤回时限长于来源刷新周期：相等时每轮刷新前都先撤回一次，
                         // 表现为胶囊周期性消失后再被刷新拉回来。非媒体条目沿用原有较短的时限
-                        delay(ReplicaTiming.viewTtlMs(SuperIslandDataFormatter.isMediaType(null, paramV2Raw)))
+                        delay(ReplicaTiming.viewTtlMs(SuperIslandDataFormatter.isMediaType(null, content.paramV2Raw)).milliseconds)
                         runReplicaCatching(TAG, "超时自动移除通知") {
-                            FloatingReplicaManager.dismissBySourceInternal(sourceId, FloatingWindowManager.RemovalReason.TIMEOUT)
+                            FloatingReplicaManager.dismissBySourceInternal(content.sourceId, FloatingWindowManager.RemovalReason.TIMEOUT)
                         }
                     }
-                SuperIslandSourceStore.setTimeoutJob(sourceId, timeoutJob)
+                SuperIslandSourceStore.setTimeoutJob(content.sourceId, timeoutJob)
             }
         }
     }
@@ -83,7 +74,6 @@ object FloatingReplicaNotificationManager {
     fun closeNotificationsBySourceId(
         sourceId: String,
         reason: FloatingWindowManager.RemovalReason,
-        notificationIdsBefore: List<Int>?,
         entryKeys: List<String>?,
         context: Context?,
     ) {

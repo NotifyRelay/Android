@@ -92,7 +92,7 @@ fun SuperIslandHistoryListBlock(
     ) {
         items(
             count = pagingItems.itemCount,
-            key = { index -> pagingItems[index]?.packageName ?: "group-" + index },
+            key = { index -> pagingItems[index]?.packageName ?: ("group-" + index) },
         ) { index ->
             val group = pagingItems[index] ?: return@items
             val groupKey = group.packageName
@@ -116,7 +116,7 @@ fun SuperIslandHistoryListBlock(
                 anchoredDraggableState.updateAnchors(anchors)
             }
 
-            val offset by remember(anchoredDraggableState.currentValue, anchoredDraggableState.offset) {
+            val offset by remember(anchoredDraggableState, deleteWidthPx) {
                 derivedStateOf {
                     when {
                         anchoredDraggableState.currentValue == DragValue.End -> -deleteWidthPx
@@ -204,6 +204,15 @@ private fun SuperIslandHistoryGroupCard(
         }
     // 优先用岛内自带的 app 图标，没有时按包名取本机图标
     val appIconBitmap = appIconFor(headerEntry, iconPackage)
+    val entryUi =
+        SuperIslandHistoryEntryUi(
+            includeImageDataOnCopy = includeImageDataOnCopy,
+            appIconBitmap = appIconBitmap,
+            iconPackage = iconPackage,
+            loadEntryDetail = loadEntryDetail,
+            onReplicaRequest = onReplicaRequest,
+            onCopyEntry = onCopyEntry,
+        )
     val latestTimestamp =
         remember(headerEntry?.id) {
             headerEntry?.let { TimestampFormatter.format(it.id) }
@@ -300,7 +309,7 @@ private fun SuperIslandHistoryGroupCard(
                             entryAnchoredDraggableState.updateAnchors(entryAnchors)
                         }
 
-                        val entryOffset by remember(entryAnchoredDraggableState.currentValue, entryAnchoredDraggableState.offset) {
+                        val entryOffset by remember(entryAnchoredDraggableState, deleteWidthPx) {
                             derivedStateOf {
                                 when {
                                     entryAnchoredDraggableState.currentValue == DragValue.End -> -deleteWidthPx
@@ -320,15 +329,7 @@ private fun SuperIslandHistoryGroupCard(
                                             orientation = Orientation.Horizontal,
                                         ).offset { IntOffset(entryOffset.roundToInt(), 0) },
                             ) {
-                                SuperIslandHistoryEntryCard(
-                                    entry = entry,
-                                    includeImageDataOnCopy = includeImageDataOnCopy,
-                                    appIconBitmap = appIconBitmap,
-                                    iconPackage = iconPackage,
-                                    loadEntryDetail = loadEntryDetail,
-                                    onReplicaRequest = onReplicaRequest,
-                                    onCopyEntry = onCopyEntry,
-                                )
+                                SuperIslandHistoryEntryCard(entry, entryUi)
                             }
 
                             if (entryAnchoredDraggableState.currentValue == DragValue.End) {
@@ -352,15 +353,7 @@ private fun SuperIslandHistoryGroupCard(
             } else {
                 val previewList = entries.take(PREVIEW_COUNT)
                 previewList.forEachIndexed { index, entry ->
-                    SuperIslandHistorySummaryRow(
-                        entry = entry,
-                        includeImageDataOnCopy = includeImageDataOnCopy,
-                        appIconBitmap = appIconBitmap,
-                        iconPackage = iconPackage,
-                        loadEntryDetail = loadEntryDetail,
-                        onReplicaRequest = onReplicaRequest,
-                        onCopyEntry = onCopyEntry,
-                    )
+                    SuperIslandHistorySummaryRow(entry, entryUi)
                     if (index < previewList.lastIndex) {
                         Spacer(modifier = Modifier.height(8.dp))
                     }
@@ -379,34 +372,51 @@ private fun SuperIslandHistoryGroupCard(
 }
 
 /**
+ * 摘要行与详情卡片共用的呈现与交互参数。
+ *
+ * 组内条目共享同一份；参数表在两个组合函数与点击手势处各自展开会随实现漂移。
+ *
+ * @property includeImageDataOnCopy 复制与展示时是否保留图片原文。
+ * @property appIconBitmap 条目所属分组的应用图标。
+ * @property iconPackage 取图标的包名；null 时按条目自身解析。
+ * @property loadEntryDetail 按 id 载入完整条目。
+ * @property onReplicaRequest 单击回调；null 时单击不动作。
+ * @property onCopyEntry 复制回调。
+ */
+private class SuperIslandHistoryEntryUi(
+    val includeImageDataOnCopy: Boolean,
+    val appIconBitmap: ImageBitmap?,
+    val iconPackage: String?,
+    val loadEntryDetail: suspend (Long) -> SuperIslandHistoryEntry?,
+    val onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)?,
+    val onCopyEntry: (SuperIslandHistoryEntry) -> Unit,
+)
+
+/**
  * 历史条目的点击手势：单击请求复刻，长按载入完整条目后复制。
  *
  * @param entry 目标条目。
+ * @param ui 条目共用的呈现与交互参数。
  * @param coroutineScope 承载载入协程的作用域。
- * @param loadEntryDetail 按 id 载入完整条目。
- * @param onReplicaRequest 单击回调；null 时单击不动作。
- * @param onCopyEntry 复制回调。
  */
 private fun Modifier.historyEntryClickable(
     entry: SuperIslandHistoryEntry,
+    ui: SuperIslandHistoryEntryUi,
     coroutineScope: CoroutineScope,
-    loadEntryDetail: suspend (Long) -> SuperIslandHistoryEntry?,
-    onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)?,
-    onCopyEntry: (SuperIslandHistoryEntry) -> Unit,
 ): Modifier =
     combinedClickable(
         onClick = {
-            onReplicaRequest?.invoke(entry)
+            ui.onReplicaRequest?.invoke(entry)
         },
         onLongClick = {
             coroutineScope.launch {
                 val full =
                     try {
-                        loadEntryDetail(entry.id)
-                    } catch (e: IllegalStateException) {
+                        ui.loadEntryDetail(entry.id)
+                    } catch (_: IllegalStateException) {
                         null
                     }
-                onCopyEntry(full ?: entry)
+                ui.onCopyEntry(full ?: entry)
             }
         },
     )
@@ -414,12 +424,7 @@ private fun Modifier.historyEntryClickable(
 @Composable
 private fun SuperIslandHistorySummaryRow(
     entry: SuperIslandHistoryEntry,
-    includeImageDataOnCopy: Boolean,
-    appIconBitmap: ImageBitmap?,
-    iconPackage: String?,
-    loadEntryDetail: suspend (Long) -> SuperIslandHistoryEntry?,
-    onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)?,
-    onCopyEntry: (SuperIslandHistoryEntry) -> Unit,
+    ui: SuperIslandHistoryEntryUi,
 ) {
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
@@ -439,11 +444,11 @@ private fun SuperIslandHistorySummaryRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .historyEntryClickable(entry, coroutineScope, loadEntryDetail, onReplicaRequest, onCopyEntry),
+                .historyEntryClickable(entry, ui, coroutineScope),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SuperIslandAppIcon(appIconBitmap, iconPackage, 44.dp)
+        SuperIslandAppIcon(ui.appIconBitmap, ui.iconPackage, 44.dp)
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -451,7 +456,7 @@ private fun SuperIslandHistorySummaryRow(
             Text(displayTitle, style = textStyles.body2, color = colorScheme.onSurface)
             val summaryText = entry.text
             if (!summaryText.isNullOrBlank()) {
-                val summaryDisplay = if (includeImageDataOnCopy) summaryText else sanitizeImageContent(summaryText, false)
+                val summaryDisplay = if (ui.includeImageDataOnCopy) summaryText else sanitizeImageContent(summaryText, false)
                 Text(
                     text = summaryDisplay,
                     style = textStyles.body2,
@@ -484,38 +489,33 @@ private fun SuperIslandHistorySummaryRow(
 @Composable
 private fun SuperIslandHistoryEntryCard(
     entry: SuperIslandHistoryEntry,
-    includeImageDataOnCopy: Boolean,
-    appIconBitmap: ImageBitmap?,
-    iconPackage: String?,
-    loadEntryDetail: suspend (Long) -> SuperIslandHistoryEntry?,
-    onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)?,
-    onCopyEntry: (SuperIslandHistoryEntry) -> Unit,
+    ui: SuperIslandHistoryEntryUi,
 ) {
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
     val coroutineScope = rememberCoroutineScope()
     val formattedTimestamp = remember(entry.id) { TimestampFormatter.format(entry.id) }
     val sanitizedDetail =
-        remember(entry.text, includeImageDataOnCopy) {
+        remember(entry.text, ui.includeImageDataOnCopy) {
             val detail = entry.text
             if (detail.isNullOrBlank()) {
                 null
-            } else if (includeImageDataOnCopy) {
+            } else if (ui.includeImageDataOnCopy) {
                 detail
             } else {
                 sanitizeImageContent(detail, false)
             }
         }
     val sanitizedParamV2 =
-        remember(entry.paramV2Raw, includeImageDataOnCopy) {
+        remember(entry.paramV2Raw, ui.includeImageDataOnCopy) {
             entry.paramV2Raw?.takeIf { it.isNotBlank() }?.let {
-                if (includeImageDataOnCopy) it else sanitizeImageContent(it, false)
+                if (ui.includeImageDataOnCopy) it else sanitizeImageContent(it, false)
             }
         }
     val sanitizedPayload =
-        remember(entry.rawPayload, includeImageDataOnCopy) {
+        remember(entry.rawPayload, ui.includeImageDataOnCopy) {
             entry.rawPayload?.takeIf { it.isNotBlank() }?.let {
-                if (includeImageDataOnCopy) it else sanitizeImageContent(it, false)
+                if (ui.includeImageDataOnCopy) it else sanitizeImageContent(it, false)
             }
         }
 
@@ -524,7 +524,7 @@ private fun SuperIslandHistoryEntryCard(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .historyEntryClickable(entry, coroutineScope, loadEntryDetail, onReplicaRequest, onCopyEntry),
+                .historyEntryClickable(entry, ui, coroutineScope),
     ) {
         val titleText =
             entry.appName?.takeIf { it.isNotBlank() }
@@ -537,7 +537,7 @@ private fun SuperIslandHistoryEntryCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SuperIslandAppIcon(appIconBitmap, iconPackage, 48.dp)
+            SuperIslandAppIcon(ui.appIconBitmap, ui.iconPackage, 48.dp)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -586,9 +586,9 @@ private fun SuperIslandHistoryEntryCard(
 
         var loadedDetail by remember { mutableStateOf<SuperIslandHistoryEntry?>(null) }
         val displayPayload =
-            remember(loadedDetail, sanitizedPayload, includeImageDataOnCopy) {
+            remember(loadedDetail, sanitizedPayload, ui.includeImageDataOnCopy) {
                 loadedDetail?.rawPayload?.takeIf { it.isNotBlank() }?.let {
-                    if (includeImageDataOnCopy) it else sanitizeImageContent(it, false)
+                    if (ui.includeImageDataOnCopy) it else sanitizeImageContent(it, false)
                 } ?: sanitizedPayload
             }
         if (!displayPayload.isNullOrBlank()) {
@@ -606,8 +606,8 @@ private fun SuperIslandHistoryEntryCard(
                     coroutineScope.launch {
                         val full =
                             try {
-                                loadEntryDetail(entry.id)
-                            } catch (e: IllegalStateException) {
+                                ui.loadEntryDetail(entry.id)
+                            } catch (_: IllegalStateException) {
                                 null
                             }
                         if (full != null) {

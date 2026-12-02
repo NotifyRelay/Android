@@ -114,7 +114,7 @@ class AndroidDataMessagePort(
         deviceUuid: String,
         payload: String,
     ) {
-        SuperIslandProcessor.process(context, deviceManager, payload, deviceUuid)
+        SuperIslandProcessor.process(context, payload, deviceUuid)
     }
 
     /** 媒体控制：播放控制直达本机媒体，音频中继动作交由音频控制器。 */
@@ -178,7 +178,7 @@ class AndroidDataMessagePort(
                         put("result", result)
                         if (errorMessage != null) put("errorMessage", errorMessage)
                     }.toString()
-            host.resolveDevice(remoteUuid)?.let { replyToDevice(it, "DATA_STATUS", raw) }
+            host.resolveDevice(remoteUuid)?.let { replyToDevice(it, raw) }
         } catch (e: Exception) {
             Logger.e(TAG, "sendMediaControlResponse", e)
         }
@@ -186,9 +186,8 @@ class AndroidDataMessagePort(
 
     private fun replyToDevice(
         target: DeviceInfo,
-        header: String,
         raw: String,
     ) {
-        host.sendDataMessage(target, header, raw)
+        host.sendDataMessage(target, "DATA_STATUS", raw)
     }
 }

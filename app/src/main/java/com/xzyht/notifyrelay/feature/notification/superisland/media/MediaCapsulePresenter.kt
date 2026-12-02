@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.feature.notification.superisland.media
 
 import android.content.Context
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
+import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
 import github.xzynine.superislandui.builder.SuperIslandImageSpec
 import github.xzynine.superislandui.builder.SuperIslandParamBuilder
 import github.xzynine.superislandui.json.toOrgJsonString
@@ -32,12 +33,15 @@ object MediaCapsulePresenter {
         val resolvedPicMap = picMap ?: buildDefaultPicMap(coverUrl)
         FloatingReplicaManager.showFloating(
             context = context,
-            sourceId = sourceId,
-            title = title,
-            text = text,
-            paramV2Raw = paramV2Raw,
-            picMap = resolvedPicMap,
-            appName = appName,
+            content =
+                ReplicaDisplayContent(
+                    sourceId = sourceId,
+                    title = title,
+                    text = text,
+                    paramV2Raw = paramV2Raw,
+                    picMap = resolvedPicMap,
+                    appName = appName,
+                ),
             // 远端媒体有独立开关，不参与超级岛通道切换的重建
             cacheForChannelSwitch = false,
             mediaProgress = mediaProgress,

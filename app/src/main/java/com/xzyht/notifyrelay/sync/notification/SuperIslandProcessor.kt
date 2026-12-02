@@ -3,11 +3,11 @@ package com.xzyht.notifyrelay.sync.notification
 import android.content.Context
 import android.os.Build
 import com.xzyht.notifyrelay.feature.appslist.InstalledAppsRepository
-import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
+import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import kotlinx.coroutines.Dispatchers
@@ -45,19 +45,13 @@ object SuperIslandProcessor {
     }
 
     /** 锁屏去重：命中返回 true（应丢弃） */
-    private fun dedupCheck(
-        manager: DeviceConnectionManager,
-        dedupKey: String,
-    ): Boolean {
+    private fun dedupCheck(dedupKey: String): Boolean {
         if (!NativeCore.isReady()) return false
         return NativeCore.dedup(0, dedupKey, SI_DEDUP_TTL_MS) == 0
     }
 
     /** 清除锁屏去重登记（结束包 / 合并失败时调用） */
-    private fun dedupClear(
-        manager: DeviceConnectionManager,
-        dedupKey: String,
-    ) {
+    private fun dedupClear(dedupKey: String) {
         if (!NativeCore.isReady()) return
         try {
             NativeCore.dedup(2, dedupKey, 0L)
@@ -65,15 +59,11 @@ object SuperIslandProcessor {
         }
     }
 
-    private fun clearDedupBySource(
-        manager: DeviceConnectionManager,
-        sourceKey: String,
-    ) {
-        registeredDedupKeys.remove(sourceKey)?.forEach { dedupClear(manager, it) }
+    private fun clearDedupBySource(sourceKey: String) {
+        registeredDedupKeys.remove(sourceKey)?.forEach { dedupClear(it) }
     }
 
     private fun clearDedupBySuffix(
-        manager: DeviceConnectionManager,
         remoteUuid: String,
         mappedPkg: String,
         featureSuffix: String,
@@ -83,14 +73,13 @@ object SuperIslandProcessor {
                 it.key.startsWith("$remoteUuid|$mappedPkg|") && it.key.substringAfterLast("|") == featureSuffix
             }
         matched.forEach {
-            it.value.forEach { key -> dedupClear(manager, key) }
+            it.value.forEach { key -> dedupClear(key) }
             registeredDedupKeys.remove(it.key)
         }
     }
 
     fun process(
         context: Context,
-        manager: DeviceConnectionManager,
         decrypted: String,
         remoteUuid: String?,
     ): Boolean {
@@ -98,7 +87,6 @@ object SuperIslandProcessor {
             if (remoteUuid == null) return false
             val json = JSONObject(decrypted)
             val pkg = json.optString("packageName")
-            val time = json.optLong("time", System.currentTimeMillis())
 
             val installedPkgs = InstalledAppsRepository.getInstalledPackageNamesSync(context)
             val mappedPkg = RemoteFilterPortRegistry.current?.mapToLocalPackage(pkg.orEmpty(), installedPkgs) ?: pkg.orEmpty()
@@ -187,7 +175,7 @@ object SuperIslandProcessor {
                             if (explicitFeatureKey.contains("|")) {
                                 dismissBySourceId(explicitFeatureKey)
                                 SuperIslandSourceStore.removeExact(explicitFeatureKey)
-                                clearDedupBySource(manager, sourceKey)
+                                clearDedupBySource(sourceKey)
                                 Logger.i("超级岛", "收到终止通知(显式完整 sourceId)，移除去重缓存: $dedupKey -> source=$explicitFeatureKey")
                                 return true
                             }
@@ -200,7 +188,7 @@ object SuperIslandProcessor {
                                         dismissBySourceId(rid)
                                     } catch (_: Exception) {
                                     }
-                                    clearDedupBySuffix(manager, remoteUuid, mappedPkg, rid.substringAfterLast("|"))
+                                    clearDedupBySuffix(remoteUuid, mappedPkg, rid.substringAfterLast("|"))
                                     Logger.i("超级岛", "收到终止通知(显式 featureKey 匹配)，移除并关闭通知: $rid -> featureKey=$explicitFeatureKey")
                                 }
                                 return true
@@ -219,7 +207,7 @@ object SuperIslandProcessor {
                             } catch (_: Exception) {
                             }
                             // 同步移除去重缓存（若存在）
-                            clearDedupBySuffix(manager, remoteUuid, mappedPkg, rid.substringAfterLast("|"))
+                            clearDedupBySuffix(remoteUuid, mappedPkg, rid.substringAfterLast("|"))
                             Logger.i("超级岛", "收到终止通知，按前缀移除并关闭通知: $rid")
                         }
                         return true
@@ -230,7 +218,7 @@ object SuperIslandProcessor {
                         dismissBySourceId(sourceKey)
                     } catch (_: Exception) {
                     }
-                    clearDedupBySource(manager, sourceKey)
+                    clearDedupBySource(sourceKey)
                     Logger.i("超级岛", "收到终止通知(兜底)，尝试移除: $sourceKey")
                     return true
                 } catch (e: Exception) {
@@ -261,7 +249,7 @@ object SuperIslandProcessor {
 
                     if (shouldSkipDedup) {
                         Logger.i("超级岛", "澎湃系统版本高于OS3.0.200，跳过锁屏去重: sourceKey=$sourceKey, title=${mTitle ?: "无标题"}")
-                    } else if (dedupCheck(manager, dedupKey)) {
+                    } else if (dedupCheck(dedupKey)) {
                         Logger.i("超级岛", "锁屏重复通知去重: sourceKey=$sourceKey, title=${mTitle ?: "无标题"}")
                         return true
                     } else {
@@ -295,7 +283,7 @@ object SuperIslandProcessor {
                                 .optJSONObject("iconTextInfo")
                                 ?.optString("title", "")
                                 ?.takeIf { it.isNotBlank() }
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             null
                         }
                     } else {
@@ -312,7 +300,7 @@ object SuperIslandProcessor {
                                 .optJSONObject("iconTextInfo")
                                 ?.optString("content", "")
                                 ?.takeIf { it.isNotBlank() }
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             null
                         }
                     } else {
@@ -333,14 +321,25 @@ object SuperIslandProcessor {
 
             try {
                 // 仅在有实际可展示内容时才创建浮窗
-                val hasContent = !finalTitle.isNullOrBlank() || !finalText.isNullOrBlank() || !mParam2.isNullOrBlank() || (mPics.isNotEmpty())
+                val hasContent = finalTitle.isNotBlank() || finalText.isNotBlank() || !mParam2.isNullOrBlank() || mPics.isNotEmpty()
                 if (!SuperIslandConfigUtils.isRemoteSuperIslandDisplayEnabled(context)) {
                     // 「超级岛显示」开关关闭：只跳过展示；解析、远端状态缓存与历史记录照常（历史仍可查）
                     Logger.i("超级岛", "超级岛显示开关已关闭，跳过展示远端超级岛: sourceKey=$sourceKey")
                 } else if (hasContent) {
                     // 对于所有类型，都显示传统浮窗
                     // 复合通知将在浮窗创建时由FloatingReplicaManager处理
-                    FloatingReplicaManager.showFloating(context, sourceKey, finalTitle, finalText, mParam2, mPics, appName, isLocked)
+                    FloatingReplicaManager.showFloating(
+                        context,
+                        ReplicaDisplayContent(
+                            sourceId = sourceKey,
+                            title = finalTitle,
+                            text = finalText,
+                            paramV2Raw = mParam2,
+                            picMap = mPics,
+                            appName = appName,
+                            isLocked = isLocked,
+                        ),
+                    )
                     Logger.i("超级岛", "使用浮窗显示通知: sourceKey=$sourceKey")
                 } else {
                     Logger.i("超级岛", "收到内容为空的超级岛包，跳过创建通知: sourceKey=$sourceKey")
@@ -374,7 +373,7 @@ object SuperIslandProcessor {
             }
 
             if (merged == null && isLocked) {
-                clearDedupBySource(manager, sourceKey)
+                clearDedupBySource(sourceKey)
                 Logger.i("超级岛", "合并失败，移除去重缓存: $dedupKey")
             }
 
