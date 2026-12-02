@@ -195,7 +195,7 @@ private fun BatteryDeviceListSection(features: DesktopOverlayFeatures?) {
 
     ArrowPreference(
         title = "电池设备列表",
-        summary = statusHint ?: "共 " + devices.size + " 台；点击设备名可修改显示名",
+        summary = statusHint ?: ("共 " + devices.size + " 台；点击设备名可修改显示名"),
         endActions = {
             TextButton(
                 text = "立即刷新",

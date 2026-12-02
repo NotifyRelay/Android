@@ -45,8 +45,4 @@ data class MediaSessionData(
         val base = positionMs ?: return null
         return PlaybackProgress.fractionAt(base, durationMs, isPlaying, sampledAtMs, nowMs)
     }
-
-    /** 采样时刻的进度比例 0~1；不做时间推进，供不随时间刷新的调用方使用。 */
-    val progressFraction: Float?
-        get() = progressFractionAt(sampledAtMs)
 }

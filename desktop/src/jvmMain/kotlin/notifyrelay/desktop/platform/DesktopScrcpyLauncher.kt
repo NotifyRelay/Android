@@ -144,7 +144,7 @@ object DesktopScrcpyLauncher {
             Logger.w(TAG, "尚未配置 scrcpy 路径")
             return null
         }
-        return executableFile(path, "scrcpy.exe")
+        return executableFile(path)
             ?: run {
                 Logger.w(TAG, "scrcpy 路径不可用: " + path)
                 null
@@ -163,16 +163,13 @@ object DesktopScrcpyLauncher {
         )
     }
 
-    /** 把配置的路径解析为可执行文件：目录取其中的 [exeName]，无扩展名时补 `.exe`。 */
-    private fun executableFile(
-        rawPath: String,
-        exeName: String,
-    ): File? {
+    /** 把配置的路径解析为可执行文件：目录取其中的 `scrcpy.exe`，无扩展名时补 `.exe`。 */
+    private fun executableFile(rawPath: String): File? {
         val path = rawPath.trim().trim('"')
         if (path.isEmpty()) return null
         val direct = File(path)
         if (direct.isFile) return direct
-        if (direct.isDirectory) return File(direct, exeName).takeIf { it.isFile }
+        if (direct.isDirectory) return File(direct, "scrcpy.exe").takeIf { it.isFile }
         return File(path + ".exe").takeIf { it.isFile }
     }
 

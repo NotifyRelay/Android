@@ -139,7 +139,7 @@ class DesktopBatterySource(
     }
 
     /** 枚举一次并按需广播。 */
-    private suspend fun refresh() {
+    private fun refresh() {
         val devices =
             runCatching { BatteryNative.enumerate() }.getOrElse {
                 Logger.w(TAG, "枚举电池设备失败", it)

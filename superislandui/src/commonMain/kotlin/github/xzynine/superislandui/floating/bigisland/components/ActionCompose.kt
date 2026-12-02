@@ -17,7 +17,7 @@ import top.yukonga.miuix.kmp.basic.Text
 @Composable
 fun ActionCompose(actions: List<ActionInfo>) {
     Column(modifier = Modifier.padding(16.dp)) {
-        actions.forEachIndexed { index, actionInfo ->
+        actions.forEach { actionInfo ->
             Row(modifier = Modifier.padding(bottom = 8.dp)) {
                 actionInfo.actionTitle?.let { title ->
                     Button(
