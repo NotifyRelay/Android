@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.R
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -203,7 +202,7 @@ object LiveUpdatesNotificationManager {
             buildBaseNotification()
                 .setContentTitle(title ?: appName ?: "超级岛通知")
                 .setContentText(text ?: "未知")
-                .setSmallIcon(R.drawable.stat_notify_more)
+                .setSmallIcon(android.R.drawable.stat_notify_more)
 
         // 在浮窗或列表模式下设置删除意图和点击意图
         if (needClickIntent) {

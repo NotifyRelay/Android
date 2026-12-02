@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.audio.service
 
-import android.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -61,7 +60,7 @@ class AudioRelayForegroundService : Service() {
                 .Builder(this, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setSmallIcon(R.drawable.ic_media_play)
+                .setSmallIcon(android.R.drawable.ic_media_play)
                 .setOngoing(true)
                 .setShowWhen(false)
         // 按「设置 → 超级岛 → 规范信息注入方式」注入规范信息；按钮按模式互斥注册（超级岛走 miui.focus.actions，其余走原生 addAction）
@@ -72,7 +71,7 @@ class AudioRelayForegroundService : Service() {
             text = text,
             action =
                 SuperIslandStructuredDataHelper.LocalNotificationAction(
-                    iconRes = R.drawable.ic_media_pause,
+                    iconRes = android.R.drawable.ic_media_pause,
                     title = "停止",
                     pendingIntent = pendingIntent,
                 ),

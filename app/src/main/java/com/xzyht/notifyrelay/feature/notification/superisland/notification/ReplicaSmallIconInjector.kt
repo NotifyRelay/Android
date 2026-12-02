@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.R
 import android.app.Notification
 import android.content.Context
 import android.graphics.Bitmap
@@ -8,6 +7,7 @@ import android.graphics.drawable.Icon
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.createBitmap
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.data.SuperIslandStructuredDataHelper
 import github.xzynine.superislandui.common.BitmapUtils
@@ -48,7 +48,7 @@ internal object ReplicaSmallIconInjector {
         try {
             val transparentIcon =
                 Icon.createWithBitmap(
-                    Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8).apply { eraseColor(android.graphics.Color.TRANSPARENT) },
+                    createBitmap(1, 1).apply { eraseColor(android.graphics.Color.TRANSPARENT) },
                 )
             val field = Notification::class.java.getDeclaredField("mSmallIcon")
             field.isAccessible = true
@@ -332,7 +332,7 @@ internal object ReplicaSmallIconInjector {
             }
 
             // 处理 smallIcon - 设置系统默认图标作为占位符
-            builder.setSmallIcon(R.drawable.stat_notify_more)
+            builder.setSmallIcon(android.R.drawable.stat_notify_more)
         } catch (e: CancellationException) {
             // 协程取消必须原样抛出：否则会被下面的 catch(Exception) 吞掉并继续走 notify 流程
             throw e

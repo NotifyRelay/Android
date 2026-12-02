@@ -21,6 +21,7 @@ import notifyrelay.desktop.overlay.DesktopOverlayStore
 import notifyrelay.desktop.overlay.OverlayContent
 import notifyrelay.desktop.platform.DesktopOverlaySettings
 import java.awt.Rectangle
+import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -258,7 +259,7 @@ internal class OverlaySceneBridge {
         val elapsed = now - statSince
         if (elapsed < FRAME_STAT_INTERVAL_MS) return
         val fps = statFrames * 1000f / elapsed
-        Logger.d(TAG, "录制帧率=" + String.format("%.1f", fps) + " fps 内容高度=" + visibleHeight)
+        Logger.d(TAG, "录制帧率=" + String.format(Locale.ROOT, "%.1f", fps) + " fps 内容高度=" + visibleHeight)
         statFrames = 0
         statSince = now
     }
