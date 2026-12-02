@@ -359,11 +359,6 @@ object DesktopScrcpyLauncher {
             .onFailure { Logger.w(TAG, "终止 scrcpy 失败: " + serial, it) }
     }
 
-    /** 停止全部投屏进程。 */
-    fun stopAll() {
-        runningProcesses.keys.toList().forEach { stop(it) }
-    }
-
     /** 指定设备是否正在投屏。 */
     fun isRunning(serial: String): Boolean {
         val process = runningProcesses[serial] ?: return false
@@ -371,9 +366,6 @@ object DesktopScrcpyLauncher {
         runningProcesses.remove(serial)
         return false
     }
-
-    /** 读取当前配置了投屏的设备序列号。 */
-    fun runningSerials(): Set<String> = runningProcesses.filterValues { it.isAlive }.keys
 
     /** 后台等待进程结束并按退出码给出反馈。 */
     private fun watchProcess(

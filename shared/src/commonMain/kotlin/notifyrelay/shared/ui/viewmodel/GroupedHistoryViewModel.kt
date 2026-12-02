@@ -102,14 +102,6 @@ abstract class GroupedHistoryViewModel<TGroup : Any, TEntry : Any>(
         if (expanding) groupEntries.load(groupKey)
     }
 
-    /**
-     * 分组要展示的条目：已取回组内全量时用它，否则用分页头部。
-     *
-     * @param group 分页流给出的分组。
-     * @returns 组内条目。
-     */
-    fun entriesOf(group: TGroup): List<TEntry> = groupEntries.entriesOf(groupKeyOf(group), headerEntriesOf(group))
-
     /** 批量补图标；参数与缓存去重由 [HistoryIconCache.preload] 负责。 */
     fun preloadAppIcons(packageNames: List<String>) = iconCache.preload(packageNames)
 

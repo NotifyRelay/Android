@@ -132,11 +132,6 @@ internal object DesktopAdbService {
         return AutoCloseable { listeners.remove(listener) }
     }
 
-    /** 立即执行一次轮询，不改变服务状态。 */
-    fun refreshNow() {
-        scope.launch { pollOnce() }
-    }
-
     /**
      * 重建监控上下文：清空上下线差分基准与 AndroidId 缓存后立即重读设备表。
      *

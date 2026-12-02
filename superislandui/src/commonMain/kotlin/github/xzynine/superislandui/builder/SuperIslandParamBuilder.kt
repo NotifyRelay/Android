@@ -4,16 +4,10 @@ import github.xzynine.superislandui.json.optObjectOrNull
 import github.xzynine.superislandui.json.optStringOr
 import github.xzynine.superislandui.json.toOrgJsonString
 import github.xzynine.superislandui.model.components.ActionInfo
-import github.xzynine.superislandui.model.components.AnimTextInfo
 import github.xzynine.superislandui.model.components.MultiProgressInfo
 import github.xzynine.superislandui.model.components.ProgressInfo
-import github.xzynine.superislandui.model.components.TextButton
 import github.xzynine.superislandui.model.templates.BaseInfo
-import github.xzynine.superislandui.model.templates.ChatInfo
-import github.xzynine.superislandui.model.templates.CoverInfo
 import github.xzynine.superislandui.model.templates.HighlightInfo
-import github.xzynine.superislandui.model.templates.HighlightInfoV3
-import github.xzynine.superislandui.model.templates.HintInfo
 import github.xzynine.superislandui.model.templates.IconTextInfo
 import github.xzynine.superislandui.model.templates.PicInfo
 import kotlinx.serialization.json.Json
@@ -131,31 +125,15 @@ class SuperIslandParamBuilder private constructor() {
 
         fun ticker(value: String?) = apply { putString("ticker", value) }
 
-        fun tickerPic(value: String?) = apply { putString("tickerPic", value) }
-
         fun tickerPicDark(value: String?) = apply { putString("tickerPicDark", value) }
 
         fun aodTitle(value: String?) = apply { putString("aodTitle", value) }
 
-        /** 仅当 aodTitle 为空时写入 */
-        fun aodTitleIfBlank(value: String?) =
-            apply {
-                if (JsonObject(paramV2).optStringOr("aodTitle").isBlank()) putString("aodTitle", value)
-            }
-
         fun aodPic(value: String?) = apply { putString("aodPic", value) }
-
-        fun enableFloat(value: Boolean) = apply { paramV2["enableFloat"] = JsonPrimitive(value) }
 
         fun islandFirstFloat(value: Boolean) = apply { paramV2["islandFirstFloat"] = JsonPrimitive(value) }
 
-        fun updatable(value: Boolean) = apply { paramV2["updatable"] = JsonPrimitive(value) }
-
-        fun reopen(value: String) = apply { paramV2["reopen"] = JsonPrimitive(value) }
-
         fun timeout(minutes: Int) = apply { paramV2["timeout"] = JsonPrimitive(minutes) }
-
-        fun extraInfo(json: JsonObject) = apply { paramV2["extraInfo"] = json }
 
         /** 写入任意模板组件（如 baseInfo / chatInfo / highlightInfo / actions ...） */
         fun component(
@@ -167,23 +145,11 @@ class SuperIslandParamBuilder private constructor() {
 
         fun baseInfo(info: BaseInfo) = component("baseInfo", info.toJson())
 
-        fun chatInfo(info: ChatInfo) = component("chatInfo", info.toJson())
-
         fun highlightInfo(info: HighlightInfo) = component("highlightInfo", info.toJson())
 
         fun picInfo(info: PicInfo) = component("picInfo", info.toJson())
 
-        fun animTextInfo(info: AnimTextInfo) = component("animTextInfo", info.toJson())
-
-        fun hintInfo(info: HintInfo) = component("hintInfo", info.toJson())
-
-        fun textButton(info: TextButton) = component("textButton", info.toJson())
-
         fun iconTextInfo(info: IconTextInfo) = component("iconTextInfo", info.toJson())
-
-        fun coverInfo(info: CoverInfo) = component("coverInfo", info.toJson())
-
-        fun highlightInfoV3(info: HighlightInfoV3) = component("highlightInfoV3", info.toJson())
 
         fun progressInfo(info: ProgressInfo) = component("progressInfo", info.toJson())
 
@@ -234,17 +200,11 @@ class ParamIslandBuilder internal constructor(
 
     fun islandOrder(value: Boolean) = apply { json["islandOrder"] = JsonPrimitive(value) }
 
-    fun islandTimeout(seconds: Int) = apply { json["islandTimeout"] = JsonPrimitive(seconds) }
-
-    fun dismissIsland(value: Boolean) = apply { json["dismissIsland"] = JsonPrimitive(value) }
-
     fun highlightColor(value: String) = apply { json["highlightColor"] = JsonPrimitive(value) }
 
     fun bigIslandArea(area: JsonObject) = apply { json["bigIslandArea"] = area }
 
     fun smallIslandArea(area: JsonObject) = apply { json["smallIslandArea"] = area }
-
-    fun shareData(value: JsonObject) = apply { json["shareData"] = value }
 
     /** 写入任意字段 */
     fun put(

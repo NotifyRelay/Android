@@ -46,12 +46,6 @@ object AppListSyncManagerCore {
     private val deviceJobs = mutableMapOf<String, MutableList<Job>>()
     private val jobsLock = Mutex()
 
-    /** 取消指定设备的全部在途同步任务。 */
-    suspend fun cancelForDevice(deviceUuid: String) {
-        val jobs = jobsLock.withLock { deviceJobs.remove(deviceUuid) }
-        jobs?.forEach { it.cancel() }
-    }
-
     /** 在协程内部登记自身 Job，完成时移除。 */
     private suspend fun trackCurrentJob(deviceUuid: String) {
         val job = coroutineContext[Job] ?: return

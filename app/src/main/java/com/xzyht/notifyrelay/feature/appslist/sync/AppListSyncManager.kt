@@ -58,20 +58,6 @@ object AppListSyncManager {
     }
 
     /**
-     * 主动向目标设备请求其“用户应用”列表。
-     */
-    fun requestAppListFromDevice(
-        context: Context,
-        deviceManager: DeviceMessagePort,
-        targetDevice: DeviceInfo,
-        scope: String = "user",
-    ) {
-        context.hashCode()
-        val message = NativeCore.appSyncBuildApplistRequest(scope, System.currentTimeMillis())
-        ProtocolSender.sendEncrypted(deviceManager, targetDevice, message.header, message.payload, REQ_TIMEOUT)
-    }
-
-    /**
      * 处理接收到的应用列表请求。
      * 接收后采集本机“用户应用”列表，并通过响应通道发回。
      */
@@ -153,7 +139,6 @@ object AppListSyncManager {
             val job =
                 ioScope.launch {
                     RemoteAppsCache.cacheRemoteAppList(
-                        context,
                         apps.associate { it.packageName to it.appName },
                         deviceUuid,
                     )
@@ -212,7 +197,7 @@ object AppListSyncManager {
                 }
 
                 // 过滤掉本机已安装的应用（本机已安装的应用图标可直接获取，无需请求）
-                val installedPackages = InstalledAppsRepository.getInstalledPackageNames(context)
+                val installedPackages = InstalledAppsRepository.getInstalledPackageNames()
                 val needRequestIcons = missingIcons.filter { !installedPackages.contains(it) }
 
                 if (needRequestIcons.isEmpty()) {

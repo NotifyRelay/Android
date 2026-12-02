@@ -281,18 +281,6 @@ internal object DesktopAdbRunner {
         run(adbPath, listOf("-s", serial, "shell", "cmd", "appops", "set", PACKAGE_NAME, "READ_CLIPBOARD", "allow"))
     }
 
-    /** 通过 `ip route` 取设备的 WiFi IP。 */
-    fun wifiIp(
-        adbPath: String,
-        serial: String,
-    ): String? {
-        val output = shell(adbPath, serial, "ip route get 0.0.0.0").orEmpty()
-        val idx = output.indexOf("src ")
-        if (idx < 0) return null
-        val ip = output.substring(idx + 4).trim().substringBefore(' ')
-        return ip.takeIf { it.isNotEmpty() }
-    }
-
     /** 解析配置里的解锁命令：按行拆分、去空白、去空行。 */
     fun parseCommands(raw: String): List<String> =
         raw

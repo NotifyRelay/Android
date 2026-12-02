@@ -283,14 +283,6 @@ private fun formatTimeFromSeconds(seconds: Int): String {
 private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
 
 /**
- * 格式化时长
- */
-fun formatDuration(ms: Long): String {
-    val seconds = (ms / 1000).toInt()
-    return formatTimeFromSeconds(seconds)
-}
-
-/**
  * 超级岛根布局组件
  * 提供统一的卡片样式和布局结构
  *

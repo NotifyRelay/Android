@@ -3,11 +3,9 @@ package com.xzyht.notifyrelay.sync.notification
 import android.content.Context
 import android.os.Handler
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
-import com.xzyht.notifyrelay.nativecore.device.ProtocolSender
 import kotlinx.coroutines.CoroutineScope
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.ToastUtils
-import notifyrelay.domain.feature.device.model.DeviceInfo
 import org.json.JSONObject
 
 /**
@@ -101,46 +99,5 @@ object StatusProcessor {
         // 注：超级岛 ACK（SI_ACK）已由 Rust 合并引擎在接收端内部消费，平台无需再处理。
 
         // 根据需要处理其他类型的超级岛状态响应
-    }
-
-    /**
-     * 发送状态响应
-     */
-    fun sendStatusResponse(
-        deviceManager: DeviceConnectionManager,
-        deviceInfo: DeviceInfo,
-        originalHeader: String,
-        result: String,
-        errorCode: String = "",
-        errorMessage: String = "",
-        requestId: String = "",
-    ) {
-        try {
-            val raw =
-                JSONObject()
-                    .apply {
-                        put("originalHeader", originalHeader)
-                        put("result", result)
-                        if (errorCode.isNotEmpty()) {
-                            put("errorCode", errorCode)
-                        }
-                        if (errorMessage.isNotEmpty()) {
-                            put("errorMessage", errorMessage)
-                        }
-                        if (requestId.isNotEmpty()) {
-                            put("requestId", requestId)
-                        }
-                    }.toString()
-            ProtocolSender.sendEncrypted(
-                deviceManager,
-                deviceInfo,
-                "DATA_STATUS",
-                raw,
-            )
-
-            Logger.d(TAG, "发送DATA_STATUS响应: originalHeader=$originalHeader, result=$result")
-        } catch (e: Exception) {
-            Logger.e(TAG, "发送DATA_STATUS响应失败", e)
-        }
     }
 }

@@ -22,7 +22,7 @@ class AndroidFormFactorPort(
 class AndroidInstalledPackagesPort(
     private val context: Context,
 ) : InstalledPackagesPort {
-    override suspend fun installedPackages(): Set<String> = InstalledAppsRepository.getInstalledPackageNames(context)
+    override suspend fun installedPackages(): Set<String> = InstalledAppsRepository.getInstalledPackageNames()
 
     override fun installedPackagesSync(): Set<String> = InstalledAppsRepository.getInstalledPackageNamesSync(context)
 }

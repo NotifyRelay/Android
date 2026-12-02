@@ -72,27 +72,6 @@ class NotificationRecordStore private constructor(
             .sortedByDescending { it.time }
     }
 
-    suspend fun deleteByKey(
-        key: String,
-        device: String,
-    ) {
-        // 直接调用数据库删除方法，key是唯一的，不需要设备参数
-        repository.deleteNotificationByKey(key)
-    }
-
-    suspend fun clearByDevice(device: String) {
-        val deviceUuid = if (device == "local") "本机" else device
-        repository.deleteNotificationsByDevice(deviceUuid)
-    }
-
-    suspend fun deleteByPackageAndDevice(
-        packageName: String,
-        device: String,
-    ) {
-        val deviceUuid = if (device == "local") "本机" else device
-        repository.deleteNotificationsByPackageAndDevice(packageName, deviceUuid)
-    }
-
     companion object {
         @Volatile
         private var instance: NotificationRecordStore? = null

@@ -1,13 +1,10 @@
 package com.xzyht.notifyrelay.feature.scrcpy
 
 import android.app.ActivityManager
-import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.Rect
 import android.os.Bundle
-import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -92,21 +89,6 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         pipMode.value = isInPictureInPictureMode
-    }
-
-    /** 进入画中画；[Rect] 为画面在窗口中的可见区域。 */
-    fun enterPictureInPicture(
-        width: Int,
-        height: Int,
-        sourceRect: Rect?,
-    ) {
-        val ratio = Rational(width.coerceAtLeast(1), height.coerceAtLeast(1))
-        val builder =
-            PictureInPictureParams.Builder().setAspectRatio(ratio).apply {
-                sourceRect?.let { setSourceRectHint(it) }
-                setSeamlessResizeEnabled(true)
-            }
-        enterPictureInPictureMode(builder.build())
     }
 
     companion object {

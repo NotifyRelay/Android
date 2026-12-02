@@ -3,7 +3,6 @@ package notifyrelay.shared.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import notifyrelay.domain.feature.device.service.contract.DeviceAdminPort
 import notifyrelay.domain.feature.device.service.contract.DeviceChatPort
-import notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 import notifyrelay.domain.feature.device.service.contract.DevicePortsProvider
 import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
 
@@ -18,8 +17,6 @@ class DevicePortsViewModel(
     fun queryPort(): DeviceQueryPort = provider.query()
 
     fun adminPort(): DeviceAdminPort = provider.admin()
-
-    fun messagePort(): DeviceMessagePort = provider.message()
 
     fun chatPort(): DeviceChatPort = provider.chat()
 }

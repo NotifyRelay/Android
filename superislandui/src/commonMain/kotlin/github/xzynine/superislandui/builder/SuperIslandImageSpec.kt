@@ -114,13 +114,4 @@ object SuperIslandImageSpec {
         width: Int,
         height: Int,
     ): Float = if (width <= 0 || height <= 0) 0f else maxOf(width, height).toFloat() / minOf(width, height)
-
-    /** 是否满足宽高比（1:1 ~ 16:9） */
-    fun isAspectRatioValid(
-        width: Int,
-        height: Int,
-    ): Boolean {
-        val ratio = aspectRatio(width, height)
-        return ratio >= MIN_ASPECT_RATIO - 0.01f && ratio <= MAX_ASPECT_RATIO + 0.01f
-    }
 }

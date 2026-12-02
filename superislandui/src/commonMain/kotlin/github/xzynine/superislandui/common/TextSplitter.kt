@@ -79,13 +79,6 @@ object TextSplitter {
     fun truncateText(text: String): String = truncateTextInternal(text, 26, 18)
 
     /**
-     * 截断文本（放宽限制），最长52权重，允许最多超出5个字符
-     * @param text 原始文本
-     * @return 截断后的文本
-     */
-    fun truncateTextExtended(text: String): String = truncateTextInternal(text, 52, 36)
-
-    /**
      * 截断文本内部实现
      * @param text 原始文本
      * @param maxWeight 最大视觉权重

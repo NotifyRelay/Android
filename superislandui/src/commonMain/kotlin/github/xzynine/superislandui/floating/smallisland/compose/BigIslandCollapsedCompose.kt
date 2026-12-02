@@ -17,9 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import github.xzynine.superislandui.floating.smallisland.left.AComponent
 import github.xzynine.superislandui.floating.smallisland.left.AImageText1
-import github.xzynine.superislandui.floating.smallisland.right.BComponent
 import github.xzynine.superislandui.floating.smallisland.right.BEmpty
 import github.xzynine.superislandui.floating.smallisland.right.BTextInfo
 import github.xzynine.superislandui.parser.parseAComponent
@@ -141,65 +139,3 @@ fun collapsedCapsuleColor(isOverlapping: Boolean): Color =
     } else {
         Color(0xCC000000.toInt()) // 半透明黑
     }
-
-/**
- * 直接使用A区和B区组件渲染摘要态（用于预览）
- */
-@Composable
-fun BigIslandCollapsedFromComponents(
-    aComp: AComponent?,
-    bComp: BComponent?,
-    picMap: Map<String, String>? = null,
-    isOverlapping: Boolean = false,
-) {
-    val cornerRadius = 999.dp
-    val roundedShape = RoundedCornerShape(cornerRadius)
-
-    val backgroundColor =
-        if (isOverlapping) {
-            Color(0xEEFF0000.toInt())
-        } else {
-            Color(0xCC000000.toInt())
-        }
-
-    Box(
-        modifier =
-            Modifier
-                .shadow(elevation = 6.dp, shape = roundedShape)
-                .background(
-                    color = backgroundColor,
-                    shape = roundedShape,
-                ).border(
-                    width = 1.dp,
-                    color = Color(0x80FFFFFF),
-                    shape = roundedShape,
-                ).clip(roundedShape)
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-                .wrapContentWidth(),
-    ) {
-        Row(
-            modifier = Modifier.wrapContentWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start,
-        ) {
-            Box(
-                modifier = Modifier.wrapContentWidth(),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                ACompose(aComp, picMap)
-            }
-
-            if (bComp != null && bComp !is BEmpty) {
-                val dynamicSpacing = 48.dp
-                Spacer(modifier = Modifier.width(dynamicSpacing))
-
-                Box(
-                    modifier = Modifier.wrapContentWidth(),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    BCompose(bComp, picMap)
-                }
-            }
-        }
-    }
-}

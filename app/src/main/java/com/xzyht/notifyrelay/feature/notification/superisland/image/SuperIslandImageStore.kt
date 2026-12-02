@@ -116,17 +116,6 @@ object SuperIslandImageStore {
         return value.trim().toLongOrNull()
     }
 
-    /** 回收已无历史引用的图片；存活由引用决定，不按时间或数量裁剪。 */
-    suspend fun prune(context: Context) {
-        ensureMigrated(context)
-        DatabaseRepository.getInstance().pruneSuperIslandImages()
-    }
-
-    suspend fun clearAll(context: Context) {
-        ensureMigrated(context)
-        DatabaseRepository.getInstance().clearSuperIslandImages()
-    }
-
     private fun normalizePackageName(packageName: String?): String {
         val trimmed = packageName?.trim().orEmpty()
         return if (trimmed.isBlank()) DEFAULT_PACKAGE_NAME else trimmed

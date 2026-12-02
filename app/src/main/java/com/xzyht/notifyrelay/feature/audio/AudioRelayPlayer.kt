@@ -14,7 +14,6 @@ import com.xzyht.notifyrelay.nativecore.NativeCore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -224,17 +223,6 @@ class AudioRelayPlayer(
         } catch (_: Exception) {
         }
         captureJob?.cancel()
-        captureJob = null
-    }
-
-    suspend fun stopSendCaptureAndJoin() {
-        val record = audioRecord
-        audioRecord = null
-        try {
-            record?.stop()
-        } catch (_: Exception) {
-        }
-        captureJob?.cancelAndJoin()
         captureJob = null
     }
 

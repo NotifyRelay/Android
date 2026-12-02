@@ -4,7 +4,6 @@ import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Kernel32
-import com.sun.jna.platform.win32.WinBase
 import com.sun.jna.platform.win32.WinNT
 import com.sun.jna.ptr.IntByReference
 import com.sun.jna.win32.StdCallLibrary
@@ -206,15 +205,7 @@ class NamedPipeStallTest {
         }
     }
 
-    private interface TestWriteApi : StdCallLibrary {
-        fun WriteFile(
-            hFile: WinNT.HANDLE,
-            buffer: ByteArray,
-            bytesToWrite: Int,
-            bytesWritten: IntByReference,
-            overlapped: WinBase.OVERLAPPED,
-        ): Boolean
-    }
+    private interface TestWriteApi : StdCallLibrary
 
     private companion object {
         private const val TEST_PIPE = "NotifyRelaySceneStallTest"

@@ -4,10 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import com.xzyht.notifyrelay.feature.appslist.AppIconRepository
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import notifyrelay.base.util.AppListHelper
 
 /**
@@ -30,51 +27,6 @@ internal class AppIconPreloader(
     private val cache: MutableStateFlow<Map<String, Pair<String, Bitmap?>>>,
     private val iconLoading: MutableSet<String>,
 ) {
-    /**
-     * 批量预加载图标（已缓存或在途的包名会跳过）。
-     *
-     * @param packageNames 目标包名列表。
-     * @param excludeUnknownApp 是否排除 `"(未知应用)"` 这一占位包名（超级岛历史需要）。
-     */
-    fun preload(
-        packageNames: List<String>,
-        excludeUnknownApp: Boolean = false,
-    ) {
-        val targets = packageNames.filter { it.isNotBlank() && (!excludeUnknownApp || it != "(未知应用)") }
-        if (targets.isEmpty()) return
-
-        val toLoad =
-            synchronized(iconLoading) {
-                val cached = cache.value
-                val loadTargets =
-                    targets.filter { pkg ->
-                        !iconLoading.contains(pkg) && cached[pkg] == null
-                    }
-                iconLoading.addAll(loadTargets)
-                loadTargets
-            }
-
-        if (toLoad.isEmpty()) return
-
-        scope.launch(Dispatchers.IO) {
-            try {
-                val updates = mutableMapOf<String, Pair<String, Bitmap?>>()
-                for (packageName in toLoad) {
-                    updates[packageName] = getAppNameAndIcon(packageName)
-                }
-                if (updates.isNotEmpty()) {
-                    cache.update { current ->
-                        current + updates
-                    }
-                }
-            } finally {
-                synchronized(iconLoading) {
-                    iconLoading.removeAll(toLoad)
-                }
-            }
-        }
-    }
-
     private suspend fun getAppNameAndIcon(packageName: String): Pair<String, Bitmap?> {
         val name = AppListHelper.getApplicationLabel(application, packageName)
         val icon: Bitmap? =

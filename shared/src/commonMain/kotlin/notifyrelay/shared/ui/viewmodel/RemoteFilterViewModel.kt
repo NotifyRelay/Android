@@ -178,13 +178,4 @@ class RemoteFilterViewModel(
     fun loadApps() {
         viewModelScope.launch { appsPort.load() }
     }
-
-    fun loadIcon(
-        packageName: String,
-        onResult: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
-    ) {
-        viewModelScope.launch {
-            onResult(runCatching { iconPort.localIcon(packageName) }.getOrNull())
-        }
-    }
 }

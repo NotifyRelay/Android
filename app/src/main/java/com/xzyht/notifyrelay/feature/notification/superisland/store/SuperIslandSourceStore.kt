@@ -273,9 +273,6 @@ internal object SuperIslandSourceStore {
         version: Long,
     ): Boolean = sourceVersions[sourceId]?.get() == version
 
-    /** 当前版本号（供 [ReplicaTtlRegistry.markSourceClosed] 快照「关闭时的版本」）。 */
-    fun currentVersion(sourceId: String): Long? = sourceVersions[sourceId]?.get()
-
     fun cancelTimeoutJob(sourceId: String) {
         timeoutJobs.remove(sourceId)?.cancel()
     }
@@ -400,15 +397,5 @@ internal object SuperIslandSourceStore {
             store.remove(sourceId) != null
         } catch (_: Exception) {
             false
-        }
-
-    /**
-     * 获取指定sourceId的状态，用于外部查询当前状态
-     */
-    fun getState(sourceId: String): DiffSystem.State? =
-        try {
-            store[sourceId]
-        } catch (_: Exception) {
-            null
         }
 }

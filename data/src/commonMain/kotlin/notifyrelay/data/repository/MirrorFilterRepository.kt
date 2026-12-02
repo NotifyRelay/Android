@@ -21,12 +21,6 @@ object MirrorFilterRepository {
             DatabaseRepository.getInstance().getAllMirrorFilterPackages()
         }
 
-    /** 已启用的包名。 */
-    suspend fun getEnabled(): List<String> =
-        withContext(Dispatchers.IO) {
-            DatabaseRepository.getInstance().getEnabledMirrorFilterPackages()
-        }
-
     /** 新增或更新条目（启用状态一并写入）。 */
     suspend fun upsert(
         packageName: String,

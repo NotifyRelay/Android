@@ -169,23 +169,6 @@ internal object InstalledAppsRepository {
     }
 
     /**
-     * 获取本机已安装和已缓存图标的包名集合。
-     *
-     * @param context Android 上下文，用于获取已安装应用列表和访问数据库
-     * @return 已安装和已缓存图标的包名集合
-     */
-    suspend fun getInstalledAndCachedPackageNames(context: Context): Set<String> {
-        val installedPackages = getInstalledPackageNames(context)
-        val cachedIconPackages = mutableSetOf<String>()
-        // 从数据库获取所有应用包名
-        val apps = DatabaseRepository.getInstance().getAllApps().first()
-        apps.forEach {
-            cachedIconPackages.add(it.packageName)
-        }
-        return installedPackages + cachedIconPackages
-    }
-
-    /**
      * 检查应用数据（应用列表）是否已加载。
      *
      * @return 如果已加载返回 true，否则返回 false。
@@ -198,23 +181,9 @@ internal object InstalledAppsRepository {
     /**
      * 获取已安装应用包名集合（同步返回）。
      *
-     * @param context Android 上下文（未使用，仅为 API 对称性保留）。
      * @return 当前已安装应用包名集合，若尚未加载返回空集合。
      */
-    fun getInstalledPackageNames(context: Context): Set<String> = _apps.value.map { it.packageName }.toSet()
-
-    /**
-     * 异步获取已安装应用包名集合（确保在返回前数据已加载）。
-     *
-     * @param context Android 上下文，用于在必要时调用 [loadApps] 加载数据。
-     * @return 已安装应用的包名集合（非空）。
-     */
-    suspend fun getInstalledPackageNamesAsync(context: Context): Set<String> {
-        if (!isDataLoaded()) {
-            loadApps(context)
-        }
-        return getInstalledPackageNames(context)
-    }
+    fun getInstalledPackageNames(): Set<String> = _apps.value.map { it.packageName }.toSet()
 
     /**
      * 同步获取已安装应用包名集合。如果尚未加载，则会在当前线程同步加载数据（阻塞）。
@@ -231,6 +200,6 @@ internal object InstalledAppsRepository {
                 loadApps(context)
             }
         }
-        return getInstalledPackageNames(context)
+        return getInstalledPackageNames()
     }
 }

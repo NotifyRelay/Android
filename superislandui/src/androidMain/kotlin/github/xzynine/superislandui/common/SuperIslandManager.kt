@@ -4,9 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
-import android.net.Uri
-import android.os.Bundle
-import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.core.graphics.drawable.toBitmap
 import github.xzynine.superislandui.model.core.SuperIslandData
@@ -35,32 +32,6 @@ object SuperIslandManager {
             Storage.getBoolean(STORAGE_KEY, true)
         } catch (_: Exception) {
             true
-        }
-
-    /**
-     * 获取焦点通知协议版本：Settings.System.getInt(notification_focus_protocol)
-     */
-    fun getFocusProtocolVersion(context: Context): Int =
-        try {
-            Settings.System.getInt(context.contentResolver, "notification_focus_protocol", 0)
-        } catch (e: Exception) {
-            Logger.w("超级岛", "超级岛: 获取聚焦协议版本失败: ${e.message}")
-            0
-        }
-
-    /**
-     * 调用 content://miui.statusbar.notification.public canShowFocus 判断应用是否有焦点通知权限
-     */
-    fun hasFocusPermission(context: Context): Boolean =
-        try {
-            val uri = Uri.parse("content://miui.statusbar.notification.public")
-            val extras = Bundle()
-            extras.putString("package", context.packageName)
-            val bundle = context.contentResolver.call(uri, "canShowFocus", null, extras)
-            bundle?.getBoolean("canShowFocus", false) ?: false
-        } catch (e: Exception) {
-            Logger.w("超级岛", "超级岛: 查询应用聚焦权限失败: ${e.message}")
-            false
         }
 
     /**

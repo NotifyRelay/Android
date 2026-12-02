@@ -139,18 +139,4 @@ object MessageSender {
         title: String?,
         text: String?,
     ) = HighPriorityNotifier.send(context, title, text)
-
-    /**
-     * 检查是否有可用的设备
-     * @param deviceManager 设备管理器
-     * @return 是否有可用的设备
-     */
-    fun hasAvailableDevices(deviceManager: DeviceMessagePort): Boolean = deviceManager.devices.value.isNotEmpty()
-
-    /**
-     * 检查消息是否有效
-     * @param message 消息内容
-     * @return 消息是否有效
-     */
-    fun isValidMessage(message: String?): Boolean = !message.isNullOrBlank()
 }

@@ -20,11 +20,11 @@ class AndroidAppIconPort(
 
     override suspend fun localIcon(packageName: String): ImageBitmap? = AppIconRepository.getAppIconAsync(context, packageName)?.asImageBitmap()
 
-    override suspend fun externalIcon(packageName: String): ImageBitmap? = AppIconRepository.getExternalAppIcon(context, packageName)?.asImageBitmap()
+    override suspend fun externalIcon(packageName: String): ImageBitmap? = AppIconRepository.getExternalAppIcon(packageName)?.asImageBitmap()
 
     override suspend fun externalIcons(packageNames: List<String>): Map<String, ImageBitmap?> =
         AppIconRepository
-            .getExternalAppIcons(context, packageNames)
+            .getExternalAppIcons(packageNames)
             .mapValues { (_, icon) -> icon?.asImageBitmap() }
 
     override suspend fun iconWithAutoRequest(
@@ -41,7 +41,6 @@ class AndroidAppIconPort(
         deviceUuid: String,
     ) {
         AppIconRepository.cacheExternalAppIcon(
-            context,
             packageName,
             icon?.asAndroidBitmap(),
             deviceUuid,

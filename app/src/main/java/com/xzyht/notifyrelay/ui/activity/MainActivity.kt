@@ -60,7 +60,7 @@ class MainActivity : FragmentActivity() {
             val targetDevice = devices.find { it.ip == deviceIp }
             if (targetDevice != null) {
                 Logger.d("MainActivity", "发送应用启动请求: $packageName 到 ${targetDevice.displayName}, displayId: $displayId")
-                AppLaunchManager.sendAppLaunchRequest(this, deviceManager, targetDevice, packageName, displayId)
+                AppLaunchManager.sendAppLaunchRequest(deviceManager, targetDevice, packageName, displayId)
             } else {
                 Logger.w("MainActivity", "未找到目标设备: $deviceIp")
             }

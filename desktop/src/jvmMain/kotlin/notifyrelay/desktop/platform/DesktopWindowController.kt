@@ -61,12 +61,6 @@ class DesktopWindowController(
         }
     }
 
-    /** 显示与隐藏互切。 */
-    fun toggleWindow() {
-        val current = window ?: return
-        if (current.isVisible) hideWindow() else showWindow()
-    }
-
     /** 退出应用。 */
     fun exit() {
         exiting = true

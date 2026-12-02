@@ -185,18 +185,4 @@ internal object DesktopMediaRemoteHandler {
             ?.jsonPrimitive
             ?.content
             ?.takeIf { it.isNotBlank() }
-
-    /** 读取 JSON 对象的整数字段；缺失或不可解析时为 0。 */
-    private fun JsonObject.longField(field: String): Long =
-        (this[field] as? kotlinx.serialization.json.JsonPrimitive)
-            ?.content
-            ?.toLongOrNull()
-            ?: 0L
-
-    /** 读取 JSON 对象的整数字段；缺失或不可解析时为 0。 */
-    private fun JsonObject.intField(field: String): Int =
-        (this[field] as? kotlinx.serialization.json.JsonPrimitive)
-            ?.content
-            ?.toIntOrNull()
-            ?: 0
 }

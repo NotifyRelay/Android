@@ -50,9 +50,6 @@ object SharedScrcpyIcon {
     @Composable
     fun vector(): ImageVector = vectorResource(Res.drawable.ic_screen_mirroring)
 
-    /** 同步取已缓存的矢量字节；首次调用返回 null。 */
-    fun bytesOrNull(): ByteArray? = cachedBytes
-
     /** 读取矢量字节；失败时返回 null。 */
     suspend fun bytes(): ByteArray? {
         cachedBytes?.let { return it }

@@ -1,6 +1,5 @@
 package notifyrelay.data.database.repository
 
-import androidx.paging.PagingSource
 import androidx.room.execSQL
 import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
@@ -200,11 +199,6 @@ open class DatabaseRepository(
     }
 
     /**
-     * 获取通知记录的分页数据源
-     */
-    fun getNotificationPagingSourceByDevice(deviceUuid: String): PagingSource<Int, NotificationRecordEntity> = notificationRecordDao.getPagingSourceByDevice(deviceUuid)
-
-    /**
      * 一次取某设备每个包名前 [perPackageLimit] 条的记录，并带出组内总数与组内序号。
      *
      * 分组列表只需要每组前几条，本方法把「分组统计 + 组内预览」收敛成一次查询。
@@ -238,16 +232,6 @@ open class DatabaseRepository(
     suspend fun getPackageCountByDevice(deviceUuid: String): List<PackageCount> = notificationRecordDao.getPackageCountByDevice(deviceUuid)
 
     /**
-     * 获取所有通知记录
-     */
-    suspend fun getAllNotifications(): List<NotificationRecordEntity> = notificationRecordDao.getAll()
-
-    /**
-     * 根据key获取通知记录
-     */
-    suspend fun getNotificationByKey(key: String): NotificationRecordEntity? = notificationRecordDao.getByKey(key)
-
-    /**
      * 保存通知记录
      */
     suspend fun saveNotification(record: NotificationRecordEntity) {
@@ -259,13 +243,6 @@ open class DatabaseRepository(
      */
     suspend fun saveNotifications(records: List<NotificationRecordEntity>) {
         notificationRecordDao.insertAll(records)
-    }
-
-    /**
-     * 删除通知记录
-     */
-    suspend fun deleteNotification(record: NotificationRecordEntity) {
-        notificationRecordDao.delete(record)
     }
 
     /**
@@ -281,18 +258,6 @@ open class DatabaseRepository(
     suspend fun deleteNotificationsByDevice(deviceUuid: String) {
         notificationRecordDao.deleteByDevice(deviceUuid)
     }
-
-    /**
-     * 删除指定时间之前的通知记录
-     */
-    suspend fun deleteOldNotifications(timeThreshold: Long) {
-        notificationRecordDao.deleteOldRecords(timeThreshold)
-    }
-
-    /**
-     * 获取设备的通知记录数量
-     */
-    suspend fun getNotificationCountByDevice(deviceUuid: String): Int = notificationRecordDao.countByDevice(deviceUuid)
 
     /**
      * 取指定时刻之后、同一包名的记录，按时间倒序限制条数。
@@ -348,22 +313,6 @@ open class DatabaseRepository(
     ) {
         notificationRecordDao.insert(record)
         deleteOldestNotificationsByPackageAndDevice(record.packageName, record.deviceUuid, maxCountPerPackage)
-    }
-
-    /**
-     * 批量保存通知记录并限制每个包名的通知数量
-     */
-    suspend fun saveNotificationsWithLimit(
-        records: List<NotificationRecordEntity>,
-        maxCountPerPackage: Int = 80,
-    ) {
-        notificationRecordDao.insertAll(records)
-        // 对每个唯一的包名和设备组合进行限制
-        val packageDevicePairs = records.groupBy { Pair(it.packageName, it.deviceUuid) }
-        for (pair in packageDevicePairs.keys) {
-            val (packageName, deviceUuid) = pair
-            deleteOldestNotificationsByPackageAndDevice(packageName, deviceUuid, maxCountPerPackage)
-        }
     }
 
     // 超级岛历史记录相关方法
@@ -446,21 +395,7 @@ open class DatabaseRepository(
      */
     suspend fun getSuperIslandHistoryFull(): List<SuperIslandHistoryEntity> = superIslandHistoryDao.getAllHistory()
 
-    /**
-     * 获取每个特征ID对应的最新一条超级岛历史记录
-     * 用于去重显示，避免重复数据
-     */
-    suspend fun getLatestSuperIslandHistoryByFeature(): List<SuperIslandHistoryEntity> {
-        // 直接使用数据库层面的去重查询
-        return superIslandHistoryDao.getLatestByDistinctFeatureId()
-    }
-
     // 删除不需要的isSameContent方法，因为现在使用数据库层面的去重
-
-    /**
-     * 根据特征ID获取最新的超级岛历史记录
-     */
-    suspend fun getLatestSuperIslandHistoryByFeatureId(featureId: String): SuperIslandHistoryEntity? = superIslandHistoryDao.getLatestByFeatureId(featureId)
 
     /**
      * 按事件身份查找既有历史，返回其 id。
@@ -515,19 +450,6 @@ open class DatabaseRepository(
     }
 
     /**
-     * 根据特征ID和内容更新或插入超级岛历史记录
-     * 相同特征ID但内容不同的记录会被保留
-     */
-    suspend fun upsertSuperIslandHistoryByFeatureAndContent(history: SuperIslandHistoryEntity) {
-        superIslandHistoryDao.upsertByFeatureAndContent(history)
-    }
-
-    /**
-     * 根据特征ID获取最新的超级岛历史记录
-     */
-    suspend fun getSuperIslandHistoryByFeatureId(featureId: String): List<SuperIslandHistoryEntity> = superIslandHistoryDao.getAllHistory().filter { it.featureId == featureId }
-
-    /**
      * 清空所有超级岛历史记录
      */
     suspend fun clearSuperIslandHistory() {
@@ -541,24 +463,12 @@ open class DatabaseRepository(
     suspend fun getSuperIslandHistoryById(id: Long): SuperIslandHistoryEntity? = superIslandHistoryDao.getById(id)?.let { attachImages(listOf(it)).first() }
 
     /**
-     * 获取指定 id 的 rawPayload（仅字符串），按需使用以减少内存峰值
-     */
-    suspend fun getRawPayloadById(id: Long): String? = superIslandHistoryDao.getRawPayloadById(id)
-
-    /**
      * 删除旧的超级岛历史记录，只保留最新的指定数量记录
      */
     suspend fun deleteOldSuperIslandHistory(keepCount: Int) {
         superIslandHistoryDao.deleteOldestRecords(keepCount)
         // 被裁掉的历史留下的图片没有其他引用，一并回收
         pruneUnreferencedSuperIslandImages()
-    }
-
-    /**
-     * 删除单条超级岛历史记录
-     */
-    suspend fun deleteSuperIslandHistory(history: SuperIslandHistoryEntity) {
-        superIslandHistoryDao.delete(history)
     }
 
     /**
@@ -660,14 +570,6 @@ open class DatabaseRepository(
      * 根据图片ID获取原始数据
      */
     suspend fun resolveSuperIslandImageById(imageId: Long): String? = superIslandImageDao.getImageDataById(imageId)
-
-    /**
-     * 根据包名与图片键获取原始数据
-     */
-    suspend fun resolveSuperIslandImageByBinding(
-        packageName: String,
-        imageKey: String,
-    ): String? = superIslandImageDao.getImageDataByBinding(packageName, imageKey)
 
     /**
      * 删除已无历史引用的超级岛图片。
@@ -795,38 +697,9 @@ open class DatabaseRepository(
     }
 
     /**
-     * 删除应用
-     */
-    suspend fun deleteApp(app: AppEntity) {
-        appDao.delete(app)
-    }
-
-    /**
-     * 根据包名删除应用
-     */
-    suspend fun deleteAppByPackageName(packageName: String) {
-        appDao.deleteByPackageName(packageName)
-    }
-
-    /**
      * 取指定来源设备登记过的应用关联（用于「历史出现过」的应用列表）。
      */
     suspend fun getAppDeviceLinks(deviceUuid: String): List<AppDeviceEntity> = appDeviceDao.getByDeviceUuid(deviceUuid).first()
-
-    /**
-     * 获取缺失图标的应用
-     */
-    fun getIconMissingApps() = appDao.getIconMissingApps()
-
-    /**
-     * 更新应用图标
-     */
-    suspend fun updateAppIcon(
-        packageName: String,
-        iconBytes: ByteArray,
-    ) {
-        appDao.updateIcon(packageName, iconBytes, System.currentTimeMillis())
-    }
 
     /**
      * 标记应用图标为缺失
@@ -834,11 +707,6 @@ open class DatabaseRepository(
     suspend fun markAppIconAsMissing(packageName: String) {
         appDao.markIconAsMissing(packageName, System.currentTimeMillis())
     }
-
-    /**
-     * 获取过期的应用数据
-     */
-    suspend fun getExpiredApps(expiryTime: Long): List<AppEntity> = appDao.getExpiredApps(expiryTime)
 
     // 应用设备关联相关方法
 
@@ -863,21 +731,6 @@ open class DatabaseRepository(
     fun getAllAppDeviceAssociations() = appDeviceDao.getAll()
 
     /**
-     * 检查应用与设备是否存在关联
-     */
-    suspend fun checkAppDeviceAssociation(
-        packageName: String,
-        deviceUuid: String,
-    ): AppDeviceEntity? = appDeviceDao.getByPackageNameAndDeviceUuid(packageName, deviceUuid)
-
-    /**
-     * 保存应用设备关联
-     */
-    suspend fun saveAppDeviceAssociation(appDevice: AppDeviceEntity) {
-        appDeviceDao.insert(appDevice)
-    }
-
-    /**
      * 批量保存应用设备关联
      */
     suspend fun saveAppDeviceAssociations(appDevices: List<AppDeviceEntity>) {
@@ -885,34 +738,10 @@ open class DatabaseRepository(
     }
 
     /**
-     * 删除应用设备关联
-     */
-    suspend fun deleteAppDeviceAssociation(appDevice: AppDeviceEntity) {
-        appDeviceDao.delete(appDevice)
-    }
-
-    /**
-     * 根据包名删除应用设备关联
-     */
-    suspend fun deleteAppDeviceAssociationsByPackageName(packageName: String) {
-        appDeviceDao.deleteByPackageName(packageName)
-    }
-
-    /**
      * 根据设备UUID删除应用设备关联
      */
     suspend fun deleteAppDeviceAssociationsByDeviceUuid(deviceUuid: String) {
         appDeviceDao.deleteByDeviceUuid(deviceUuid)
-    }
-
-    /**
-     * 根据包名和设备UUID删除应用设备关联
-     */
-    suspend fun deleteAppDeviceAssociation(
-        packageName: String,
-        deviceUuid: String,
-    ) {
-        appDeviceDao.deleteByPackageNameAndDeviceUuid(packageName, deviceUuid)
     }
 
     /** 判断是否为「表不存在」错误：迁移已完成后访问临时表属幂等场景。 */

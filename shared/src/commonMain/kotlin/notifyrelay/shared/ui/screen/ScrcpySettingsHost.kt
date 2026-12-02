@@ -1,10 +1,6 @@
 package notifyrelay.shared.ui.screen
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
-import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.ScrollableTopAppBarPage
 import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
 import notifyrelay.shared.ui.port.ScrcpySettingsPort
@@ -26,10 +22,4 @@ fun ScrcpySettingsHost(
 ) {
     val settingsPort = requireNotNull(LocalScrcpySettingsPort.current) { "LocalScrcpySettingsPort 未提供" }
     ScrollableTopAppBarPage(title = title, onBack = onBack) { content(settingsPort) }
-}
-
-/** 配置页正文的列表容器：无外层内边距、无顶栏联动。 */
-@Composable
-fun ScrcpySettingsList(content: LazyListScope.() -> Unit) {
-    AppPageLazyColumn(contentPadding = PaddingValues(0.dp), scrollBehavior = null, content = content)
 }

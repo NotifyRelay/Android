@@ -16,9 +16,6 @@ import notifyrelay.domain.platform.FormFactorPortRegistry
 object SuperIslandConfigUtils {
     private const val TAG = "SuperIslandConfigUtils"
 
-    /** 浮窗兼容开关的默认值。 */
-    fun defaultFloatingWindowEnabled(): Boolean = SuperIslandConfigPolicy.defaultFloatingWindowEnabled(FormFactorPortRegistry.current)
-
     /** 浮窗功能是否开启。 */
     fun isFloatingWindowEnabled(context: Context): Boolean = SuperIslandConfigPolicy.isFloatingWindowEnabled(FormFactorPortRegistry.current)
 
@@ -81,10 +78,4 @@ object SuperIslandConfigUtils {
             Logger.w(TAG, "规范信息注入模式无效，已重置为 Live Updates")
         }
     }
-
-    /** 镜像应用过滤是否开启。 */
-    fun isMirrorFilterEnabled(): Boolean = SuperIslandConfigPolicy.isMirrorFilterEnabled()
-
-    /** 设置镜像应用过滤。 */
-    fun setMirrorFilterEnabled(enabled: Boolean) = SuperIslandConfigPolicy.setMirrorFilterEnabled(enabled)
 }

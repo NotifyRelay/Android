@@ -199,17 +199,6 @@ object FcitxClipboardManager {
         return true
     }
 
-    fun checkPairingStatus(context: Context): Boolean =
-        try {
-            if (pairingService == null) bindService(context)
-            val result = pairingService?.isAppPaired(context.packageName) ?: false
-            isPaired = result
-            result
-        } catch (e: Exception) {
-            Logger.e(TAG, "检查 Fcitx5 配对状态失败", e)
-            false
-        }
-
     fun decryptClipboardData(
         context: Context,
         encryptedData: ByteArray,

@@ -131,9 +131,6 @@ internal class KeyboardHookBridge(
         return ok
     }
 
-    /** 钩子是否已安装。 */
-    fun isInstalled(): Boolean = hook != null
-
     /**
      * 泵一次消息循环。
      *

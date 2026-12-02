@@ -266,14 +266,6 @@ object NotificationRepository {
         NotificationCacheCleaner.registerCacheCleaner(cleaner)
     }
 
-    private fun clearProcessedCache(notificationKeys: Set<String>) {
-        NotificationCacheCleaner.clearProcessedCache(notificationKeys)
-    }
-
-    private fun clearProcessedCacheAll() {
-        NotificationCacheCleaner.clearProcessedCacheAll()
-    }
-
     private suspend fun cleanupOldNotifications(context: Context) {
         NotificationCacheCleaner.cleanupOldNotifications(context, deviceList)
     }

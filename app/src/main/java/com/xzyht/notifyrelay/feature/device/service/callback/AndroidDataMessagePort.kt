@@ -107,7 +107,7 @@ class AndroidDataMessagePort(
         device: DeviceInfo,
         payload: String,
     ) {
-        AppLaunchManager.handleAppLaunchRequest(payload, deviceManager, device, context)
+        AppLaunchManager.handleAppLaunchRequest(payload, context)
     }
 
     override fun onSuperIsland(

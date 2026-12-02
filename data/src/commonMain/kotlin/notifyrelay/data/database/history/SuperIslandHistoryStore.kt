@@ -10,8 +10,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import notifyrelay.base.log.Logger
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import notifyrelay.data.database.repository.DatabaseRepository
-import notifyrelay.data.platform.LegacyStoragePort
-import notifyrelay.data.platform.LegacyStoragePortRegistry
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 
 /**
@@ -159,30 +157,6 @@ object SuperIslandHistoryStore {
                 Logger.w(TAG, "清空超级岛历史失败", e)
             }
         }
-    }
-
-    /**
-     * 迁移旧版本写在应用私有目录的图片文件。
-     *
-     * 平台未注入 [LegacyStoragePort] 或不存在旧文件时跳过；
-     * 迁移完成标记由调用方写入偏好。
-     */
-    suspend fun migrateLegacyImages(): Boolean {
-        val port = LegacyStoragePortRegistry.current ?: return false
-        val raw = port.readFile(LEGACY_IMAGE_STORE_FILE) ?: return false
-        val images = parseLegacyImages(raw)
-        if (images.isEmpty()) {
-            port.deleteFile(LEGACY_IMAGE_STORE_FILE)
-            return true
-        }
-        val repo = DatabaseRepository.getInstance()
-        val now = System.currentTimeMillis()
-        for ((hash, data) in images) {
-            if (hash.isBlank() || data.isBlank()) continue
-            repo.upsertSuperIslandImage(hash, data, now)
-        }
-        port.deleteFile(LEGACY_IMAGE_STORE_FILE)
-        return true
     }
 
     private fun parseLegacyImages(raw: String): Map<String, String> =

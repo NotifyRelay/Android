@@ -63,13 +63,11 @@ internal object AppIconRepository {
     /**
      * 缓存外部应用的图标（数据库存储），用于保存未安装应用或来自远端的图标数据。
      *
-     * @param context Android 上下文，用于访问数据库（非空）。
      * @param packageName 外部应用的包名（用于作为键）。
      * @param icon 要缓存的 Bitmap，若为 null 则只在数据库中移除对应条目。
      * @param deviceUuid 设备UUID，用于关联应用与设备
      */
     suspend fun cacheExternalAppIcon(
-        context: Context,
         packageName: String,
         icon: Bitmap?,
         deviceUuid: String,
@@ -122,12 +120,10 @@ internal object AppIconRepository {
     /**
      * 获取外部应用图标（从数据库加载）。
      *
-     * @param context Android 上下文，用于访问数据库（非空）。
      * @param packageName 目标应用包名。
      * @return 若存在则返回 Bitmap，否则返回 null。
      */
     suspend fun getExternalAppIcon(
-        context: Context,
         packageName: String,
     ): Bitmap? {
         // 从数据库获取应用信息
@@ -144,12 +140,10 @@ internal object AppIconRepository {
     /**
      * 批量获取外部应用图标（从数据库加载）。
      *
-     * @param context Android 上下文，用于访问数据库（非空）。
      * @param packageNames 目标应用包名列表。
      * @return 包名到图标的映射，若不存在则对应值为 null。
      */
     suspend fun getExternalAppIcons(
-        context: Context,
         packageNames: List<String>,
     ): Map<String, Bitmap?> {
         // 从数据库批量获取应用信息

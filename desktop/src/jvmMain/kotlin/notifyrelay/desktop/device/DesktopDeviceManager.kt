@@ -379,16 +379,6 @@ class DesktopDeviceManager(
     /** 注销电源状态监听。 */
     fun stopPowerMonitor() = PowerStatusMonitor.stop()
 
-    /** 启动设备发现（周期性广播）。 */
-    fun startDiscovery() {
-        NativeCore.periodicBroadcast(1, localUuid, localDisplayName, BatteryLevel.signedPercent(), "pc")
-    }
-
-    /** 停止设备发现。 */
-    fun stopDiscovery() {
-        NativeCore.periodicBroadcast(0)
-    }
-
     /**
      * 对新上线的已配对设备自动请求应用列表。
      *

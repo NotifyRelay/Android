@@ -54,24 +54,6 @@ class SystemStateMonitor(
         registerBatteryChangeReceiver()
     }
 
-    /** 注销全部广播监听。 */
-    fun unregister() {
-        lockStateReceiver?.let {
-            try {
-                context.unregisterReceiver(it)
-            } catch (_: Exception) {
-            }
-        }
-        lockStateReceiver = null
-        batteryReceiver?.let {
-            try {
-                context.unregisterReceiver(it)
-            } catch (_: Exception) {
-            }
-        }
-        batteryReceiver = null
-    }
-
     private fun registerLockStateReceiver() {
         if (lockStateReceiver != null) return
         lockStateReceiver =

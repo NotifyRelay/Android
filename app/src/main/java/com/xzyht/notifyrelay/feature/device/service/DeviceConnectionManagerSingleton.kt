@@ -10,7 +10,6 @@ import notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
 import notifyrelay.domain.feature.device.service.contract.DeviceSendPort
 import notifyrelay.domain.feature.device.service.contract.HandshakeWaiterPort
-import notifyrelay.domain.feature.device.service.contract.NotificationDataPort
 
 /**
  * 设备域的装配入口（组合根）。
@@ -48,11 +47,6 @@ object DeviceConnectionManagerSingleton {
     fun getDeviceChat(context: Context): DeviceChatPort = shared(context)
 
     /**
-     * 通知数据订阅端口。
-     */
-    fun getNotificationData(context: Context): NotificationDataPort = shared(context)
-
-    /**
      * 设备发送端口。
      */
     fun getDeviceSend(context: Context): DeviceSendPort = shared(context)
@@ -71,13 +65,6 @@ object DeviceConnectionManagerSingleton {
      * Rust 心跳「状态查询」响应器（超级岛/媒体会话）。
      */
     fun getStateQueryResponder(context: Context): StateQueryResponder = shared(context).stateQueryResponder
-
-    /**
-     * 清除实例（仅在测试时使用）。
-     */
-    fun clearDeviceManager() {
-        sharedDeviceManager = null
-    }
 
     private fun shared(context: Context): DeviceConnectionManager =
         sharedDeviceManager ?: synchronized(this) {

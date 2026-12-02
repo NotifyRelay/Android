@@ -329,57 +329,6 @@ class FloatingWindowManager {
     }
 
     /**
-     * 设置条目重叠状态
-     */
-    fun setEntryOverlapping(
-        key: String,
-        isOverlapping: Boolean,
-    ) {
-        val entryWithTimestamp = entriesMap[key]
-        if (entryWithTimestamp != null) {
-            val currentEntry = entryWithTimestamp.entry
-
-            // 如果状态没有变化，直接返回
-            if (currentEntry.isOverlapping == isOverlapping) {
-                return
-            }
-
-            val updatedEntry = currentEntry.copy(isOverlapping = isOverlapping)
-            // 保留初始时间戳，只更新entry和timestamp
-            val updatedWithTimestamp =
-                entryWithTimestamp.copy(
-                    entry = updatedEntry,
-                    timestamp = System.currentTimeMillis(),
-                )
-            entriesMap[key] = updatedWithTimestamp
-
-            updateEntriesList()
-        }
-    }
-
-    /**
-     * 清除所有条目的重叠状态
-     */
-    fun clearAllEntriesOverlapping() {
-        val updatedEntriesMap =
-            entriesMap.mapValues { (_, entryWithTimestamp) ->
-                val currentEntry = entryWithTimestamp.entry
-                if (currentEntry.isOverlapping) {
-                    val updatedEntry = currentEntry.copy(isOverlapping = false)
-                    entryWithTimestamp.copy(
-                        entry = updatedEntry,
-                        timestamp = System.currentTimeMillis(),
-                    )
-                } else {
-                    entryWithTimestamp
-                }
-            }
-        entriesMap.clear()
-        entriesMap.putAll(updatedEntriesMap)
-        updateEntriesList()
-    }
-
-    /**
      * 更新条目的实际高度。
      *
      * 尺寸形变期间该回调每帧触发：变化小于 [heightUpdateThresholdPx] 时忽略，
@@ -435,11 +384,6 @@ class FloatingWindowManager {
             onEntriesEmpty?.invoke()
         }
     }
-
-    /**
-     * 获取条目数量
-     */
-    fun getEntryCount(): Int = entriesMap.size
 
     /**
      * 清空所有条目

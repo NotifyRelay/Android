@@ -414,10 +414,6 @@ object PermissionHelper {
 
         fun isForeground(): Boolean = isForeground
 
-        fun addListener(listener: (Boolean) -> Unit) {
-            listeners.add(listener)
-        }
-
         fun removeListener(listener: (Boolean) -> Unit) {
             listeners.remove(listener)
         }

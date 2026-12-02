@@ -14,8 +14,6 @@ object AppLaunchManager {
 
     fun handleAppLaunchRequest(
         decrypted: String,
-        deviceManager: DeviceAuthTablePort,
-        source: DeviceInfo,
         context: Context,
     ) {
         try {
@@ -58,7 +56,6 @@ object AppLaunchManager {
     }
 
     fun sendAppLaunchRequest(
-        context: Context,
         deviceManager: DeviceAuthTablePort,
         target: DeviceInfo,
         packageName: String,
