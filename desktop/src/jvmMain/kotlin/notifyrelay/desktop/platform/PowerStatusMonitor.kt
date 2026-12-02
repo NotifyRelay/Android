@@ -172,24 +172,17 @@ internal object PowerStatusMonitor {
         listener = null
     }
 
-    /** Win32 GUID；字段布局与规范一致（data1 4 字节 / data2、data3 各 2 字节 / data4 8 字节）。 */
+    /**
+     * Win32 GUID；字段布局与规范一致（data1 4 字节 / data2、data3 各 2 字节 / data4 8 字节）。
+     *
+     * 四个字段由 JNA 按 [Structure.FieldOrder] 反射读写，Kotlin 侧不直接引用，
+     * 因此保持为公开的 @JvmField 构造属性。
+     */
     @Structure.FieldOrder("data1", "data2", "data3", "data4")
     internal class Guid(
-        data1: Int,
-        data2: Short,
-        data3: Short,
-        data4: ByteArray,
-    ) : Structure() {
-        @JvmField
-        var data1: Int = data1
-
-        @JvmField
-        var data2: Short = data2
-
-        @JvmField
-        var data3: Short = data3
-
-        @JvmField
-        var data4: ByteArray = data4
-    }
+        @JvmField var data1: Int,
+        @JvmField var data2: Short,
+        @JvmField var data3: Short,
+        @JvmField var data4: ByteArray,
+    ) : Structure()
 }

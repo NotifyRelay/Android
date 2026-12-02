@@ -43,7 +43,6 @@ fun DeviceListPairingCodeDialog(
         PairingCodeDialog(
             mode = PairingMode.SERVER_MODE,
             deviceManager = deviceManager,
-            pairingCode = state.serverPairingCode,
             show = state.showPairingCodeDialog,
             onDismiss = {
                 deviceManager.cancelPendingPairing()

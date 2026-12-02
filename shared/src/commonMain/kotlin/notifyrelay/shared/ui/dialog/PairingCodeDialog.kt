@@ -61,7 +61,6 @@ fun PairingCodeDialog(
     mode: PairingMode,
     deviceManager: DevicePairingPort,
     targetDevice: DeviceInfo? = null,
-    pairingCode: String = "",
     show: Boolean,
     onDismiss: () -> Unit,
     onPairingComplete: (success: Boolean, message: String) -> Unit = { _, _ -> },
