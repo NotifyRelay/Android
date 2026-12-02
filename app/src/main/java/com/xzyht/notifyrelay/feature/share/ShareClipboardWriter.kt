@@ -68,7 +68,6 @@ object ShareClipboardWriter {
                     )
                 manager.setPrimaryClip(ClipData.newUri(appContext.contentResolver, "synced_image", uri))
             }
-            else -> Unit
         }
     }
 }

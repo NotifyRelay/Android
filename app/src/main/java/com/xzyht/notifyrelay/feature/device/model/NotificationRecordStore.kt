@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.device.model
 
-import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import notifyrelay.data.database.entity.NotificationRecordEntity
@@ -74,7 +73,7 @@ class NotificationRecordStore private constructor() {
         @Volatile
         private var instance: NotificationRecordStore? = null
 
-        fun getInstance(context: Context): NotificationRecordStore =
+        fun getInstance(): NotificationRecordStore =
             instance ?: synchronized(this) {
                 instance ?: NotificationRecordStore().also { instance = it }
             }

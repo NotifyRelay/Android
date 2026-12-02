@@ -29,9 +29,6 @@ object SuperIslandExtrasCore {
     /** 图片资源 key 前缀（规范要求） */
     const val PIC_KEY_PREFIX = "miui.focus.pic_"
 
-    /** Action key 前缀（规范要求） */
-    const val ACTION_KEY_PREFIX = "miui.focus.action_"
-
     /**
      * 写入图片资源：仅接受 `miui.focus.pic_` 前缀的 key，同时写入独立 extra 与 [KEY_PICS] 容器。
      * @return 实际写入的图片数量

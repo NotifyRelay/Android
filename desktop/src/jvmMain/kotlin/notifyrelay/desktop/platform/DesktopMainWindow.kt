@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,7 +117,7 @@ internal fun DesktopMainWindow(
  * @param icon 标题图标；null 时不显示。
  */
 @Composable
-private fun ColumnScope.DesktopCaptionBar(
+private fun DesktopCaptionBar(
     title: String,
     icon: ImageBitmap?,
 ) {

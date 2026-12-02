@@ -54,7 +54,7 @@ object NotificationRepository {
         // 只允许刷新 currentDevice 的内容，禁止外部刷新非 currentDevice
         val realKey = currentDevice
         try {
-            val store = NotificationRecordStore.getInstance(context)
+            val store = NotificationRecordStore.getInstance()
             val history = runBlocking { store.getAll(if (realKey == "本机") "local" else realKey) }
             val mapped =
                 history.map {
@@ -210,7 +210,7 @@ object NotificationRepository {
         try {
             scanDeviceList(context)
             // 主动加载本地历史到内存，保证判重有效
-            val store = NotificationRecordStore.getInstance(context)
+            val store = NotificationRecordStore.getInstance()
             val localList =
                 runBlocking {
                     store.readAll("本机").map {
