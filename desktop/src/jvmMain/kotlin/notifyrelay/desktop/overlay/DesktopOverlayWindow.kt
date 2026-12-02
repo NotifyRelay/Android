@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +48,7 @@ import notifyrelay.shared.ui.common.DebugFlags
 import top.yukonga.miuix.kmp.basic.Text
 import java.awt.Rectangle
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 叠加层内容宽度：媒体卡、超级岛卡与通知卡共用同一列宽。 */
 internal val OVERLAY_COLUMN_WIDTH = 420.dp
@@ -187,7 +187,7 @@ private fun overlayFillers(
     val hintAt = DesktopOverlayStore.keyboardHintAt.value
     LaunchedEffect(hint, hintAt) {
         if (hint.isNotBlank()) {
-            delay(KEYBOARD_HINT_DURATION_MS)
+            delay(KEYBOARD_HINT_DURATION_MS.milliseconds)
             DesktopOverlayStore.clearKeyboardHint()
         }
     }

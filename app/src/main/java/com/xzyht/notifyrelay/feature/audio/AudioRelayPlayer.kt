@@ -20,6 +20,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.ToastUtils
+import kotlin.time.Duration.Companion.milliseconds
 
 class AudioRelayPlayer(
     private val context: Context,
@@ -181,7 +182,7 @@ class AudioRelayPlayer(
                         // 按实时速率节流发送（50 帧/秒），避免积压突发导致对端 UDP 缓冲溢出丢包
                         val now = System.currentTimeMillis()
                         if (nextFrameAt > now) {
-                            delay(nextFrameAt - now)
+                            delay((nextFrameAt - now).milliseconds)
                         } else if (now - nextFrameAt > 200) {
                             // 发送落后过多：重置节奏，避免积压导致突发
                             nextFrameAt = now

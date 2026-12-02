@@ -2,24 +2,19 @@
 
 package notifyrelay.desktop
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
@@ -99,6 +94,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 等待窗口尺寸就绪的上限。 */
 private const val MAX_WAIT_WINDOW_SIZE_MS = 1200
@@ -430,7 +426,7 @@ fun main(args: Array<String>) {
                     var waitedMs = 0
                     while (window.width <= 0 || window.height <= 0) {
                         if (waitedMs >= MAX_WAIT_WINDOW_SIZE_MS) break
-                        kotlinx.coroutines.delay(WINDOW_SIZE_POLL_MS)
+                        kotlinx.coroutines.delay(WINDOW_SIZE_POLL_MS.milliseconds)
                         waitedMs += WINDOW_SIZE_POLL_MS.toInt()
                     }
                     // 清除可能的最小化标记并显示、前置

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 自动适应文本组件
@@ -172,13 +173,13 @@ fun AutoScrollText(
         if (!canScroll) return@LaunchedEffect
 
         while (true) {
-            delay(pauseMillis.toLong())
+            delay(pauseMillis.toLong().milliseconds)
             offset.animateTo(
                 -scrollRange.toFloat(),
                 animationSpec = tween(durationMillis = duration, easing = LinearEasing),
             )
             // 到达终点后停留，再复位进入下一轮
-            delay(endPauseMillis.toLong())
+            delay(endPauseMillis.toLong().milliseconds)
             offset.snapTo(0f)
         }
     }

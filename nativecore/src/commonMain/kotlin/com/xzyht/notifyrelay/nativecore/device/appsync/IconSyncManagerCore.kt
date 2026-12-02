@@ -247,7 +247,7 @@ object IconSyncManagerCore {
     }
 
     /** 发送由 Rust 构造好的 ICON_REQUEST 报文；入队失败抛异常以触发调用方清理 pending。 */
-    internal suspend fun requestIconsFromDevice(
+    internal fun requestIconsFromDevice(
         requestJson: String,
         deviceManager: DeviceMessagePort,
         sourceDevice: DeviceInfo,

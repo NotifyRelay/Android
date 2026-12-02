@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 叠加层所有「到点自动变化」的唯一时钟。
@@ -54,7 +55,7 @@ internal object OverlayClock {
         started = true
         scope.launch {
             while (true) {
-                delay(TICK_MS)
+                delay(TICK_MS.milliseconds)
                 val now = now()
                 // 复制后再遍历：观察者可能在回调里注册新的观察者
                 val snapshot = synchronized(this@OverlayClock) { listeners.toList() }

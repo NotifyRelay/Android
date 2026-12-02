@@ -3,7 +3,6 @@ package com.xzyht.notifyrelay.nativecore.device.service.state
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.DeviceTargetRegistry
 import com.xzyht.notifyrelay.nativecore.device.service.callback.StateQueryPort
-import com.xzyht.notifyrelay.nativecore.device.service.state.DeviceSnapshotStore
 import notifyrelay.base.log.Logger
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.device.model.AuthInfo

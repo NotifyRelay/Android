@@ -36,6 +36,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 通用图片加载组件
@@ -365,7 +366,7 @@ fun rememberTimerText(timerInfo: TimerInfo): String {
         if (!isTimerRunning) return@LaunchedEffect
         while (true) {
             displayState.value = formatTimerInfo(timerInfo, receivedAtMs ?: timerInfo.timerSystemCurrent)
-            delay(1000)
+            delay(1000.milliseconds)
         }
     }
     return displayState.value

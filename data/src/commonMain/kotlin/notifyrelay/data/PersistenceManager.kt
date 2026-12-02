@@ -26,7 +26,7 @@ object PersistenceManager {
     private fun safeDeviceName(device: String): String = if (device == "本机") "local" else device.replace(Regex("[^a-zA-Z0-9_]"), "_")
 
     /** 设备对应的旧通知记录文件名。 */
-    fun notificationFileName(device: String): String = "$NOTIFICATION_RECORDS_PREFIX" + safeDeviceName(device) + NOTIFICATION_RECORDS_SUFFIX
+    fun notificationFileName(device: String): String = NOTIFICATION_RECORDS_PREFIX + safeDeviceName(device) + NOTIFICATION_RECORDS_SUFFIX
 
     /**
      * 读取指定设备的通知记录并解析为 JSON 元素列表。

@@ -3,7 +3,6 @@ package com.xzyht.notifyrelay.feature.appslist.launch
 import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import com.xzyht.notifyrelay.nativecore.device.ProtocolSender
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.device.model.DeviceInfo
@@ -33,7 +32,7 @@ object AppLaunchManager {
                         if (launchIntent != null) {
                             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-                            if (displayId > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            if (displayId > 0) {
                                 val options = ActivityOptions.makeBasic()
                                 options.launchDisplayId = displayId
                                 context.startActivity(launchIntent, options.toBundle())

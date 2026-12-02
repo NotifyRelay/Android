@@ -261,7 +261,7 @@ object SuperIslandProcessor {
             val siPics: Map<String, String> = parsed?.pics.orEmpty()
             val merged = SuperIslandSourceStore.applyIncoming(sourceKey, title, text, paramV2Raw, siPics)
 
-            var mParam2 = merged?.paramV2Raw ?: paramV2Raw
+            var mParam2 = merged.paramV2Raw ?: paramV2Raw
 
             // 如果 text 字段是验证码格式（4-8位字母数字），则替换 paramV2Raw 中的 ****** 占位符
             // 这样对端显示时能看到实际验证码而不是 *****
@@ -271,7 +271,7 @@ object SuperIslandProcessor {
 
             // 解析 title/text 的优先级：merged > 顶层包字段 > paramV2Raw.iconTextInfo
             val finalTitle =
-                merged?.title?.takeIf { it.isNotBlank() }
+                merged.title?.takeIf { it.isNotBlank() }
                     ?: mTitle.takeIf { it.isNotBlank() }
                     ?: if (!mParam2.isNullOrBlank()) {
                         try {
@@ -288,7 +288,7 @@ object SuperIslandProcessor {
                     } ?: "未知"
 
             val finalText =
-                merged?.text?.takeIf { it.isNotBlank() }
+                merged.text?.takeIf { it.isNotBlank() }
                     ?: mText.takeIf { it.isNotBlank() }
                     ?: if (!mParam2.isNullOrBlank()) {
                         try {
@@ -304,7 +304,7 @@ object SuperIslandProcessor {
                         null
                     } ?: "未知"
 
-            val rawPics = merged?.pics ?: emptyMap()
+            val rawPics = merged.pics
             val mPics = if (rawPics.isEmpty()) rawPics else rawPics.filterKeys { it != "miui.focus.pics" }
 
             // 初始化 Live Updates 通知管理器（仅第一次调用时初始化）
@@ -367,11 +367,6 @@ object SuperIslandProcessor {
                 }
             } else {
                 Logger.i("超级岛", "跳过保存测试数据到历史记录: pkg=$pkg")
-            }
-
-            if (merged == null && isLocked) {
-                clearDedupBySource(sourceKey)
-                Logger.i("超级岛", "合并失败，移除去重缓存: $dedupKey")
             }
 
             return true

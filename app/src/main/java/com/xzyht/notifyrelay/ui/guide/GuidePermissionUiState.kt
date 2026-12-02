@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService
@@ -57,8 +56,7 @@ internal fun readGuidePermissionState(context: Context): GuidePermissionUiState 
     return GuidePermissionUiState(
         notificationListener = hasNotification,
         queryApps = canQueryApps,
-        postNotifications =
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+        postNotifications = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
         bluetoothConnect = PermissionHelper.checkBluetoothConnectPermission(context),
         localNetworkGranted = PermissionHelper.checkLocalNetworkPermission(context),
         manageExternalStorage = PermissionHelper.checkManageExternalStoragePermission(context),

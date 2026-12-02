@@ -12,6 +12,7 @@ import notifyrelay.overlay.api.ClockSource
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 时间数据源（纯 JVM，无 JNA）。
@@ -51,7 +52,7 @@ class DesktopClockSource(
                     currentText = LocalTime.now().format(formatter)
                     listeners.forEach { it(currentText) }
                     val waitMs = if (config.showSeconds) 1_000L else (60L - LocalTime.now().second) * 1_000L
-                    delay(waitMs.coerceAtLeast(200L))
+                    delay(waitMs.coerceAtLeast(200L).milliseconds)
                 }
             }
     }

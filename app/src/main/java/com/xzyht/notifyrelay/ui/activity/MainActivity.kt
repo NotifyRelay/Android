@@ -93,7 +93,7 @@ class MainActivity : FragmentActivity() {
                     androidx.activity.result.contract.ActivityResultContracts
                         .OpenMultipleDocuments(),
                 ) { uris ->
-                    if (uris.isNullOrEmpty()) return@rememberLauncherForActivityResult
+                    if (uris.isEmpty()) return@rememberLauncherForActivityResult
                     val intake =
                         com.xzyht.notifyrelay.feature.share.ShareIntakeParser.ShareIntake(
                             text = null,

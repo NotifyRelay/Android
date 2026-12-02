@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.shared.ui.common.AppBottomSheet
 import notifyrelay.shared.ui.common.FileTypeIcon

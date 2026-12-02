@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import android.os.Build
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import notifyrelay.base.util.BatteryUtils
 
@@ -96,13 +95,7 @@ class SystemStateMonitor(
                     addAction(Intent.ACTION_SCREEN_ON)
                     addAction(Intent.ACTION_USER_PRESENT)
                 }
-            // RECEIVER_NOT_EXPORTED 语义仅 API 33+ 生效，API 31/32 上等效 exported。
-            // 三参数重载 API 26+ 已存在，但显式分支可避免在低版本上误传未定义 flag。
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(lockStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                context.registerReceiver(lockStateReceiver, filter)
-            }
+            context.registerReceiver(lockStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } catch (_: Exception) {
         }
     }
@@ -136,19 +129,11 @@ class SystemStateMonitor(
                 }
             }
         try {
-            // 同锁屏监听：RECEIVER_NOT_EXPORTED 仅 API 33+ 生效。
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(
-                    batteryReceiver,
-                    IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                    Context.RECEIVER_NOT_EXPORTED,
-                )
-            } else {
-                context.registerReceiver(
-                    batteryReceiver,
-                    IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                )
-            }
+            context.registerReceiver(
+                batteryReceiver,
+                IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                Context.RECEIVER_NOT_EXPORTED,
+            )
         } catch (_: Exception) {
         }
     }

@@ -17,6 +17,7 @@ import notifyrelay.shared.ui.port.ScrcpyEncoderLists
 import notifyrelay.shared.ui.port.ScrcpyEndpoint
 import notifyrelay.shared.ui.port.ScrcpySessionPort
 import notifyrelay.shared.ui.port.ScrcpySessionSnapshot
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 单次 ADB 连接的超时（毫秒）。 */
 private const val ADB_CONNECT_TIMEOUT_MS = 3_000L
@@ -49,7 +50,7 @@ class AndroidScrcpySessionPort(
 
     override suspend fun connect(endpoint: ScrcpyEndpoint): Boolean {
         val connected =
-            withTimeoutOrNull(ADB_CONNECT_TIMEOUT_MS) {
+            withTimeoutOrNull(ADB_CONNECT_TIMEOUT_MS.milliseconds) {
                 runCatching { NativeAdbService.connect(endpoint.host, endpoint.port) }.isSuccess
             } ?: false
         if (connected) lastEndpoint = endpoint
@@ -63,7 +64,7 @@ class AndroidScrcpySessionPort(
     override suspend fun isAdbConnected(): Boolean = NativeAdbService.isConnected()
 
     override suspend fun keepAlive(): Boolean =
-        withTimeoutOrNull(ADB_KEEPALIVE_TIMEOUT_MS) {
+        withTimeoutOrNull(ADB_KEEPALIVE_TIMEOUT_MS.milliseconds) {
             NativeAdbService.isConnected() && runCatching { NativeAdbService.shell("echo -n 1") }.isSuccess
         } ?: false
 

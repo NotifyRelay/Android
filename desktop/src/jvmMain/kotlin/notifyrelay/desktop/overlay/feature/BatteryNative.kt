@@ -31,7 +31,7 @@ internal object BatteryNative {
      *
      * @return 设备列表；库不可用或枚举失败时返回空列表
      */
-    suspend fun enumerate(): List<BatteryDevice> {
+    fun enumerate(): List<BatteryDevice> {
         val lib = library ?: return emptyList()
         val snapshot =
             runCatching { lib.enumerateDevices() }.getOrElse {

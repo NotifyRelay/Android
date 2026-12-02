@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.ui.activity.MainActivity
@@ -43,11 +42,7 @@ class FileTransferService : Service() {
         /** 启动前台服务；已在前台时无副作用。 */
         fun start(context: Context) {
             val intent = Intent(context, FileTransferService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+            context.startForegroundService(intent)
         }
 
         /** 结束前台服务。 */

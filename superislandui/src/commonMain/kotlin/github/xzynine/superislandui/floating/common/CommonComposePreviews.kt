@@ -1,6 +1,5 @@
 package github.xzynine.superislandui.floating.common
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview

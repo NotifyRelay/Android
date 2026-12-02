@@ -17,6 +17,7 @@ import top.yukonga.miuix.kmp.basic.ButtonColors
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 双击确认状态接口
@@ -46,7 +47,7 @@ fun rememberDoubleClickConfirm(): DoubleClickConfirmState {
     // 监听确认状态变化，2秒后自动清除确认状态
     LaunchedEffect(state.isConfirming) {
         if (state.isConfirming) {
-            delay(2000)
+            delay(2000.milliseconds)
             if (state.isConfirming) {
                 state.isConfirming = false
             }

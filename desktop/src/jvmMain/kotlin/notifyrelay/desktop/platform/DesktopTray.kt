@@ -13,6 +13,7 @@ import kotlinx.coroutines.delay
 import notifyrelay.shared.feature.appslist.SharedAppIcon
 import notifyrelay.shared.feature.scrcpy.SharedScrcpyIcon
 import javax.swing.SwingUtilities
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 镜像设备分组的刷新周期（毫秒）。 */
 private const val MIRROR_DEVICES_POLL_MS = 2_000L
@@ -56,7 +57,7 @@ internal fun DesktopTray(
     var devices by remember { mutableStateOf(mirrorDevices()) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(MIRROR_DEVICES_POLL_MS)
+            delay(MIRROR_DEVICES_POLL_MS.milliseconds)
             devices = mirrorDevices()
         }
     }

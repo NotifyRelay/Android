@@ -24,6 +24,7 @@ import kotlinx.coroutines.delay
 import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 动画文本信息Compose组件
@@ -101,7 +102,7 @@ fun AnimTextInfoCompose(
                     if (!isTimerRunning) return@LaunchedEffect
                     while (true) {
                         timerState.value = formatTimerInfo(animTextInfo.timerInfo, timerSampleMs ?: animTextInfo.timerInfo.timerSystemCurrent)
-                        delay(1000)
+                        delay(1000.milliseconds)
                     }
                 }
             }

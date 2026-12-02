@@ -21,6 +21,7 @@ import notifyrelay.desktop.overlay.DesktopOverlayStore
 import notifyrelay.desktop.overlay.OverlayContent
 import notifyrelay.desktop.platform.DesktopOverlaySettings
 import java.awt.Rectangle
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 把叠加层内容录制为矢量场景并经命名管道推给 Gamebar。
@@ -155,7 +156,7 @@ internal class OverlaySceneBridge {
     private suspend fun publishLoop() {
         while (true) {
             val animated = hasAnimatedContent()
-            delay(if (animated) ACTIVE_FRAME_MS else IDLE_FRAME_MS)
+            delay((if (animated) ACTIVE_FRAME_MS else IDLE_FRAME_MS).milliseconds)
             val current = server.viewport()
             if (!server.isSubscribed() || current == null) {
                 releaseRecorder()
@@ -182,7 +183,7 @@ internal class OverlaySceneBridge {
      * 动画态逐帧推送：动画由内容本身驱动，比较像素只会浪费一次读回。
      * 空闲态先比较内容：画面静止时不再重复占用 CPU 与管道带宽。
      */
-    private suspend fun publishFrame(
+    private fun publishFrame(
         current: ClientViewport,
         animated: Boolean,
     ) {

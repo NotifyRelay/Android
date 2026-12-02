@@ -27,8 +27,6 @@ import notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import notifyrelay.shared.ui.common.AppDropdownPreference
 import notifyrelay.shared.ui.dialog.AppPickerDialog
-import notifyrelay.shared.ui.pages.FilterEntryItem
-import notifyrelay.shared.ui.pages.FilterListSection
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.RemoteFilterViewModel
 import notifyrelay.shared.ui.viewmodel.appIconViewModel

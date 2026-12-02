@@ -35,6 +35,7 @@ import github.xzynine.superislandui.floating.smallisland.right.BPicInfo
 import github.xzynine.superislandui.floating.smallisland.right.BProgressTextInfo
 import github.xzynine.superislandui.floating.smallisland.right.BSameWidthDigitInfo
 import github.xzynine.superislandui.floating.smallisland.right.BTextInfo
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * B区组件的Compose实现
@@ -181,7 +182,7 @@ fun BCompose(
                             LaunchedEffect(timer, sampleMs) {
                                 while (true) {
                                     displayText = formatTimerInfo(timer, sampleMs)
-                                    kotlinx.coroutines.delay(1000L)
+                                    kotlinx.coroutines.delay(1000L.milliseconds)
                                 }
                             }
                         }

@@ -93,7 +93,7 @@ object SuperIslandManager {
             // 解析 JSON（如果有）
             var title: String? = null
             var text: String? = null
-            var appName: String? = null
+            var appName: String?
             // 系统短信App在锁屏状态下会把真实验证码放在 verify_code 字段
             val verifyCode = extras.getString("verify_code")
             val rawExtras = mutableMapOf<String, Any?>()

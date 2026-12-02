@@ -30,11 +30,10 @@ import notifyrelay.domain.feature.device.service.contract.DevicePairingPort
 import notifyrelay.shared.feature.device.pairing.LocalPairingDependencies
 import notifyrelay.shared.feature.device.pairing.PairingViewModel
 import notifyrelay.shared.ui.common.AppDialog
-import notifyrelay.shared.ui.dialog.PairingCodeInputField
-import notifyrelay.shared.ui.dialog.PairingMode
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 构造 [PairingViewModel]，注入核心端口与握手等待器。 */
 @Composable
@@ -86,7 +85,7 @@ fun PairingCodeDialog(
 
         LaunchedEffect(show) {
             if (show && targetDevice != null) {
-                delay(500)
+                delay(500.milliseconds)
                 val battery = deps.batteryProvider()
                 viewModel.startClientPairing(targetDevice, battery) { success, message ->
                     onPairingComplete(success, message)

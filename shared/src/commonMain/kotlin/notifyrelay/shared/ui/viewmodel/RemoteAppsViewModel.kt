@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.appslist.RemoteAppsPort
 import notifyrelay.domain.feature.appslist.model.RemoteAppInfo
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 远端应用列表的 ViewModel（平台无关）。
@@ -78,7 +79,7 @@ class RemoteAppsViewModel(
                         return@launch
                     }
                     port.requestAppList(deviceUuid)
-                    delay(2000)
+                    delay(2000.milliseconds)
                     appsMachine.load(deviceUuid) { e -> Logger.e("RemoteAppsViewModel", "刷新应用列表失败", e) }
                 } catch (e: CancellationException) {
                     throw e

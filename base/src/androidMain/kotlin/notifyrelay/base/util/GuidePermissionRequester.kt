@@ -5,8 +5,6 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
-import notifyrelay.base.util.PermissionHelper
-import notifyrelay.base.util.ToastUtils
 
 /**
  * 引导页运行时权限请求委托（单文件实现，由 [GuideActivity] 以组合方式持有，不通过接口继承）。

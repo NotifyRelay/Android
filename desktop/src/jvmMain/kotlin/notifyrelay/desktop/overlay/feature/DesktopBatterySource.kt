@@ -14,6 +14,7 @@ import notifyrelay.overlay.api.BatterySource
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 设备电池数据源。
@@ -66,7 +67,7 @@ class DesktopBatterySource(
             scope.launch {
                 while (isActive) {
                     refresh()
-                    delay(intervalMs)
+                    delay(intervalMs.milliseconds)
                 }
             }
     }

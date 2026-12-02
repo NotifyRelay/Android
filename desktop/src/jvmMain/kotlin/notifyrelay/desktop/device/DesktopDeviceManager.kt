@@ -30,6 +30,7 @@ import notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandle
 import notifyrelay.domain.feature.device.service.contract.DeviceAdminPort
 import notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
 import notifyrelay.domain.feature.device.service.pairing.HandshakeWaiterRegistry
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 托盘镜像设备条目。
@@ -404,7 +405,7 @@ class DesktopDeviceManager(
             if (uuid == localUuid) continue
             if (!autoRequestedDevices.add(uuid)) continue
             scope.launch {
-                delay(AUTO_APP_LIST_DELAY_MS)
+                delay(AUTO_APP_LIST_DELAY_MS.milliseconds)
                 val deviceInfo = snapshotStore.currentInfo(uuid) ?: return@launch
                 AppListSyncManagerCore.requestAppList(this@DesktopDeviceManager, deviceInfo)
                 Logger.i(TAG, "已自动触发应用列表请求: " + deviceInfo.displayName)

@@ -23,6 +23,7 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * DeepSeek 余额数据源。
@@ -93,7 +94,7 @@ class DesktopBalanceSource(
                 while (isActive) {
                     runCatching { fetchOnce() }
                         .onFailure { Logger.w(TAG, "余额查询失败", it) }
-                    delay(intervalProvider().coerceAtLeast(10_000L))
+                    delay(intervalProvider().coerceAtLeast(10_000L).milliseconds)
                 }
             }
         notifyListeners()
@@ -220,8 +221,6 @@ class DesktopBalanceSource(
                     )
                 repeat(runLength) { history.removeAt(0) }
                 history.add(0, merged)
-                // 合并后仍超限时丢弃最旧一条，避免同向只有一项时死循环
-                if (history.size > MAX_HISTORY && runLength == 1) history.removeAt(0)
             } else {
                 history.removeAt(0)
             }

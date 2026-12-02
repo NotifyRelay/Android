@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 键盘监控数据源。
@@ -135,7 +136,7 @@ class DesktopKeyboardSource(
                     // 修饰键自愈轮询：钩子漏掉抬起边沿时，靠全局异步真值在下次轮询清除
                     scope.launch {
                         while (running.get()) {
-                            delay(MODIFIER_POLL_MS)
+                            delay(MODIFIER_POLL_MS.milliseconds)
                             notifyState()
                         }
                     }

@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.PlaybackPositionTracker
 import notifyrelay.data.Storage
@@ -22,6 +21,7 @@ import notifyrelay.domain.feature.media.MediaControlPort
 import notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import notifyrelay.domain.feature.media.MediaSessionSnapshot
 import notifyrelay.domain.feature.media.lyric.SongRecognizer
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 桌面端媒体控制端口。
@@ -188,7 +188,7 @@ class DesktopMediaControlPort(
             scope.launch {
                 while (true) {
                     refresh()
-                    delay(POLL_INTERVAL_MS)
+                    delay(POLL_INTERVAL_MS.milliseconds)
                 }
             }
     }

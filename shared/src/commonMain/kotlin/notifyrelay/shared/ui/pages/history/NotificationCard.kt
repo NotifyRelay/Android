@@ -20,7 +20,6 @@ import notifyrelay.base.util.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import notifyrelay.shared.ui.common.FileTypeIcon
 import notifyrelay.shared.ui.common.FileTypeResolver
-import notifyrelay.shared.ui.pages.history.NotificationActionPort
 import notifyrelay.shared.ui.viewmodel.RemoteFilterViewModel
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults

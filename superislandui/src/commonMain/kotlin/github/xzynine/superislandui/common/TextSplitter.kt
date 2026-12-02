@@ -134,8 +134,6 @@ object TextSplitter {
                 }
             }
 
-            if (finalTruncatePoint < 1) finalTruncatePoint = 1
-
             return@measureTime text.substring(0, finalTruncatePoint)
         }
     }

@@ -174,10 +174,9 @@ object FcitxClipboardManager {
     }
 
     fun revokePairing(context: Context): Boolean {
-        var remoteSuccess = false
         try {
             if (pairingService == null) bindService(context)
-            remoteSuccess = pairingService?.revokePairing(context.packageName) ?: false
+            pairingService?.revokePairing(context.packageName)
         } catch (e: Exception) {
             Logger.e(TAG, "远程撤销失败，仅清除本地状态", e)
         }

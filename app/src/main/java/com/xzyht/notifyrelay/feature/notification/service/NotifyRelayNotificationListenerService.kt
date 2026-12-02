@@ -35,6 +35,7 @@ import notifyrelay.base.util.PermissionHelper
 import notifyrelay.data.Storage
 import notifyrelay.domain.feature.device.service.contract.DeviceDiscoveryPort
 import notifyrelay.shared.feature.notification.superisland.tracker.LocalSuperIslandTracker
+import kotlin.time.Duration.Companion.milliseconds
 
 class NotifyRelayNotificationListenerService : NotificationListenerService() {
     companion object {
@@ -474,7 +475,7 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
         foregroundJob =
             CoroutineScope(Dispatchers.Default).launch {
                 while (true) {
-                    delay(30000)
+                    delay(30000.milliseconds)
                     val actives = activeNotifications
                     if (actives != null) {
                         for (sbn in actives) {

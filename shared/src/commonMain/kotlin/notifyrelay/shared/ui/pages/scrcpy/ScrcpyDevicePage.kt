@@ -46,6 +46,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 自动重连的重试间隔（毫秒）。 */
 private const val AUTO_RECONNECT_INTERVAL_MS = 1_500L
@@ -122,7 +123,7 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
         if (!adbConnected) return@LaunchedEffect
         val current = endpoint ?: return@LaunchedEffect
         while (adbConnected) {
-            delay(KEEPALIVE_INTERVAL_MS)
+            delay(KEEPALIVE_INTERVAL_MS.milliseconds)
             if (sessionPort.keepAlive()) continue
             sessionPort.stopSession()
             sessionPort.disconnect()
@@ -142,7 +143,7 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
         while (!adbConnected && settings.adbAutoReconnectPairedDevice) {
             val discovered = sessionPort.discoverConnectPort(settings.adbMdnsLanDiscoveryEnabled)
             if (discovered == null) {
-                delay(AUTO_RECONNECT_INTERVAL_MS)
+                delay(AUTO_RECONNECT_INTERVAL_MS.milliseconds)
                 continue
             }
             val connected = sessionPort.connect(discovered)
@@ -151,7 +152,7 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
                 statusLine = discovered.host + ":" + discovered.port
                 log("ADB 自动重连成功：" + discovered.host + ":" + discovered.port)
             } else {
-                delay(AUTO_RECONNECT_INTERVAL_MS)
+                delay(AUTO_RECONNECT_INTERVAL_MS.milliseconds)
             }
         }
     }
@@ -359,9 +360,6 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
                         enabled = !busy,
                         onClick = { showPairDialog = true },
                     )
-                    if (deviceUuid == null) {
-                        ScrcpyCardHint("配对不依赖选中的设备；配对后可在设备列表中连接该设备")
-                    }
                 }
             }
         }
@@ -380,7 +378,7 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
                     onOpenFullscreen = {
                         // 全屏控制页自带会话，启动与停止由它负责
                         endpoint?.let { current ->
-                            sessionPort.openFullscreen(current, currentDevice.displayName ?: connectedDeviceLabel, settings)
+                            sessionPort.openFullscreen(current, currentDevice.displayName, settings)
                         }
                     },
                     onStop = { stopSession() },

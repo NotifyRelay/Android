@@ -17,6 +17,7 @@ import notifyrelay.base.util.PermissionHelper
 import notifyrelay.domain.feature.notification.chat.ChatMemory
 import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 远程通知处理管线（单条通知级别，不负责网络收发）。
@@ -150,7 +151,7 @@ object NotificationProcessor {
         scope.launch {
             try {
                 val waitMs = 15_000L
-                delay(waitMs)
+                delay(waitMs.milliseconds)
 
                 val localDevice = InboundNotificationProcessor.localDevice()
                 val localList = NotificationRepository.getNotificationsByDevice(localDevice)

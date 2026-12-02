@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Rect
-import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import androidx.activity.ComponentActivity
@@ -70,7 +69,6 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
         val settings = ScrcpySettingsStore.load(deviceUuid.ifBlank { null })
 
         setContent {
-            val isInPip by pipMode
             NotifyRelayTheme(darkTheme = true) {
                 Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { padding ->
                     Box(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -82,9 +80,6 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
                                 settings = settings,
                                 onExit = { finish() },
                             )
-                        }
-                        if (isInPip) {
-                            // 画中画中不显示任何附加控件
                         }
                     }
                 }
@@ -110,7 +105,7 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
         val builder =
             PictureInPictureParams.Builder().setAspectRatio(ratio).apply {
                 sourceRect?.let { setSourceRectHint(it) }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setSeamlessResizeEnabled(true)
+                setSeamlessResizeEnabled(true)
             }
         enterPictureInPictureMode(builder.build())
     }

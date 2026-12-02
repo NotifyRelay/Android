@@ -2,7 +2,6 @@ package com.xzyht.notifyrelay.feature.share
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 
 /**
  * 外部 Intent 的内容抽取。
@@ -54,30 +53,12 @@ object ShareIntakeParser {
      */
     private fun streamUrisOf(intent: Intent): List<Uri> =
         if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
-            parcelableUriList(intent, Intent.EXTRA_STREAM)
+            parcelableUriList(intent)
         } else {
-            parcelableUri(intent, Intent.EXTRA_STREAM)?.let(::listOf).orEmpty()
+            parcelableUri(intent)?.let(::listOf).orEmpty()
         }
 
-    private fun parcelableUri(
-        intent: Intent,
-        key: String,
-    ): Uri? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(key, Uri::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra(key)
-        }
+    private fun parcelableUri(intent: Intent): Uri? = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
 
-    private fun parcelableUriList(
-        intent: Intent,
-        key: String,
-    ): List<Uri> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableArrayListExtra(key, Uri::class.java).orEmpty()
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableArrayListExtra<Uri>(key).orEmpty()
-        }
+    private fun parcelableUriList(intent: Intent): List<Uri> = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
 }

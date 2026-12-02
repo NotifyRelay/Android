@@ -11,6 +11,7 @@ import notifyrelay.base.log.Logger
 import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.data.config.ScrcpySettingsStore
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 桌面端常驻 adb 服务。
@@ -110,7 +111,7 @@ internal object DesktopAdbService {
             scope.launch {
                 while (isActive) {
                     pollOnce()
-                    delay(POLL_INTERVAL_MS)
+                    delay(POLL_INTERVAL_MS.milliseconds)
                 }
             }
     }
@@ -271,7 +272,7 @@ internal object DesktopAdbService {
         }
         scope.launch {
             // 观察窗口：握手与 adb 插入的时间差内设备可能已离线，延迟后再确认 USB 仍在线
-            delay(HANDSHAKE_OBSERVE_MS)
+            delay(HANDSHAKE_OBSERVE_MS.milliseconds)
             if (DesktopAdbDeviceResolver.isCoolingDown(deviceUuid)) return@launch
             if (!DesktopAdbRunner.isOnline(adbPath, usbSerial)) {
                 Logger.d(TAG, "观察窗口内 USB 设备已离线，取消自动建立无线 adb: " + usbSerial)
@@ -314,7 +315,7 @@ internal object DesktopAdbService {
                 Logger.d(TAG, "握手触发：无线 adb 已在线，跳过: " + host)
                 return@launch
             }
-            delay(HANDSHAKE_OBSERVE_MS)
+            delay(HANDSHAKE_OBSERVE_MS.milliseconds)
             // 延迟期间可能已进入冷却或关闭开关，二次确认
             if (DesktopAdbDeviceResolver.isCoolingDown(deviceUuid)) return@launch
             if (!ScrcpySettingsStore.load(deviceUuid).adbAutoConnect) return@launch

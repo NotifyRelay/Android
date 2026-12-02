@@ -10,14 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandler
 import notifyrelay.shared.ui.dialog.PairingMode
 import notifyrelay.shared.ui.navigation.Navigator
-import notifyrelay.shared.ui.screen.DeviceListScreenState
-import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
 import notifyrelay.shared.ui.screen.devicelist.DeleteDeviceConfirmDialog
 import notifyrelay.shared.ui.screen.devicelist.DeviceListPairingCodeDialog
 import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
@@ -69,7 +66,7 @@ fun DeviceListScreen(
             emptyList()
         }
     val rejectedDevices =
-        rejectedDeviceUuids.mapNotNull { uuid ->
+        rejectedDeviceUuids.map { uuid ->
             devices.find { it.uuid == uuid } ?: DeviceInfo(uuid, "未知设备", "", 0)
         }
 
