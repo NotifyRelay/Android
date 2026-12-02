@@ -109,7 +109,7 @@ object BitmapUtils {
 
                 val metrics = measurer.measureTextMetrics(text, currentFontSize, 1f)
                 val baseline = -metrics.ascent
-                var textWidth = metrics.width
+                val textWidth = metrics.width
                 val height = (baseline + metrics.descent + HEIGHT_PADDING).toInt()
 
                 // 计算真实的专辑图宽度
@@ -261,7 +261,6 @@ object BitmapUtils {
                     androidx.compose.ui.unit
                         .Constraints(maxWidth = Int.MAX_VALUE, maxHeight = Int.MAX_VALUE),
             )
-        val firstLine = layout.getLineBaseline(0).let { if (it > 0) it else layout.size.height.toFloat() }
         val ascent = if (layout.lineCount > 0) layout.getLineBaseline(0) - layout.getLineTop(0) else 0f
         return TextMetrics(
             ascent = -ascent,

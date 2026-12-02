@@ -32,7 +32,6 @@ suspend fun replicateNotification(
     try {
         // Logger.d("NotifyRelay(狂鼠)", "[立即]准备复刻通知: title=${result.title} text=${result.text} mappedPkg=${result.mappedPkg}")
         val json = org.json.JSONObject(result.rawData)
-        val originalPackage = json.optString("packageName")
         json.put("packageName", result.mappedPkg)
         val pkg = result.mappedPkg
         // 超级岛 由路由层按 DATA_SUPERISLAND 分流处理，不在此处特殊化包名处理

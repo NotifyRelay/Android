@@ -247,14 +247,8 @@ internal object ReplicaSmallIconInjector {
             // 提取 A/B 区数据（使用已解析的组件）
             val aTitle = aComponent.aTitle
             val aContent = aComponent.aContent
-            val aPicKey = aComponent.aPicKey
             val bTitle = bComponent.bTitle(localSampleMs)
             val bContent = bComponent.bContent(localSampleMs)
-            val bPicKey = bComponent.bPicKey
-            val bProgress = bComponent.bProgress
-            val bProgressColorReach = bComponent.bProgressColorReach
-            val bProgressColorUnReach = bComponent.bProgressColorUnReach
-            val bProgressIsCCW = bComponent.bProgressIsCCW
 
             // 设置标准通知字段
             // 根据计时器状态设置标题和内容（isTimerType 由调用方按「进度优先」判定后传入）

@@ -38,7 +38,6 @@ fun DeviceListPairingCodeDialog(
     deviceManager: DeviceAdminPort,
     onAuthedUuidsChange: (Set<String>) -> Unit,
 ) {
-    val toastPort = LocalToastPort.current
     // 配对码对话框 - 服务端模式
     if (state.showPairingCodeDialog && state.pairingCodeDialogMode == PairingMode.SERVER_MODE) {
         PairingCodeDialog(

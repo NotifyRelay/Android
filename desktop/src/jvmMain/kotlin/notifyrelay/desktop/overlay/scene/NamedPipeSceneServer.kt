@@ -513,7 +513,6 @@ internal class NamedPipeSceneServer(
         // SECURITY_ATTRIBUTES 必须连同 nLength 一起传，故取结构体自身指针
         val security = buildSecurityAttributes()
         val fullName = PIPE_PREFIX + pipeName
-        val securityPointer = security.pointer
         val handle =
             kernel32.CreateNamedPipe(
                 fullName,

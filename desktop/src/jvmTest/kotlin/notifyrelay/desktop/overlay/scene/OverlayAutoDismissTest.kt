@@ -46,7 +46,7 @@ class OverlayAutoDismissTest {
 
     @Test
     fun iconRemovedAfterLifetime() {
-        val entry = addOne()
+        addOne()
         val state = NotificationCardsState()
         val t0 = 2_000_000L
 

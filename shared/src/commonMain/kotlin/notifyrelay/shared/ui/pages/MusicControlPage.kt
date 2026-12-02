@@ -50,7 +50,6 @@ fun MusicControlPage(
 ) {
     val prefPort = LocalPreferencePort.current ?: error("LocalPreferencePort 未提供")
 
-    val toastPort = LocalToastPort.current
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
 

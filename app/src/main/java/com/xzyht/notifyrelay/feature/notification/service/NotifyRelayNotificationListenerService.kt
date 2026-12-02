@@ -424,7 +424,6 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         Logger.i(TAG, "[NotifyListener] onNotificationPosted called, sbnKey=${sbn.key}, pkg=${sbn.packageName}")
-        val isMedia = sbn.notification.category == Notification.CATEGORY_TRANSPORT
         processNotification(sbn)
     }
 

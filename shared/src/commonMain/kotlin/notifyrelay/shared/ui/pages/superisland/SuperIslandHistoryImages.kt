@@ -106,7 +106,7 @@ fun rememberAppIconBitmap(packageName: String?): ImageBitmap? {
                 value = null
                 return@produceState
             }
-            val cached = viewModel.externalIcon(target) { value = it }
+            viewModel.externalIcon(target) { value = it }
             if (value != null) return@produceState
             viewModel.iconWithAutoRequest(target) { value = it }
         }

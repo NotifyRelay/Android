@@ -21,7 +21,6 @@ import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
 import notifyrelay.shared.ui.screen.devicelist.RejectedDeviceRestoreDialog
 import notifyrelay.shared.ui.viewmodel.DevicePortsViewModel
 import notifyrelay.shared.ui.viewmodel.devicePortsViewModel
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 设备列表屏幕
@@ -36,8 +35,6 @@ fun DeviceListScreen(
     content: @Composable (DeviceListContentArgs) -> Unit,
 ) {
     val deviceListPort = LocalDeviceListPort.current
-    val colorScheme = MiuixTheme.colorScheme
-    val textStyles = MiuixTheme.textStyles
     val deviceManager = remember { viewModel.adminPort() }
     val coroutineScope = rememberCoroutineScope()
 

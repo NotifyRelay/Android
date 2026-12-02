@@ -360,7 +360,7 @@ open class DatabaseRepository(
         notificationRecordDao.insertAll(records)
         // 对每个唯一的包名和设备组合进行限制
         val packageDevicePairs = records.groupBy { Pair(it.packageName, it.deviceUuid) }
-        for ((pair, packageRecords) in packageDevicePairs) {
+        for (pair in packageDevicePairs.keys) {
             val (packageName, deviceUuid) = pair
             deleteOldestNotificationsByPackageAndDevice(packageName, deviceUuid, maxCountPerPackage)
         }

@@ -44,9 +44,7 @@ object StatusProcessor {
 
             // 提取关键信息
             val originalHeader = json.optString("originalHeader", "")
-            val requestId = json.optString("requestId", "")
             val result = json.optString("result", "")
-            val errorCode = json.optString("errorCode", "")
             val errorMessage = json.optString("errorMessage", "")
             val action = json.optString("action", "")
 
@@ -97,8 +95,6 @@ object StatusProcessor {
         remoteUuid: String,
     ) {
         val action = json.optString("action", "")
-        val hash = json.optString("hash", "")
-        val featureKeyValue = json.optString("featureKeyValue", "")
 
         Logger.d(TAG, "处理超级岛状态响应: action=$action")
 

@@ -9,7 +9,6 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.core.content.FileProvider
 import com.xzyht.notifyrelay.core.ffi.ClipboardSendOutcome
-import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +79,6 @@ object ClipboardSyncManager {
         context: Context,
     ) {
         try {
-            val deviceManager = DeviceConnectionManagerSingleton.getDeviceQuery(context)
             val result =
                 NativeCore.clipboardOnReceived(
                     jsonData,

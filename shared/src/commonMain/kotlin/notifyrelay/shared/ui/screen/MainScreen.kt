@@ -44,7 +44,6 @@ import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.screen.devicelist.DeviceButton
 import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
 import notifyrelay.shared.ui.viewmodel.devicePortsViewModel
-import notifyrelay.shared.ui.viewmodel.remoteFilterViewModel
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Snackbar
 import top.yukonga.miuix.kmp.basic.SnackbarDefaults
@@ -65,7 +64,6 @@ fun MainScreen(
     forwardContent: @Composable () -> Unit,
     settingsContent: @Composable () -> Unit,
 ) {
-    val filterViewModel = remoteFilterViewModel()
     val colorScheme = MiuixTheme.colorScheme
 
     val mainPort = LocalMainScreenPort.current ?: error("LocalMainScreenPort 未提供")

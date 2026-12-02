@@ -51,7 +51,6 @@ internal object GeneralReplicaNotifier {
         val appName = content.appName
         val paramV2 = content.paramV2
         val picMap = content.picMap
-        val paramV2Raw = content.paramV2Raw
         val localSampleMs = content.localSampleMs
         // 使用已解析的 paramV2 中的组件数据，避免重复解析
         val bigIslandArea = paramV2?.paramIsland?.bigIslandArea
