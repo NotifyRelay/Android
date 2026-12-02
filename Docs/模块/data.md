@@ -1,8 +1,8 @@
 # `:data`
 
-KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、纯配置模型在 `data/src/commonMain/`；Room 打开与迁移（`AppDatabaseFactory`）、旧文件/首选项迁移（`MigrationHelper`、`PersistenceManager`、`DeviceInfoManager`）在 `data/src/androidMain/`。
+KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、纯配置模型在 `data/src/commonMain/`；Room 打开与迁移（`AppDatabaseFactory`）、旧存储迁移（`MigrationHelper`、`PersistenceManager`、`DeviceInfoManager`）在 `data/src/androidMain/`。
 
-存储统一入口为 `notifyrelay.data.Storage`（无 `Context`）；Android 进程启动时由 `NotifyRelayApplication` 经 `DataLayerAndroid.initialize(context)` 注入数据库仓库，此后各平台共用同一套存储逻辑。
+存储统一入口为 `notifyrelay.data.Storage`（无 `Context`）；Android 启动时由 `NotifyRelayApplication` 经 `DataLayerAndroid.initialize(context)` 注入仓库，此后各平台共用同一套存储逻辑。
 
 | 文件 | 类/对象 | 主要公开方法 |
 |---|---|---|
@@ -23,17 +23,17 @@ KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与
 | `config/ScrcpyPreferenceKeys.kt` | `object ScrcpyPreferenceKeys` | Scrcpy 偏好键常量（旧逐键与工具路径键） |
 | `config/ScrcpyPresets.kt` | `object ScrcpyPresets` | Scrcpy 预设档位 |
 | `model/ScrcpyModels.kt` | `ConnectionTarget`, `OnlineDeviceInfo`, `SelectedDeviceInfo` | 数据模型 |
-| `database/AppDatabase.kt`（commonMain） | `abstract class AppDatabase : RoomDatabase` | `@Database(15 实体, version = 16, exportSchema = false)`，每个实体各配一个 DAO 访问器 |
+| `database/AppDatabase.kt`（commonMain） | `abstract class AppDatabase : RoomDatabase` | `@Database(15 实体, version = 17, exportSchema = false)`，每个实体各配一个 DAO 访问器 |
 | `database/AppDatabaseFactory.kt`（androidMain） | `object AppDatabaseFactory` | `getDatabase(context)`：构建 Builder、逐版本迁移与旧存储迁移 |
-| `dao/AppConfigDao.kt` | `interface AppConfigDao` | 键值配置的查询与读写 |
+| `dao/AppConfigDao.kt` | `interface AppConfigDao` | 键值配置读写 |
 | `dao/AppDao.kt` | `interface AppDao` | 应用表查询（含 Flow）、图标回写与过期清理 |
 | `dao/AppDeviceDao.kt` | `interface AppDeviceDao` | 应用与设备的关联行（含 Flow 查询） |
 | `dao/FilterListDao.kt` | `interface FilterListDao` | 黑白名单、过滤条目与包名分组的查询与批量替换 |
 | `dao/NotificationRecordDao.kt` | `interface NotificationRecordDao` | 通知记录的查询、分页源、计数与删除 |
 | `dao/SuperIslandHistoryDao.kt` | `interface SuperIslandHistoryDao` | 历史与图片关联的增删查（含分组预览与按组取页） |
-| `dao/SuperIslandImageDao.kt` | `interface SuperIslandImageDao` | 图片按内容哈希去重、绑定与过期清理 |
+| `dao/SuperIslandImageDao.kt` | `interface SuperIslandImageDao` | 图片按内容哈希去重与绑定；按引用回收无主图片 |
 | `dao/SuperIslandMirrorFilterDao.kt` | `interface SuperIslandMirrorFilterDao` | 镜像过滤包名的启用集合与改写 |
-| `dao/FileTransferHistoryDao.kt` | `interface FileTransferHistoryDao` | `observeAll(): Flow`, `insert`, `deleteById`, `clearAll`, `deleteOldest(keepCount)` |
+| `dao/FileTransferHistoryDao.kt` | `interface FileTransferHistoryDao` | 传输历史的观察、写入、删除与裁剪 |
 | `database/history/FileTransferHistoryStore.kt` | `object FileTransferHistoryStore` | 文件传输历史写入：`observe()`, `append(record)`（裁剪到 600 条）, `delete`, `clearAll` |
 | `migration/MigrationHelper.kt` | `object MigrationHelper` | 旧存储到 Room 的逐类迁移（均为 `suspend`）与完成标记 |
 | `repository/DatabaseRepository.kt`（commonMain） | `open class DatabaseRepository` | 全部 DAO 的门面封装；`companion` 提供 `initialize` / `isInitialized` / `getInstance` |

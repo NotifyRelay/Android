@@ -8,6 +8,8 @@ import kotlinx.coroutines.runBlocking
 import notifyrelay.data.database.AppDatabase
 import notifyrelay.data.database.AppDatabaseMigrations
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
+import notifyrelay.data.database.history.SuperIslandHistoryStore
+import notifyrelay.data.database.migration.execSQL
 import notifyrelay.data.database.repository.DatabaseRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,6 +99,138 @@ class SuperIslandHistoryImageBindingTest {
             assertEquals(7L, c.scalarLong("SELECT imageId FROM super_island_history_images WHERE historyId = 10"))
         }
     }
+
+    /**
+     * 图片按引用存活：同内容只存一行，历史不再引用后即被回收。
+     *
+     * 这是引用计数口径——图片是历史条目的一部分，历史行合并、删除或裁剪后，
+     * 无主的图片必须随之消失，否则图片本体会长期占用存储。
+     */
+    @Test
+    fun imageIsReclaimedWhenNoHistoryReferencesIt() =
+        runBlocking {
+            val repository = DatabaseRepository(newDatabase())
+            val shared = "data:image/png;base64,SHARED-ONLY"
+
+            repository.saveSuperIslandHistory(singleImageHistory(id = 1, imageKey = "a", data = shared))
+            // 同内容图片只有一行
+            assertEquals(1, repository.getSuperIslandImageRowCount())
+
+            // 第二条历史复用同一张图：仍只有一行
+            repository.saveSuperIslandHistory(singleImageHistory(id = 2, imageKey = "b", data = shared))
+            assertEquals(1, repository.getSuperIslandImageRowCount())
+
+            // 删掉其中一条：另一条仍引用，图片保留
+            repository.deleteSuperIslandHistoryById(1)
+            assertEquals(1, repository.getSuperIslandImageRowCount())
+
+            // 删掉最后一条：图片随之回收
+            repository.deleteSuperIslandHistoryById(2)
+            assertEquals(0, repository.getSuperIslandImageRowCount())
+        }
+
+    @Test
+    fun truncationReclaimsOrphanedImages() =
+        runBlocking {
+            val repository = DatabaseRepository(newDatabase())
+            repository.saveSuperIslandHistory(singleImageHistory(id = 1, imageKey = "a", data = "data:image/png;base64,ONE"))
+            repository.saveSuperIslandHistory(singleImageHistory(id = 2, imageKey = "b", data = "data:image/png;base64,TWO"))
+            assertEquals(2, repository.getSuperIslandImageRowCount())
+
+            // 只保留最新一条：被裁掉那条的图片回收
+            repository.deleteOldSuperIslandHistory(keepCount = 1)
+            assertEquals(1, repository.getSuperIslandImageRowCount())
+        }
+
+    /**
+     * 组内条目与详情读取都必须把图片 id 解析为原文。
+     *
+     * 库中存的是图片 id；界面拿到 id 会显示成一串数字，因此两条读取路径都要反查。
+     */
+    @Test
+    fun groupEntriesAndDetailResolveImageReferences() =
+        runBlocking {
+            val repository = DatabaseRepository(newDatabase())
+            val imageData = "data:image/png;base64,GROUP"
+            repository.saveSuperIslandHistory(
+                SuperIslandHistoryEntity(
+                    id = 1,
+                    originalPackage = "com.miui.weather2",
+                    mappedPackage = "com.miui.weather2",
+                    featureId = "feature-1",
+                ).apply { picMap = mapOf("miui.focus.pic_cover" to imageData) },
+            )
+
+            // 库里存的是 id
+            val raw = repository.getSuperIslandHistoryGroupPage("com.miui.weather2", limit = 10, offset = 0).single()
+            assertTrue(raw.picMap.getValue("miui.focus.pic_cover").toLongOrNull() != null)
+
+            // 组内条目解析为原文
+            // 解析路径：与 SuperIslandHistoryStore.loadGroupEntries / loadEntryDetail 同一反查
+            val lookup: suspend (Long) -> String? = { id -> repository.resolveSuperIslandImageById(id) }
+            val resolvedGroup = SuperIslandHistoryStore.resolvePicMap(raw.picMap, lookup)
+            assertEquals(imageData, resolvedGroup.getValue("miui.focus.pic_cover"))
+            val detailRaw = repository.getSuperIslandHistoryById(1)
+            assertNotNull(detailRaw)
+            assertEquals(imageData, SuperIslandHistoryStore.resolvePicMap(detailRaw.picMap, lookup).getValue("miui.focus.pic_cover"))
+        }
+
+    /**
+     * v16→v17：无主图片被回收，且迁移能在事务上下文内执行（`VACUUM` 需在事务之外）。
+     *
+     * 直接调用迁移函数而不是整库打开：Room 的版本校验会比对全部实体，本用例只关心回收与文件收缩。
+     */
+    @Test
+    fun migrationReclaimsOrphanedImagesAndCompacts() {
+        val driver = BundledSQLiteDriver()
+        val connection: SQLiteConnection = driver.open(":memory:")
+        connection.use { c ->
+            c.execSQL(
+                "CREATE TABLE super_island_history (" +
+                    "id INTEGER NOT NULL PRIMARY KEY, sourceDeviceUuid TEXT, originalPackage TEXT, " +
+                    "mappedPackage TEXT, appName TEXT, title TEXT, text TEXT, paramV2Raw TEXT, " +
+                    "rawPayload TEXT, featureId TEXT, contentFingerprint TEXT)",
+            )
+            c.execSQL(
+                "CREATE TABLE super_island_history_images (" +
+                    "historyId INTEGER NOT NULL, imageKey TEXT NOT NULL, imageId INTEGER NOT NULL, " +
+                    "PRIMARY KEY (historyId, imageKey))",
+            )
+            c.execSQL(
+                "CREATE TABLE super_island_images (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, contentHash TEXT NOT NULL, " +
+                    "data TEXT NOT NULL, lastUpdated INTEGER NOT NULL)",
+            )
+            c.execSQL("INSERT INTO super_island_history (id, originalPackage, title) VALUES (1, 'keep', 'kept')")
+            c.execSQL("INSERT INTO super_island_images (id, contentHash, data, lastUpdated) VALUES (10, 'h10', 'DATA-KEPT', 1)")
+            c.execSQL("INSERT INTO super_island_images (id, contentHash, data, lastUpdated) VALUES (11, 'h11', 'DATA-ORPHAN', 1)")
+            c.execSQL("INSERT INTO super_island_history_images (historyId, imageKey, imageId) VALUES (1, 'a', 10)")
+
+            val migration = AppDatabaseMigrations.ALL.first { it.startVersion == 16 && it.endVersion == 17 }
+            migration.migrate(c)
+
+            // 被引用的留下，无主的消失
+            assertEquals(1L, c.scalarLong("SELECT COUNT(*) FROM super_island_images"))
+            assertEquals(10L, c.scalarLong("SELECT id FROM super_island_images"))
+            // 引用与历史原样保留
+            assertEquals(1L, c.scalarLong("SELECT COUNT(*) FROM super_island_history_images"))
+            assertEquals(1L, c.scalarLong("SELECT COUNT(*) FROM super_island_history"))
+        }
+    }
+
+    /** 构造一条只带一张图片的历史。 */
+    private fun singleImageHistory(
+        id: Long,
+        imageKey: String,
+        data: String,
+    ): SuperIslandHistoryEntity =
+        SuperIslandHistoryEntity(
+            id = id,
+            originalPackage = "com.miui.weather2",
+            mappedPackage = "com.miui.weather2",
+            featureId = "feature-$id",
+            title = "title-$id",
+        ).apply { picMap = mapOf(imageKey to data) }
 
     /** 当前 schema 的内存库。 */
     private fun newDatabase(): AppDatabase =

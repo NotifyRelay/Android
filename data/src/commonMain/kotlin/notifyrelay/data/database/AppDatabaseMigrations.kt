@@ -41,6 +41,7 @@ object AppDatabaseMigrations {
                 MIGRATION_13_14,
                 MIGRATION_14_15,
                 MIGRATION_15_16,
+                MIGRATION_16_17,
             )
 
     private val MIGRATION_1_2 =
@@ -638,6 +639,27 @@ object AppDatabaseMigrations {
                 connection.execSQL("ALTER TABLE file_transfer_history_new RENAME TO file_transfer_history")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_xid ON file_transfer_history(xid)")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_time ON file_transfer_history(startedAt)")
+            }
+        }
+
+    /**
+     * MIGRATION_16_17：回收超级岛历史中已无引用的图片。
+     *
+     * 图片按内容哈希只存一行，存活条件是被历史引用。此前历史行合并与裁剪都不回收图片，
+     * 存量里绝大部分图片已无任何引用（实测 598 张中 557 张无主，占用约 26 MB）。
+     *
+     * 判定只看历史关联表：包名绑定记录的是「包名 + 图片键」最近一次取值，
+     * 不是所有权凭证，参与判定会让过期图片永久驻留。
+     *
+     */
+    private val MIGRATION_16_17 =
+        object : Migration(16, 17) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "DELETE FROM super_island_images WHERE NOT EXISTS (" +
+                        "SELECT 1 FROM super_island_history_images AS b " +
+                        "WHERE b.imageId = super_island_images.id)",
+                )
             }
         }
 

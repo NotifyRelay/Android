@@ -42,6 +42,8 @@ Status: implemented
 
 历史按**事件身份**合并：指纹由来源设备、包名、特征 ID、标题、正文与归一化后的参数构成，命中既有行时删旧行、按本次时刻写新行。参数归一化把随活动推进的字段替换为占位值——进度条每前进一格、计时误差每校准一次都会触发整包重发，它们不构成新事件；字段清单声明在 `:base` 的 `SuperIslandVolatileFields`，定义引用[超级岛模板库](../../../../Docs/参考/超级岛/模板库.md)。解析失败按原文参与指纹，宁可多存一条也不误合并。计时起点与总时长不归一化：它们改变即为另一次计时。
 
+图片按引用计数存活：`super_island_images` 仍按内容哈希只存一行，存活条件改为被某条历史引用；历史合并、单条删除、按组删除、清空与 600 条裁剪之后回收无主图片（`deleteUnreferencedImages`）。包名绑定表继续存在，但不参与存活判定——它记录的是「包名 + 图片键」最近一次取值，不是历史行的所有权凭证。原先按 `lastUpdated` 保留最近 N 张的裁剪会删掉仍在展示的图片，已移除。
+
 ## Testing
 
 `HistoryGroupedQueryTest`（`:data:commonTest`）覆盖头部条数与组内总数两个口径、组内序号从 1 起按时间倒序、分组键的映射优先与未知兜底、按组取页的跨包名合并，以及按组删除只影响目标组。`SuperIslandHistoryImageBindingTest` 继续覆盖图片引用往返与 v9→v10 迁移。`:data:jvmTest`、`:data:compileKotlinJvm`、`:shared:compileKotlinJvm`、`:desktop:compileKotlinJvm` 与 `:app:compileDebugKotlin` 全部通过。

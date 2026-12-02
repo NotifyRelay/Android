@@ -417,6 +417,7 @@ open class DatabaseRepository(
      */
     suspend fun deleteSuperIslandHistoryByGroup(groupPackage: String?) {
         superIslandHistoryDao.deleteByGroup(groupPackage)
+        pruneUnreferencedSuperIslandImages()
     }
 
     /**
@@ -489,6 +490,8 @@ open class DatabaseRepository(
         superIslandHistoryDao.deleteImagesOf(oldId)
         superIslandHistoryDao.deleteById(oldId)
         saveSuperIslandHistory(history)
+        // 旧行引用的图片可能已无其他引用，写入完成后回收
+        pruneUnreferencedSuperIslandImages()
     }
 
     /**
@@ -529,6 +532,7 @@ open class DatabaseRepository(
      */
     suspend fun clearSuperIslandHistory() {
         superIslandHistoryDao.clearAll()
+        pruneUnreferencedSuperIslandImages()
     }
 
     /**
@@ -546,6 +550,8 @@ open class DatabaseRepository(
      */
     suspend fun deleteOldSuperIslandHistory(keepCount: Int) {
         superIslandHistoryDao.deleteOldestRecords(keepCount)
+        // 被裁掉的历史留下的图片没有其他引用，一并回收
+        pruneUnreferencedSuperIslandImages()
     }
 
     /**
@@ -560,6 +566,7 @@ open class DatabaseRepository(
      */
     suspend fun deleteSuperIslandHistoryById(id: Long) {
         superIslandHistoryDao.deleteById(id)
+        pruneUnreferencedSuperIslandImages()
     }
 
     /**
@@ -663,21 +670,33 @@ open class DatabaseRepository(
     ): String? = superIslandImageDao.getImageDataByBinding(packageName, imageKey)
 
     /**
-     * 清理超级岛图片：按时间与数量限制
+     * 删除已无历史引用的超级岛图片。
+     *
+     * 图片按内容哈希只存一行，存活条件是被历史引用。历史行合并、删除或裁剪后本方法回收其图片，
+     * 避免旧图片长期占用存储——图片本体可达数十 KB，无主图片会让库迅速膨胀。
+     *
+     * @returns 删除的行数。
      */
-    suspend fun pruneSuperIslandImages(
-        maxEntries: Int,
-        maxAgeDays: Int,
-    ) {
-        val now = System.currentTimeMillis()
-        if (maxAgeDays > 0) {
-            val cutoff = now - maxAgeDays * 24L * 60L * 60L * 1000L
-            superIslandImageDao.deleteImagesOlderThan(cutoff)
-        }
-        if (maxEntries > 0) {
-            superIslandImageDao.deleteImagesKeepingLatest(maxEntries)
-        }
-    }
+    suspend fun pruneUnreferencedSuperIslandImages(): Int = superIslandImageDao.deleteUnreferencedImages()
+
+    /**
+     * 当前图片行数。
+     *
+     * 图片按内容哈希只存一行，行数即去重后的图片种类数；配合历史删除可验证回收是否生效。
+     *
+     * @returns 图片行数。
+     */
+    suspend fun getSuperIslandImageRowCount(): Int = superIslandImageDao.countImages()
+
+    /**
+     * 清理超级岛图片。
+     *
+     * 只回收没有任何历史引用的图片，不按时间或数量无差别裁剪：
+     * 图片是历史条目的一部分，按 `lastUpdated` 保留最近 N 张会删掉仍在展示的图片。
+     *
+     * @returns 删除的行数。
+     */
+    suspend fun pruneSuperIslandImages(): Int = pruneUnreferencedSuperIslandImages()
 
     /**
      * 清空所有超级岛图片与绑定

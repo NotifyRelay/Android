@@ -116,13 +116,10 @@ object SuperIslandImageStore {
         return value.trim().toLongOrNull()
     }
 
-    suspend fun prune(
-        context: Context,
-        maxEntries: Int = 3000,
-        maxAgeDays: Int = 30,
-    ) {
+    /** 回收已无历史引用的图片；存活由引用决定，不按时间或数量裁剪。 */
+    suspend fun prune(context: Context) {
         ensureMigrated(context)
-        DatabaseRepository.getInstance().pruneSuperIslandImages(maxEntries, maxAgeDays)
+        DatabaseRepository.getInstance().pruneSuperIslandImages()
     }
 
     suspend fun clearAll(context: Context) {

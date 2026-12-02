@@ -75,6 +75,9 @@ object SuperIslandHistoryStore {
      * 分组标签是界面上的展示键：无包名条目归入 [UNKNOWN_PACKAGE_LABEL]，库中对应分组键为 null。
      * 两个平台的端口都经本方法取组内条目，标签到分组键的换算只在这里做。
      *
+     * 与 [loadEntryDetail] 一致，图片引用解析为原文后再返回：库中存的是图片 id，
+     * 界面拿到的必须是可直接解码的数据，否则展开分组后图片会显示成一串数字。
+     *
      * @param packageLabel 分组标签。
      * @param limit 单组取回的条数上限。
      * @returns 组内条目，按 id 倒序。
@@ -84,7 +87,10 @@ object SuperIslandHistoryStore {
         limit: Int,
     ): List<SuperIslandHistoryEntry> {
         val groupKey = packageLabel.takeIf { it != UNKNOWN_PACKAGE_LABEL }
-        return DatabaseRepository.getInstance().getSuperIslandEntriesOfGroup(groupKey, limit).map { it.toDomainEntry(it.picMap) }
+        return DatabaseRepository
+            .getInstance()
+            .getSuperIslandEntriesOfGroup(groupKey, limit)
+            .map { it.toDomainEntry(resolvePicMap(it.picMap)) }
     }
 
     /**
