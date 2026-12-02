@@ -36,7 +36,7 @@ internal class MediaSessionHealthMonitor(
                         // 测试访问 - 如果权限被撤销，这将抛出异常
                         getMediaSessionManager()?.getActiveSessions(getComponentName())
                         Logger.i(TAG, "Health Check: OK")
-                    } catch (e: SecurityException) {
+                    } catch (_: SecurityException) {
                         Logger.w(TAG, "Health Check: FAILED - Permission lost")
                         onPermissionLost()
                         // 权限丢失，等待系统重新绑定

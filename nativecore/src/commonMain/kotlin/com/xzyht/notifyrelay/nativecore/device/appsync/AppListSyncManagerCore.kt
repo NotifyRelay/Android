@@ -196,7 +196,7 @@ object AppListSyncManagerCore {
                 .jsonObject[field]
                 ?.jsonPrimitive
                 ?.content
-        } catch (e: IllegalArgumentException) {
+        } catch (_: IllegalArgumentException) {
             null
         }
 }

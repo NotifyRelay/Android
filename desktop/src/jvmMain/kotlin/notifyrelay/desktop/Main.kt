@@ -280,7 +280,7 @@ fun main(args: Array<String>) {
                         DesktopToastHost.Duration.SHORT,
                     )
                     Thread(
-                        { deviceManager.connectAdbFor(record.uuid, record.displayName, record.ip) },
+                        { deviceManager.connectAdbFor(record.uuid, record.ip) },
                         "tray-adb-connect",
                     ).apply {
                         isDaemon = true

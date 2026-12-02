@@ -158,7 +158,7 @@ class ShareIntakeRouter(
     private fun contentLength(uri: Uri): Long =
         try {
             appContext.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             0L
         }
 

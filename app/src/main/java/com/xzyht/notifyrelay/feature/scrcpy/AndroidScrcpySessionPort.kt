@@ -152,7 +152,7 @@ class AndroidScrcpySessionPort(
 
     override fun addVideoSizeListener(listener: (Int, Int) -> Unit) {
         synchronized(listenersLock) { videoSizeListeners += listener }
-        scrcpy?.let { instance ->
+        scrcpy?.let {
             // 画面尺寸变化经引擎回调，页面侧监听直接挂到引擎上
             io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
                 .addVideoSizeListener(listener)

@@ -137,12 +137,10 @@ class DesktopDeviceManager(
      * 仅在设备尚未连接时调用；建联结果异步回落到下一轮 [mirrorDevices] 快照。
      *
      * @param deviceUuid 设备标识
-     * @param deviceName 设备显示名，供解析器按型号匹配
      * @param deviceIp 设备地址
      */
     fun connectAdbFor(
         deviceUuid: String,
-        deviceName: String,
         deviceIp: String,
     ) {
         DesktopAdbDeviceResolver.ensureWireless(

@@ -32,7 +32,7 @@ object ApkArchMatcher {
                 nativeLibraryDir.contains("x86") || nativeLibraryDir.contains("i386") -> "x86"
                 else -> null
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
 

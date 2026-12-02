@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntSize
 import com.sun.jna.Pointer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -198,7 +197,7 @@ internal class OverlaySceneBridge {
                     widthDp = widthPx,
                     heightDp = heightPx,
                     coroutineContext = scope.coroutineContext,
-                    content = overlayContent(widthPx, heightPx),
+                    content = overlayContent(),
                 )
             recordedWidth = widthPx
             recordedHeight = heightPx
@@ -291,10 +290,7 @@ internal class OverlaySceneBridge {
     }
 
     /** 叠加层内容；与窗口共用同一份组合树。 */
-    private fun overlayContent(
-        widthPx: Int,
-        heightPx: Int,
-    ): @Composable () -> Unit =
+    private fun overlayContent(): @Composable () -> Unit =
         {
             // 读版本号使频谱等开关在改动后立即生效，无需重建叠加层
             DesktopOverlaySettings.revision.value
@@ -304,10 +300,8 @@ internal class OverlaySceneBridge {
                     interactiveEnabled = true,
                     spectrumEnabled = DesktopOverlaySettings.spectrumEnabled,
                     interactiveRegions = regions,
-                    contentSize = IntSize(widthPx, heightPx),
                     onContentSizeChanged = { size -> contentHeightDp = size.height },
                     modifier = Modifier,
-                    frameTick = frameTick.longValue,
                 )
             }
         }

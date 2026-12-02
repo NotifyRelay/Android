@@ -27,7 +27,7 @@ object SuperIslandManager {
     /**
      * 检查用户/配置是否启用了超级岛读取
      */
-    private fun isEnabled(context: Context): Boolean =
+    private fun isEnabled(): Boolean =
         try {
             Storage.getBoolean(STORAGE_KEY, true)
         } catch (_: Exception) {
@@ -43,7 +43,7 @@ object SuperIslandManager {
         context: Context,
     ): SuperIslandData? {
         try {
-            if (!isEnabled(context)) return null
+            if (!isEnabled()) return null
 
             val extras = sbn.notification.extras ?: return null
 

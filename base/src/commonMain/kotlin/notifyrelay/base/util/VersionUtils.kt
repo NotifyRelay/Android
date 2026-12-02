@@ -38,7 +38,7 @@ object VersionUtils {
             }
 
             return false // 版本相同
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             return false
         }
     }

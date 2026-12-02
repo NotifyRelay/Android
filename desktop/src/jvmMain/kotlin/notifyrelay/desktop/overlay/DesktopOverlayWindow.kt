@@ -64,19 +64,10 @@ internal fun OverlayContent(
     interactiveEnabled: Boolean,
     spectrumEnabled: Boolean,
     interactiveRegions: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Rectangle>,
-    contentSize: IntSize,
     onContentSizeChanged: (IntSize) -> Unit,
     modifier: Modifier = Modifier,
-    /**
-     * 录制端的帧脉冲：每录制一帧递增一次。
-     *
-     * 位图路径下帧时钟只由录制方推进，读它保证每帧按新时刻重组；
-     * 不用 withFrameMillis 自建时钟，避免帧时钟停摆时整列内容一起静止。
-     */
-    frameTick: Long = 0L,
 ) {
-    // 读帧脉冲：本列的时间推进完全由录制方驱动
-    frameTick
+    // 帧脉冲经形参传入：调用方每录制一帧即以新值重组本树，此处按重组时刻取时间基准
     val frameNow = System.currentTimeMillis()
 
     val regionDebug = DebugFlags.OVERLAY_REGION_DEBUG.value
