@@ -93,7 +93,7 @@ class AudioRelayPlayer(
                         .build()
                 audioTrack?.play()
 
-                NativeCore.registerAudioDataCallback { pcmData, sr, ch ->
+                NativeCore.registerAudioDataCallback { pcmData, _, _ ->
                     callbackFrames++
                     totalEnergy += pcmData.take(200).sumOf { kotlin.math.abs(it.toInt()) }
                     try {
@@ -256,7 +256,4 @@ class AudioRelayPlayer(
         val avgEnergy = if (callbackFrames > 0) totalEnergy / callbackFrames else 0L
         Logger.i("AudioRelay", "会话结束: callbackFrames=$callbackFrames, avgEnergy=$avgEnergy, writeErrors=$writeErrors")
     }
-
-    val isActive: Boolean
-        get() = isRunning && NativeCore.audioIsActive()
 }

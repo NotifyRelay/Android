@@ -2,8 +2,6 @@ package com.xzyht.notifyrelay.sync.notification
 
 import android.content.Context
 import android.os.Handler
-import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
-import kotlinx.coroutines.CoroutineScope
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.ToastUtils
 import org.json.JSONObject
@@ -30,8 +28,6 @@ object StatusProcessor {
      */
     fun process(
         context: Context,
-        deviceManager: DeviceConnectionManager,
-        coroutineScope: CoroutineScope,
         input: StatusInput,
         callbacks: Collection<(String) -> Unit>,
     ) {
@@ -53,7 +49,7 @@ object StatusProcessor {
                 }
                 "DATA_SUPERISLAND" -> {
                     // 处理超级岛相关状态响应
-                    handleSuperIslandStatusResponse(json, deviceManager, input.remoteUuid)
+                    handleSuperIslandStatusResponse(json)
                 }
                 else -> {
                     // 处理其他类型的状态响应
@@ -87,11 +83,7 @@ object StatusProcessor {
     /**
      * 处理超级岛状态响应
      */
-    private fun handleSuperIslandStatusResponse(
-        json: JSONObject,
-        deviceManager: DeviceConnectionManager,
-        remoteUuid: String,
-    ) {
+    private fun handleSuperIslandStatusResponse(json: JSONObject) {
         val action = json.optString("action", "")
 
         Logger.d(TAG, "处理超级岛状态响应: action=$action")

@@ -41,10 +41,10 @@ object NotificationProcessor {
         input: NotificationInput,
         notificationCallbacks: Collection<(String) -> Unit>,
     ) {
-        val (header, data, remoteUuid) = input
+        val (_, data, remoteUuid) = input
 
         // data 已由 ProtocolRouter 解密为明文，直接处理；返回值为落库记录与已入库检定结果
-        val inbound = handleJsonLevel(context, manager, header, data, remoteUuid)
+        val inbound = handleJsonLevel(context, data, remoteUuid)
 
         // 已入库检定：命中则跳过复刻到系统通知中心（历史与聊天记忆照常）
         if (inbound == null) {
@@ -73,8 +73,6 @@ object NotificationProcessor {
      */
     private fun handleJsonLevel(
         context: Context,
-        manager: DeviceConnectionManager,
-        header: String?,
         decrypted: String,
         remoteUuid: String?,
     ): InboundNotificationProcessor.InboundResult? {
@@ -170,7 +168,7 @@ object NotificationProcessor {
                     val placeholderStillExists =
                         try {
                             BackendRemoteFilter.isPlaceholderPresent(result.title, result.text, result.mappedPkg)
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             true
                         }
 

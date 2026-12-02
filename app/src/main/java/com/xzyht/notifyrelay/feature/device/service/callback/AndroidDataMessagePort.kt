@@ -96,8 +96,6 @@ class AndroidDataMessagePort(
     ) {
         StatusProcessor.process(
             context,
-            deviceManager,
-            host.callbackScope,
             StatusProcessor.StatusInput("DATA_STATUS", payload, deviceUuid),
             host.notificationDataReceivedCallbacks,
         )
