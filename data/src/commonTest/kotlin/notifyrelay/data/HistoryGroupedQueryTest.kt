@@ -9,6 +9,7 @@ import notifyrelay.data.database.AppDatabase
 import notifyrelay.data.database.AppDatabaseMigrations
 import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
+import notifyrelay.data.database.history.SuperIslandContentFingerprint
 import notifyrelay.data.database.migration.execSQL
 import notifyrelay.data.database.repository.DatabaseRepository
 import kotlin.test.Test
@@ -141,46 +142,49 @@ class HistoryGroupedQueryTest {
         }
 
     @Test
-    fun sameContentReusesExistingHistoryRow() =
+    fun sameEventReusesExistingHistoryRow() =
         runBlocking {
             val repository = DatabaseRepository(newDatabase())
-            val original = history(id = 1_000, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
+            val original =
+                history(id = 1_000, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
+                    .let { it.copy(contentFingerprint = fingerprintOf(it)) }
 
-            val firstId = repository.findSuperIslandHistoryIdByContent(original)
-            assertEquals(null, firstId)
+            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(original.contentFingerprint!!))
             repository.saveSuperIslandHistory(original)
 
-            // 只换了 id（新的上报时刻），内容不变：必须命中既有行
+            // 只换了 id（新的上报时刻），事件身份不变：必须命中既有行
             val replayed = original.copy(id = 2_000)
-            assertEquals(1_000L, repository.findSuperIslandHistoryIdByContent(replayed))
+            assertEquals(1_000L, repository.findSuperIslandHistoryIdByFingerprint(replayed.contentFingerprint!!))
         }
 
     @Test
-    fun contentLookupDistinguishesTitleTextAndFeatureId() =
+    fun eventIdentityDistinguishesTitleTextAndFeatureId() =
         runBlocking {
             val repository = DatabaseRepository(newDatabase())
             val base = history(id = 1, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
-            repository.saveSuperIslandHistory(base)
+            val baseFingerprint = fingerprintOf(base)
+            repository.saveSuperIslandHistory(base.copy(contentFingerprint = baseFingerprint))
 
             // 内容任一部分变化都不算同一次事件
-            assertEquals(null, repository.findSuperIslandHistoryIdByContent(base.copy(title = "另一个标题")))
-            assertEquals(null, repository.findSuperIslandHistoryIdByContent(base.copy(text = "另一段正文")))
-            assertEquals(null, repository.findSuperIslandHistoryIdByContent(base.copy(featureId = "other")))
-            assertEquals(null, repository.findSuperIslandHistoryIdByContent(base.copy(originalPackage = "com.other")))
+            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(title = "另一个标题"))))
+            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(text = "另一段正文"))))
+            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(featureId = "other"))))
+            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(originalPackage = "com.other"))))
         }
 
     @Test
-    fun repeatedSameContentKeepsSingleRow() =
+    fun repeatedSameEventKeepsSingleRow() =
         runBlocking {
             val repository = DatabaseRepository(newDatabase())
             val base = history(id = 1_000, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
+            val fingerprint = fingerprintOf(base)
 
-            // 模拟周期性重发：内容不变，只有上报时刻（id）在变
+            // 模拟周期性重发：事件身份不变，只有上报时刻（id）在变
             var latest = 0L
             for (step in 0 until 20) {
-                val incoming = base.copy(id = 1_000L + step * 8_000L)
+                val incoming = base.copy(id = 1_000L + step * 8_000L, contentFingerprint = fingerprint)
                 latest = incoming.id
-                val existingId = repository.findSuperIslandHistoryIdByContent(incoming)
+                val existingId = repository.findSuperIslandHistoryIdByFingerprint(fingerprint)
                 if (existingId != null && existingId != incoming.id) {
                     repository.replaceSuperIslandHistory(existingId, incoming)
                 } else {
@@ -286,6 +290,18 @@ class HistoryGroupedQueryTest {
             title = title,
             text = text,
             featureId = featureId,
+        )
+
+    /** 计算实体的事件身份指纹。 */
+    private fun fingerprintOf(entity: SuperIslandHistoryEntity): String =
+        SuperIslandContentFingerprint.of(
+            sourceDeviceUuid = entity.sourceDeviceUuid,
+            originalPackage = entity.originalPackage,
+            mappedPackage = entity.mappedPackage,
+            featureId = entity.featureId,
+            title = entity.title,
+            text = entity.text,
+            paramV2Raw = entity.paramV2Raw,
         )
 
     /** 取首行首列的整数。 */

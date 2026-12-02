@@ -57,43 +57,16 @@ interface SuperIslandHistoryDao {
     suspend fun getLatestByDistinctFeatureId(): List<SuperIslandHistoryEntity>
 
     /**
-     * 取与给定内容完全相同的既有历史条目的 id。
+     * 按事件身份查找既有历史。
      *
-     * 内容口径为「来源设备 + 包名 + 特征 ID + 标题 + 正文 + 参数」；时间与 id 不参与比较。
-     * 天气预警这类周期性重发的岛只有特征 ID 固定、内容也几乎不变，靠本查询识别出可复用的旧行。
+     * 指纹相同即同一次事件：进度推进、计时误差校准这类重发不产生新历史。
+     * 时间与 id 不参与比较。
      *
-     * @param sourceDeviceUuid 来源设备 UUID。
-     * @param originalPackage 原始包名。
-     * @param mappedPackage 映射后包名。
-     * @param featureId 特征 ID。
-     * @param title 标题。
-     * @param text 正文。
-     * @param paramV2Raw 参数原文。
-     * @returns 既有条目的 id；没有相同内容时返回 null。
+     * @param contentFingerprint 事件身份指纹。
+     * @returns 既有条目的 id；没有同事件的历史时返回 null。
      */
-    @Query(
-        """
-        SELECT id FROM super_island_history
-        WHERE sourceDeviceUuid IS :sourceDeviceUuid
-          AND originalPackage IS :originalPackage
-          AND mappedPackage IS :mappedPackage
-          AND featureId IS :featureId
-          AND title IS :title
-          AND text IS :text
-          AND paramV2Raw IS :paramV2Raw
-        ORDER BY id DESC
-        LIMIT 1
-        """,
-    )
-    suspend fun findIdByContent(
-        sourceDeviceUuid: String?,
-        originalPackage: String?,
-        mappedPackage: String?,
-        featureId: String?,
-        title: String?,
-        text: String?,
-        paramV2Raw: String?,
-    ): Long?
+    @Query("SELECT id FROM super_island_history WHERE contentFingerprint = :contentFingerprint ORDER BY id DESC LIMIT 1")
+    suspend fun findIdByFingerprint(contentFingerprint: String): Long?
 
     /**
      * 插入超级岛历史记录（冲突时替换）

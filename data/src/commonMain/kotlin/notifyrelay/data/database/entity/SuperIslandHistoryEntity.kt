@@ -18,6 +18,7 @@ import androidx.room.PrimaryKey
         Index(name = "index_super_island_device_feature", value = ["sourceDeviceUuid", "featureId"]),
         Index(name = "index_super_island_mapped_package_id", value = ["mappedPackage", "id"]),
         Index(name = "index_super_island_original_package_id", value = ["originalPackage", "id"]),
+        Index(name = "index_super_island_content_fingerprint", value = ["contentFingerprint"]),
     ],
 )
 data class SuperIslandHistoryEntity(
@@ -31,6 +32,13 @@ data class SuperIslandHistoryEntity(
     val paramV2Raw: String? = null,
     val rawPayload: String? = null,
     val featureId: String? = null,
+    /**
+     * 事件身份指纹；同一活动的多次上报取值相同。
+     *
+     * 由 [notifyrelay.data.database.history.SuperIslandContentFingerprint] 计算，
+     * 进度、计时误差等随活动推进的字段在计算前已归一化，因此指纹相同即视为同一次事件。
+     */
+    val contentFingerprint: String? = null,
 ) {
     /**
      * 图片键到图片原文（或历史遗留的图片 id）的映射。

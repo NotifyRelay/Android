@@ -462,24 +462,15 @@ open class DatabaseRepository(
     suspend fun getLatestSuperIslandHistoryByFeatureId(featureId: String): SuperIslandHistoryEntity? = superIslandHistoryDao.getLatestByFeatureId(featureId)
 
     /**
-     * 查找与给定条目内容相同的既有历史，返回其 id。
+     * 按事件身份查找既有历史，返回其 id。
      *
-     * 内容口径见 DAO 的 `findIdByContent`：来源设备 + 包名 + 特征 ID + 标题 + 正文 + 参数，
-     * 不含时间与 id，使周期性重发的同一内容能命中同一条历史。
+     * 指纹由 [notifyrelay.data.database.history.SuperIslandContentFingerprint] 计算：
+     * 进度、计时误差等随活动推进的字段已归一化，因此指纹相同即同一次事件。
      *
-     * @param history 待写入的条目。
-     * @returns 既有条目 id；没有相同内容时返回 null。
+     * @param contentFingerprint 事件身份指纹。
+     * @returns 既有条目 id；没有同事件的历史时返回 null。
      */
-    suspend fun findSuperIslandHistoryIdByContent(history: SuperIslandHistoryEntity): Long? =
-        superIslandHistoryDao.findIdByContent(
-            sourceDeviceUuid = history.sourceDeviceUuid,
-            originalPackage = history.originalPackage,
-            mappedPackage = history.mappedPackage,
-            featureId = history.featureId,
-            title = history.title,
-            text = history.text,
-            paramV2Raw = history.paramV2Raw,
-        )
+    suspend fun findSuperIslandHistoryIdByFingerprint(contentFingerprint: String): Long? = superIslandHistoryDao.findIdByFingerprint(contentFingerprint)
 
     /**
      * 用新记录替换一条同内容的既有历史。

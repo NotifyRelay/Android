@@ -90,9 +90,9 @@ object SuperIslandHistoryStore {
     /**
      * 追加一条历史；图片值先绑定为数字 id，写入后裁剪历史条数。
      *
-     * **同内容只留一条，时刻取最近一次**：来源设备、包名、特征 ID、标题、正文与参数都相同的条目
-     * 视为同一次事件；命中既有行时删旧行、按本次时刻写新行，使该条目落到列表的当前时间位置。
-     * 天气预警这类周期性重发的岛内容不变但会反复上报，没有这条约束时会把留存额度挤满。
+     * **同一次事件只留一条，时刻取最近一次**：事件身份由 [SuperIslandContentFingerprint] 判定，
+     * 进度推进、计时误差校准这类重发不产生新历史；命中既有行时删旧行、按本次时刻写新行，
+     * 使该条目落到列表的当前时间位置。天气预警这类周期性重发的岛没有这条约束时会把留存额度挤满。
      */
     fun append(
         entry: SuperIslandHistoryEntry,
@@ -118,12 +118,23 @@ object SuperIslandHistoryStore {
                         picMap = entry.picMap
                     }
 
-                // 同内容已存在时以本次时刻替换：历史是时间的子集，合并后应显示最近一次发生的时间
-                val existingId = repository.findSuperIslandHistoryIdByContent(entity)
-                if (existingId != null && existingId != entity.id) {
-                    repository.replaceSuperIslandHistory(existingId, entity)
+                // 同一事件已存在时以本次时刻替换：历史是时间的子集，合并后应显示最近一次发生的时间
+                val fingerprint =
+                    SuperIslandContentFingerprint.of(
+                        sourceDeviceUuid = entity.sourceDeviceUuid,
+                        originalPackage = entity.originalPackage,
+                        mappedPackage = entity.mappedPackage,
+                        featureId = entity.featureId,
+                        title = entity.title,
+                        text = entity.text,
+                        paramV2Raw = entity.paramV2Raw,
+                    )
+                val stored = entity.copy(contentFingerprint = fingerprint)
+                val existingId = repository.findSuperIslandHistoryIdByFingerprint(fingerprint)
+                if (existingId != null && existingId != stored.id) {
+                    repository.replaceSuperIslandHistory(existingId, stored)
                 } else {
-                    repository.saveSuperIslandHistory(entity)
+                    repository.saveSuperIslandHistory(stored)
                 }
                 repository.deleteOldSuperIslandHistory(MAX_ENTRIES)
                 onComplete?.invoke()

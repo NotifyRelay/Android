@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import notifyrelay.base.config.FilterConfigDefaults
 import notifyrelay.base.log.Logger
+import notifyrelay.data.database.history.SuperIslandContentFingerprint
 import notifyrelay.data.database.migration.execSQL
 import notifyrelay.data.database.migration.forEachRow
 import notifyrelay.data.database.migration.parseLegacyPicMap
@@ -39,6 +40,7 @@ object AppDatabaseMigrations {
                 MIGRATION_12_13,
                 MIGRATION_13_14,
                 MIGRATION_14_15,
+                MIGRATION_15_16,
             )
 
     private val MIGRATION_1_2 =
@@ -636,6 +638,60 @@ object AppDatabaseMigrations {
                 connection.execSQL("ALTER TABLE file_transfer_history_new RENAME TO file_transfer_history")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_xid ON file_transfer_history(xid)")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_time ON file_transfer_history(startedAt)")
+            }
+        }
+
+    /**
+     * MIGRATION_15_16：为超级岛历史补事件指纹列，并按指纹重新归并存量。
+     *
+     * 指纹口径见 [notifyrelay.data.database.history.SuperIslandContentFingerprint]：参数中的进度、
+     * 计时误差等随活动推进的字段先归一化，因此「进度从 40% 走到 60%」的连续上报属于同一事件。
+     * 上一版迁移按参数原文归并，进度式记录仍会残留多条，本迁移按新口径再收敛一次。
+     *
+     * 图片引用显式清理而不依赖外键级联：迁移期间外键开关不由本脚本保证。
+     */
+    private val MIGRATION_15_16 =
+        object : Migration(15, 16) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE super_island_history ADD COLUMN contentFingerprint TEXT")
+
+                // 逐行回填指纹：内存中保留 id → 指纹，供随后的归并判定
+                val fingerprintById = mutableMapOf<Long, String>()
+                connection.forEachRow(
+                    "SELECT id, sourceDeviceUuid, originalPackage, mappedPackage, featureId, title, text, paramV2Raw FROM super_island_history",
+                ) { row ->
+                    fun optionalText(index: Int): String? = if (row.isNull(index)) null else row.getText(index)
+                    val fingerprint =
+                        SuperIslandContentFingerprint.of(
+                            sourceDeviceUuid = optionalText(1),
+                            originalPackage = optionalText(2),
+                            mappedPackage = optionalText(3),
+                            featureId = optionalText(4),
+                            title = optionalText(5),
+                            text = optionalText(6),
+                            paramV2Raw = optionalText(7),
+                        )
+                    fingerprintById[row.getLong(0)] = fingerprint
+                }
+
+                // 同一指纹只保留最新一行（id 最大即时刻最近）
+                val keepIds = mutableMapOf<String, Long>()
+                for ((id, fingerprint) in fingerprintById) {
+                    val kept = keepIds[fingerprint]
+                    if (kept == null || id > kept) keepIds[fingerprint] = id
+                }
+                val keptSet = keepIds.values.toSet()
+                for (id in fingerprintById.keys) {
+                    if (id in keptSet) {
+                        connection.execSQL("UPDATE super_island_history SET contentFingerprint = ? WHERE id = ?", listOf(fingerprintById[id], id))
+                    } else {
+                        connection.execSQL("DELETE FROM super_island_history WHERE id = ?", listOf(id))
+                    }
+                }
+                connection.execSQL(
+                    "DELETE FROM super_island_history_images WHERE historyId NOT IN (SELECT id FROM super_island_history)",
+                )
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_super_island_content_fingerprint ON super_island_history(contentFingerprint)")
             }
         }
 

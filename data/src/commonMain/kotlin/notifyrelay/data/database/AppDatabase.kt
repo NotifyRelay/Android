@@ -49,6 +49,7 @@ import notifyrelay.data.database.entity.WhiteListEntryEntity
  * v13: file_transfer_history 主键改为自增，xid 降为普通列
  * v14: super_island_history 增加分组键索引（mappedPackage + id、originalPackage + id）
  * v15: 清理超级岛历史同内容重复行
+ * v16: super_island_history 增加事件指纹列，按指纹重新归并存量
  */
 
 @Database(
@@ -69,7 +70,7 @@ import notifyrelay.data.database.entity.WhiteListEntryEntity
         PackageGroupItemEntity::class,
         FileTransferHistoryEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
