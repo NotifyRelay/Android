@@ -20,9 +20,6 @@ interface NotificationHistoryPort {
         installedPackages: Set<String>,
     ): PagingSource<Int, GroupedNotifications>
 
-    /** 设备列表。 */
-    fun deviceList(): List<String>
-
     /** 切换到指定设备（刷新该设备的历史）。 */
     fun selectDevice(device: String)
 

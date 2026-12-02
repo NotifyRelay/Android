@@ -17,14 +17,16 @@ import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 /**
  * 通知历史仓库（原 NotificationData.kt）。
  *
- * 持有内存态（[notifications] / [currentDevice] / [deviceList]）与设备列表扫描，并承担历史记录的增删与推送：
+ * 持有内存态（[notifications] / [currentDevice] / [deviceList]）与设备列表扫描，并承担历史记录的写入与推送。
+ *
+ * 历史页面的增删不经本对象：分页源直接读库，删除由历史端口落库后推送变更信号。
+ * 内存态服务于去重、缓存清理与同步，不是界面数据源。
  * - 持久化写入（syncToCache）→ [NotificationPersistence]
  * - 文本/验证码读取 → [NotificationTextReader]
  * - 缓存与老化清理 → [NotificationCacheCleaner]
  *
  * **锁契约**：本对象自身的监视器只覆盖带 `@Synchronized` 的方法——
- * [notifyHistoryChanged] / [addNotification] / [init] / [removeNotification] /
- * [removeNotificationsByPackage] / [clearDeviceHistory] / [syncToCache] / [getNotificationsByDevice]。
+ * [notifyHistoryChanged] / [addNotification] / [init] / [syncToCache] / [getNotificationsByDevice]。
  * 被调用对象（[NotificationPersistence] / [NotificationCacheCleaner]）**不自持锁**，
  * 其线程安全完全依赖调用方已持有本对象监视器；`@Synchronized` + `runBlocking` 的组合不得新增第二把锁。
  *
@@ -37,10 +39,6 @@ import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
  * UI 可能观察到中间状态；因其仅用于设备列表展示，影响可忽略。
  */
 object NotificationRepository {
-    // 新增：通知历史 StateFlow，UI可订阅
-    private val _notificationHistoryFlow = kotlinx.coroutines.flow.MutableStateFlow<List<NotificationRecord>>(emptyList())
-    val notificationHistoryFlow: kotlinx.coroutines.flow.StateFlow<List<NotificationRecord>> get() = _notificationHistoryFlow
-
     // 内存态（Compose 快照列表，UI 直接观察）
     val notifications: SnapshotStateList<NotificationRecord> = mutableStateListOf()
 
@@ -73,13 +71,11 @@ object NotificationRepository {
                         device = it.device,
                     )
                 }
-            _notificationHistoryFlow.value = mapped
-            // 同时更新内存列表，确保内存与当前设备同步
+            // 历史页经分页源直接读库，这里只维护内存态供去重与缓存清理使用
             notifications.clear()
             notifications.addAll(mapped)
             // Logger.d("NotifyRelay", "notifyHistoryChanged device=$realKey, 加载数量=${mapped.size}")
         } catch (e: Exception) {
-            _notificationHistoryFlow.value = emptyList()
             notifications.clear()
             Logger.e("NotifyRelay", "notifyHistoryChanged 失败", e)
         }
@@ -245,108 +241,6 @@ object NotificationRepository {
         } catch (e: Exception) {
             notifications.clear()
         }
-    }
-
-    /**
-     * 移除指定 key 的通知
-     */
-    @Synchronized
-    fun removeNotification(
-        key: String,
-        context: Context,
-    ) {
-        // Logger.d("NotifyRelay", "开始删除通知 key=$key")
-
-        // 查找要删除的通知，检查其设备类型
-        val notificationToRemove = notifications.find { it.key == key && it.device == currentDevice }
-        val isLocalDevice = notificationToRemove?.device == "本机"
-
-        // 只删除当前设备的通知
-        notifications.removeAll { it.key == key && it.device == currentDevice }
-
-        // 调用Room数据库的删除方法
-        val store = NotificationRecordStore.getInstance(context)
-        runBlocking {
-            store.deleteByKey(key, currentDevice)
-        }
-
-        // 仅在本机设备时清理processedNotifications缓存
-        if (isLocalDevice) {
-            clearProcessedCache(setOf(key))
-        }
-
-        // 通知历史变更，UI会自动刷新
-        // 注意：notifyHistoryChanged会重新从数据库加载数据，所以不需要单独调用syncToCache
-        notifyHistoryChanged(currentDevice, context)
-    }
-
-    /**
-     * 移除指定包名的所有通知（分组删除）
-     */
-    @Synchronized
-    fun removeNotificationsByPackage(
-        packageName: String,
-        context: Context,
-    ) {
-        // 收集要清除的通知key，用于清理缓存
-        val notificationsToRemove = notifications.filter { it.packageName == packageName && it.device == currentDevice }
-        val keysToRemove = notificationsToRemove.map { it.key }.toSet()
-
-        // 检查是否有本机设备的通知
-        val hasLocalNotifications = notificationsToRemove.any { it.device == "本机" }
-        val localKeysToClear = notificationsToRemove.filter { it.device == "本机" }.map { it.key }.toSet()
-
-        // 移除内存中的通知
-        notifications.removeAll { it.packageName == packageName && it.device == currentDevice }
-
-        // 使用新添加的高效方法，直接从数据库中删除指定包名和设备的所有通知
-        val store = NotificationRecordStore.getInstance(context)
-        runBlocking {
-            store.deleteByPackageAndDevice(packageName, currentDevice)
-        }
-
-        // 仅清理本机设备的缓存
-        if (hasLocalNotifications) {
-            clearProcessedCache(localKeysToClear)
-        }
-
-        // 通知历史变更，UI会自动刷新
-        notifyHistoryChanged(currentDevice, context)
-    }
-
-    /**
-     * 清除指定设备的通知历史
-     */
-    @Synchronized
-    fun clearDeviceHistory(
-        device: String,
-        context: Context,
-    ) {
-        // 只清除当前设备的历史
-        val deviceToClear = currentDevice
-
-        // 收集要清除的通知key，用于清理缓存
-        val keysToClear = notifications.filter { it.device == deviceToClear }.map { it.key }.toSet()
-        notifications.removeAll { it.device == deviceToClear }
-
-        // 调用Room数据库的清除方法
-        val store = NotificationRecordStore.getInstance(context)
-        runBlocking {
-            store.clearByDevice(deviceToClear)
-        }
-
-        // 仅在本机设备时清理processedNotifications缓存（非本机设备没有缓存）
-        if (deviceToClear == "本机") {
-            // 对于本机设备，直接清除全部缓存（处理遗留问题）
-            clearProcessedCacheAll()
-        } else {
-            // 对于非本机设备，仅清理对应的key
-            clearProcessedCache(keysToClear)
-        }
-
-        // 写入后主动推送变更
-        // 注意：notifyHistoryChanged会重新从数据库加载数据，所以不需要单独调用syncToCache
-        notifyHistoryChanged(deviceToClear, context)
     }
 
     /**

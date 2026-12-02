@@ -146,7 +146,7 @@ object DataLayerDesktop {
             IconCodecPortRegistry.install(DesktopIconCodecPort)
 
             // 有数据源的端口：通知历史与超级岛历史直接读 Room
-            NotificationHistoryPortRegistry.install(DesktopHistoryPort(repository) { knownDevices() })
+            NotificationHistoryPortRegistry.install(DesktopHistoryPort(repository))
             SuperIslandHistoryPortRegistry.install(DesktopSuperIslandHistoryPort(repository))
 
             // 与 Android 共用仓储的端口

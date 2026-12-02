@@ -36,8 +36,6 @@ class AndroidNotificationHistoryPort(
             installedPackages = installedPackages,
         )
 
-    override fun deviceList(): List<String> = com.xzyht.notifyrelay.feature.device.model.NotificationRepository.deviceList
-
     override fun selectDevice(device: String) {
         currentDevice = device
         com.xzyht.notifyrelay.feature.device.model.NotificationRepository.currentDevice = device

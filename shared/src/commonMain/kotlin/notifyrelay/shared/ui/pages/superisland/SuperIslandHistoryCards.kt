@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -51,7 +53,6 @@ import notifyrelay.shared.ui.pages.DragValue
 import notifyrelay.shared.ui.screen.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -265,77 +266,86 @@ private fun SuperIslandHistoryGroupCard(
             }
 
             if (isExpanded) {
-                entries.forEachIndexed { index, entry ->
-                    val entryAnchoredDraggableState =
-                        remember(entry.id) {
-                            AnchoredDraggableState(
-                                initialValue = DragValue.Center,
-                            )
+                // 组内用惰性列表：一次展开可能带出上百条，每条都含 FlowRow 图片与多层文本，
+                // 全部组合会让单帧测量无法完成（日志中表现为 FlowLayout.breakDownItems 长时间卡在 dispatchDraw）。
+                // 高度必须有界，否则嵌套在外层 LazyColumn 里会无限测量。
+                LazyColumn(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = EXPANDED_GROUP_MAX_HEIGHT),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(
+                        items = entries,
+                        key = { entry -> entry.id },
+                    ) { entry ->
+                        val entryAnchoredDraggableState =
+                            remember(entry.id) {
+                                AnchoredDraggableState(
+                                    initialValue = DragValue.Center,
+                                )
+                            }
+
+                        val entryAnchors =
+                            remember(entry.id, deleteWidthPx) {
+                                DraggableAnchors {
+                                    DragValue.Center at 0f
+                                    DragValue.End at -deleteWidthPx
+                                }
+                            }
+
+                        LaunchedEffect(entryAnchoredDraggableState, entryAnchors) {
+                            entryAnchoredDraggableState.updateAnchors(entryAnchors)
                         }
 
-                    val entryAnchors =
-                        remember(entry.id, deleteWidthPx) {
-                            DraggableAnchors {
-                                DragValue.Center at 0f
-                                DragValue.End at -deleteWidthPx
+                        val entryOffset by remember(entryAnchoredDraggableState.currentValue, entryAnchoredDraggableState.offset) {
+                            derivedStateOf {
+                                when {
+                                    entryAnchoredDraggableState.currentValue == DragValue.End -> -deleteWidthPx
+                                    entryAnchoredDraggableState.offset.isNaN() -> 0f
+                                    else -> entryAnchoredDraggableState.offset
+                                }
                             }
                         }
 
-                    LaunchedEffect(entryAnchoredDraggableState, entryAnchors) {
-                        entryAnchoredDraggableState.updateAnchors(entryAnchors)
-                    }
-
-                    val entryOffset by remember(entryAnchoredDraggableState.currentValue, entryAnchoredDraggableState.offset) {
-                        derivedStateOf {
-                            when {
-                                entryAnchoredDraggableState.currentValue == DragValue.End -> -deleteWidthPx
-                                entryAnchoredDraggableState.offset.isNaN() -> 0f
-                                else -> entryAnchoredDraggableState.offset
-                            }
-                        }
-                    }
-
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .anchoredDraggable(
-                                        state = entryAnchoredDraggableState,
-                                        orientation = Orientation.Horizontal,
-                                    ).offset { IntOffset(entryOffset.roundToInt(), 0) },
-                        ) {
-                            SuperIslandHistoryEntryCard(
-                                entry = entry,
-                                includeImageDataOnCopy = includeImageDataOnCopy,
-                                appIconBitmap = appIconBitmap,
-                                iconPackage = iconPackage,
-                                loadEntryDetail = loadEntryDetail,
-                                onReplicaRequest = onReplicaRequest,
-                                onCopyEntry = onCopyEntry,
-                            )
-                        }
-
-                        if (entryAnchoredDraggableState.currentValue == DragValue.End) {
-                            DeleteButton(
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Box(
                                 modifier =
                                     Modifier
-                                        .align(Alignment.CenterEnd)
-                                        .width(deleteWidth)
-                                        .fillMaxHeight(),
-                                onClick = {
-                                    coroutineScope.launch {
-                                        entryAnchoredDraggableState.snapTo(DragValue.Center)
-                                    }
-                                    onDeleteEntry(entry.id)
-                                },
-                            )
-                        }
-                    }
+                                        .fillMaxWidth()
+                                        .anchoredDraggable(
+                                            state = entryAnchoredDraggableState,
+                                            orientation = Orientation.Horizontal,
+                                        ).offset { IntOffset(entryOffset.roundToInt(), 0) },
+                            ) {
+                                SuperIslandHistoryEntryCard(
+                                    entry = entry,
+                                    includeImageDataOnCopy = includeImageDataOnCopy,
+                                    appIconBitmap = appIconBitmap,
+                                    iconPackage = iconPackage,
+                                    loadEntryDetail = loadEntryDetail,
+                                    onReplicaRequest = onReplicaRequest,
+                                    onCopyEntry = onCopyEntry,
+                                )
+                            }
 
-                    if (index < entries.lastIndex) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        HorizontalDivider(color = colorScheme.outline)
+                            if (entryAnchoredDraggableState.currentValue == DragValue.End) {
+                                DeleteButton(
+                                    modifier =
+                                        Modifier
+                                            .align(Alignment.CenterEnd)
+                                            .width(deleteWidth)
+                                            .fillMaxHeight(),
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            entryAnchoredDraggableState.snapTo(DragValue.Center)
+                                        }
+                                        onDeleteEntry(entry.id)
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             } else {
@@ -614,6 +624,9 @@ private fun parseHtmlToAnnotatedString(html: String) = SuperIslandImageUtils.par
 
 /** 无法归属到具体包名时的分组标签。 */
 private const val UNKNOWN_PACKAGE_LABEL = "(未知应用)"
+
+/** 展开态组内惰性列表的高度上限；必须有界，否则嵌套在列表里会无限测量。 */
+private val EXPANDED_GROUP_MAX_HEIGHT = 360.dp
 
 /** 收起态每组展示的条目数。 */
 private const val PREVIEW_COUNT = 3

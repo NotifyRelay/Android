@@ -5,25 +5,21 @@ import androidx.paging.PagingSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.notification.history.AppIconInfo
 import notifyrelay.domain.feature.notification.history.GroupedNotifications
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import notifyrelay.domain.feature.notification.history.NotificationHistoryPort
-import notifyrelay.domain.feature.notification.history.NotificationHistoryUiState
 
 /**
  * 通知历史页的 ViewModel（平台无关）。
  *
  * 分组流与组内条目缓存由 [GroupedHistoryViewModel] 提供；本类补设备切换与历史增删。
+ * 设备清单由界面层的全局选中设备维护，本类只按传入的设备键取历史。
  */
 class NotificationHistoryViewModel(
     private val port: NotificationHistoryPort,
 ) : GroupedHistoryViewModel<GroupedNotifications, NotificationHistoryEntry>() {
-    private val _uiState = MutableStateFlow(NotificationHistoryUiState())
-    val uiState: StateFlow<NotificationHistoryUiState> = _uiState.asStateFlow()
-
     /** 已安装包名集合，参与分组时的包名映射。 */
     private val installedPackagesFlow = MutableStateFlow<Set<String>>(emptySet())
     val installedPackagesState: StateFlow<Set<String>> = installedPackagesFlow.asStateFlow()
@@ -33,7 +29,6 @@ class NotificationHistoryViewModel(
 
     init {
         viewModelScope.launch {
-            _uiState.update { it.copy(deviceList = port.deviceList()) }
             installedPackagesFlow.value = port.installedPackages()
             // 分页源按已安装包集合做包名映射，集合到位后必须重建，否则映射按空集合退化
             refresh()
@@ -46,11 +41,7 @@ class NotificationHistoryViewModel(
     fun loadNotifications(device: String) {
         if (deviceFlow.value == device) return
         deviceFlow.value = device
-        _uiState.update { it.copy(selectedDevice = device, isLoading = true, error = null) }
-        viewModelScope.launch {
-            port.selectDevice(device)
-            _uiState.update { it.copy(deviceList = port.deviceList(), isLoading = false) }
-        }
+        viewModelScope.launch { port.selectDevice(device) }
     }
 
     override fun pagingSourceOf(): PagingSource<Int, GroupedNotifications> = port.pagingSource(deviceFlow.value, installedPackagesFlow.value)

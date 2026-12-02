@@ -9,7 +9,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import notifyrelay.shared.ui.port.ImageDecodePort
 
-/** 以 [SuperIslandImageStore] 与 [SuperIslandImageCache] 实现 [ImageDecodePort]。 */
+/**
+ * 以 [SuperIslandImageStore] 与 [SuperIslandImageCache] 实现 [ImageDecodePort]。
+ *
+ * 缓存保存的是**降采样后**的位图：解码结果先按长边上限缩放再入缓存，
+ * 交给界面的也是这一份，避免整张大图停留在组合状态里。
+ */
 class AndroidImageDecodePort(
     private val context: Context,
 ) : ImageDecodePort {
@@ -24,8 +29,11 @@ class AndroidImageDecodePort(
 
     override suspend fun decode(data: String): ImageBitmap? =
         withContext(Dispatchers.IO) {
-            com.xzyht.notifyrelay.feature.notification.superisland.image.SuperIslandImageStore
-                .decodeBitmap(context, data)
-                ?.asImageBitmap()
+            val decoded =
+                com.xzyht.notifyrelay.feature.notification.superisland.image.SuperIslandImageStore
+                    .decodeBitmap(context, data)
+                    ?: return@withContext null
+            // 入缓存时统一降采样，返回缓存中的那一份，使界面与缓存引用同一张位图
+            SuperIslandImageCache.put(data, decoded).takeIf { !it.isRecycled }?.asImageBitmap()
         }
 }

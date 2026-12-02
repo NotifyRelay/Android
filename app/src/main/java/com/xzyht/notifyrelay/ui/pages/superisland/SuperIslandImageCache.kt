@@ -5,8 +5,17 @@ import notifyrelay.base.util.image.ImageUtils
 import notifyrelay.shared.ui.pages.superisland.SUPER_ISLAND_IMAGE_MAX_DIMENSION
 import kotlin.math.max
 
+/**
+ * 超级岛图片的位图缓存（按内容键）。
+ *
+ * **不回收位图**：缓存只是弱持有，条目被淘汰后位图由 GC 回收。Compose 持有的是同一批位图对象，
+ * 在这里主动 `recycle()` 会让仍在绘制的帧命中已回收位图并崩溃（`Canvas: trying to use a recycled bitmap`）。
+ * 因此淘汰只移除映射，不释放底层像素。
+ */
 internal object SuperIslandImageCache {
+    /** 缓存条目上限；位图已按 [SUPER_ISLAND_IMAGE_MAX_DIMENSION] 降采样。 */
     private const val MAX_CACHE_SIZE = 32
+
     private val cache =
         object : LinkedHashMap<String, Bitmap>(MAX_CACHE_SIZE, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > MAX_CACHE_SIZE
@@ -22,6 +31,11 @@ internal object SuperIslandImageCache {
             cached
         }
 
+    /**
+     * 写入缓存并返回缓存中实际保存的位图。
+     *
+     * 超过长边上限时按上限降采样，原图交给 GC；**不在此回收**。
+     */
     fun put(
         key: String,
         bitmap: Bitmap,
@@ -45,6 +59,7 @@ internal object SuperIslandImageCache {
         }
     }
 
+    /** 按长边上限降采样；不回收入参。 */
     private fun normalizeBitmap(source: Bitmap): Bitmap {
         if (source.isRecycled) return source
         val width = source.width
@@ -52,19 +67,11 @@ internal object SuperIslandImageCache {
         if (width <= 0 || height <= 0) return source
 
         var working = source
-        val largestSide = max(width, height)
-        if (largestSide > SUPER_ISLAND_IMAGE_MAX_DIMENSION) {
+        if (max(width, height) > SUPER_ISLAND_IMAGE_MAX_DIMENSION) {
             working = ImageUtils.scaleDown(source, SUPER_ISLAND_IMAGE_MAX_DIMENSION)
         }
-
         if (working.config == Bitmap.Config.HARDWARE) {
             working.copy(Bitmap.Config.ARGB_8888, false)?.let { working = it }
-        }
-        if (working !== source && !source.isRecycled) {
-            try {
-                source.recycle()
-            } catch (_: Exception) {
-            }
         }
         return working
     }

@@ -26,14 +26,6 @@ data class GroupedNotifications(
     val isExpanded: Boolean = false,
 )
 
-/** 通知历史 UI 状态。 */
-data class NotificationHistoryUiState(
-    val selectedDevice: String = "本机",
-    val deviceList: List<String> = listOf("本机"),
-    val isLoading: Boolean = false,
-    val error: String? = null,
-)
-
 /** 超级岛历史条目（平台无关视图）。 */
 data class SuperIslandHistoryEntry(
     val id: Long,
@@ -62,10 +54,4 @@ data class GroupedSuperIslandHistory(
     val entries: List<SuperIslandHistoryEntry>,
     val totalCount: Int = entries.size,
     val isExpanded: Boolean = false,
-)
-
-/** 超级岛历史 UI 状态。 */
-data class SuperIslandHistoryUiState(
-    val isLoading: Boolean = false,
-    val error: String? = null,
 )

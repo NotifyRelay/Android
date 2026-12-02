@@ -37,7 +37,6 @@ fun NotificationHistoryScreen() {
         viewModel.loadNotifications(selectedDevice)
     }
 
-    val uiState by viewModel.uiState.collectAsState()
     val expandedGroups by viewModel.expandedGroupKeys.collectAsState()
     val installedPackages by viewModel.installedPackagesState.collectAsState()
     val appIconCache by viewModel.appIconCache.collectAsState()

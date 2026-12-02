@@ -2,15 +2,11 @@ package notifyrelay.shared.ui.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingSource
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.notification.history.AppIconInfo
 import notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryPort
-import notifyrelay.domain.feature.notification.history.SuperIslandHistoryUiState
 
 /**
  * 超级岛历史页的 ViewModel（平台无关）。
@@ -20,9 +16,6 @@ import notifyrelay.domain.feature.notification.history.SuperIslandHistoryUiState
 class SuperIslandHistoryViewModel(
     private val port: SuperIslandHistoryPort,
 ) : GroupedHistoryViewModel<GroupedSuperIslandHistory, SuperIslandHistoryEntry>() {
-    private val _uiState = MutableStateFlow(SuperIslandHistoryUiState())
-    val uiState: StateFlow<SuperIslandHistoryUiState> = _uiState.asStateFlow()
-
     init {
         observeIcons(port.iconUpdates)
         observeHistoryChanged(port.historyChanged)

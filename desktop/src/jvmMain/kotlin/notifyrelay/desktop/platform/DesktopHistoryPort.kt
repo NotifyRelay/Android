@@ -20,12 +20,10 @@ import notifyrelay.domain.feature.notification.history.NotificationHistoryPort
  * 直接从 Room 读取通知记录并按应用分组；应用图标与已安装应用列表在桌面端暂不可得，
  * 因此图标为空、已安装包集合为空（包名映射退化为原包名）。
  *
- * 设备列表与 Android 同构：本机在首位，其后为来源设备 UUID；
- * 由 [deviceProvider] 提供当前已知设备，页面按设备列表的选中项取历史。
+ * 当前设备由页面经 [selectDevice] 指定；设备清单在界面层统一维护。
  */
 class DesktopHistoryPort(
     private val repository: DatabaseRepository,
-    private val deviceProvider: () -> List<String> = { listOf(InboundNotificationProcessor.localDevice()) },
 ) : NotificationHistoryPort {
     private val historyChangedState = MutableStateFlow(0L)
     override val historyChanged: StateFlow<Long> = historyChangedState
@@ -39,16 +37,6 @@ class DesktopHistoryPort(
         deviceUuid: String,
         installedPackages: Set<String>,
     ): PagingSource<Int, GroupedNotifications> = DesktopNotificationPagingSource(repository, deviceUuid)
-
-    override fun deviceList(): List<String> =
-        buildList {
-            add(InboundNotificationProcessor.localDevice())
-            deviceProvider().forEach { device ->
-                if (device.isNotBlank() && device != InboundNotificationProcessor.localDevice() && device !in this) {
-                    add(device)
-                }
-            }
-        }
 
     override fun selectDevice(device: String) {
         currentDevice = device
