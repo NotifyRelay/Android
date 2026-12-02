@@ -95,13 +95,10 @@ fun SuperIslandTemplateCompose(
                         }
                     MediaIslandCompose(
                         mediaSession = mediaSession,
-                        isExpanded = true,
                         showControls = mediaControlsVisible,
-                        onCollapse = onCollapseClick,
                         onPlayPause = onPlayPause,
                         onPrevious = onPrevious,
                         onNext = onNext,
-                        onClose = onCollapseClick,
                     )
                 }
 

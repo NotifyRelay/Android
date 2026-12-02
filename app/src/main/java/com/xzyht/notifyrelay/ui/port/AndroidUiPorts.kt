@@ -168,7 +168,7 @@ fun ProvideAndroidUiPorts(
         LocalIntentLaunchPort provides AndroidIntentLaunchPort(context),
         LocalThemePort provides AndroidThemePort(context),
         LocalGlassRenderPort provides glassRenderPort,
-        AppGlass.Enabled provides rememberAppGlassEnabled(glassRenderPort),
+        AppGlass.LocalEnabled provides rememberAppGlassEnabled(glassRenderPort),
         LocalSystemBarPort provides AndroidSystemBarPort(view),
         LocalBitmapPort provides AndroidBitmapPort,
         LocalDisplayPort provides AndroidDisplayPort(context),

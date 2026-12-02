@@ -296,7 +296,6 @@ fun MusicControlPage(
                     onNext = {
                         if (selectedDevice == null) mediaViewModel.nextLocal() else mediaViewModel.sendMediaCommand(selectedDevice, "next")
                     },
-                    onClose = {},
                 )
             }
         }

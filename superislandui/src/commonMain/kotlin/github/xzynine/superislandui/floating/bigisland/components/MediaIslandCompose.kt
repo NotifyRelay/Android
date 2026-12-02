@@ -42,13 +42,10 @@ private const val COVER_SIZE = 80
 @Composable
 fun MediaIslandCompose(
     mediaSession: MediaSessionData,
-    isExpanded: Boolean = true,
     showControls: Boolean = true,
-    onCollapse: () -> Unit = {},
     onPlayPause: () -> Unit = {},
     onPrevious: () -> Unit = {},
     onNext: () -> Unit = {},
-    onClose: () -> Unit = {},
     progressNowMs: Long? = null,
 ) {
     ExpandedMediaIsland(
@@ -58,7 +55,6 @@ fun MediaIslandCompose(
         onPlayPause = onPlayPause,
         onPrevious = onPrevious,
         onNext = onNext,
-        onClose = onClose,
     )
 }
 
@@ -70,7 +66,6 @@ private fun ExpandedMediaIsland(
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onClose: () -> Unit,
 ) {
     Column(
         modifier =

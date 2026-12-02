@@ -30,7 +30,7 @@ fun AppDialogButton(
     primary: Boolean = false,
     content: (@Composable () -> Unit)? = null,
 ) {
-    if (AppGlass.Enabled.current) {
+    if (AppGlass.LocalEnabled.current) {
         GlassDialogButton(
             onClick = onClick,
             modifier = modifier,

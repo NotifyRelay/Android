@@ -31,12 +31,12 @@ fun AppDialog(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    if (AppGlass.Enabled.current) {
-        val appearance = AppGlass.Appearance.current
+    if (AppGlass.LocalEnabled.current) {
+        val appearance = AppGlass.LocalAppearance.current
         GlassDialog(
             show = show,
             onDismissRequest = onDismissRequest,
-            backdrop = AppGlass.Backdrop.current,
+            backdrop = AppGlass.LocalBackdrop.current,
             title = title,
             summary = summary,
             material = appearance.material(dialog = true),
@@ -87,12 +87,12 @@ fun AppBottomSheet(
     scrollOffset: (() -> Float)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    if (AppGlass.Enabled.current) {
-        val appearance = AppGlass.Appearance.current
+    if (AppGlass.LocalEnabled.current) {
+        val appearance = AppGlass.LocalAppearance.current
         GlassBottomSheet(
             show = show,
             onDismissRequest = onDismissRequest,
-            backdrop = AppGlass.Backdrop.current,
+            backdrop = AppGlass.LocalBackdrop.current,
             title = title,
             material = appearance.material(dialog = true),
             progressiveBlur = progressiveBlur || appearance.progressiveBlur,

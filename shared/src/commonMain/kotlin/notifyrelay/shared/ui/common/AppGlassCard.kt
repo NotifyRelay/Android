@@ -42,7 +42,7 @@ fun AppCard(
     onLongPress: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (AppGlass.Enabled.current) {
+    if (AppGlass.LocalEnabled.current) {
         GlassCard(
             modifier = modifier,
             cornerRadius = cornerRadius,

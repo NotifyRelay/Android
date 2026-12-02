@@ -37,13 +37,13 @@ fun ScrollableTopAppBarPage(
     Scaffold(
         containerColor = colorScheme.background,
         topBar = {
-            if (AppGlass.Enabled.current) {
-                val appearance = AppGlass.Appearance.current
+            if (AppGlass.LocalEnabled.current) {
+                val appearance = AppGlass.LocalAppearance.current
                 val isDark = colorScheme.background.luminance() < 0.5f
                 GlassTopAppBar(
                     title = title,
                     largeTitle = title,
-                    backdrop = AppGlass.Backdrop.current,
+                    backdrop = AppGlass.LocalBackdrop.current,
                     style = appearance.style(isDark),
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {

@@ -171,7 +171,7 @@ fun ProvideDesktopUiPorts(
         LocalIntentLaunchPort provides DesktopIntentLaunchPort,
         LocalThemePort provides DesktopThemePort,
         LocalGlassRenderPort provides DesktopGlassRenderPort,
-        AppGlass.Enabled provides rememberAppGlassEnabled(DesktopGlassRenderPort),
+        AppGlass.LocalEnabled provides rememberAppGlassEnabled(DesktopGlassRenderPort),
         LocalSystemBarPort provides DesktopSystemBarPort,
         LocalBitmapPort provides DesktopBitmapPort,
         LocalClipboardSyncPort provides DataLayerDesktop.clipboardSync,

@@ -123,12 +123,12 @@ class VirtualButtonBar(
                 }
             }
 
-        if (AppGlass.Enabled.current) {
+        if (AppGlass.LocalEnabled.current) {
             GlassPopup(
                 show = show,
                 onDismissRequest = onDismiss,
                 anchorBounds = anchorBounds,
-                backdrop = AppGlass.Backdrop.current,
+                backdrop = AppGlass.LocalBackdrop.current,
             ) {
                 moreActions.forEach { action ->
                     GlassPopupItem(

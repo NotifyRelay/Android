@@ -71,7 +71,7 @@ fun TabbedScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             leading?.invoke()
-            if (AppGlass.Enabled.current) {
+            if (AppGlass.LocalEnabled.current) {
                 GlassTabRow(
                     tabs = tabTitles,
                     selectedIndex = selectedTabIndex,
@@ -80,7 +80,7 @@ fun TabbedScreen(
                             pagerState.springAnimateToPage(index)
                         }
                     },
-                    backdrop = AppGlass.Backdrop.current,
+                    backdrop = AppGlass.LocalBackdrop.current,
                     modifier = Modifier.weight(1f),
                     colors = GlassTabRowDefaults.primaryColors(),
                 )

@@ -21,13 +21,13 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
  */
 object AppGlass {
     /** 玻璃开关是否开启；由两端根组合提供，随端口通知变化触发重组。 */
-    val Enabled = compositionLocalOf { false }
+    val LocalEnabled = compositionLocalOf { false }
 
     /** 当前页面的采样源；由页面宿主提供，缺失时 Glass 组件走不透明 fallback。 */
-    val Backdrop = compositionLocalOf<LayerBackdrop?> { null }
+    val LocalBackdrop = compositionLocalOf<LayerBackdrop?> { null }
 
     /** 当前玻璃外观配置；由两端根组合提供。 */
-    val Appearance = compositionLocalOf { GlassAppearance.DEFAULT }
+    val LocalAppearance = compositionLocalOf { GlassAppearance.DEFAULT }
 }
 
 /**
@@ -54,18 +54,18 @@ fun rememberAppGlassBackdrop(enabled: Boolean): LayerBackdrop? = if (enabled) re
 /**
  * 页面玻璃宿主：按全局开关创建采样源并分发给子树。
  *
- * 调用方在 [content] 内读 [AppGlass.Backdrop] 把源通过 layerBackdrop 挂到自己的内容容器，
+ * 调用方在 [content] 内读 [AppGlass.LocalBackdrop] 把源通过 layerBackdrop 挂到自己的内容容器，
  * 玻璃表面（顶栏、底栏、弹窗）作为兄弟节点读同一源取景，不对自身采样。
  */
 @Composable
 fun AppGlassHost(
     content: @Composable () -> Unit,
 ) {
-    val backdrop = rememberAppGlassBackdrop(AppGlass.Enabled.current)
+    val backdrop = rememberAppGlassBackdrop(AppGlass.LocalEnabled.current)
     val appearance = rememberGlassAppearance()
     CompositionLocalProvider(
-        AppGlass.Backdrop provides backdrop,
-        AppGlass.Appearance provides appearance,
+        AppGlass.LocalBackdrop provides backdrop,
+        AppGlass.LocalAppearance provides appearance,
     ) {
         content()
     }

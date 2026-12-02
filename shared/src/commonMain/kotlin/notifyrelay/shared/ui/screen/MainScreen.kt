@@ -132,7 +132,7 @@ fun MainScreen(
     val density = LocalDensity.current
 
     AppGlassHost {
-        val barBackdrop = AppGlass.Backdrop.current
+        val barBackdrop = AppGlass.LocalBackdrop.current
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
@@ -203,7 +203,7 @@ fun MainScreen(
                             .fillMaxSize()
                             .then(if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier),
                 ) {
-                    CompositionLocalProvider(AppGlass.Backdrop provides null) {
+                    CompositionLocalProvider(AppGlass.LocalBackdrop provides null) {
                         Box(
                             modifier =
                                 Modifier
