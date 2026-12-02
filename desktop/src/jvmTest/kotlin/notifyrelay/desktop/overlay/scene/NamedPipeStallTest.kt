@@ -1,12 +1,10 @@
 package notifyrelay.desktop.overlay.scene
 
 import com.sun.jna.Memory
-import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.WinNT
 import com.sun.jna.ptr.IntByReference
-import com.sun.jna.win32.StdCallLibrary
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -24,7 +22,7 @@ class NamedPipeStallTest {
     @Test
     fun writeTimesOutWhenPeerStopsReading() {
         val server = NamedPipeSceneServer(pipeName = TEST_PIPE)
-        val client = connectClient(TEST_PIPE, server)
+        val client = connectClient(server)
         assertNotNull(client, "客户端应能连上测试管道")
         try {
             println("STALL 开始握手")
@@ -147,10 +145,7 @@ class NamedPipeStallTest {
         )
     }
 
-    private fun connectClient(
-        name: String,
-        server: NamedPipeSceneServer,
-    ): WinNT.HANDLE? {
+    private fun connectClient(server: NamedPipeSceneServer): WinNT.HANDLE? {
         server.start()
         // 服务端实例创建是异步的：连不上就重试到上限
         val deadline = System.currentTimeMillis() + SUBSCRIBE_BUDGET_MS
@@ -158,7 +153,7 @@ class NamedPipeStallTest {
             val handle =
                 runCatching {
                     Kernel32.INSTANCE.CreateFile(
-                        "\\\\.\\pipe\\" + name,
+                        "\\\\.\\pipe\\" + TEST_PIPE,
                         WinNT.GENERIC_READ or WinNT.GENERIC_WRITE,
                         0,
                         null,
@@ -205,8 +200,6 @@ class NamedPipeStallTest {
         }
     }
 
-    private interface TestWriteApi : StdCallLibrary
-
     private companion object {
         private const val TEST_PIPE = "NotifyRelaySceneStallTest"
         private const val TEST_PIPE_IDLE = "NotifyRelaySceneIdleTest"
@@ -223,8 +216,6 @@ class NamedPipeStallTest {
         private const val STALL_BUDGET_MS = 30_000L
         private const val CLOSE_BUDGET_MS = 2_000L
         private const val ERROR_IO_PENDING = 997
-
-        private val kernel32Write: TestWriteApi = Native.load("kernel32", TestWriteApi::class.java)
 
         /**
          * 供帧读取的原生缓冲。

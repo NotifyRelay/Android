@@ -29,7 +29,7 @@ fun ScrcpyDeviceScreen(selectedDeviceInfo: SelectedDeviceInfo? = null) {
     val settingsPort = remember { AndroidScrcpySettingsPort { it(null) } }
     val sessionPort =
         remember(context, selectedDevice?.uuid) {
-            AndroidScrcpySessionPort(context) { endpoint, deviceName, settings ->
+            AndroidScrcpySessionPort(context) { endpoint, deviceName, _ ->
                 ScrcpyFullscreenActivity.start(
                     context = context,
                     ip = endpoint.host,

@@ -40,8 +40,6 @@ fun remoteFilterViewModel(): RemoteFilterViewModel =
                         ?: error("RemoteFilterPort 未注册"),
                     notifyrelay.shared.feature.appslist.LocalAppsPortRegistry.current
                         ?: error("LocalAppsPort 未注册"),
-                    notifyrelay.shared.feature.appslist.AppIconPortRegistry.current
-                        ?: error("AppIconPort 未注册"),
                 )
             },
     )

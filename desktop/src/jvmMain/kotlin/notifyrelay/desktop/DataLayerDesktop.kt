@@ -168,10 +168,7 @@ object DataLayerDesktop {
             }
             // 音频端口需要按 UUID 找设备并发送控制报文；两者都依赖设备消息端口
             AudioRelayPortRegistry.install(
-                DesktopAudioRelayPort(
-                    findDevice = { uuid -> onlineDevices().find { it.uuid == uuid } },
-                    sendControl = sendMediaControl,
-                ),
+                DesktopAudioRelayPort(sendControl = sendMediaControl),
             )
             // 系统媒体中心由入口在 Swing 事件线程上接线（见 Main.kt）
             notifyrelay.desktop.platform.DesktopSystemMediaControl

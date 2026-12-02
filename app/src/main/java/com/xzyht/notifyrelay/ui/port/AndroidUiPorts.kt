@@ -175,7 +175,7 @@ fun ProvideAndroidUiPorts(
         LocalAppLaunchPort provides AndroidAppLaunchPort(context),
         LocalDeviceListPort provides AndroidDeviceListPort(context),
         LocalDevicePortsProvider provides AndroidDevicePortsProvider(context),
-        LocalSettingsPort provides AndroidSettingsPort(context),
+        LocalSettingsPort provides AndroidSettingsPort(),
         LocalMainScreenPort provides AndroidMainScreenPort(context, LocalActivity.current as? MainActivity),
         LocalPreferencePort provides AndroidPreferencePort,
         LocalNotificationActionPort provides AndroidNotificationActionPort(context),

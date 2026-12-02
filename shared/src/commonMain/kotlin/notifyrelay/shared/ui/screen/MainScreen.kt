@@ -238,7 +238,7 @@ fun MainScreen(
                                                     .fillMaxHeight()
                                                     .background(colorScheme.background),
                                         ) {
-                                            DeviceListScreen(navigator, deviceListState, content = deviceListContent)
+                                            DeviceListScreen(deviceListState, content = deviceListContent)
                                         }
                                     }
 
@@ -298,7 +298,7 @@ fun MainScreen(
                                         width = panelWidth,
                                         height = contentAreaHeight,
                                     ) {
-                                        DeviceListScreen(navigator, deviceListState, content = portraitDeviceListContent)
+                                        DeviceListScreen(deviceListState, content = portraitDeviceListContent)
                                     }
                                 }
                             }

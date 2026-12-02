@@ -170,9 +170,6 @@ private fun remoteFilterViewModel(): RemoteFilterViewModel {
     val appsPort =
         notifyrelay.shared.feature.appslist.LocalAppsPortRegistry.current
             ?: error("LocalAppsPort 未注册")
-    val iconPort =
-        notifyrelay.shared.feature.appslist.AppIconPortRegistry.current
-            ?: error("AppIconPort 未注册")
     return viewModel(
         factory =
             object : androidx.lifecycle.ViewModelProvider.Factory {
@@ -180,7 +177,7 @@ private fun remoteFilterViewModel(): RemoteFilterViewModel {
                 override fun <T : androidx.lifecycle.ViewModel> create(
                     modelClass: kotlin.reflect.KClass<T>,
                     extras: androidx.lifecycle.viewmodel.CreationExtras,
-                ): T = RemoteFilterViewModel(filterPort, appsPort, iconPort) as T
+                ): T = RemoteFilterViewModel(filterPort, appsPort) as T
             },
     )
 }

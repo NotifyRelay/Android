@@ -14,7 +14,6 @@ import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandler
 import notifyrelay.shared.ui.dialog.PairingMode
-import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.screen.devicelist.DeleteDeviceConfirmDialog
 import notifyrelay.shared.ui.screen.devicelist.DeviceListPairingCodeDialog
 import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
@@ -29,7 +28,6 @@ import notifyrelay.shared.ui.viewmodel.devicePortsViewModel
  */
 @Composable
 fun DeviceListScreen(
-    navigator: Navigator,
     state: DeviceListScreenState = rememberDeviceListScreenState(),
     viewModel: DevicePortsViewModel = devicePortsViewModel(),
     content: @Composable (DeviceListContentArgs) -> Unit,
