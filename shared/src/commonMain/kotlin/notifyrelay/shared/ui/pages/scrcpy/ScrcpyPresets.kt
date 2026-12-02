@@ -1,7 +1,5 @@
 package notifyrelay.shared.ui.pages.scrcpy
 
-import notifyrelay.data.config.ScrcpyPresets
-
 /**
  * 输入文本与预设档位之间的换算。
  *
@@ -26,12 +24,3 @@ internal fun encoderTypeLabel(raw: String?): String =
         "sw" -> "sw"
         else -> ""
     }
-
-/** 最大分辨率档位。 */
-internal val maxSizePresets: List<Int> = ScrcpyPresets.MaxSize
-
-/** 最大帧率档位。 */
-internal val maxFpsPresets: List<Int> = ScrcpyPresets.MaxFPS
-
-/** 摄像头帧率档位。 */
-internal val cameraFpsPresets: List<Int> = ScrcpyPresets.CameraFPS
