@@ -26,7 +26,7 @@ internal object ScrcpyLegacySettings {
             maxSize = string(ScrcpyPreferenceKeys.MAX_SIZE_INPUT, d.maxSize),
             maxFps = string(ScrcpyPreferenceKeys.MAX_FPS_INPUT, d.maxFps),
             videoBuffer = string(ScrcpyPreferenceKeys.VIDEO_BUFFER, d.videoBuffer),
-            displayOrientation = int(ScrcpyPreferenceKeys.DISPLAY_ORIENTATION, d.displayOrientation),
+            displayOrientation = displayOrientation(d.displayOrientation),
             videoSource = string(ScrcpyPreferenceKeys.VIDEO_SOURCE_PRESET, d.videoSource),
             displayId = string(ScrcpyPreferenceKeys.DISPLAY_ID, d.displayId),
             cameraId = string(ScrcpyPreferenceKeys.CAMERA_ID, d.cameraId),
@@ -89,8 +89,5 @@ internal object ScrcpyLegacySettings {
         default: Boolean,
     ): Boolean = Storage.getBoolean(key, default, Storage.PrefsType.SCRCPY)
 
-    private fun int(
-        key: String,
-        default: Int,
-    ): Int = Storage.getInt(key, default, Storage.PrefsType.SCRCPY)
+    private fun displayOrientation(default: Int): Int = Storage.getInt(ScrcpyPreferenceKeys.DISPLAY_ORIENTATION, default, Storage.PrefsType.SCRCPY)
 }

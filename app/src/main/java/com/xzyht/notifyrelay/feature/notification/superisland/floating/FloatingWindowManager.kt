@@ -16,7 +16,6 @@ import kotlin.math.abs
 @Stable
 class FloatingWindowManager {
     // 时限全部取自 ReplicaTiming：两端共用同一份契约，不在此另立数值
-    private val expandedDurationMs = ReplicaTiming.EXPANDED_DURATION_MS
 
     private val heightUpdateThresholdPx = 4 // 高度变化去抖阈值，抑制形变动画期间的逐帧写入
 
@@ -148,7 +147,7 @@ class FloatingWindowManager {
 
         // 如果不是摘要态且处于展开状态，添加自动收起和自动移除任务
         if (!summaryOnly && finalIsExpanded) {
-            scheduleCollapse(key, expandedDurationMs)
+            scheduleCollapse(key)
         }
 
         // 非媒体条目添加自动移除任务；
@@ -176,10 +175,8 @@ class FloatingWindowManager {
     /**
      * 安排自动收起任务
      */
-    private fun scheduleCollapse(
-        key: String,
-        delayMs: Long,
-    ) {
+    private fun scheduleCollapse(key: String) {
+        val delayMs = ReplicaTiming.EXPANDED_DURATION_MS
         val entryWithTimestamp = entriesMap[key] ?: return
 
         val runnable =
@@ -280,7 +277,7 @@ class FloatingWindowManager {
 
             // 如果切换到展开状态，添加自动收起和自动移除任务
             if (isExpanded) {
-                scheduleCollapse(key, expandedDurationMs)
+                scheduleCollapse(key)
             }
 
             // 重新添加自动移除任务，根据business类型选择正确的自动移除时间
@@ -318,7 +315,7 @@ class FloatingWindowManager {
 
             // 如果切换到展开状态，添加自动收起任务
             if (finalIsExpanded) {
-                scheduleCollapse(key, expandedDurationMs)
+                scheduleCollapse(key)
             }
 
             // 重新添加自动移除任务，根据business类型选择正确的自动移除时间
