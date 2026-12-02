@@ -59,7 +59,7 @@ internal fun readGuidePermissionState(context: Context): GuidePermissionUiState 
         postNotifications = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
         bluetoothConnect = PermissionHelper.checkBluetoothConnectPermission(context),
         localNetworkGranted = PermissionHelper.checkLocalNetworkPermission(context),
-        manageExternalStorage = PermissionHelper.checkManageExternalStoragePermission(context),
+        manageExternalStorage = PermissionHelper.checkManageExternalStoragePermission(),
         backgroundUnlimited = PermissionHelper.checkBackgroundUnlimitedPermission(context),
         overlay = PermissionHelper.checkOverlayPermission(context),
     )

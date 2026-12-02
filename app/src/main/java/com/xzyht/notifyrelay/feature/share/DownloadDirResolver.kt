@@ -22,7 +22,7 @@ object DownloadDirResolver {
 
     /** 按当前权限解析下载目录。 */
     fun resolve(context: Context): Resolved {
-        val granted = PermissionHelper.checkManageExternalStoragePermission(context)
+        val granted = PermissionHelper.checkManageExternalStoragePermission()
         if (granted) {
             val publicDir =
                 File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), DIR_NAME)

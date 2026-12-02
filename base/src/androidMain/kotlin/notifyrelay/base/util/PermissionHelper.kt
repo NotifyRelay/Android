@@ -54,7 +54,7 @@ object PermissionHelper {
             if (isMiui) {
                 canQueryApps = canQueryApps && (ContextCompat.checkSelfPermission(context, "com.android.permission.GET_INSTALLED_APPS") == PackageManager.PERMISSION_GRANTED)
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             canQueryApps = false
         }
 
@@ -276,10 +276,9 @@ object PermissionHelper {
     /**
      * 检查文件管理权限（MANAGE_EXTERNAL_STORAGE）。
      *
-     * @param context 用于检查权限的上下文。
      * @return 在 API 30+（Android 11）时检查是否具有文件管理权限，低版本始终返回 true。
      */
-    fun checkManageExternalStoragePermission(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager() // 低版本默认有权限
+    fun checkManageExternalStoragePermission(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager()
 
     /**
      * 请求文件管理权限（MANAGE_EXTERNAL_STORAGE）。
@@ -322,7 +321,7 @@ object PermissionHelper {
             }
 
             null
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -374,10 +373,9 @@ object PermissionHelper {
      * 通过 ActivityLifecycleCallbacks 计数法判断应用当前是否在前台运行。
      * 这是目前最可靠且实时的方案，无需任何权限。
      *
-     * @param context 用于注册 ActivityLifecycleCallbacks 的上下文。
      * @return 如果应用处于前台则返回 true，否则返回 false。
      */
-    fun isAppInForeground(context: Context): Boolean = AppForegroundDetector.isForeground()
+    fun isAppInForeground(): Boolean = AppForegroundDetector.isForeground()
 
     /**
      * 应用前后台检测器
@@ -389,7 +387,7 @@ object PermissionHelper {
         private val listeners = java.util.concurrent.CopyOnWriteArrayList<(Boolean) -> Unit>()
 
         @Synchronized
-        fun initialize(context: Context) {
+        fun initialize() {
             if (isInitialized) return
             isInitialized = true
 

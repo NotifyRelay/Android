@@ -55,7 +55,7 @@ object ClipboardSyncManager {
 
     fun init(context: Context) {
         Logger.d(TAG, "剪贴板同步管理器已初始化")
-        PermissionHelper.AppForegroundDetector.initialize(context)
+        PermissionHelper.AppForegroundDetector.initialize()
     }
 
     private fun getClipboardManager(context: Context): ClipboardManager? {

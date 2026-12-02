@@ -131,7 +131,7 @@ class GuideActivity : ComponentActivity() {
 
         // 从存储授权跳转回来且已获取文件管理权限：直接进入主界面
         val fromStorageGrant = intent.getBooleanExtra("fromStorageGrant", false)
-        if (fromStorageGrant && PermissionHelper.checkManageExternalStoragePermission(this)) {
+        if (fromStorageGrant && PermissionHelper.checkManageExternalStoragePermission()) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
         }

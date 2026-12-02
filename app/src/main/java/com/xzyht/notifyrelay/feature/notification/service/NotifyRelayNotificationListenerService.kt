@@ -502,7 +502,7 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
 
         // 兜底：通知监听权限被系统收回时，若应用仍处于前台，回弹引导页要求重新授权，
         // 避免胶囊歌词/媒体浮窗/转发等功能在权限掉落后静默失效且无入口恢复。
-        if (PermissionHelper.isAppInForeground(this) &&
+        if (PermissionHelper.isAppInForeground() &&
             !PermissionHelper.checkNotificationListenerServiceCanStart(this)
         ) {
             Logger.w(TAG, "[NotifyListener] 权限掉落且应用在前台，回弹引导页重新授权")

@@ -298,58 +298,34 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
             )
         }
 
-        if (currentDevice != null) {
-            // PC 设备没有可通过 adb 投屏的显示端，条目保留但动作禁用
-            val isPcDevice = deviceType == "pc"
-            // 「断开」只对当前已连上的那台设备显示，其余设备给「连接」
-            val isConnectedTarget = adbConnected && statusLine == currentDevice.ip + ":" + endpoint?.port
-            item {
-                ScrcpyDeviceTile(
-                    device = currentDevice,
-                    connected = isConnectedTarget,
-                    actionText =
-                        when {
-                            isPcDevice -> "无法连接"
-                            isConnectedTarget -> "断开"
-                            else -> "连接"
-                        },
-                    actionEnabled = !isPcDevice && !busy && !adbConnecting,
-                    actionInProgress = adbConnecting,
-                    onContentClick = { toast.short(if (isPcDevice) "PC 设备无法连接" else "点击连接按钮可连接设备") },
-                    onAction = {
-                        if (isPcDevice) {
-                            toast.short("PC 设备无法连接")
-                        } else if (isConnectedTarget) {
-                            disconnect()
-                        } else {
-                            endpoint?.let { connect(it) }
-                        }
-                    },
-                    onLongClick = {
-                        if (isPcDevice) {
-                            toast.short("PC 设备无法连接")
-                        } else {
-                            val current = endpoint
-                            if (current != null) {
-                                val ok = sessionPort.createPinnedShortcut(current, currentDevice.displayName)
-                                log(if (ok) "已创建桌面快捷方式" else "创建快捷方式失败")
-                                toast.short(if (ok) "已创建快捷方式" else "创建快捷方式失败")
-                            }
-                        }
-                    },
-                )
-            }
-        } else {
-            // 选中项为空表示当前是本机，投屏依赖另一台可寻址设备
-            item {
-                SectionSmallTitle("当前为本机")
-                Text(
-                    text = "请在设备列表中选择一台非本机、非 PC 的设备",
-                    modifier = Modifier.padding(horizontal = UiSpacing.PageHorizontal),
-                )
-            }
+        // 走到这里已排除本机与 PC（见上方 readonlyTargetsOnly 的提前返回），currentDevice 必然非空
+        // 「断开」只对当前已连上的那台设备显示，其余设备给「连接」
+        val isConnectedTarget = adbConnected && statusLine == currentDevice.ip + ":" + endpoint?.port
+        item {
+            ScrcpyDeviceTile(
+                device = currentDevice,
+                connected = isConnectedTarget,
+                actionText = if (isConnectedTarget) "断开" else "连接",
+                actionEnabled = !busy && !adbConnecting,
+                actionInProgress = adbConnecting,
+                onContentClick = { toast.short("点击连接按钮可连接设备") },
+                onAction = {
+                    if (isConnectedTarget) {
+                        disconnect()
+                    } else {
+                        endpoint?.let { connect(it) }
+                    }
+                },
+                onLongClick = {
+                    val current = endpoint
+                    if (current != null) {
+                        val ok = sessionPort.createPinnedShortcut(current, currentDevice.displayName)
+                        log(if (ok) "已创建桌面快捷方式" else "创建快捷方式失败")
+                        toast.short(if (ok) "已创建快捷方式" else "创建快捷方式失败")
+                    }
+                },
+            )
         }
-
         if (!adbConnected) {
             item {
                 SectionSmallTitle("无线配对")
