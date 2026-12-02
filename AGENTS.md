@@ -1,6 +1,6 @@
 # AGENTS.md
 
-NotifyRelay 是跨设备通知与状态同步方案：局域网内直连配对，双向同步通知、剪贴板、媒体与音频，数据不经公网服务器。本仓库 `Android/` 同时产出 Android 应用与 JVM 桌面端（`:desktop`）；Windows 端已归档，源码保留在工作区 `Windows/` 作参考。Jetpack Compose + Miuix UI；注释与提交信息均为中文。
+本仓库是 NotifyRelay，其是跨设备通知与状态同步方案：局域网内直连配对，双向同步通知、剪贴板、媒体与音频，数据不经公网服务器。本仓库 `Android/` 同时产出 Android 应用与 JVM 桌面端（`:desktop`）；Windows 端已归档，源码保留在工作区 `Windows/` 作参考。Jetpack Compose + Miuix UI；注释与提交信息均为中文。
 
 本文件是本仓库对 agent 的常驻指令：只放**每个会话都需要在上下文里的命令**，每条一到三行，并链接它的正家。故事、完整示例、场景化流程不放这里。
 
