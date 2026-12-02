@@ -58,16 +58,6 @@ class StorageCore(
         repository.setConfig(getPrefixedKey(key, prefsType), value.toString())
     }
 
-    /** 批量写入布尔值。 */
-    suspend fun putBooleans(
-        values: Map<String, Boolean>,
-        prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
-    ) {
-        for ((key, value) in values) {
-            repository.setConfig(getPrefixedKey(key, prefsType), value.toString())
-        }
-    }
-
     /** 读取整数，键不存在或无法解析时返回 [default]。 */
     suspend fun getInt(
         key: String,
@@ -114,26 +104,6 @@ class StorageCore(
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ) {
         repository.setConfig(getPrefixedKey(key, prefsType), value.toString())
-    }
-
-    /** 批量写入字符串键值对。 */
-    suspend fun putStrings(
-        values: Map<String, String>,
-        prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
-    ) {
-        for ((key, value) in values) {
-            repository.setConfig(getPrefixedKey(key, prefsType), value)
-        }
-    }
-
-    /** 批量写入整数键值对。 */
-    suspend fun putInts(
-        values: Map<String, Int>,
-        prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
-    ) {
-        for ((key, value) in values) {
-            repository.setConfig(getPrefixedKey(key, prefsType), value.toString())
-        }
     }
 
     /**

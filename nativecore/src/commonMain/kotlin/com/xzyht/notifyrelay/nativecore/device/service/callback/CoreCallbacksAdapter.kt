@@ -14,7 +14,7 @@ import com.xzyht.notifyrelay.nativecore.NativeCore
  * 不得在其中同步调用设备快照接口。
  */
 class CoreCallbacksAdapter(
-    private val host: DeviceCallbackHost,
+    host: DeviceCallbackHost,
     dataPort: DataMessagePort,
     heartbeatPort: HeartbeatMessagePort,
 ) : CoreCallbacks {
@@ -74,7 +74,7 @@ class CoreCallbacksAdapter(
         deviceUuid: String,
         ip: String,
     ) {
-        events.handleConnected(deviceUuid, ip)
+        events.handleConnected(deviceUuid)
     }
 
     override fun onDeviceDisconnected(deviceUuid: String) {
@@ -93,7 +93,7 @@ class CoreCallbacksAdapter(
         deviceType: String,
         ip: String,
     ) {
-        events.handleDiscovered(deviceUuid, nameB64, port.toInt(), battery, deviceType, ip)
+        events.handleDiscovered(deviceUuid, port.toInt(), battery, ip)
     }
 
     override fun onAudioData(

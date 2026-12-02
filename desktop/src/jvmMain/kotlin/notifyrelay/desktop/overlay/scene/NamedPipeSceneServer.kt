@@ -14,21 +14,6 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 /**
- * 场景会话状态机。
- *
- * 尺寸未知时布局约束不成立，故 [Handshaking] 期间不推场景；
- * 心跳超时进入 [Stale] 后必定走 [Teardown] 回收管道实例。
- */
-internal enum class SceneSessionState {
-    Idle,
-    WaitingClient,
-    Handshaking,
-    Live,
-    Stale,
-    Teardown,
-}
-
-/**
  * 矢量场景的命名管道服务端。
  *
  * 单实例管道：Gamebar 小组件同一时刻只有一个。连接、握手、订阅、推场景与心跳
