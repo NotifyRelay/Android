@@ -93,7 +93,7 @@ fun parseParamV2(jsonString: String): ParamV2? =
 
         try {
             highlight = json.optObjectOrNull("highlightInfo")?.let { parseHighlightInfo(it) }
-                ?: parseHighlightFromIconText(json, null, null)
+                ?: parseHighlightFromIconText(json)
         } catch (e: Exception) {
             Logger.w("超级岛", "解析highlightInfo失败: ${e.message}")
         }
@@ -232,11 +232,7 @@ fun parseParamV2(jsonString: String): ParamV2? =
         null
     }
 
-private fun parseHighlightFromIconText(
-    root: JsonObject,
-    picFunction: String?,
-    aodPic: String?,
-): HighlightInfo? {
+private fun parseHighlightFromIconText(root: JsonObject): HighlightInfo? {
     val iconText = root.optObjectOrNull("iconTextInfo") ?: return null
     val title = iconText.optStringOr("title", "").takeIf { it.isNotBlank() }
     val content = iconText.optStringOr("content", "").takeIf { it.isNotBlank() }
@@ -260,8 +256,7 @@ private fun parseHighlightFromIconText(
             paramIsland?.optObjectOrNull("bigIslandArea") ?: paramIsland?.optObjectOrNull(
                 "bigIsland",
             ),
-            picFunction,
-            aodPic,
+            picFunction = iconKey,
         )
     val leftPic = big?.leftImage
     val rightPic = big?.rightImage
