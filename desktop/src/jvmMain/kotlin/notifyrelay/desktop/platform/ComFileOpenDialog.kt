@@ -50,9 +50,6 @@ internal object ComFileOpenDialog {
     /** 虚表下标：IFileDialog::SetTitle。 */
     private const val IDX_SET_TITLE = 17
 
-    /** 虚表下标：IFileDialog::GetResult。 */
-    private const val IDX_GET_RESULT = 20
-
     /** 虚表下标：IFileOpenDialog::GetResults（IID 为 IFileOpenDialog 专有）。 */
     private const val IDX_GET_RESULTS = 27
 
@@ -109,7 +106,7 @@ internal object ComFileOpenDialog {
             dialog = createFileOpenDialog() ?: return emptyList()
 
             // IFileDialog::SetTitle
-            callWideString(dialog, IDX_SET_TITLE, title)
+            callWideString(dialog, title)
 
             // IFileDialog::GetOptions(10) / SetOptions(9)
             val options = functionAt(dialog, IDX_GET_OPTIONS).invokeInt(arrayOf(dialog))
@@ -261,13 +258,12 @@ internal object ComFileOpenDialog {
         return Function.getFunction(fn, Function.ALT_CONVENTION)
     }
 
-    /** 调用接收单个宽字符串参数的方法。 */
+    /** 调用接收单个宽字符串参数的方法（当前唯一调用点是 IFileDialog::SetTitle）。 */
     private fun callWideString(
         instance: Pointer,
-        index: Int,
         value: String,
     ) {
-        functionAt(instance, index).invokeInt(arrayOf(instance, WString(value)))
+        functionAt(instance, IDX_SET_TITLE).invokeInt(arrayOf(instance, WString(value)))
     }
 
     /** IUnknown::Release。 */

@@ -20,9 +20,6 @@ object SuperIslandImageSpec {
     /** 单个通知图片数量上限 */
     const val MAX_IMAGE_COUNT = 10
 
-    /** 最小宽高比（1:1） */
-    const val MIN_ASPECT_RATIO = 1.0f
-
     /** 最大宽高比（16:9） */
     const val MAX_ASPECT_RATIO = 16.0f / 9.0f
 

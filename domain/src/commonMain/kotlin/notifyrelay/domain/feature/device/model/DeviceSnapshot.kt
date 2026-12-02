@@ -47,9 +47,6 @@ data class DeviceSnapshot(
                 '0'
             }
 
-    /** 设备类型是否有效 */
-    val hasKnownDeviceType: Boolean get() = deviceType.isNotBlank() && deviceType != UNKNOWN_DEVICE_TYPE
-
     /** 转换为展示模型；名称为空时使用 [fallbackName]。 */
     fun toDeviceInfo(fallbackName: String = ""): DeviceInfo =
         DeviceInfo(
