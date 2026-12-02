@@ -40,6 +40,8 @@ Status: implemented
 
 列表位置随数据源键重建：切换历史设备时 Pager 从第一页重查，旧滚动位置的下标会指向另一份数据，因此列表状态按设备键重建并回到顶部；同一设备内的增删保留当前位置。列表末尾留出与悬浮底栏等高的垫块，末条不被遮挡。
 
+历史按内容合并：来源设备、包名、特征 ID、标题、正文与参数都相同的条目视为同一次事件，写入时删旧行、按本次时刻写新行，使合并后的条目落在列表的当前时间位置。
+
 ## Testing
 
 `HistoryGroupedQueryTest`（`:data:commonTest`）覆盖头部条数与组内总数两个口径、组内序号从 1 起按时间倒序、分组键的映射优先与未知兜底、按组取页的跨包名合并，以及按组删除只影响目标组。`SuperIslandHistoryImageBindingTest` 继续覆盖图片引用往返与 v9→v10 迁移。`:data:jvmTest`、`:data:compileKotlinJvm`、`:shared:compileKotlinJvm`、`:desktop:compileKotlinJvm` 与 `:app:compileDebugKotlin` 全部通过。

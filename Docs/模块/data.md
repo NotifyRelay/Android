@@ -6,7 +6,7 @@ KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与
 
 | 文件 | 类/对象 | 主要公开方法 |
 |---|---|---|
-| `PersistenceManager.kt` | `object PersistenceManager` | 旧 JSON 记录读取与文件枚举 |
+| `PersistenceManager.kt` | `object PersistenceManager` | 旧 JSON 记录读取与枚举 |
 | `Storage.kt`（commonMain） | `object Storage` | 平台无关存储入口：`initialize` / `isInitialized` 与各类型读写（按 `Storage.PrefsType` 加键前缀；阻塞式，经 `runBlockingCommon`） |
 | `StorageCore.kt`（commonMain） | `class StorageCore` | 存储核心的 `suspend` 实现 |
 | `StringSetJsonCodec.kt`（commonMain） | `object StringSetJsonCodec` | `Set<String>` 的 JSON 数组编解码 |
@@ -34,7 +34,7 @@ KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与
 | `dao/SuperIslandImageDao.kt` | `interface SuperIslandImageDao` | 图片按内容哈希去重、绑定与过期清理 |
 | `dao/SuperIslandMirrorFilterDao.kt` | `interface SuperIslandMirrorFilterDao` | 镜像过滤包名的启用集合与改写 |
 | `dao/FileTransferHistoryDao.kt` | `interface FileTransferHistoryDao` | `observeAll(): Flow`, `insert`, `deleteById`, `clearAll`, `deleteOldest(keepCount)` |
-| `database/history/FileTransferHistoryStore.kt` | `object FileTransferHistoryStore` | 文件传输历史的写入方：`observe()`, `append(record)`（写入后裁剪到 600 条）, `delete`, `clearAll`；行内记方向、对端、总字节与已传字节 |
+| `database/history/FileTransferHistoryStore.kt` | `object FileTransferHistoryStore` | 文件传输历史的写入方：`observe()`, `append(record)`（写入后裁剪到 600 条）, `delete`, `clearAll`；记录方向、对端与字节数 |
 | `migration/MigrationHelper.kt` | `object MigrationHelper` | 旧存储到 Room 的逐类迁移（均为 `suspend`）与完成标记 |
 | `repository/DatabaseRepository.kt`（commonMain） | `open class DatabaseRepository` | 全部 DAO 的门面封装；`companion` 提供 `initialize` / `isInitialized` / `getInstance` |
 | `repository/applist/PinnedAppsRepository.kt` | `object PinnedAppsRepository` | 置顶应用的唯一持有者（`pinnedApps` 状态流与增删查，键 `pinned_apps_<uuid>` 存 `Storage`） |
@@ -43,4 +43,4 @@ KMP 库。源集分布：Room 声明（实体 / DAO / `@Database`）、仓储与
 | `config/SuperIslandConfigPolicy.kt` | `object SuperIslandConfigPolicy` | 超级岛配置的键、编码与互斥推导唯一实现（平台差异经 `FormFactorPort`） |
 | `repository/MirrorFilterRepository.kt` | `object MirrorFilterRepository` | 镜像过滤条目的默认集与增删改 |
 | `database/paging/GroupedPagingSource.kt` | `abstract class GroupedPagingSource<T>` + `GroupPreview` | 两个历史页共用的分组分页骨架；同目录 `SuperIslandHistoryPagingSource` 是其超级岛实现 |
-| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` + `SuperIslandHistoryStoreEntry` | 历史写入与详情：`append(entry, onComplete)`、`loadEntryDetail(id)`、`clearAll()`、`migrateLegacyImages()`（经 `LegacyStoragePort`） |
+| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` + `SuperIslandHistoryStoreEntry` | 历史写入与详情：`append(entry, onComplete)`（同内容只留一条，时刻取最近）、`loadEntryDetail(id)`、`loadGroupEntries`、`clearAll()`、`migrateLegacyImages()`（经 `LegacyStoragePort`） |

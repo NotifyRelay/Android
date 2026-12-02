@@ -462,6 +462,45 @@ open class DatabaseRepository(
     suspend fun getLatestSuperIslandHistoryByFeatureId(featureId: String): SuperIslandHistoryEntity? = superIslandHistoryDao.getLatestByFeatureId(featureId)
 
     /**
+     * 查找与给定条目内容相同的既有历史，返回其 id。
+     *
+     * 内容口径见 DAO 的 `findIdByContent`：来源设备 + 包名 + 特征 ID + 标题 + 正文 + 参数，
+     * 不含时间与 id，使周期性重发的同一内容能命中同一条历史。
+     *
+     * @param history 待写入的条目。
+     * @returns 既有条目 id；没有相同内容时返回 null。
+     */
+    suspend fun findSuperIslandHistoryIdByContent(history: SuperIslandHistoryEntity): Long? =
+        superIslandHistoryDao.findIdByContent(
+            sourceDeviceUuid = history.sourceDeviceUuid,
+            originalPackage = history.originalPackage,
+            mappedPackage = history.mappedPackage,
+            featureId = history.featureId,
+            title = history.title,
+            text = history.text,
+            paramV2Raw = history.paramV2Raw,
+        )
+
+    /**
+     * 用新记录替换一条同内容的既有历史。
+     *
+     * 历史是事件的时间序列：同内容再次发生时，记录的时刻应当是**最近一次**。
+     * 主键即发生时刻，因此不能就地改写旧行，只能删旧行再写新行，让该条目回到列表的当前时间位置。
+     * 旧行的图片引用随之清理，避免指向已不存在的历史。
+     *
+     * @param oldId 被替换的既有条目 id。
+     * @param history 待写入的新条目。
+     */
+    suspend fun replaceSuperIslandHistory(
+        oldId: Long,
+        history: SuperIslandHistoryEntity,
+    ) {
+        superIslandHistoryDao.deleteImagesOf(oldId)
+        superIslandHistoryDao.deleteById(oldId)
+        saveSuperIslandHistory(history)
+    }
+
+    /**
      * 保存单条超级岛历史记录，并把 [SuperIslandHistoryEntity.picMap] 拆成图片关联行。
      *
      * 图片先按内容去重落 `super_island_images` 再写关联；同键旧关联先清后写，

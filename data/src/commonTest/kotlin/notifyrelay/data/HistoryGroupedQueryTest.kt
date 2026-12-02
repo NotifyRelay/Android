@@ -1,6 +1,7 @@
 package notifyrelay.data
 
 import androidx.room.Room
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -8,6 +9,7 @@ import notifyrelay.data.database.AppDatabase
 import notifyrelay.data.database.AppDatabaseMigrations
 import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
+import notifyrelay.data.database.migration.execSQL
 import notifyrelay.data.database.repository.DatabaseRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -138,6 +140,107 @@ class HistoryGroupedQueryTest {
             )
         }
 
+    @Test
+    fun sameContentReusesExistingHistoryRow() =
+        runBlocking {
+            val repository = DatabaseRepository(newDatabase())
+            val original = history(id = 1_000, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
+
+            val firstId = repository.findSuperIslandHistoryIdByContent(original)
+            assertEquals(null, firstId)
+            repository.saveSuperIslandHistory(original)
+
+            // 只换了 id（新的上报时刻），内容不变：必须命中既有行
+            val replayed = original.copy(id = 2_000)
+            assertEquals(1_000L, repository.findSuperIslandHistoryIdByContent(replayed))
+        }
+
+    @Test
+    fun contentLookupDistinguishesTitleTextAndFeatureId() =
+        runBlocking {
+            val repository = DatabaseRepository(newDatabase())
+            val base = history(id = 1, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
+            repository.saveSuperIslandHistory(base)
+
+            // 内容任一部分变化都不算同一次事件
+            assertEquals(null, repository.findSuperIslandHistoryIdByContent(base.copy(title = "另一个标题")))
+            assertEquals(null, repository.findSuperIslandHistoryIdByContent(base.copy(text = "另一段正文")))
+            assertEquals(null, repository.findSuperIslandHistoryIdByContent(base.copy(featureId = "other")))
+            assertEquals(null, repository.findSuperIslandHistoryIdByContent(base.copy(originalPackage = "com.other")))
+        }
+
+    @Test
+    fun repeatedSameContentKeepsSingleRow() =
+        runBlocking {
+            val repository = DatabaseRepository(newDatabase())
+            val base = history(id = 1_000, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
+
+            // 模拟周期性重发：内容不变，只有上报时刻（id）在变
+            var latest = 0L
+            for (step in 0 until 20) {
+                val incoming = base.copy(id = 1_000L + step * 8_000L)
+                latest = incoming.id
+                val existingId = repository.findSuperIslandHistoryIdByContent(incoming)
+                if (existingId != null && existingId != incoming.id) {
+                    repository.replaceSuperIslandHistory(existingId, incoming)
+                } else {
+                    repository.saveSuperIslandHistory(incoming)
+                }
+            }
+
+            // 只剩一行，且时刻是最近一次
+            assertEquals(1, repository.getSuperIslandHistoryCount())
+            assertEquals(
+                latest,
+                repository
+                    .getSuperIslandHistoryPreviews(3)
+                    .single()
+                    .entity.id,
+            )
+        }
+
+    @Test
+    fun migrationDedupesRepeatedHistoryRows() {
+        val driver = BundledSQLiteDriver()
+        val connection: SQLiteConnection = driver.open(":memory:")
+        connection.use { c ->
+            c.execSQL(
+                "CREATE TABLE super_island_history (" +
+                    "id INTEGER NOT NULL PRIMARY KEY, sourceDeviceUuid TEXT, originalPackage TEXT, " +
+                    "mappedPackage TEXT, appName TEXT, title TEXT, text TEXT, paramV2Raw TEXT, " +
+                    "rawPayload TEXT, featureId TEXT)",
+            )
+            c.execSQL(
+                "CREATE TABLE super_island_history_images (" +
+                    "historyId INTEGER NOT NULL, imageKey TEXT NOT NULL, imageId INTEGER NOT NULL, " +
+                    "PRIMARY KEY (historyId, imageKey))",
+            )
+            // 同一内容上报三次（只换 id），另一条内容不同
+            listOf(1, 2, 3).forEach { id ->
+                c.execSQL(
+                    "INSERT INTO super_island_history (id, originalPackage, mappedPackage, title, text, featureId) " +
+                        "VALUES ($id, 'com.miui.weather2', 'com.miui.weather2', '天气预警', '汉江', 'f1')",
+                )
+            }
+            c.execSQL(
+                "INSERT INTO super_island_history (id, originalPackage, mappedPackage, title, text, featureId) " +
+                    "VALUES (4, 'com.miui.weather2', 'com.miui.weather2', '天气预警', '长江', 'f1')",
+            )
+            c.execSQL("INSERT INTO super_island_history_images (historyId, imageKey, imageId) VALUES (1, 'a', 1)")
+            c.execSQL("INSERT INTO super_island_history_images (historyId, imageKey, imageId) VALUES (4, 'b', 2)")
+
+            val migration = AppDatabaseMigrations.ALL.first { it.startVersion == 14 && it.endVersion == 15 }
+            migration.migrate(c)
+
+            assertEquals(2L, c.scalar("SELECT COUNT(*) FROM super_island_history"))
+            // 保留每组最新一行
+            assertEquals(3L, c.scalar("SELECT MAX(id) FROM super_island_history WHERE text = '汉江'"))
+            // 被删条目引用的图片行一并清理，未删条目的引用保留
+            assertEquals(1L, c.scalar("SELECT COUNT(*) FROM super_island_history_images"))
+            assertEquals(4L, c.scalar("SELECT historyId FROM super_island_history_images"))
+        }
+    }
+
     /** 当前 schema 的内存库。 */
     private fun newDatabase(): AppDatabase =
         Room
@@ -162,18 +265,35 @@ class HistoryGroupedQueryTest {
             time = time,
         )
 
+    /**
+     * 构造一条历史。
+     *
+     * 标题与正文取固定值、不随 id 变化：内容去重的用例要单独控制内容，id 只代表上报时刻。
+     */
     private fun history(
         id: Long,
         originalPackage: String?,
         mappedPackage: String?,
+        title: String = "天气预警",
+        text: String = "汉江",
+        featureId: String = "0|com.miui.weather2|1164505102|null|10266",
     ): SuperIslandHistoryEntity =
         SuperIslandHistoryEntity(
             id = id,
             originalPackage = originalPackage,
             mappedPackage = mappedPackage,
             appName = originalPackage ?: mappedPackage,
-            title = "title-$id",
+            title = title,
+            text = text,
+            featureId = featureId,
         )
+
+    /** 取首行首列的整数。 */
+    private fun SQLiteConnection.scalar(sql: String): Long =
+        prepare(sql).use {
+            it.step()
+            it.getLong(0)
+        }
 
     private companion object {
         /** 本机设备键。 */

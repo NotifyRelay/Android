@@ -38,6 +38,7 @@ object AppDatabaseMigrations {
                 MIGRATION_11_12,
                 MIGRATION_12_13,
                 MIGRATION_13_14,
+                MIGRATION_14_15,
             )
 
     private val MIGRATION_1_2 =
@@ -635,6 +636,33 @@ object AppDatabaseMigrations {
                 connection.execSQL("ALTER TABLE file_transfer_history_new RENAME TO file_transfer_history")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_xid ON file_transfer_history(xid)")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_file_transfer_history_time ON file_transfer_history(startedAt)")
+            }
+        }
+
+    /**
+     * MIGRATION_14_15：清理超级岛历史的同内容重复行。
+     *
+     * 写入侧此前对每次上报都新增一行，周期性重发的岛（天气预警等）内容不变却占满留存额度：
+     * 实测一个分组 568 行只对应 7 种内容。这里按「来源设备 + 包名 + 特征 ID + 标题 + 正文 + 参数」
+     * 归并，只保留每组最新一行。
+     *
+     * 分组键用 `IS` 而非 `=`：列可为 null，`IS` 才能让两侧的 null 互相匹配。
+     *
+     * 图片引用显式清理而不依赖外键级联：迁移期间外键开关不由本脚本保证，
+     * 残留引用会让图片表与历史表脱节。
+     */
+    private val MIGRATION_14_15 =
+        object : Migration(14, 15) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "DELETE FROM super_island_history WHERE id NOT IN (" +
+                        "SELECT MAX(id) FROM super_island_history " +
+                        "GROUP BY sourceDeviceUuid, originalPackage, mappedPackage, featureId, title, text, paramV2Raw)",
+                )
+                connection.execSQL(
+                    "DELETE FROM super_island_history_images " +
+                        "WHERE historyId NOT IN (SELECT id FROM super_island_history)",
+                )
             }
         }
 
