@@ -96,7 +96,7 @@ object SuperIslandImageStore {
                 value
             }
         return when {
-            ImageUtils.isDataUrl(data) -> ImageUtils.decodeDataUrlToBitmap(context, data)
+            ImageUtils.isDataUrl(data) -> ImageUtils.decodeDataUrlToBitmap(data)
             data.startsWith("http", ignoreCase = true) -> ImageUtils.loadBitmap(context, data)
             else -> null
         }

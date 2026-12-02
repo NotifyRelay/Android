@@ -44,8 +44,6 @@ object DesktopOverlaySettings {
     private const val KEY_CLOCK_SHOW_SECONDS = "desktop_overlay_clock_show_seconds"
     private const val KEY_CLOCK_USE_24_HOUR = "desktop_overlay_clock_use_24_hour"
 
-    private const val KEY_HIDE_FULLSCREEN = "desktop_overlay_hide_fullscreen"
-
     private const val KEY_SPECTRUM_ENABLED = "desktop_overlay_spectrum_enabled"
 
     private const val KEY_MEDIA_CONTROLS_ENABLED = "desktop_overlay_media_controls_enabled"
@@ -54,11 +52,6 @@ object DesktopOverlaySettings {
     var enabled: Boolean
         get() = Storage.getBoolean(KEY_ENABLED, true)
         set(value) = Storage.putBoolean(KEY_ENABLED, value)
-
-    /** 前台全屏窗口时隐藏叠加层；默认关闭，保持现有行为。 */
-    var hideFullscreen: Boolean
-        get() = Storage.getBoolean(KEY_HIDE_FULLSCREEN, false)
-        set(value) = Storage.putBoolean(KEY_HIDE_FULLSCREEN, value)
 
     /** 媒体卡右侧显示频谱条；默认关闭。 */
     var spectrumEnabled: Boolean
@@ -156,9 +149,9 @@ object DesktopOverlaySettings {
      */
     class Style(
         private val prefix: String,
-        private val defaultScale: Float = 1f,
-        private val defaultOutlineWidth: Float = DEFAULT_OUTLINE_WIDTH,
-        private val defaultColor: String = DEFAULT_COLOR,
+        defaultScale: Float = 1f,
+        defaultOutlineWidth: Float = DEFAULT_OUTLINE_WIDTH,
+        defaultColor: String = DEFAULT_COLOR,
     ) {
         private val _scale = mutableFloatStateOf(Storage.getFloat(prefix + "_scale", defaultScale))
         private val _colorHex = mutableStateOf(Storage.getString(prefix + "_color", defaultColor))
