@@ -402,7 +402,7 @@ class DeviceConnectionManager(
 
         // 旧设备表迁移与平台存储清理（需在本机 uuid 已进入 Rust 后才可保证落盘）
         coroutineScope.launch {
-            LegacyDeviceMigrator.migrateAndCleanup(context, init.legacyStateEnc, uuid)?.let { uuid = it }
+            LegacyDeviceMigrator.migrateAndCleanup(init.legacyStateEnc, uuid)?.let { uuid = it }
             loadAuthedDevices()
         }
         // 电池/锁屏监听：电量与充电状态变化同步到 Rust 心跳调度器，锁屏变化切换心跳模式

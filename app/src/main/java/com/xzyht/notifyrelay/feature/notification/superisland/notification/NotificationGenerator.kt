@@ -144,7 +144,7 @@ object NotificationGenerator {
                 }
 
             // 统一使用"超级岛复刻"通知渠道
-            NotificationIntentFactory.ensureChannel(context, notificationManager)
+            NotificationIntentFactory.ensureChannel(notificationManager)
 
             if (isMediaType) {
                 // 检查规范信息注入模式

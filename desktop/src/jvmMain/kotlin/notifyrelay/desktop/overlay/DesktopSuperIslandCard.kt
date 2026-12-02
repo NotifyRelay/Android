@@ -33,9 +33,6 @@ private val SUPER_ISLAND_CARD_WIDTH = 420.dp
 /** 仅摘要显示的业务标识（手电筒）：不展开为大岛。 */
 private const val BUSINESS_SUMMARY_ONLY = "miui_flashlight"
 
-/** 媒体封面在 picMap 中的键。 */
-private const val COVER_PIC_KEY = "miui.focus.pic_cover"
-
 /**
  * 超级岛卡片。
  *

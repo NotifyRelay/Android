@@ -266,7 +266,7 @@ object RemoteMediaSessionManager {
 
             mediaFeatureIdCache[device.uuid] = currentFeatureId
             mediaLastUpdateTime[device.uuid] = System.currentTimeMillis()
-            MediaSessionTimeoutCleaner.cleanupTimeoutSessionsOnHandler(context)
+            MediaSessionTimeoutCleaner.cleanupTimeoutSessionsOnHandler()
             MediaSessionResender.setupResendTask(
                 handler = handler,
                 mediaLastUpdateTime = mediaLastUpdateTime,

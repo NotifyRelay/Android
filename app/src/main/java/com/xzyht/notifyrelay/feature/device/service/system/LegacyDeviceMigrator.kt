@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.device.service.system
 
-import android.content.Context
 import android.util.Base64
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import notifyrelay.base.log.Logger
@@ -31,7 +30,6 @@ object LegacyDeviceMigrator {
      * @return 以 Rust 持久化为准的 uuid；若 Rust 持久化尚未就绪则返回 null（调用方保持原 uuid 不变）
      */
     suspend fun migrateAndCleanup(
-        context: Context,
         legacyStateEnc: String,
         currentUuid: String,
     ): String? {

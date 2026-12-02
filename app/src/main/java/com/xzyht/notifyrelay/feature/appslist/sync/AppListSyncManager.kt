@@ -125,7 +125,6 @@ object AppListSyncManager {
      */
     fun handleAppListResponse(
         responseData: String,
-        context: Context,
         deviceUuid: String,
         deviceManager: DeviceMessagePort,
     ) {
@@ -160,7 +159,7 @@ object AppListSyncManager {
                     // 请求缺失的图标
                     val packageNames = apps.map { it.packageName }
                     val sourceDevice = deviceManager.resolveDeviceInfo(deviceUuid, null, 23333)
-                    sourceDevice?.let { checkAndRequestMissingIcons(context, packageNames, deviceManager, it) }
+                    sourceDevice?.let { checkAndRequestMissingIcons(packageNames, deviceManager, it) }
                 }
             trackJob(deviceUuid, job)
         } catch (e: Exception) {
@@ -171,13 +170,11 @@ object AppListSyncManager {
     /**
      * 检查并批量请求缺失的图标。
      *
-     * @param context 上下文
      * @param packageNames 要检查的包名列表
      * @param deviceManager 设备连接管理器
      * @param sourceDevice 源设备信息
      */
     fun checkAndRequestMissingIcons(
-        context: Context,
         packageNames: List<String>,
         deviceManager: DeviceMessagePort,
         sourceDevice: DeviceInfo,

@@ -61,7 +61,7 @@ internal object MediaSessionTimeoutCleaner {
                 // 使用保存的应用上下文
                 val context = host?.applicationContext
                 if (context != null) {
-                    cleanupTimeoutSessionsOnHandler(context)
+                    cleanupTimeoutSessionsOnHandler()
                 } else {
                     Logger.w("RemoteMediaSessionManager", "应用上下文未初始化，跳过定期检查")
                 }
@@ -104,7 +104,7 @@ internal object MediaSessionTimeoutCleaner {
     /**
      * 检查并清理超时的媒体会话（handler 线程内部调用）
      */
-    fun cleanupTimeoutSessionsOnHandler(context: Context) {
+    fun cleanupTimeoutSessionsOnHandler() {
         val h = host ?: return
         val currentTime = System.currentTimeMillis()
         val timeoutDevices = mutableListOf<String>()

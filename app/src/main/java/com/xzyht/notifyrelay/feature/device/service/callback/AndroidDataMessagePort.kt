@@ -78,7 +78,7 @@ class AndroidDataMessagePort(
         deviceUuid: String,
         payload: String,
     ) {
-        AppListSyncManager.handleAppListResponse(payload, context, deviceUuid, deviceManager)
+        AppListSyncManager.handleAppListResponse(payload, deviceUuid, deviceManager)
     }
 
     override fun onMediaControl(

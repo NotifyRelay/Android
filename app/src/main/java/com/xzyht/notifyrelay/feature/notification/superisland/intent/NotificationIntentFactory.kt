@@ -31,10 +31,7 @@ object NotificationIntentFactory {
     /**
      * 创建并注册「超级岛复刻」通知渠道（幂等）
      */
-    fun ensureChannel(
-        context: Context,
-        notificationManager: NotificationManager,
-    ) {
+    fun ensureChannel(notificationManager: NotificationManager) {
         // 统一使用"超级岛复刻"通知渠道
         val channel =
             NotificationChannel(
