@@ -217,9 +217,9 @@ internal object SuperIslandDisplayPipeline {
         // 注入模式：超级岛模式优先于 Live Updates 模式（对齐媒体类型的既有分流范式）。
         // 超级岛模式下，即便含 progressInfo 也走超级岛通道；
         // 仅在「Live Updates 注入且非超级岛」时保留现有 Live Updates 通道。
-        val superIslandMode = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled(context)
-        val liveUpdatesMode = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled(context)
-        val injectionModeOrdinal = SuperIslandConfigUtils.getSpecInjectionMode(context).ordinal
+        val superIslandMode = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled()
+        val liveUpdatesMode = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled()
+        val injectionModeOrdinal = SuperIslandConfigUtils.getSpecInjectionMode().ordinal
 
         if (!request.isRestoring) {
             // 注入模式变化时先取消旧通知并清理旧映射，再按新模式发送

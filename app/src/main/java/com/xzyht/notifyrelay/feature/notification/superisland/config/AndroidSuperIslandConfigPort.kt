@@ -13,21 +13,21 @@ import notifyrelay.domain.feature.notification.superisland.SuperIslandConfigPort
 class AndroidSuperIslandConfigPort(
     private val context: Context,
 ) : SuperIslandConfigPort {
-    override fun isRemoteDisplayEnabled(): Boolean = SuperIslandConfigUtils.isRemoteSuperIslandDisplayEnabled(context)
+    override fun isRemoteDisplayEnabled(): Boolean = SuperIslandConfigUtils.isRemoteSuperIslandDisplayEnabled()
 
-    override fun setRemoteDisplayEnabled(enabled: Boolean) = SuperIslandConfigUtils.setRemoteSuperIslandDisplayEnabled(context, enabled)
+    override fun setRemoteDisplayEnabled(enabled: Boolean) = SuperIslandConfigUtils.setRemoteSuperIslandDisplayEnabled(enabled)
 
-    override fun isFloatingWindowEnabled(): Boolean = SuperIslandConfigUtils.isFloatingWindowEnabled(context)
+    override fun isFloatingWindowEnabled(): Boolean = SuperIslandConfigUtils.isFloatingWindowEnabled()
 
-    override fun setFloatingWindowEnabled(enabled: Boolean): Boolean = SuperIslandConfigUtils.setFloatingWindowEnabled(context, enabled)
+    override fun setFloatingWindowEnabled(enabled: Boolean): Boolean = SuperIslandConfigUtils.setFloatingWindowEnabled(enabled)
 
-    override fun isNotificationListMode(): Boolean = SuperIslandConfigUtils.isNotificationListMode(context)
+    override fun isNotificationListMode(): Boolean = SuperIslandConfigUtils.isNotificationListMode()
 
-    override fun setNotificationListMode(enabled: Boolean): Boolean = SuperIslandConfigUtils.setNotificationListMode(context, enabled)
+    override fun setNotificationListMode(enabled: Boolean): Boolean = SuperIslandConfigUtils.setNotificationListMode(enabled)
 
-    override fun specInjectionMode(): SpecInjectionMode = SuperIslandConfigUtils.getSpecInjectionMode(context)
+    override fun specInjectionMode(): SpecInjectionMode = SuperIslandConfigUtils.getSpecInjectionMode()
 
-    override fun setSpecInjectionMode(mode: SpecInjectionMode) = SuperIslandConfigUtils.setSpecInjectionMode(context, mode)
+    override fun setSpecInjectionMode(mode: SpecInjectionMode) = SuperIslandConfigUtils.setSpecInjectionMode(mode)
 
     override fun dismissAllRemote() = FloatingReplicaManager.dismissAllRemoteSuperIsland(context)
 

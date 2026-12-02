@@ -32,9 +32,9 @@ class NotificationBroadcastReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val action = intent.action
-        val floatingWindowEnabled = SuperIslandConfigUtils.isFloatingWindowEnabled(context)
+        val floatingWindowEnabled = SuperIslandConfigUtils.isFloatingWindowEnabled()
         // needClickIntent 的三判统一到配置类（D3）：此处与生产侧共用同一判定
-        val needClickIntent = SuperIslandConfigUtils.needClickIntent(context)
+        val needClickIntent = SuperIslandConfigUtils.needClickIntent()
 
         when (action) {
             SuperIslandActions.CLOSE_NOTIFICATION -> {
@@ -68,7 +68,7 @@ class NotificationBroadcastReceiver : BroadcastReceiver() {
                 }
 
                 // 保持原日志文案：浮窗与列表的各自状态分开打印
-                Logger.i("超级岛", "接收到切换广播，浮窗=$floatingWindowEnabled, 列表=${SuperIslandConfigUtils.isNotificationListMode(context)}, sourceId=$sourceId")
+                Logger.i("超级岛", "接收到切换广播，浮窗=$floatingWindowEnabled, 列表=${SuperIslandConfigUtils.isNotificationListMode()}, sourceId=$sourceId")
                 FloatingReplicaManager.toggleFloating(
                     context,
                     ReplicaDisplayContent(

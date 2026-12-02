@@ -303,14 +303,13 @@ internal object ReplicaSmallIconInjector {
 
             // 确保右胶囊文本被正确设置到 miui.focus.param 字段
             // 使用 SuperIslandStructuredDataHelper 添加结构化数据
-            val superIslandInjectionEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled(context)
+            val superIslandInjectionEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled()
             SuperIslandStructuredDataHelper.addSuperIslandStructuredData(
                 builder = builder,
                 context = context,
                 paramV2Raw = paramV2Raw,
                 picMap = picMap,
                 title = title,
-                text = text,
                 isSuperIslandSpecInjectionEnabled = superIslandInjectionEnabled,
             )
 

@@ -133,8 +133,8 @@ internal class ListenerForegroundController(
     /** 是否需要展示超级岛切换提示：列表模式开启且可切换条目 ≥ 2。 */
     private fun shouldShowSuperIslandHint(): Boolean =
         try {
-            !SuperIslandConfigUtils.isFloatingWindowEnabled(context) &&
-                SuperIslandConfigUtils.isNotificationListMode(context) &&
+            !SuperIslandConfigUtils.isFloatingWindowEnabled() &&
+                SuperIslandConfigUtils.isNotificationListMode() &&
                 SuperIslandListManager.size() >= 2
         } catch (_: Exception) {
             false

@@ -125,7 +125,7 @@ object FloatingReplicaNotificationManager {
     ) {
         val sourceIdToStop = SuperIslandSourceStore.findSourceIdByNotificationId(notificationId)
 
-        val isFloatingEnabled = SuperIslandConfigUtils.isFloatingWindowEnabled(context)
+        val isFloatingEnabled = SuperIslandConfigUtils.isFloatingWindowEnabled()
 
         if (!isFloatingEnabled) {
             if (sourceIdToStop != null) {

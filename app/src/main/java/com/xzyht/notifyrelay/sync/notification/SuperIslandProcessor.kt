@@ -319,7 +319,7 @@ object SuperIslandProcessor {
             try {
                 // 仅在有实际可展示内容时才创建浮窗
                 val hasContent = finalTitle.isNotBlank() || finalText.isNotBlank() || !mParam2.isNullOrBlank() || mPics.isNotEmpty()
-                if (!SuperIslandConfigUtils.isRemoteSuperIslandDisplayEnabled(context)) {
+                if (!SuperIslandConfigUtils.isRemoteSuperIslandDisplayEnabled()) {
                     // 「超级岛显示」开关关闭：只跳过展示；解析、远端状态缓存与历史记录照常（历史仍可查）
                     Logger.i("超级岛", "超级岛显示开关已关闭，跳过展示远端超级岛: sourceKey=$sourceKey")
                 } else if (hasContent) {

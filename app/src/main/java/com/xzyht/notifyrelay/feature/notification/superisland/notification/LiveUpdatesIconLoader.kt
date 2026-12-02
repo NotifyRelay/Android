@@ -250,7 +250,7 @@ internal object LiveUpdatesIconLoader {
             updatedBuilder.setShortCriticalText(shortText)
 
             // 判定统一走 SuperIslandConfigUtils.needClickIntent（D3：唯一判定处）
-            val needClickIntent = SuperIslandConfigUtils.needClickIntent(LiveUpdatesNotificationManager.appContext)
+            val needClickIntent = SuperIslandConfigUtils.needClickIntent()
 
             // 创建删除意图，用于处理用户移除通知时关闭浮窗
             val deleteIntent =

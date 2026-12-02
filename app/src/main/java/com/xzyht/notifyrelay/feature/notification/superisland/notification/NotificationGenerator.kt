@@ -95,7 +95,7 @@ object NotificationGenerator {
     ): Int? {
         try {
             // 验证规范信息注入开关状态，确保至少有一种开启
-            SuperIslandConfigUtils.validateSpecInjectionSwitches(context)
+            SuperIslandConfigUtils.validateSpecInjectionSwitches()
 
             // 共享通知ID模式下（列表模式），清理旧的滚动任务避免冲突
             if (overrideNotificationId != null) {
@@ -109,7 +109,7 @@ object NotificationGenerator {
             val notificationId = overrideNotificationId ?: SuperIslandNotificationIds.replica(key)
 
             // 计算点击/删除意图所需的条件标志位（D3：唯一判定在 SuperIslandConfigUtils）
-            val needClickIntent = SuperIslandConfigUtils.needClickIntent(context)
+            val needClickIntent = SuperIslandConfigUtils.needClickIntent()
 
             // 创建点击意图，用于处理用户点击通知时切换浮窗或切换列表
             val contentIntent =
@@ -148,7 +148,7 @@ object NotificationGenerator {
 
             if (isMediaType) {
                 // 检查规范信息注入模式
-                val isLiveUpdatesEnabled = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled(context)
+                val isLiveUpdatesEnabled = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled()
 
                 val builder =
                     NotificationCompat
@@ -212,7 +212,6 @@ object NotificationGenerator {
                         context = context,
                         builder = builder,
                         content = replicaContentFor(sourceId, title, text, appName, paramV2, paramV2Raw, picMap),
-                        key = key,
                     )
 
                 // 发送通知

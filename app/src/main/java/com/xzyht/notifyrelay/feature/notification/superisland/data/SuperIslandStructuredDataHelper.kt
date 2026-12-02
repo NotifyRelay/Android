@@ -56,7 +56,6 @@ object SuperIslandStructuredDataHelper {
      * @param paramV2Raw ParamV2原始JSON字符串
      * @param picMap 图片映射
      * @param title 通知标题
-     * @param text 通知内容
      * @param isSuperIslandSpecInjectionEnabled 是否开启超级岛规范信息注入
      */
     fun addSuperIslandStructuredData(
@@ -65,7 +64,6 @@ object SuperIslandStructuredDataHelper {
         paramV2Raw: String?,
         picMap: Map<String, String>?,
         title: String?,
-        text: String?,
         isSuperIslandSpecInjectionEnabled: Boolean = true,
     ) {
         try {
@@ -464,7 +462,7 @@ object SuperIslandStructuredDataHelper {
         action: LocalNotificationAction? = null,
     ) {
         try {
-            val superIslandEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled(context)
+            val superIslandEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled()
 
             if (superIslandEnabled) {
                 val payload = buildLocalIslandPayload(title, text, action)
@@ -484,7 +482,7 @@ object SuperIslandStructuredDataHelper {
                 Logger.i(TAG, "本机通知已注入超级岛规范信息")
             }
 
-            if (SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled(context)) {
+            if (SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled()) {
                 builder.setRequestPromotedOngoing(true)
                 builder.setShortCriticalText(text ?: title ?: "")
                 try {
