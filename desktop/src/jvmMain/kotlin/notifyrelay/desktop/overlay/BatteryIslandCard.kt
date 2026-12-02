@@ -77,7 +77,8 @@ private const val BATTERY_REGION_KEY = "battery-island"
  * 设备电池汇总岛。
  *
  * 所有电池设备合并为一条与超级岛同形的卡片。折叠态以设备名与电量图标为外显内容、
- * 不给具体电量值，设备名超宽时滚动显示；展开态补上电量值与充电状态。
+ * 不给具体电量值，设备名超宽时滚动显示；展开态补上电量值。充电状态由电量图标的字形
+ * 与颜色表达，不再单列文本。
  * 电量、充电状态或在线状态变化时展开 [BATTERY_EXPAND_MS]，无可用设备时不绘制。
  *
  * 本卡片与时间、键盘、余额同处状态行，宽度取自身内容而不撑满整行。
@@ -211,15 +212,6 @@ private fun ExpandedBatteryDeviceItem(device: BatteryDevice) {
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
-            val chargeLabel = batteryChargeLabel(device)
-            if (chargeLabel.isNotBlank()) {
-                Text(
-                    text = chargeLabel,
-                    color = Color(0xB3FFFFFF),
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                )
-            }
         }
     }
 }
@@ -269,29 +261,19 @@ internal fun visibleBatteryDevices(hideDisconnected: Boolean): List<BatteryDevic
 /** 电量文案：无电量数据时用占位符，设备名另有位置，不在此重复。 */
 private fun batteryPercentLabel(device: BatteryDevice): String = if (device.batteryPercent >= 0) device.batteryPercent.toString() + "%" else "--"
 
-/** 充电状态文案；未充电时为空串。 */
-private fun batteryChargeLabel(device: BatteryDevice): String =
-    when {
-        !device.online -> "离线"
-        device.statusRaw == 1 -> "充电中"
-        device.statusRaw == 2 -> "慢充"
-        device.statusRaw == 3 -> "已充满"
-        device.statusRaw == 4 -> "充电异常"
-        else -> ""
-    }
+/**
+ * 电池设备的电量字形与颜色。
+ *
+ * 无电量数据时由转换器给出满格未充电字形与未知色；充电中颜色恒为绿色。
+ */
+private fun batterySummary(device: BatteryDevice): Pair<String, Color> =
+    BatteryIconConverter.glyphAndColor(
+        batteryLevel = if (device.hasBattery) device.batteryPercent else -1,
+        charging = device.isCharging,
+    )
 
 /** 电池设备电量图标；无电量数据时用满格未充电字形。 */
-internal fun batterySummaryGlyph(device: BatteryDevice): String =
-    if (device.hasBattery && device.batteryPercent >= 0) {
-        BatteryIconConverter.getBatteryIcon(device.batteryPercent, if (device.isCharging) '1' else '0')
-    } else {
-        BatteryIconConverter.getBatteryIcon(100, '0')
-    }
+internal fun batterySummaryGlyph(device: BatteryDevice): String = batterySummary(device).first
 
-/** 电池设备电量图标颜色：无电量固定灰色，其余按电量分段着色。 */
-internal fun batterySummaryColor(device: BatteryDevice): Color =
-    if (device.hasBattery && device.batteryPercent >= 0) {
-        BatteryIconConverter.getBatteryColor(device.batteryPercent)
-    } else {
-        Color(0xFF808080)
-    }
+/** 电池设备电量图标与电量文本的颜色：无电量固定灰色，其余按电量分档，充电中恒为绿色。 */
+internal fun batterySummaryColor(device: BatteryDevice): Color = batterySummary(device).second

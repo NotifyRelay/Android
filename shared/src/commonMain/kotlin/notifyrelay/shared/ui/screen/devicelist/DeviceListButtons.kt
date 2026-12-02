@@ -331,7 +331,8 @@ fun DeviceButton(
         }
     }
 
-    val batteryIcon = BatteryIconConverter.getBatteryIcon(level.intValue, charging.value)
+    val isCharging = BatteryIconConverter.isCharging(charging.value)
+    val (batteryIcon, batteryColor) = BatteryIconConverter.glyphAndColor(level.intValue, isCharging)
 
     Row(
         verticalAlignment = Alignment.Top,
@@ -367,7 +368,7 @@ fun DeviceButton(
                                 text = batteryIcon,
                                 fontFamily = port?.iconFontFamily(),
                                 fontSize = 16.sp,
-                                color = port?.localBatteryColor(level.intValue) ?: colorScheme.primary,
+                                color = port?.localBatteryColor(level.intValue, isCharging) ?: batteryColor,
                                 modifier = Modifier.padding(end = 8.dp),
                             )
                         }

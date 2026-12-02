@@ -256,14 +256,9 @@ private fun BatteryDeviceListSection(features: DesktopOverlayFeatures?) {
     }
 }
 
-/** 设备行摘要：电量、充电状态与在线状态。 */
+/** 设备行摘要：电量、在线状态与槽位。 */
 private fun batteryDeviceSummary(device: BatteryDevice): String {
-    val battery =
-        when {
-            !device.hasBattery || device.batteryPercent < 0 -> "无电量数据"
-            device.isCharging -> device.batteryPercent.toString() + "% · 充电中"
-            else -> device.batteryPercent.toString() + "%"
-        }
+    val battery = if (!device.hasBattery || device.batteryPercent < 0) "无电量数据" else device.batteryPercent.toString() + "%"
     val online = if (device.online) "在线" else "离线"
     return battery + " · " + online + " · 槽位 " + device.slot
 }
