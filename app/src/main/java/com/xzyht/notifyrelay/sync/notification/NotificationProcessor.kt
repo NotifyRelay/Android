@@ -83,7 +83,7 @@ object NotificationProcessor {
                     InboundNotificationProcessor.process(decrypted, remoteUuid)
                 }
             if (result != null) {
-                NotificationRepository.notifyHistoryChanged(remoteUuid, context)
+                NotificationRepository.notifyHistoryChanged(context)
                 NotificationRepository.scanDeviceList(context)
             }
             result

@@ -50,10 +50,7 @@ object NotificationRepository {
      * 主动刷新指定设备的通知历史并推送到StateFlow
      */
     @Synchronized
-    fun notifyHistoryChanged(
-        deviceKey: String,
-        context: Context,
-    ) {
+    fun notifyHistoryChanged(context: Context) {
         // 只允许刷新 currentDevice 的内容，禁止外部刷新非 currentDevice
         val realKey = currentDevice
         try {
@@ -170,7 +167,7 @@ object NotificationRepository {
             }
         }
 
-        notifyHistoryChanged(device, context)
+        notifyHistoryChanged(context)
         return !existed
     }
 
@@ -234,11 +231,11 @@ object NotificationRepository {
             // 清理历史通知，确保每个包名的通知数量不超过80条
             if (!hasCleanedUpOldNotifications) {
                 runBlocking {
-                    cleanupOldNotifications(context)
+                    cleanupOldNotifications()
                 }
                 hasCleanedUpOldNotifications = true
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             notifications.clear()
         }
     }
@@ -266,7 +263,7 @@ object NotificationRepository {
         NotificationCacheCleaner.registerCacheCleaner(cleaner)
     }
 
-    private suspend fun cleanupOldNotifications(context: Context) {
-        NotificationCacheCleaner.cleanupOldNotifications(context, deviceList)
+    private suspend fun cleanupOldNotifications() {
+        NotificationCacheCleaner.cleanupOldNotifications(deviceList)
     }
 }

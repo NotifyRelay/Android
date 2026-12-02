@@ -57,7 +57,7 @@ internal class MediaControllerRegistry(
             controllerCallbacks.forEach { (controller, callback) ->
                 try {
                     controller.unregisterCallback(callback)
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     // 忽略
                 }
             }
@@ -172,7 +172,7 @@ internal class MediaControllerRegistry(
             controllerCallbacks.forEach { (controller, callback) ->
                 try {
                     controller.unregisterCallback(callback)
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     // 忽略
                 }
             }

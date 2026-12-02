@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.device.model
 
-import android.content.Context
 import notifyrelay.base.log.Logger
 import notifyrelay.data.database.repository.DatabaseRepository
 
@@ -24,13 +23,6 @@ internal object NotificationCacheCleaner {
     }
 
     /**
-     * 清理指定通知的缓存
-     */
-    fun clearProcessedCache(notificationKeys: Set<String>) {
-        cacheCleaner?.invoke(notificationKeys)
-    }
-
-    /**
      * 清理全部缓存（仅用于本机设备）
      */
     fun clearProcessedCacheAll() {
@@ -42,7 +34,6 @@ internal object NotificationCacheCleaner {
      * 清理历史通知，确保每个包名的通知数量不超过80条
      */
     suspend fun cleanupOldNotifications(
-        context: Context,
         deviceList: List<String>,
     ) {
         try {
