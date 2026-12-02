@@ -22,7 +22,7 @@ interface AppConfigDao {
     /**
      * 根据key获取配置值
      */
-    @Query("SELECT value FROM app_config WHERE key = :key")
+    @Query("SELECT value FROM app_config WHERE `key` = :key")
     suspend fun getValue(key: String): String?
 
     /**
@@ -46,6 +46,6 @@ interface AppConfigDao {
     /**
      * 根据key删除配置
      */
-    @Query("DELETE FROM app_config WHERE key = :key")
+    @Query("DELETE FROM app_config WHERE `key` = :key")
     suspend fun deleteByKey(key: String)
 }

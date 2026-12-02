@@ -30,7 +30,7 @@ interface NotificationRecordDao {
     /**
      * 根据key获取通知记录
      */
-    @Query("SELECT * FROM notification_records WHERE key = :key")
+    @Query("SELECT * FROM notification_records WHERE `key` = :key")
     suspend fun getByKey(key: String): NotificationRecordEntity?
 
     /**
@@ -54,7 +54,7 @@ interface NotificationRecordDao {
     /**
      * 根据key删除通知记录
      */
-    @Query("DELETE FROM notification_records WHERE key = :key")
+    @Query("DELETE FROM notification_records WHERE `key` = :key")
     suspend fun deleteByKey(key: String)
 
     /**
@@ -124,7 +124,7 @@ interface NotificationRecordDao {
      * 根据包名和设备UUID删除最旧的通知记录
      * @param limit 要删除的记录数量
      */
-    @Query("DELETE FROM notification_records WHERE key IN (SELECT key FROM notification_records WHERE packageName = :packageName AND deviceUuid = :deviceUuid ORDER BY time ASC LIMIT :limit)")
+    @Query("DELETE FROM notification_records WHERE `key` IN (SELECT `key` FROM notification_records WHERE packageName = :packageName AND deviceUuid = :deviceUuid ORDER BY time ASC LIMIT :limit)")
     suspend fun deleteOldestByPackageAndDevice(
         packageName: String,
         deviceUuid: String,

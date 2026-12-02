@@ -71,25 +71,27 @@ object TextSplitter {
      */
     fun calculateTextLength(text: String): Int = CapsuleScrollManager.calculateWeight(text)
 
+    /** 截断阈值：视觉权重上限。 */
+    private const val TRUNCATE_MAX_WEIGHT = 26
+
+    /** 截断阈值：字符数上限，允许在权重上限之外再多保留的字符。 */
+    private const val TRUNCATE_MAX_ALLOWED_LENGTH = 18
+
     /**
-     * 截断文本，最长26权重，允许最多超出5个字符
+     * 截断文本，最长 [TRUNCATE_MAX_WEIGHT] 权重，最多 [TRUNCATE_MAX_ALLOWED_LENGTH] 个字符
      * @param text 原始文本
      * @return 截断后的文本
      */
-    fun truncateText(text: String): String = truncateTextInternal(text, 26, 18)
+    fun truncateText(text: String): String = truncateTextInternal(text)
 
     /**
      * 截断文本内部实现
      * @param text 原始文本
-     * @param maxWeight 最大视觉权重
-     * @param maxAllowedLength 最大字符数
      * @return 截断后的文本
      */
-    private fun truncateTextInternal(
-        text: String,
-        maxWeight: Int,
-        maxAllowedLength: Int,
-    ): String {
+    private fun truncateTextInternal(text: String): String {
+        val maxWeight = TRUNCATE_MAX_WEIGHT
+        val maxAllowedLength = TRUNCATE_MAX_ALLOWED_LENGTH
         return measureTime(TAG, "truncateText") {
             if (text.isEmpty()) {
                 return@measureTime text
@@ -115,8 +117,8 @@ object TextSplitter {
                 truncatePoint = maxAllowedLength
             }
 
+            // 上一步已保证 truncatePoint 落在 1..maxAllowedLength，无需再夹取
             if (truncatePoint > maxAllowedLength) truncatePoint = maxAllowedLength
-            if (truncatePoint < 1) truncatePoint = 1
 
             var finalTruncatePoint = truncatePoint
             val end = minOf(text.length, truncatePoint + 5)

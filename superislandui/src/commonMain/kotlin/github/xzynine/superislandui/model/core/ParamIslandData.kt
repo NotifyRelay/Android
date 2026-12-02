@@ -71,7 +71,7 @@ private fun extractPrimaryText(obj: JsonObject): String? {
             if (!value.isNullOrBlank()) return value
         }
     }
-    val fromArray = firstFromArrays(obj, ARRAY_KEYS) { extractPrimaryText(it) }
+    val fromArray = firstFromArrays(obj) { extractPrimaryText(it) }
     return fromArray?.takeIf { it.isNotBlank() }
 }
 
@@ -84,7 +84,7 @@ private fun extractSecondaryText(obj: JsonObject): String? {
             if (!value.isNullOrBlank()) return value
         }
     }
-    val fromArray = firstFromArrays(obj, ARRAY_KEYS) { extractSecondaryText(it) }
+    val fromArray = firstFromArrays(obj) { extractSecondaryText(it) }
     return fromArray?.takeIf { it.isNotBlank() }
 }
 
@@ -97,16 +97,15 @@ private fun extractIconKey(obj: JsonObject): String? {
             if (!nestedValue.isNullOrBlank()) return nestedValue
         }
     }
-    val fromArray = firstFromArrays(obj, ARRAY_KEYS) { extractIconKey(it) }
+    val fromArray = firstFromArrays(obj) { extractIconKey(it) }
     return fromArray?.takeIf { it.isNotBlank() }
 }
 
 private fun <T> firstFromArrays(
     obj: JsonObject,
-    arrayKeys: Array<String>,
     extractor: (JsonObject) -> T?,
 ): T? {
-    for (arrayKey in arrayKeys) {
+    for (arrayKey in ARRAY_KEYS) {
         val arr = obj.optArrayOrNull(arrayKey) ?: continue
         val result = firstFromArray(arr, extractor)
         if (result != null) return result
