@@ -127,6 +127,9 @@ object DataLayerDesktop {
     /** 按 UUID 取设备显示名；未登记或查不到时返回 null。 */
     fun deviceNameOf(uuid: String): String? = runCatching { deviceNameResolver(uuid) }.getOrNull()
 
+    /** 当前已认证在线的设备；主动推送（如测试页发送）按此遍历。 */
+    fun authenticatedDevices(): List<notifyrelay.domain.feature.device.model.DeviceInfo> = onlineDevices()
+
     /** 按 UUID 取在线设备；不存在时返回 null。 */
     fun findOnlineDevice(uuid: String): notifyrelay.domain.feature.device.model.DeviceInfo? = onlineDevices().find { it.uuid == uuid }
 

@@ -21,7 +21,9 @@ import notifyrelay.shared.ui.pages.superisland.SuperIslandHistoryListBlock
 import notifyrelay.shared.ui.pages.superisland.buildEntryCopyText
 import notifyrelay.shared.ui.port.LocalClipboardPort
 import notifyrelay.shared.ui.port.LocalPreferencePort
+import notifyrelay.shared.ui.port.LocalSuperIslandDisplayPort
 import notifyrelay.shared.ui.port.LocalToastPort
+import notifyrelay.shared.ui.port.displayHistoryEntry
 import notifyrelay.shared.ui.viewmodel.SuperIslandHistoryViewModel
 import notifyrelay.shared.ui.viewmodel.superIslandHistoryViewModel
 import top.yukonga.miuix.kmp.basic.Text
@@ -34,12 +36,12 @@ private const val CLIPBOARD_LABEL = "super_island_entry"
 /**
  * 超级岛历史页。
  *
- * 页面只依赖端口：剪贴板、提示与偏好均由宿主提供；
- * 「点击条目复刻超级岛」为平台专属动作，经 [onReplicaRequest] 注入，传 null 时不响应点击。
+ * 页面只依赖端口：剪贴板、提示与偏好均由宿主提供。
+ * 「点击条目复刻超级岛」默认经 [LocalSuperIslandDisplayPort] 调起平台展示能力；宿主未提供端口时不响应点击。
  */
 @Composable
 fun SuperIslandHistoryScreen(
-    onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)? = null,
+    onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)? = LocalSuperIslandDisplayPort.current?.let { port -> { entry: SuperIslandHistoryEntry -> port.displayHistoryEntry(entry) } },
     viewModel: SuperIslandHistoryViewModel = superIslandHistoryViewModel(),
 ) {
     val preferencePort = LocalPreferencePort.current

@@ -64,9 +64,9 @@ import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.navigation.rememberNavigator
+import notifyrelay.shared.ui.navigation.superIslandRoutes
 import notifyrelay.shared.ui.pages.ClipboardSyncPage
 import notifyrelay.shared.ui.pages.MusicControlPage
-import notifyrelay.shared.ui.pages.UISuperIslandSettings
 import notifyrelay.shared.ui.pages.chat.UIChatTest
 import notifyrelay.shared.ui.pages.history.LocalNotificationActionPort
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyAdvancedPage
@@ -89,7 +89,6 @@ import notifyrelay.shared.ui.screen.SettingsOverlayNotificationsScreen
 import notifyrelay.shared.ui.screen.SettingsOverlayScreen
 import notifyrelay.shared.ui.screen.SettingsRemoteFilterScreen
 import notifyrelay.shared.ui.screen.SettingsScreen
-import notifyrelay.shared.ui.screen.SettingsSuperIslandScreen
 import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
 import notifyrelay.shared.ui.update.UpdatePlatform
 import notifyrelay.shared.ui.viewmodel.LocalDevicePortsProvider
@@ -611,7 +610,7 @@ private fun DesktopRoot(
             }
             entry<Route.SettingsRemoteFilter> { SettingsRemoteFilterScreen() }
             entry<Route.SettingsLocalFilter> { SettingsLocalFilterScreen() }
-            entry<Route.SettingsSuperIsland> { SettingsSuperIslandScreen { UISuperIslandSettings() } }
+            superIslandRoutes(navigator)
             entry<Route.SettingsDeveloperMode> {
                 SettingsDeveloperModeScreen {
                     DeveloperModeScreen(desktopExtraContent = { DesktopDeveloperContent() })

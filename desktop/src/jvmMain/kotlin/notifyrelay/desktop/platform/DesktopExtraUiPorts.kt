@@ -26,6 +26,7 @@ import notifyrelay.shared.ui.pages.superisland.SUPER_ISLAND_IMAGE_MAX_DIMENSION
 import notifyrelay.shared.ui.port.ImageDecodePort
 import notifyrelay.shared.ui.port.LocalImageDecodePort
 import notifyrelay.shared.ui.port.LocalPreferencePort
+import notifyrelay.shared.ui.port.LocalSuperIslandDisplayPort
 import notifyrelay.shared.ui.port.PreferencePort
 import notifyrelay.shared.ui.screen.KEY_DEVELOPER_MODE_ENABLED
 import notifyrelay.shared.ui.screen.LocalMainScreenPort
@@ -269,6 +270,7 @@ fun ProvideDesktopExtraPorts(
     CompositionLocalProvider(
         LocalPreferencePort provides DesktopPreferencePort,
         LocalImageDecodePort provides DesktopImageDecodePort,
+        LocalSuperIslandDisplayPort provides DesktopSuperIslandDisplayPort(),
         LocalDisplayPort provides DesktopDisplayPort(),
         LocalAppLaunchPort provides DesktopAppLaunchPort,
         LocalMainScreenPort provides mainScreenPort,

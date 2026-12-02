@@ -1,152 +1,63 @@
-package com.xzyht.notifyrelay.ui.dialog
-
-import android.content.Context
-import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
-import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
-import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
-import com.xzyht.notifyrelay.sync.MessageSender
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import notifyrelay.base.log.Logger
-import notifyrelay.data.Storage
+package notifyrelay.shared.ui.pages.superisland
 
 /*
- * 超级岛测试样例数据与触发入口。
+ * 超级岛测试样本。
  *
- * 从 SuperIslandTestDialog 拆出：样例构造占据数百行且与对话框 UI 无关，
- * 混在同一文件会让该文件过大、难以维护。此处集中：
- * - showTestNotification：按「发送到其他设备」开关选择远端发送或本地浮窗显示；
- * - 各 testXxx 样例构造（internal，供对话框按钮与 triggerSuperIslandTestSample 调用）；
- * - triggerSuperIslandTestSample：按样例 ID 触发的调试入口（供 adb / UI 复用）。
+ * 每个样本只描述「要展示什么」：源标识、标题、正文、param_v2 与图片。
+ * 展示动作由调用方的超级岛展示端口执行，因此同一份样例在 Android 与桌面端共用，
+ * 两端不会各自维护一套参数。
  *
- * 注意：样例中的时间戳必须取当前时间。曾因写死历史时间戳导致系统
- * FocusNotifPreHandler 将通知判为旧包（filterOut old）而直接拦截投递。
+ * 样例中的时间戳必须取当前时间：写死历史时间戳会被系统判为旧包而拦截投递。
  */
 
-// 递增进度计数器，供 getProgress 在「进度可变」模式下循环取值
+/**
+ * 一个超级岛测试样本。
+ *
+ * @param sourceId 源标识；同一标识重复展示会刷新原卡片而非新建。
+ * @param title 标题。
+ * @param text 正文。
+ * @param paramV2Raw 超级岛参数原文。
+ * @param picMap 图片键到图片原文的映射。
+ * @param appName 应用名。
+ */
+data class SuperIslandTestSample(
+    val sourceId: String,
+    val title: String?,
+    val text: String?,
+    val paramV2Raw: String?,
+    val picMap: Map<String, String>?,
+    val appName: String? = "测试应用",
+)
+
+/** 递增进度计数器，供 [getProgress] 在「进度可变」模式下循环取值。 */
 private var progressCounter = 0
 
 /**
- * 根据Live Updates开关选择合适的通道显示测试弹窗
- * @param context 上下文
- * @param sourceId 源ID
- * @param title 标题
- * @param text 文本内容
- * @param paramV2Raw paramV2原始数据
- * @param picMap 图片映射
- * @param appName 应用名称
- */
-fun showTestNotification(
-    context: Context,
-    sourceId: String,
-    title: String?,
-    text: String?,
-    paramV2Raw: String?,
-    picMap: Map<String, String>?,
-    appName: String? = "测试应用",
-    forceFullPackage: Boolean = true,
-) {
-    // 直接读取持久化值（与对话框开关 UI 同一真相源），避免重启后全局变量回退导致 UI 与实际行为不一致
-    if (Storage.getBoolean("superisland_send_to_other_devices", false)) {
-        // 发送开关开启时，仅发送通知给其他端
-        try {
-            // 获取设备管理器实例
-            val deviceManager = DeviceConnectionManagerSingleton.getDeviceMessage(context)
-
-            // 强制发送全量包：固定 featureId（同一测试源多次点击刷新原有卡片，
-            // 对齐真实通知增量更新语义：全量重发走合并而非新建）
-            val featureIdOverride =
-                if (forceFullPackage) {
-                    sourceId
-                } else {
-                    null
-                }
-
-            // 发送超级岛数据给其他设备（图片处理可能在 IO 线程耗时，异步发送避免阻塞 UI 线程）
-            CoroutineScope(Dispatchers.IO).launch {
-                MessageSender.sendSuperIslandData(
-                    context = context,
-                    superPkg = sourceId,
-                    appName = appName,
-                    title = title,
-                    text = text,
-                    time = System.currentTimeMillis(),
-                    paramV2Raw = paramV2Raw,
-                    picMap = picMap,
-                    deviceManager = deviceManager,
-                    featureIdOverride = featureIdOverride,
-                )
-            }
-        } catch (e: Exception) {
-            // 发送失败时记录日志
-            Logger.e("超级岛测试", "发送超级岛数据失败: ${e.message}")
-        }
-    } else {
-        // 发送开关关闭时，仅在本地显示通知
-        // 本地显示属主动展示，同样受「超级岛显示」开关约束：关闭时提示用户并中止
-        if (!SuperIslandConfigUtils.confirmManualRemoteSuperIslandDisplay(context)) return
-        FloatingReplicaManager.showFloating(
-            context = context,
-            sourceId = sourceId,
-            title = title,
-            text = text,
-            paramV2Raw = paramV2Raw,
-            picMap = picMap,
-            isLocked = false,
-            appName = appName,
-        )
-    }
-}
-
-/**
- * 获取进度值
- * @param isVariableProgress 是否使用可变进度值
- * @param fixedValue 固定进度值
- * @return 生成的进度值
+ * 取进度值。
+ *
+ * @param isVariableProgress 是否使用可变进度值；为 true 时以 10 为步长循环，用于观察动画。
+ * @param fixedValue 固定进度值。
+ * @returns 进度值。
  */
 private fun getProgress(
     isVariableProgress: Boolean,
     fixedValue: Int,
 ): Int =
     if (isVariableProgress) {
-        // 以10为单位递增循环进度值，用于测试动画效果
-        val currentProgress = progressCounter
-        // 每次递增10，达到100时重置为0
-        progressCounter =
-            if (currentProgress >= 100) {
-                0
-            } else {
-                currentProgress + 10
-            }
-        currentProgress
+        val current = progressCounter
+        progressCounter = if (current >= 100) 0 else current + 10
+        current
     } else {
-        // 固定进度值，用于测试静态效果
         fixedValue
     }
 
-/**
- * 创建一个黑色块的data URL，用于测试图片显示
- */
-private fun createBlackBlockDataUrl(): String {
-    // 100x100黑色块的base64编码
-    return "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
-}
+/** 100x100 黑色块的 data URL，用于测试图片展示。 */
+private fun createBlackBlockDataUrl(): String = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 
-/**
- * 创建一个应用图标data URL，用于测试图片显示
- */
-private fun appimgDataUrl(): String {
-    // 使用简单的黑色块替代被截断的base64图标
-    return createBlackBlockDataUrl()
-}
+/** 应用图标 data URL；当前以黑色块替代。 */
+private fun appimgDataUrl(): String = createBlackBlockDataUrl()
 
-/**
- * 测试基础文本组件
- *
- * TODO：数据并不符合超级岛规范
- */
-internal fun testBaseInfo(context: Context) {
+fun baseInfoSample(): SuperIslandTestSample {
     val paramV2Raw = """
         {
             "protocol": 1,
@@ -193,8 +104,7 @@ internal fun testBaseInfo(context: Context) {
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_base_info",
         title = "基础文本测试",
         text = "这是一个基础文本组件的展开态测试示例",
@@ -209,7 +119,7 @@ internal fun testBaseInfo(context: Context) {
 /**
  * 测试IM图文组件
  */
-internal fun testChatInfo(context: Context) {
+fun chatInfoSample(): SuperIslandTestSample {
     val paramV2Raw = """
         {
             "chatInfo": {
@@ -251,8 +161,7 @@ internal fun testChatInfo(context: Context) {
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_chat_info",
         title = "聊天测试",
         text = "这是一条聊天消息展开态测试示例",
@@ -267,7 +176,7 @@ internal fun testChatInfo(context: Context) {
 /**
  * 测试动画文本组件
  */
-internal fun testAnimTextInfo(context: Context) {
+fun animTextInfoSample(): SuperIslandTestSample {
     val paramV2Raw = """
         {
             "animTextInfo": {
@@ -308,8 +217,7 @@ internal fun testAnimTextInfo(context: Context) {
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_anim_text_info",
         title = "动画文本测试",
         text = "这是一个动画文本组件的展开态测试示例",
@@ -324,7 +232,7 @@ internal fun testAnimTextInfo(context: Context) {
 /**
  * 测试强调图文组件
  */
-internal fun testHighlightInfo(context: Context) {
+fun highlightInfoSample(): SuperIslandTestSample {
     val paramV2Raw = """
         {
             "highlightInfo": {
@@ -366,8 +274,7 @@ internal fun testHighlightInfo(context: Context) {
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_highlight_info",
         title = "强调文本测试",
         text = "这是一个强调图文组件的展开态测试示例",
@@ -382,7 +289,7 @@ internal fun testHighlightInfo(context: Context) {
 /**
  * 测试识别图形组件
  */
-internal fun testPicInfo(context: Context) {
+fun picInfoSample(): SuperIslandTestSample {
     val paramV2Raw = """
         {
             "picInfo": {
@@ -416,8 +323,7 @@ internal fun testPicInfo(context: Context) {
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_pic_info",
         title = "图形测试",
         text = "这是一个识别图形组件的展开态测试示例",
@@ -432,7 +338,7 @@ internal fun testPicInfo(context: Context) {
 /**
  * 测试提示组件
  */
-internal fun testHintInfo(context: Context) {
+fun hintInfoSample(): SuperIslandTestSample {
     val paramV2Raw = """
         {
             "hintInfo": {
@@ -467,8 +373,7 @@ internal fun testHintInfo(context: Context) {
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_hint_info",
         title = "提示测试",
         text = "这是一个提示组件的展开态测试示例",
@@ -483,7 +388,7 @@ internal fun testHintInfo(context: Context) {
 /**
  * 测试文本按钮组件
  */
-internal fun testTextButton(context: Context) {
+fun textButtonSample(): SuperIslandTestSample {
     val paramV2Raw = """
         {
             "protocol": 1,
@@ -532,8 +437,7 @@ internal fun testTextButton(context: Context) {
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_text_button",
         title = "文本按钮测试",
         text = "这是一个文本按钮组件的展开态测试示例",
@@ -548,10 +452,9 @@ internal fun testTextButton(context: Context) {
 /**
  * 测试线性进度组件
  */
-internal fun testProgressInfo(
-    context: Context,
+fun progressInfoSample(
     isVariableProgress: Boolean,
-) {
+): SuperIslandTestSample {
     // 获取进度值
     val progress = getProgress(isVariableProgress, 75)
 
@@ -607,8 +510,7 @@ internal fun testProgressInfo(
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_progress_info",
         title = "线性进度测试",
         text = "这是一个线性进度组件的展开态测试示例",
@@ -623,10 +525,9 @@ internal fun testProgressInfo(
 /**
  * 测试多节点进度组件
  */
-internal fun testMultiProgressInfo(
-    context: Context,
+fun multiProgressInfoSample(
     isVariableProgress: Boolean,
-) {
+): SuperIslandTestSample {
     // 获取进度值
     val progress = getProgress(isVariableProgress, 60)
     // 计时信息必须取当前时间：timerWhen 是计时起点，写死的历史时间戳会让倒计时早已结束
@@ -695,8 +596,7 @@ internal fun testMultiProgressInfo(
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_multi_progress_info",
         title = "多节点进度测试",
         text = "这是一个多节点进度组件的展开态测试示例",
@@ -716,10 +616,9 @@ internal fun testMultiProgressInfo(
 /**
  * 测试带有图标的多节点进度组件
  */
-internal fun testMultiProgressWithIcons(
-    context: Context,
+fun multiProgressWithIconsSample(
     isVariableProgress: Boolean,
-) {
+): SuperIslandTestSample {
     // 获取进度值
     val progress = getProgress(isVariableProgress, 75)
     // 更新时间戳：系统按 sequence 比较「本订单第几次更新」，同值会被判定为旧包并拦截投递
@@ -802,8 +701,7 @@ internal fun testMultiProgressWithIcons(
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_multi_progress_with_icons",
         title = "带图标多节点进度测试",
         text = "这是一个带有图标的多节点进度组件测试示例",
@@ -825,10 +723,9 @@ internal fun testMultiProgressWithIcons(
 /**
  * 测试圆形进度组件（基于真实小米互传数据）
  */
-internal fun testCircularProgressInfo(
-    context: Context,
+fun circularProgressInfoSample(
     isVariableProgress: Boolean,
-) {
+): SuperIslandTestSample {
     // 获取进度值
     val progress = getProgress(isVariableProgress, 56)
 
@@ -909,8 +806,7 @@ internal fun testCircularProgressInfo(
         }
     """
 
-    showTestNotification(
-        context = context,
+    return SuperIslandTestSample(
         sourceId = "test_circular_progress_info",
         title = "圆形进度测试",
         text = "这是一个基于真实数据的圆形进度组件测试",
@@ -926,39 +822,44 @@ internal fun testCircularProgressInfo(
     )
 }
 
-// 12306走的RemoteViews 预渲染 无转发意义
-
 /**
- * 调试入口：按样本 ID 直接触发对应的超级岛测试样本，免去手工点击测试对话框。
+ * 按样本 ID 取样本。
  *
- * 供 adb / 自动化调用：
- * ```
- * adb shell am start -n com.xzyht.notifyrelay/.ui.activity.MainActivity \
- *     --es superIslandTest multi_progress_with_icons
- * ```
- * 追加 `--ez superIslandTestVariable true` 可使用可变进度（测试动画）。
- *
- * @param sampleId 样本 ID，取值见下方 `when` 分支
- * @return 是否命中已知样本
+ * @param sampleId 样本 ID；取值见各 `xxxSample` 函数的调用处。
+ * @param isVariableProgress 进度类样本是否使用可变进度。
+ * @returns 对应样本；ID 未知时返回 null。
  */
-fun triggerSuperIslandTestSample(
-    context: Context,
+fun superIslandTestSample(
     sampleId: String,
     isVariableProgress: Boolean = false,
-): Boolean {
+): SuperIslandTestSample? =
     when (sampleId) {
-        "base_info" -> testBaseInfo(context)
-        "chat_info" -> testChatInfo(context)
-        "anim_text_info" -> testAnimTextInfo(context)
-        "highlight_info" -> testHighlightInfo(context)
-        "pic_info" -> testPicInfo(context)
-        "hint_info" -> testHintInfo(context)
-        "text_button" -> testTextButton(context)
-        "progress_info" -> testProgressInfo(context, isVariableProgress)
-        "multi_progress_info" -> testMultiProgressInfo(context, isVariableProgress)
-        "multi_progress_with_icons" -> testMultiProgressWithIcons(context, isVariableProgress)
-        "circular_progress_info" -> testCircularProgressInfo(context, isVariableProgress)
-        else -> return false
+        "base_info" -> baseInfoSample()
+        "chat_info" -> chatInfoSample()
+        "anim_text_info" -> animTextInfoSample()
+        "highlight_info" -> highlightInfoSample()
+        "pic_info" -> picInfoSample()
+        "hint_info" -> hintInfoSample()
+        "text_button" -> textButtonSample()
+        "progress_info" -> progressInfoSample(isVariableProgress)
+        "multi_progress_info" -> multiProgressInfoSample(isVariableProgress)
+        "multi_progress_with_icons" -> multiProgressWithIconsSample(isVariableProgress)
+        "circular_progress_info" -> circularProgressInfoSample(isVariableProgress)
+        else -> null
     }
-    return true
-}
+
+/** 样本 ID 到按钮标题的映射；顺序即测试页的展示顺序。 */
+val SUPER_ISLAND_TEST_SAMPLE_LABELS: List<Pair<String, String>> =
+    listOf(
+        "base_info" to "测试基础文本组件 (baseInfo)",
+        "chat_info" to "测试IM图文组件 (chatInfo)",
+        "anim_text_info" to "测试动画文本组件 (animTextInfo)",
+        "highlight_info" to "测试强调图文组件 (highlightInfo)",
+        "pic_info" to "测试识别图形组件 (picInfo)",
+        "hint_info" to "测试提示组件 (hintInfo)",
+        "text_button" to "测试文本按钮组件 (textButton)",
+        "progress_info" to "测试线性进度组件 (progressInfo)",
+        "multi_progress_info" to "测试多节点进度组件 (multiProgressInfo)",
+        "multi_progress_with_icons" to "测试多节点带图标进度 (multiProgressWithIcons)",
+        "circular_progress_info" to "测试圆形进度组件 (circularProgressInfo)",
+    )

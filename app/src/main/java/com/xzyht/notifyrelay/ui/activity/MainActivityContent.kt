@@ -23,9 +23,9 @@ import notifyrelay.shared.ui.navigation.AppNavDisplay
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.navigation.Route
+import notifyrelay.shared.ui.navigation.superIslandRoutes
 import notifyrelay.shared.ui.pages.ClipboardSyncPage
 import notifyrelay.shared.ui.pages.MusicControlPage
-import notifyrelay.shared.ui.pages.UISuperIslandSettings
 import notifyrelay.shared.ui.pages.chat.UIChatTest
 import notifyrelay.shared.ui.screen.DeveloperModeScreen
 import notifyrelay.shared.ui.screen.DeviceForwardScreen
@@ -38,7 +38,6 @@ import notifyrelay.shared.ui.screen.SettingsDeveloperModeScreen
 import notifyrelay.shared.ui.screen.SettingsLocalFilterScreen
 import notifyrelay.shared.ui.screen.SettingsRemoteFilterScreen
 import notifyrelay.shared.ui.screen.SettingsScreen
-import notifyrelay.shared.ui.screen.SettingsSuperIslandScreen
 import notifyrelay.shared.ui.viewmodel.devicePortsViewModel
 import notifyrelay.shared.ui.viewmodel.remoteFilterViewModel
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -116,14 +115,7 @@ internal fun MainActivityContent(navigator: Navigator) {
                 entry<Route.SettingsLocalFilter> {
                     SettingsLocalFilterScreen()
                 }
-                entry<Route.SettingsSuperIsland> {
-                    val showTestDialog = remember { mutableStateOf(false) }
-                    SettingsSuperIslandScreen {
-                        UISuperIslandSettings(onOpenTestBranch = { showTestDialog.value = true })
-                    }
-                    com.xzyht.notifyrelay.ui.dialog
-                        .SuperIslandTestDialog(showTestDialog, context)
-                }
+                superIslandRoutes(navigator)
                 entry<Route.SettingsDeveloperMode> {
                     // 通知字段转储为 Android 专有页面：经本地状态在开发者选项内切换显示
                     var showDumpPage by remember { mutableStateOf(false) }

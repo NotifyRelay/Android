@@ -13,6 +13,7 @@ import com.xzyht.notifyrelay.feature.device.service.AndroidDevicePortsProvider
 import com.xzyht.notifyrelay.feature.display.AndroidDisplayPort
 import com.xzyht.notifyrelay.feature.image.AndroidImageDecodePort
 import com.xzyht.notifyrelay.feature.notification.history.AndroidNotificationActionPort
+import com.xzyht.notifyrelay.feature.notification.history.AndroidSuperIslandDisplayPort
 import com.xzyht.notifyrelay.feature.preference.AndroidPreferencePort
 import com.xzyht.notifyrelay.feature.settings.AndroidSettingsPort
 import com.xzyht.notifyrelay.feature.share.FileSharePortHolder
@@ -44,6 +45,7 @@ import notifyrelay.shared.ui.port.LocalGlassRenderPort
 import notifyrelay.shared.ui.port.LocalImageDecodePort
 import notifyrelay.shared.ui.port.LocalIntentLaunchPort
 import notifyrelay.shared.ui.port.LocalPreferencePort
+import notifyrelay.shared.ui.port.LocalSuperIslandDisplayPort
 import notifyrelay.shared.ui.port.LocalSystemBarPort
 import notifyrelay.shared.ui.port.LocalThemePort
 import notifyrelay.shared.ui.port.LocalToastPort
@@ -177,6 +179,7 @@ fun ProvideAndroidUiPorts(
         LocalPreferencePort provides AndroidPreferencePort,
         LocalNotificationActionPort provides AndroidNotificationActionPort(context),
         LocalImageDecodePort provides AndroidImageDecodePort(context),
+        LocalSuperIslandDisplayPort provides AndroidSuperIslandDisplayPort(context),
         LocalFileSharePort provides (FileSharePortHolder.port ?: error("FileSharePort 未初始化")),
         LocalFileTransferHistoryPort provides StoredFileTransferHistoryPort,
         LocalFilePickerPort provides filePicker,

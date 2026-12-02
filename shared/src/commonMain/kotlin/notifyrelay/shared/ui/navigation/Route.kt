@@ -45,6 +45,13 @@ sealed interface Route : NavKey {
     data object SettingsSuperIsland : Route
 
     /**
+     * 设置-超级岛-测试页
+     * Settings super island test page
+     */
+    @Serializable
+    data object SettingsSuperIslandTest : Route
+
+    /**
      * 设置-开发者选项子页面
      * Settings developer options sub page
      */

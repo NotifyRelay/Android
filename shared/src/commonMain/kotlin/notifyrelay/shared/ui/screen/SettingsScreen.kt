@@ -170,6 +170,10 @@ fun SettingsLocalFilterScreen() = SettingsSubPage("本地过滤") { UILocalFilte
 @Composable
 fun SettingsSuperIslandScreen(content: @Composable () -> Unit) = SettingsSubPage("超级岛") { content() }
 
+/** 超级岛测试子页：按模板库样本逐个触发展示。 */
+@Composable
+fun SettingsSuperIslandTestScreen(content: @Composable () -> Unit) = SettingsSubPage("超级岛测试") { content() }
+
 @Composable
 fun SettingsDeveloperModeScreen(content: @Composable () -> Unit) = SettingsSubPage("开发者选项") { content() }
 
