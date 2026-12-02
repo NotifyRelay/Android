@@ -35,7 +35,6 @@ fun SuperIslandHistoryImage(
     imageKey: String,
     data: String,
     modifier: Modifier = Modifier,
-    viewModel: AppIconViewModel = appIconViewModel(),
 ) {
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
@@ -128,7 +127,7 @@ fun rememberAppIconBitmap(packageName: String?): ImageBitmap? {
  * @returns 图标位图；两者都不可得时为 null，由 [SuperIslandAppIcon] 画占位。
  */
 @Composable
-fun SuperIslandHistoryIcon(
+fun superIslandHistoryIcon(
     entry: SuperIslandHistoryEntry?,
     packageName: String?,
     packageIcons: Map<String, Pair<String, ImageBitmap?>>,

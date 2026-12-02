@@ -66,9 +66,16 @@ internal fun OverlayContent(
     interactiveRegions: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Rectangle>,
     onContentSizeChanged: (IntSize) -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * 录制端的帧脉冲：每录制一帧递增一次。
+     *
+     * 组合树读它来推进时间，因此位图路径的动画不依赖 Compose 内部的帧时钟：
+     * 只要录制循环在跑，收起、滚动与进度就按墙钟逐帧重算。
+     */
+    frameTick: Long = 0L,
 ) {
-    // 帧脉冲经形参传入：调用方每录制一帧即以新值重组本树，此处按重组时刻取时间基准
-    val frameNow = System.currentTimeMillis()
+    // 帧脉冲变化即重取时间基准：本列的时间推进完全由录制方驱动
+    val frameNow = remember(frameTick) { System.currentTimeMillis() }
 
     val regionDebug = DebugFlags.OVERLAY_REGION_DEBUG.value
     // 通知卡片的展开/收起状态：展开态卡片与状态行里的图标方块共用同一份

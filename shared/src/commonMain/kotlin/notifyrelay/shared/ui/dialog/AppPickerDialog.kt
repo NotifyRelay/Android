@@ -86,7 +86,7 @@ fun AppPickerDialog(
     AppBottomSheet(show = visible, title = title, onDismissRequest = {
         appSearchQuery = ""
         onDismiss()
-    }, content = { innerPadding ->
+    }, content = { _ ->
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

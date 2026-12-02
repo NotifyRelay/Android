@@ -302,6 +302,7 @@ internal class OverlaySceneBridge {
                     interactiveRegions = regions,
                     onContentSizeChanged = { size -> contentHeightDp = size.height },
                     modifier = Modifier,
+                    frameTick = frameTick.longValue,
                 )
             }
         }

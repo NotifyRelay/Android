@@ -194,7 +194,6 @@ fun CircularProgressCompose(
     colorReach: Color,
     colorUnReach: Color,
     strokeWidth: Dp,
-    isClockwise: Boolean,
     size: Dp = 20.dp,
 ) {
     CircularProgressIndicator(

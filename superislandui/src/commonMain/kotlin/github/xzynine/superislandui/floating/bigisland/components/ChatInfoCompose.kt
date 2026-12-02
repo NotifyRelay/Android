@@ -96,7 +96,6 @@ fun ChatInfoCompose(
                 colorReach = Color(progressColor),
                 colorUnReach = Color(trackColor),
                 strokeWidth = 3.5.dp,
-                isClockwise = true,
                 size = 48.dp,
             )
         }

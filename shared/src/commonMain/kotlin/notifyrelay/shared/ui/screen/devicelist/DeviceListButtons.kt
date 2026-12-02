@@ -95,7 +95,6 @@ fun DeviceListScreenContent(
             DiscoverySwitch(
                 discoveryEnabled = discoveryEnabled,
                 onDiscoveryChange = onDiscoveryChange,
-                textStyles = textStyles,
             )
             LocalDeviceEntry(
                 isLandscape = isLandscape,
@@ -151,7 +150,6 @@ fun DeviceListScreenContent(
             DiscoverySwitch(
                 discoveryEnabled = discoveryEnabled,
                 onDiscoveryChange = onDiscoveryChange,
-                textStyles = textStyles,
             )
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -213,7 +211,6 @@ fun DeviceListScreenContent(
 fun DiscoverySwitch(
     discoveryEnabled: Boolean,
     onDiscoveryChange: (Boolean) -> Unit,
-    textStyles: TextStyles,
 ) {
     SwitchPreference(
         title = "显示未认证设备",

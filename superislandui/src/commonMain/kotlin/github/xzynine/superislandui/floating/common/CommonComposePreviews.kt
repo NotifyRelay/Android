@@ -28,7 +28,6 @@ fun CircularProgressComposePreview() {
         colorReach = Color(0xFF3482FF),
         colorUnReach = Color(0x33333333),
         strokeWidth = 3.dp,
-        isClockwise = true,
         size = 48.dp,
     )
 }
