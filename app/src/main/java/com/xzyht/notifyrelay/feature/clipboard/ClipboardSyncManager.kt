@@ -15,7 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.PermissionHelper
 import notifyrelay.base.util.image.ImageUtils
 import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
 import java.io.File
@@ -51,11 +50,6 @@ object ClipboardSyncManager {
     fun isFcitx5Paired(context: Context): Boolean {
         FcitxClipboardManager.restorePairedState(context)
         return FcitxClipboardManager.isPaired
-    }
-
-    fun init(context: Context) {
-        Logger.d(TAG, "剪贴板同步管理器已初始化")
-        PermissionHelper.AppForegroundDetector.initialize()
     }
 
     private fun getClipboardManager(context: Context): ClipboardManager? {
@@ -133,7 +127,7 @@ object ClipboardSyncManager {
                                 }
                                 return Pair(CLIPBOARD_TYPE_TEXT, text)
                             }
-                        } catch (e: SecurityException) {
+                        } catch (_: SecurityException) {
                             // 忽略权限异常，直接返回null
                             return null
                         }
@@ -159,7 +153,7 @@ object ClipboardSyncManager {
                                         inputStream?.use {
                                             BitmapFactory.decodeStream(it)
                                         }
-                                    } catch (e: Exception) {
+                                    } catch (_: Exception) {
                                         // 忽略异常，返回null
                                         null
                                     }
@@ -167,16 +161,16 @@ object ClipboardSyncManager {
                             if (imageBitmap != null) {
                                 return Pair(CLIPBOARD_TYPE_IMAGE, ImageUtils.bitmapToBase64(imageBitmap))
                             }
-                        } catch (e: SecurityException) {
+                        } catch (_: SecurityException) {
                             // 忽略权限异常，直接返回null
                             return null
                         }
                     }
                 }
             }
-        } catch (e: SecurityException) {
+        } catch (_: SecurityException) {
             // 忽略权限异常，直接返回null
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // 忽略其他异常，直接返回null
         }
         return null

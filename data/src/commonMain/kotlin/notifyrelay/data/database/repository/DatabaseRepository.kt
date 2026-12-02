@@ -443,7 +443,7 @@ open class DatabaseRepository(
         val refs = mutableListOf<SuperIslandHistoryImageEntity>()
         for ((key, value) in history.picMap) {
             if (key.isBlank() || value.isBlank()) continue
-            val imageId = upsertSuperIslandImageBinding(history.id, key, value, now)
+            val imageId = upsertOrReuseImage(sha256(value), value, now)
             if (imageId > 0) refs.add(SuperIslandHistoryImageEntity(history.id, key, imageId))
         }
         if (refs.isNotEmpty()) superIslandHistoryDao.upsertImages(refs)
@@ -539,25 +539,6 @@ open class DatabaseRepository(
     }
 
     /**
-     * 插入或复用图片，并把它绑定到一条历史记录的图片键上。
-     *
-     * 与按包名绑定的重载分开：历史条目按自身 id 归属图片，包名绑定服务的是
-     * 「同一应用的图标跨条目复用」那条路径，两者互不覆盖。
-     *
-     * @param historyId 历史条目 id。
-     * @param imageKey 图片键。
-     * @param data 图片原文；同内容图片只存一份。
-     * @param lastUpdated 本次写入时间。
-     * @returns 图片行 id；写入失败时为 -1。
-     */
-    suspend fun upsertSuperIslandImageBinding(
-        historyId: Long,
-        imageKey: String,
-        data: String,
-        lastUpdated: Long,
-    ): Long = upsertOrReuseImage(sha256(data), data, lastUpdated)
-
-    /**
      * 插入或复用图片（无绑定）并返回图片ID
      */
     suspend fun upsertSuperIslandImage(
@@ -590,27 +571,7 @@ open class DatabaseRepository(
      */
     suspend fun getSuperIslandImageRowCount(): Int = superIslandImageDao.countImages()
 
-    /**
-     * 清理超级岛图片。
-     *
-     * 只回收没有任何历史引用的图片，不按时间或数量无差别裁剪：
-     * 图片是历史条目的一部分，按 `lastUpdated` 保留最近 N 张会删掉仍在展示的图片。
-     *
-     * @returns 删除的行数。
-     */
-    suspend fun pruneSuperIslandImages(): Int = pruneUnreferencedSuperIslandImages()
-
-    /**
-     * 清空所有超级岛图片与绑定
-     */
-    suspend fun clearSuperIslandImages() {
-        superIslandImageDao.clearAllBindings()
-        superIslandImageDao.clearAllImages()
-    }
-
     // 超级岛镜像过滤相关方法
-
-    suspend fun getEnabledMirrorFilterPackages(): List<String> = superIslandMirrorFilterDao.getEnabledPackages().map { it.packageName }
 
     suspend fun getAllMirrorFilterPackages(): List<SuperIslandMirrorFilterEntity> = superIslandMirrorFilterDao.getAllPackages()
 
@@ -661,11 +622,6 @@ open class DatabaseRepository(
     }
 
     // 应用相关方法
-
-    /**
-     * 获取所有应用
-     */
-    fun getAllApps() = appDao.getAll()
 
     /**
      * 根据包名获取应用
