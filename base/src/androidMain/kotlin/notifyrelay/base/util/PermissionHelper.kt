@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -240,7 +241,8 @@ object PermissionHelper {
      * 低版本由 INTERNET 权限隐式授予本地网络访问，无需也不会请求该权限，
      * 从而确保不影响其他旧安卓版本（避免在旧设备上把该权限当作必需权限而卡死引导流程）。
      */
-    fun isLocalNetworkPermissionRequired(): Boolean = Build.VERSION.SDK_INT >= 37
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
+    fun isLocalNetworkPermissionRequired(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
 
     /**
      * 检查本地网络权限是否已授予。

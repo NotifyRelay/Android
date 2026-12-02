@@ -50,7 +50,7 @@ object NotificationRepository {
      * 主动刷新指定设备的通知历史并推送到StateFlow
      */
     @Synchronized
-    fun notifyHistoryChanged(context: Context) {
+    fun notifyHistoryChanged() {
         // 只允许刷新 currentDevice 的内容，禁止外部刷新非 currentDevice
         val realKey = currentDevice
         try {
@@ -167,7 +167,7 @@ object NotificationRepository {
             }
         }
 
-        notifyHistoryChanged(context)
+        notifyHistoryChanged()
         return !existed
     }
 

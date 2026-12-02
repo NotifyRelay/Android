@@ -91,16 +91,21 @@ private class AndroidIntentLaunchPort(
 private class AndroidThemePort(
     private val context: Context,
 ) : ThemePort {
+    /** 端口侧回调到注册时创建的监听实例；移除必须复用同一实例。 */
+    private val listeners = mutableMapOf<(Int) -> Unit, ThemeSettingsManager.ThemeChangeListener>()
+
     override fun currentIndex(): Int = ThemeSettingsManager.getThemeBaseIndex(context)
 
     override fun setIndex(index: Int) = ThemeSettingsManager.setThemeBaseIndex(context, index)
 
     override fun addListener(listener: (Int) -> Unit) {
-        ThemeSettingsManager.addThemeChangeListener(context, listener)
+        val handle = ThemeSettingsManager.ThemeChangeListener { listener(it) }
+        listeners[listener] = handle
+        ThemeSettingsManager.addThemeChangeListener(context, handle)
     }
 
     override fun removeListener(listener: (Int) -> Unit) {
-        ThemeSettingsManager.removeThemeChangeListener(context, listener)
+        listeners.remove(listener)?.let { ThemeSettingsManager.removeThemeChangeListener(context, it) }
     }
 }
 
