@@ -65,23 +65,6 @@ class SuperIslandParamBuilder private constructor() {
         }
 
         /**
-         * 复刻入口：从已有 `miui.focus.param` / 裸 `param_v2` 提取。
-         * `business` 仍需显式提供（编译期强制）—— 复刻同样必须明确运营场景；
-         * `param_island` 在下一步 [WithBusiness.island] 强制。
-         *
-         * @param raw 原始 `miui.focus.param` 或裸 param_v2（可为包裹结构）
-         * @param business 运营场景（必传）
-         */
-        fun replica(
-            raw: String?,
-            business: String,
-        ): WithBusiness {
-            val base = extractInnerParamV2(raw)
-            base["business"] = JsonPrimitive(business)
-            return WithBusiness(paramV2 = base, outerType = extractOuterType(raw))
-        }
-
-        /**
          * 诊断用：校验任意 `miui.focus.param` / `param_v2` JSON 的必传项，返回问题列表（空表示合规）。
          * 仅用于日志/排查；合规性主要由类型阶段在编译期保证。
          */
@@ -106,34 +89,7 @@ class SuperIslandParamBuilder private constructor() {
             }
         }
 
-        /** 从原始 param 中提取 `business`（复刻时透传；缺省用 [fallback]） */
-        fun businessOf(
-            raw: String?,
-            fallback: String = "replica",
-        ): String = JsonObject(extractInnerParamV2(raw)).optStringOr("business").takeIf { it.isNotBlank() } ?: fallback
-
-        /** 从原始 param 中提取 `param_island`（复刻时透传；缺失返回空对象） */
-        fun paramIslandOf(raw: String?): JsonObject = JsonObject(extractInnerParamV2(raw)).optObjectOrNull("param_island") ?: JsonObject(emptyMap())
-
         private fun parseJsonObject(raw: String): JsonObject = Json.parseToJsonElement(raw).jsonObject
-
-        private fun extractInnerParamV2(raw: String?): LinkedHashMap<String, JsonElement> {
-            if (raw.isNullOrBlank()) return LinkedHashMap()
-            // 解析失败不静默返回空对象：让上游 replica() / businessOf() / paramIslandOf()
-            // 抛到调用方 catch，落到 rawData 原始兜底，避免用只有默认值的载荷覆盖损坏数据。
-            val json = parseJsonObject(raw)
-            val inner = json.optObjectOrNull("param_v2") ?: json
-            return LinkedHashMap(inner)
-        }
-
-        private fun extractOuterType(raw: String?): String? {
-            if (raw.isNullOrBlank()) return null
-            return try {
-                parseJsonObject(raw).optStringOr("type").takeIf { it.isNotBlank() }
-            } catch (_: Exception) {
-                null
-            }
-        }
     }
 
     /**
@@ -174,12 +130,6 @@ class SuperIslandParamBuilder private constructor() {
         fun protocol(value: Int) = apply { paramV2["protocol"] = JsonPrimitive(value) }
 
         fun ticker(value: String?) = apply { putString("ticker", value) }
-
-        /** 仅当 ticker 为空时写入（复刻场景避免覆盖原值） */
-        fun tickerIfBlank(value: String?) =
-            apply {
-                if (JsonObject(paramV2).optStringOr("ticker").isBlank()) putString("ticker", value)
-            }
 
         fun tickerPic(value: String?) = apply { putString("tickerPic", value) }
 

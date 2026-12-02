@@ -13,7 +13,6 @@ import github.xzynine.superislandui.builder.SuperIslandImageSpec
 import github.xzynine.superislandui.builder.SuperIslandParamBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -75,11 +74,13 @@ object SuperIslandStructuredDataHelper {
             if (isSuperIslandSpecInjectionEnabled) {
                 paramV2Raw?.let { rawData ->
                     try {
-                        // 复刻类型：直接透传来源设备的原始超级岛数据，不做二次拼装。
+                        // 复刻类型：原样透传来源设备的原始超级岛数据，只补缺失的应用图标字段，不做其他拼装。
                         // 复刻数据来自另一台设备已发出的 miui.focus.param（或裸 param_v2），
                         // 重新构建（补默认值 / 重写 param_island / 追加 ticker 等）会引入与来源不一致的差异，
                         // 而系统按字段渲染大岛，任何差异都可能让大岛膨胀失败并回退小岛兜底数据。
-                        val payload = buildReplicaPayload(rawData)
+                        // 图标字段例外：系统对它们缺失的处理是取当前应用的图标，本端复刻通知属于本应用，
+                        // 不补就会显示本应用图标而不是来源应用的图标（见 SuperIslandAppIconFallback）。
+                        val payload = SuperIslandAppIconFallback.apply(buildReplicaPayload(rawData), picMap)
 
                         val issues = SuperIslandParamBuilder.validate(payload)
                         if (issues.isNotEmpty()) {
@@ -133,22 +134,6 @@ object SuperIslandStructuredDataHelper {
         val json = JSONObject(raw)
         val inner = json.optJSONObject("param_v2")
         return if (inner != null) raw else JSONObject().apply { put("param_v2", json) }.toString()
-    }
-
-    /**
-     * 把右胶囊文本写入 param_island.bigIslandArea.imageTextInfoRight（层级缺失时创建）。
-     * 键序与原 org.json 就地修改一致：已有键保持原位置，新键追加在末尾。
-     */
-    private fun JsonObject.withRightCapsuleText(
-        bTitle: String?,
-        bContent: String?,
-    ): JsonObject {
-        val bigIslandArea = LinkedHashMap(this["bigIslandArea"] as? JsonObject ?: JsonObject(emptyMap()))
-        val right = LinkedHashMap(bigIslandArea["imageTextInfoRight"] as? JsonObject ?: JsonObject(emptyMap()))
-        if (bTitle != null) right["title"] = JsonPrimitive(bTitle)
-        if (bContent != null) right["content"] = JsonPrimitive(bContent)
-        bigIslandArea["imageTextInfoRight"] = JsonObject(right)
-        return JsonObject(LinkedHashMap(this).apply { put("bigIslandArea", JsonObject(bigIslandArea)) })
     }
 
     /**
@@ -260,74 +245,6 @@ object SuperIslandStructuredDataHelper {
             throw e
         } catch (e: Exception) {
             Logger.w(TAG, "添加媒体类型超级岛结构化数据失败: ${e.message}")
-            e.printStackTrace()
-        }
-    }
-
-    /**
-     * 为非媒体类型通知添加超级岛结构化数据（支持右胶囊文本更新）
-     * @param builder 通知构建器
-     * @param context 上下文
-     * @param paramV2Raw ParamV2原始JSON字符串
-     * @param picMap 图片映射
-     * @param title 通知标题
-     * @param text 通知内容
-     * @param bTitle 右胶囊标题
-     * @param bContent 右胶囊内容
-     */
-    fun addNonMediaSuperIslandStructuredData(
-        builder: NotificationCompat.Builder,
-        context: Context,
-        paramV2Raw: String?,
-        picMap: Map<String, String>?,
-        title: String?,
-        text: String?,
-        bTitle: String? = null,
-        bContent: String? = null,
-    ) {
-        try {
-            val extras = builder.extras
-
-            paramV2Raw?.let { raw ->
-                try {
-                    val island = SuperIslandParamBuilder.paramIslandOf(raw)
-
-                    // 右胶囊文本写入规范路径 param_island.bigIslandArea.imageTextInfoRight
-                    val patchedIsland =
-                        if (bTitle != null || bContent != null) {
-                            island.withRightCapsuleText(bTitle, bContent)
-                        } else {
-                            island
-                        }
-
-                    // 复刻：business 与 param_island 为编译期必传项
-                    val payload =
-                        SuperIslandParamBuilder
-                            .replica(raw, SuperIslandParamBuilder.businessOf(raw))
-                            .island(patchedIsland)
-                            .tickerIfBlank(title)
-                            .build()
-                    val issues = SuperIslandParamBuilder.validate(payload)
-                    if (issues.isNotEmpty()) {
-                        Logger.w(TAG, "超级岛 param_v2 合规校验提示: $issues")
-                    }
-                    extras.putString(SuperIslandExtras.KEY_PARAM, payload)
-                } catch (e: Exception) {
-                    // 构建失败时回退到原始数据
-                    extras.putString(SuperIslandExtras.KEY_PARAM, raw)
-                }
-            }
-
-            SuperIslandExtras.writePicMap(extras, picMap)
-            logImageIssues(picMap)
-            addActionBundlesToExtras(extras)
-
-            // 应用/源包信息等标准焦点标记
-            putFocusExtras(context, extras)
-
-            Logger.i(TAG, "添加非媒体类型超级岛结构化数据成功")
-        } catch (e: Exception) {
-            Logger.w(TAG, "添加非媒体类型超级岛结构化数据失败 ${e.message}")
             e.printStackTrace()
         }
     }
