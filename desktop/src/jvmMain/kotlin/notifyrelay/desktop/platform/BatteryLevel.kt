@@ -43,7 +43,7 @@ internal object BatteryLevel {
     fun isCharging(): Boolean = readStatus()?.isCharging() ?: false
 
     /**
-     * 带符号电量：正=充电、负=放电（core 的 [battery]/[isCharging] 以符号区分，见 device_registry）。
+     * 带符号电量：正=充电、负=放电（core 的 `battery`/[isCharging] 以符号区分，见 device_registry）。
      *
      * 上报 core 的启动参数、周期广播、配对应答与心跳调度器参数一律用本方法。
      */

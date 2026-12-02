@@ -143,7 +143,7 @@ internal object SuperIslandSourceStore {
     /**
      * 清空全部映射与派生状态（关闭远端显示 / 列表模式通道切换时使用）。
      *
-     * 保留 `closedSourceIds` 与 `blockedInstanceIds`（在 [ReplicaTtlRegistry] 中）：
+     * 保留 `closedSourceIds` 与 `blockedInstanceIds`（在 `ReplicaTtlRegistry` 中）：
      * 通道切换不应解除用户刚刚表达过的关闭意图，两者仍按各自 TTL 自然过期。
      */
     fun clearAllMappings() {
@@ -205,7 +205,7 @@ internal object SuperIslandSourceStore {
      * 渲染结果与通知 id 均不同；若模式变化而指纹不变，canSkipRefresh 会误判为
      * 「内容无变更」而跳过重发，导致切换注入模式后通知不更新。
      *
-     * @param injectionModeOrdinal 当前注入模式序号（[SuperIslandConfigUtils.SpecInjectionMode]）
+     * @param injectionModeOrdinal 当前注入模式序号（`SuperIslandConfigUtils.SpecInjectionMode`）
      */
     fun computeNotificationFingerprint(
         title: String?,

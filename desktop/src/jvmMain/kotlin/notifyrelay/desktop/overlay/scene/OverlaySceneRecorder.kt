@@ -65,7 +65,7 @@ internal class OverlaySceneRecorder(
      * 先经 [ImageComposeScene.render] 驱动重组与布局，再取像素；
      * 顺序不可颠倒，否则取到的是上一帧的布局结果。
      *
-     * 优先走 [Image.peekPixels]：图像本身是光栅背衬时直接得到它的内存，
+     * 优先走 `Image.peekPixels`：图像本身是光栅背衬时直接得到它的内存，
      * 整条路径没有像素拷贝；只有图像不可直接访问时才退回位图读回。
      */
     fun render(

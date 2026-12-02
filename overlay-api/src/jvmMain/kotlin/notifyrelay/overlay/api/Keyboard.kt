@@ -54,7 +54,7 @@ interface KeyboardSource {
     /** 当前映射规则。 */
     fun mappings(): List<KeyMapping>
 
-    /** 覆写映射规则；[reload] 由实现决定是否即时生效。 */
+    /** 覆写映射规则；`reload` 由实现决定是否即时生效。 */
     fun setMappings(mappings: List<KeyMapping>)
 
     /** 安装钩子；已安装时幂等。 */

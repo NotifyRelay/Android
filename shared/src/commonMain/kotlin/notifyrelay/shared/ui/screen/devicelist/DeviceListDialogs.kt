@@ -29,7 +29,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 /**
  * 配对码对话框（服务端模式 / 客户端模式两个分支）。
  *
- * 这些对话框块原先直接内联在 [DeviceListScreen] 函数体内，依赖外层闭包；
+ * 这些对话框块原先直接内联在 `DeviceListScreen` 函数体内，依赖外层闭包；
  * 抽离后原先的自由变量一律显式化为参数。配对成功后刷新已认证设备集合。
  */
 @Composable

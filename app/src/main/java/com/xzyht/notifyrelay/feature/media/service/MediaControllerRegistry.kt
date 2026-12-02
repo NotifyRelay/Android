@@ -14,7 +14,7 @@ import notifyrelay.base.log.Logger
  *
  * 依赖通过注入解耦（宿主持有真实状态）：
  * - [isConnected]：读取连接状态（updateControllers 入口守卫）
- * - [onMetadataUpdate]：主控制器元数据变化时回调宿主 [updateMetadataIfPrimary]
+ * - [onMetadataUpdate]：主控制器元数据变化时回调宿主 `updateMetadataIfPrimary`
  * - [onRecheckSessions]：控制器会话销毁时触发宿主强制刷新
  */
 internal class MediaControllerRegistry(

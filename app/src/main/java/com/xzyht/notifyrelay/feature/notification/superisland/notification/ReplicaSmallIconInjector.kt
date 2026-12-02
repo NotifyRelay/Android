@@ -31,7 +31,7 @@ import notifyrelay.base.log.Logger
 import notifyrelay.base.util.image.ImageUtils
 
 /**
- * 小图标注入与解析：封装反射写入 [Notification.mSmallIcon]、
+ * 小图标注入与解析：封装反射写入 `Notification.mSmallIcon`、
  * 胶囊兼容通知构建及图标位图解析。
  *
  * 与 [ReplicaScrollUpdater] 共用 [ReplicaIconCache]，注入时缓存图标供滚动更新恢复。

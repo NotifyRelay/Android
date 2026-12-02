@@ -107,7 +107,7 @@ fun IconTextInfoCompose(
  * 次要文本：解析简单 HTML，颜色按深浅色主题取正文色。
  *
  * @param text 原始文本；为空时不渲染。
- * @param preferDark 是否使用深色主题配色。
+ * preferDark 决定是否使用深色主题配色。
  * @param modifier 文本修饰符。
  */
 @Composable

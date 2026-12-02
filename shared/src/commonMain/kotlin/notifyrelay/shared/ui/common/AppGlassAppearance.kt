@@ -86,7 +86,7 @@ private fun readAppearance(port: notifyrelay.shared.ui.port.PreferencePort?): Gl
  * 档位决定基础预设，模糊半径由配置覆盖；alpha 由各组件自己的 alpha/surfaceAlpha 参数承担。
  * 参考 legado HazeLegado 的档位模式，底层仍为 miuix-material 的预设材质。
  *
- * @param appearance 当前玻璃外观配置。
+ * appearance 为当前玻璃外观配置。
  * @param dialog 对话框与抽屉用 dialogGlass，其余浮动表面用 puredThinGlass。
  */
 @Composable

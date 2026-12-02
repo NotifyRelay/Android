@@ -15,8 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +27,7 @@ import notifyrelay.domain.feature.device.service.contract.DevicePairingPort
 import notifyrelay.shared.feature.device.pairing.LocalPairingDependencies
 import notifyrelay.shared.feature.device.pairing.PairingViewModel
 import notifyrelay.shared.ui.common.AppDialog
+import notifyrelay.shared.ui.port.LocalClipboardPort
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -75,7 +74,7 @@ fun PairingCodeDialog(
     val colorScheme = MiuixTheme.colorScheme
 
     if (mode == PairingMode.CLIENT_MODE) {
-        val clipboardManager = LocalClipboardManager.current
+        val clipboardPort = LocalClipboardPort.current
         val displayCode =
             remember {
                 viewModel.ensureDisplayCode()
@@ -122,7 +121,7 @@ fun PairingCodeDialog(
                     TextButton(
                         text = "点击复制",
                         onClick = {
-                            displayCode?.let { clipboardManager.setText(AnnotatedString(it)) }
+                            displayCode?.let { clipboardPort.copyText("配对码", it) }
                         },
                     )
                     Spacer(modifier = Modifier.height(8.dp))

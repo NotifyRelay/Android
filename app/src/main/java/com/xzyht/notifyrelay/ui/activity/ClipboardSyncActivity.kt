@@ -65,9 +65,9 @@ class ClipboardSyncActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Logger.e(tag, "同步失败", e)
             } finally {
-                // 无论成功与否，都立即结束Activity
+                // 无论成功与否，都立即结束Activity。
+                // 转场动画由 TransparentTheme 的 windowAnimationStyle 归零，无需再调已弃用的 overridePendingTransition。
                 finish()
-                overridePendingTransition(0, 0)
             }
         }
     }

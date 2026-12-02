@@ -59,7 +59,7 @@ private val OfflineBadgeInset = 2.dp
 /**
  * 设备列表内容区：横屏为可滚动左栏，竖屏为顶部横向列表。
  *
- * 仅负责布局编排与按钮调用，状态 derivation 与副作用保留在 [DeviceListScreen]。
+ * 仅负责布局编排与按钮调用，状态 derivation 与副作用保留在 `DeviceListScreen`。
  */
 @Composable
 fun DeviceListScreenContent(

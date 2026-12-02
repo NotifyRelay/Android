@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 import notifyrelay.shared.ui.port.ImageDecodePort
 
 /**
- * 以 [SuperIslandImageStore] 与 [SuperIslandImageCache] 实现 [ImageDecodePort]。
+ * 以 `SuperIslandImageStore` 与 [SuperIslandImageCache] 实现 [ImageDecodePort]。
  *
  * 缓存保存的是**降采样后**的位图：解码结果先按长边上限缩放再入缓存，
  * 交给界面的也是这一份，避免整张大图停留在组合状态里。

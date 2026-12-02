@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import notifyrelay.base.util.AppListHelper
 
 /**
- * 应用图标批量预加载器，供 [NotificationHistoryViewModel] 与 [SuperIslandHistoryViewModel] 共用。
+ * 应用图标批量预加载器，供 `NotificationHistoryViewModel` 与 `SuperIslandHistoryViewModel` 共用。
  *
  * 由调用方以**组合**方式持有，并把各自的缓存 [MutableStateFlow] 与在途集合 [MutableSet] 注入进来，
  * 因此两个 ViewModel 的缓存与失效语义仍各自独立。

@@ -168,7 +168,7 @@ fun DesktopOverlayNotificationContent() {
  * - [onValueChange] 在拖动过程中每帧调用，用于实时更新 UI；默认空实现。
  * - [onValueChangeFinished] 在松手时调用吸附后的值，用于落盘持久化。
  *
- * [format] 依据当前显示值生成文本；[steps] 为除两端外的离散值个数，Miuix 要求非负。
+ * [format] 依据当前显示值生成文本；`steps` 为除两端外的离散值个数，Miuix 要求非负。
  */
 @Composable
 internal fun OverlaySlider(

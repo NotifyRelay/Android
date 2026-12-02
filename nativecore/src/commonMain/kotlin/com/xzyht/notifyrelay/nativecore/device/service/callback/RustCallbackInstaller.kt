@@ -5,7 +5,7 @@ import com.xzyht.notifyrelay.nativecore.NativeCore
 /**
  * 核心回调装配器。
  *
- * 把配对、数据、设备事件、状态查询、音频与日志回调统一注册为单个 [CoreCallbacks] 实现，
+ * 把配对、数据、设备事件、状态查询、音频与日志回调统一注册为单个 `CoreCallbacks` 实现，
  * 并**持有该对象强引用**，防止被 GC 回收导致 core 侧悬空。
  */
 object RustCallbackInstaller {

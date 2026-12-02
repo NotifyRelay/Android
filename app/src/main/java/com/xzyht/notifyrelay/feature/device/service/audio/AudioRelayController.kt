@@ -66,7 +66,7 @@ class AudioRelayController(
         private const val ACTION_AUDIO_RESPONSE = "audioResponse"
     }
 
-    /** 音频播放/采集器（模块内部装配，对外仅暴露 [AudioRelayPort] 的行为）。 */
+    /** 音频播放/采集器（模块内部装配，对外仅暴露 `AudioRelayPort` 的行为）。 */
     internal val player by lazy { AudioRelayPlayer(context) }
 
     /**

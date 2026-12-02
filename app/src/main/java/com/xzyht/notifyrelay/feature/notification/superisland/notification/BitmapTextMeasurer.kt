@@ -3,6 +3,7 @@ package com.xzyht.notifyrelay.feature.notification.superisland.notification
 import android.content.Context
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 
@@ -11,6 +12,8 @@ import androidx.compose.ui.unit.LayoutDirection
  *
  * `BitmapUtils` 位于 commonMain、无法自建字体解析器（Android 上解析器需要 Context），
  * 故由本模块按固定密度（1x，位图以像素计）构造并缓存一个实例供其使用。
+ *
+ * 语言列表固定为空：位图只用于按固定字体测量视觉权重，不参与系统语言切换。
  */
 internal object BitmapTextMeasurer {
     /** 位图绘制用的固定密度：位图尺寸与字号都以像素计，与设备无关。 */
@@ -26,6 +29,7 @@ internal object BitmapTextMeasurer {
                 defaultFontFamilyResolver = createFontFamilyResolver(context.applicationContext),
                 defaultDensity = bitmapDensity,
                 defaultLayoutDirection = LayoutDirection.Ltr,
+                defaultLocaleList = LocaleList(),
             ).also { cached = it }
         }
 }

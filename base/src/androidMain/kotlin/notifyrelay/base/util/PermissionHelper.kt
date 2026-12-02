@@ -162,13 +162,13 @@ object PermissionHelper {
     /**
      * 精确判断本应用的通知监听服务是否已在系统中启用。
      *
-     * 注意：系统设置 [Settings.Secure.ENABLED_NOTIFICATION_LISTENERS] 的每条记录
+     * 注意：系统设置 `Settings.Secure.ENABLED_NOTIFICATION_LISTENERS` 的每条记录
      * 格式为「包名/组件类名」（多条目以 `:` 分隔）。仅比对包名会在服务类名发生
      * 历史变更时误判为已授权（旧授权记录仍含旧包名前缀），导致无法引导用户重新授权。
      * 因此这里使用 [ComponentName] 精确匹配完整组件标识。
      *
      * @param context 用于读取包信息与 PackageManager 的上下文。
-     * @param enabledListeners [Settings.Secure.ENABLED_NOTIFICATION_LISTENERS] 的原始字符串，可空。
+     * @param enabledListeners `Settings.Secure.ENABLED_NOTIFICATION_LISTENERS` 的原始字符串，可空。
      * @return 当系统已启用本应用声明的某个 NotificationListenerService 组件时返回 true，否则返回 false。
      */
     private fun isNotificationListenerEnabled(

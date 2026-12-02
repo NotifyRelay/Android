@@ -177,7 +177,7 @@ object NotificationRepository {
     /**
      * 扫描并刷新设备列表。
      *
-     * 设备列表来自 [DeviceConnectionManager] 暴露的 core 快照投影（已配对 uuid 集合）。
+     * 设备列表来自 `DeviceConnectionManager` 暴露的 core 快照投影（已配对 uuid 集合）。
      *
      * 注意：不加 `@Synchronized`（与拆分前一致）。[init] / [syncToCache] 在持锁状态下也会调用它，
      * 若在此加锁会与自身监视器重入叠加；`deviceList` 的 clear+addAll 非原子，仅影响 UI 展示瞬时一致性。

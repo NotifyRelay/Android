@@ -8,7 +8,7 @@ package github.xzynine.superislandui.builder
  * 发出超级岛通知。
  */
 object SuperIslandExtrasCore {
-    /** 岛通知参数载荷（由 [SuperIslandParamBuilder.build] 生成） */
+    /** 岛通知参数载荷（由 `SuperIslandParamBuilder.build` 生成） */
     const val KEY_PARAM = "miui.focus.param"
 
     /** 图片资源容器 */

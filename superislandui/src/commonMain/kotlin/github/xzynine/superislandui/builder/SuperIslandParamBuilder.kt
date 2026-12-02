@@ -34,7 +34,7 @@ import kotlinx.serialization.json.jsonObject
  *     .build()
  * ```
  *
- * 若缺少 [business] 或 [island]，代码**无法通过编译**（方法不存在），而非运行期才返回问题列表。
+ * 若缺少 [business] 或 `island`，代码**无法通过编译**（方法不存在），而非运行期才返回问题列表。
  * 产出结构恒为合规的 `{"type"?: "...", "param_v2": {...}}`。
  *
  * 内部以 `LinkedHashMap<String, JsonElement>` 保存 `param_v2` 与 `param_island`，与 Android 内置

@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
  * 系统设置 → 通知中允许），故不依赖稀疏 MSIX 包标识。
  *
  * 采集为轮询式，**与 Android `onListenerConnected` 同策略**：首轮即把当前
- * 全部活跃通知交给 [listener]，不做启动跳过。本采集器只按通知 id 拦截本进程内的重复回调，
+ * 全部活跃通知交给 `listener`，不做启动跳过。本采集器只按通知 id 拦截本进程内的重复回调，
  * 内容级重复（含重启后重新枚举到的历史通知）由上层已入库检定承担。
  */
 internal object DesktopNotificationCollector {

@@ -59,7 +59,7 @@ class RustCoreSession {
         val localUuid: String,
         /** 本机长期 ECDH 公钥（Base64 编码的 65 字节未压缩点） */
         val localPublicKey: String,
-        /** 旧平台加密状态 blob（迁移成功后由 [LegacyDeviceMigrator] 清除） */
+        /** 旧平台加密状态 blob（迁移成功后由 `LegacyDeviceMigrator` 清除） */
         val legacyStateEnc: String,
     )
 

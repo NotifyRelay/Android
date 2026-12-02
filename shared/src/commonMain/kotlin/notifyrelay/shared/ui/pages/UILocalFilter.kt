@@ -148,7 +148,7 @@ fun UILocalFilter(
     }
 }
 
-/** 以已注册的 [LocalFilterPort] 构造 [LocalFilterViewModel]。 */
+/** 以已注册的 `LocalFilterPort` 构造 [LocalFilterViewModel]。 */
 @Composable
 private fun localFilterViewModel(): LocalFilterViewModel {
     val port =

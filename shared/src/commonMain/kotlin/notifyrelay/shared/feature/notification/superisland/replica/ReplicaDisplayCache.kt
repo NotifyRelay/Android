@@ -11,18 +11,18 @@ import notifyrelay.base.util.nowMillis
  * 一次性通知（验证码等）甚至永远不会再出现。
  *
  * 本缓存保存「当前正在展示」的远端超级岛内容，作为通道切换时的重建来源：
- * - **写入**：每次经 [FloatingReplicaManager.showFloating] 真正登记展示时。
+ * - **写入**：每次经 `FloatingReplicaManager.showFloating` 真正登记展示时。
  *   远端媒体胶囊不走本缓存（媒体有独立开关，不参与超级岛通道迁移）。
  * - **移除**：结束包（`SuperIslandProcessor`）、超时 / 用户关闭（`HIDDEN` 除外——
  *   隐藏是可恢复的临时状态，内容仍然活跃）。
  * - **清空**：「超级岛显示」关闭 / 通道切换撤下全部展示时；
- *   通道切换会先取快照，重建时经 [FloatingReplicaManager.showFloating] 重新写入。
+ *   通道切换会先取快照，重建时经 `FloatingReplicaManager.showFloating` 重新写入。
  *
- * 仅保存内容本身，不持有通知与视图引用；重建一律走 [FloatingReplicaManager.showFloating]，
+ * 仅保存内容本身，不持有通知与视图引用；重建一律走 `FloatingReplicaManager.showFloating`，
  * 由它按当时的通道配置分流。
  */
 object ReplicaDisplayCache {
-    /** 缓存条目：与 [FloatingReplicaManager.showFloating] 的展示入参一一对应。 */
+    /** 缓存条目：与 `FloatingReplicaManager.showFloating` 的展示入参一一对应。 */
     data class Entry(
         val sourceId: String,
         val title: String?,
