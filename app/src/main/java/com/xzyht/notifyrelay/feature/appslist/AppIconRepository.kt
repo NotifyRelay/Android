@@ -248,7 +248,6 @@ internal object AppIconRepository {
             // 3. 自动请求缺失的图标
             if (deviceManager != null && sourceDevice != null) {
                 IconSyncManager.checkAndSyncIcon(
-                    context,
                     packageName,
                     deviceManager,
                     sourceDevice,

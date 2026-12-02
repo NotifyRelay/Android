@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.sync.builder
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.SendGateway
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +60,7 @@ object SuperIslandMessageBuilder {
                                         processedPics[k] = v
                                     }
                                 } else {
-                                    val uri = Uri.parse(v)
+                                    val uri = v.toUri()
                                     context.contentResolver.openInputStream(uri)?.use { input ->
                                         val bytes = input.readBytes()
                                         val mime =

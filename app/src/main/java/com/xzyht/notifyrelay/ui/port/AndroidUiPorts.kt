@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.core.net.toUri
 import com.xzyht.notifyrelay.feature.appslist.launch.AndroidAppLaunchPort
 import com.xzyht.notifyrelay.feature.device.AndroidDeviceListPort
 import com.xzyht.notifyrelay.feature.device.service.AndroidDevicePortsProvider
@@ -83,7 +84,7 @@ private class AndroidIntentLaunchPort(
         data: String?,
         addNewTaskFlag: Boolean,
     ) {
-        IntentUtils.startActivity(context, action, data?.let { android.net.Uri.parse(it) }, addNewTaskFlag)
+        IntentUtils.startActivity(context, action, data?.toUri(), addNewTaskFlag)
     }
 }
 

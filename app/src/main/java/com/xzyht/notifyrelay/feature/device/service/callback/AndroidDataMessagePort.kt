@@ -60,11 +60,11 @@ class AndroidDataMessagePort(
         device: DeviceInfo,
         payload: String,
     ) {
-        IconSyncManager.handleIconRequest(payload, deviceManager, device, context)
+        IconSyncManager.handleIconRequest(payload, deviceManager, device)
     }
 
     override fun onIconResponse(payload: String) {
-        IconSyncManager.handleIconResponse(payload, context)
+        IconSyncManager.handleIconResponse(payload)
     }
 
     override fun onAppListRequest(

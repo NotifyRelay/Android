@@ -120,7 +120,6 @@ object NotificationProcessor {
                         val sourceDevice = manager.lookupDevice(remoteUuid)
                         if (sourceDevice != null) {
                             IconSyncManager.checkAndSyncIcon(
-                                context,
                                 result.mappedPkg,
                                 manager,
                                 sourceDevice,

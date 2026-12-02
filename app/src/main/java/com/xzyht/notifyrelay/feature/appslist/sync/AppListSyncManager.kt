@@ -206,7 +206,7 @@ object AppListSyncManager {
                 }
 
                 // 批量请求缺失的图标
-                IconSyncManager.requestIconsBatch(context, needRequestIcons, deviceManager, sourceDevice)
+                IconSyncManager.requestIconsBatch(needRequestIcons, deviceManager, sourceDevice)
                 // Logger.d(TAG, "批量请求缺失图标：${needRequestIcons.size} 个")
             }
         trackJob(sourceDevice.uuid, job)

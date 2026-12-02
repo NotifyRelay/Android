@@ -3,8 +3,8 @@ package com.xzyht.notifyrelay.feature.clipboard
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
+import androidx.core.net.toUri
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.ui.activity.ClipboardSyncActivity
 import notifyrelay.base.log.Logger
@@ -76,7 +76,7 @@ class ClipboardSyncReceiver : BroadcastReceiver() {
             try {
                 val fallbackIntent =
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.parse("package:${context.packageName}")
+                        data = "package:${context.packageName}".toUri()
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
                     }
                 context.startActivity(fallbackIntent)
