@@ -66,7 +66,7 @@ internal object DesktopNotificationCollector {
                     dispatchNew(onNew)
                     try {
                         Thread.sleep(POLL_INTERVAL_MS)
-                    } catch (e: InterruptedException) {
+                    } catch (_: InterruptedException) {
                         Thread.currentThread().interrupt()
                         break
                     }

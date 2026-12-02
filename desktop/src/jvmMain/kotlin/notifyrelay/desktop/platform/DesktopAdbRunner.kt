@@ -78,7 +78,7 @@ internal object DesktopAdbRunner {
         } catch (e: java.io.IOException) {
             Logger.w(TAG, "adb 执行失败", e)
             null
-        } catch (e: InterruptedException) {
+        } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             null
         }
@@ -123,7 +123,7 @@ internal object DesktopAdbRunner {
             shell(adbPath, serial, command) ?: return false
             try {
                 Thread.sleep(UNLOCK_COMMAND_DELAY_MS)
-            } catch (e: InterruptedException) {
+            } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
                 return false
             }

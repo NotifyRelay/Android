@@ -4,9 +4,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import notifyrelay.base.log.Logger
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import notifyrelay.data.database.repository.DatabaseRepository
@@ -46,9 +43,7 @@ object SuperIslandHistoryStore {
     /** 无法归属到具体包名时的分组标签。 */
     const val UNKNOWN_PACKAGE_LABEL = "(未知应用)"
     private const val MAX_ENTRIES = 600
-    private const val LEGACY_IMAGE_STORE_FILE = "super_island_images.json"
 
-    private val json = Json { ignoreUnknownKeys = true }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** 按 id 读取详情（含图片解析）。 */
@@ -158,16 +153,6 @@ object SuperIslandHistoryStore {
             }
         }
     }
-
-    private fun parseLegacyImages(raw: String): Map<String, String> =
-        try {
-            val root = json.parseToJsonElement(raw) as? JsonObject ?: return emptyMap()
-            val source = (root["images"] as? JsonObject) ?: root
-            source.entries.associate { (key, value) -> key to value.jsonPrimitive.content }
-        } catch (e: IllegalArgumentException) {
-            Logger.w(TAG, "旧图片文件解析失败", e)
-            emptyMap()
-        }
 
     /** 把 `picMap` 中的数字图片 id 解析为图片原文；非数字或反查失败时保留原值。 */
     suspend fun resolvePicMap(picMap: Map<String, String>): Map<String, String> = resolvePicMap(picMap) { imageId -> DatabaseRepository.getInstance().resolveSuperIslandImageById(imageId) }
