@@ -94,7 +94,6 @@ object MessageSender {
      * 发送超级岛终止事件：当本地确认没有该超级岛通知时调用。
      */
     fun sendSuperIslandEnd(
-        context: Context,
         superPkg: String,
         appName: String?,
         time: Long,
@@ -104,7 +103,6 @@ object MessageSender {
         deviceManager: DeviceMessagePort,
         featureIdOverride: String? = null,
     ) = SuperIslandMessageBuilder.sendSuperIslandEnd(
-        context,
         superPkg,
         appName,
         time,

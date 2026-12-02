@@ -424,7 +424,7 @@ internal object NotificationFieldDump {
         val keys =
             try {
                 bundle.keySet()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 emptySet<String>()
             }
         if (keys.isEmpty()) {

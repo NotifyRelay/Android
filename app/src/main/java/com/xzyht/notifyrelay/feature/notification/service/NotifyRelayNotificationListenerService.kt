@@ -125,7 +125,6 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
                         val superPkg = superData.sourcePackage ?: "unknown"
                         LocalSuperIslandTracker.markInactive(superPkg)
                         MessageSender.sendSuperIslandEnd(
-                            applicationContext,
                             superPkg,
                             try {
                                 applicationContext.packageName

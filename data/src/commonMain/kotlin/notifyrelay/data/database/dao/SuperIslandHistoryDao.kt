@@ -10,12 +10,6 @@ import androidx.room.RoomWarnings
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import notifyrelay.data.database.entity.SuperIslandHistoryImageEntity
 
-data class SuperIslandPackageCount(
-    val packageName: String,
-    val count: Int,
-    val latestTime: Long,
-)
-
 /**
  * 超级岛历史记录DAO
  * 定义超级岛历史记录的数据库操作
@@ -39,16 +33,6 @@ interface SuperIslandHistoryDao {
      */
     @Query("DELETE FROM super_island_history WHERE featureId = :featureId")
     suspend fun deleteByFeatureId(featureId: String)
-
-    /**
-     * 根据特征ID和内容更新记录（如果存在相同特征ID和内容的记录则更新，否则插入）
-     * 注意：相同特征ID但内容不同的记录会被保留
-     */
-    suspend fun upsertByFeatureAndContent(history: SuperIslandHistoryEntity) {
-        // 这里不实现UPSERT，因为我们希望保留相同特征ID但内容不同的记录
-        // 实际的去重逻辑在应用层实现
-        insert(history)
-    }
 
     /**
      * 获取每个特征ID对应的最新一条记录
