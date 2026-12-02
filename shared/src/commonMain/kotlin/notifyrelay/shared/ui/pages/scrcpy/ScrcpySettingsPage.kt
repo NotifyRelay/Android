@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,7 @@ import notifyrelay.data.config.ScrcpySettings
 import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.SectionSmallTitle
 import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.shared.ui.common.rememberAppTextFieldState
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.port.ScrcpySettingsPort
@@ -51,6 +53,8 @@ fun ScrcpySettingsPage() {
             settings = next
             settingsPort.save(deviceUuid, next)
         }
+
+        val serverRemotePathState = rememberAppTextFieldState(settings.serverRemotePath) { update(settings.copy(serverRemotePath = it)) }
 
         AppPageLazyColumn(contentPadding = PaddingValues(0.dp), scrollBehavior = null) {
             item {
@@ -150,11 +154,10 @@ fun ScrcpySettingsPage() {
                             fontWeight = FontWeight.Medium,
                         )
                         TextField(
-                            value = settings.serverRemotePath,
-                            onValueChange = { update(settings.copy(serverRemotePath = it)) },
+                            state = serverRemotePathState,
                             label = ScrcpyDefaults.SERVER_REMOTE_PATH,
                             useLabelAsPlaceholder = true,
-                            singleLine = true,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
@@ -203,11 +206,11 @@ private fun ServerUriField(
     onClear: () -> Unit,
 ) {
     TextField(
-        value = uri.orEmpty(),
-        onValueChange = {},
+        state = rememberAppTextFieldState(uri.orEmpty()),
         readOnly = true,
         label = DEFAULT_SERVER_JAR,
         useLabelAsPlaceholder = uri == null,
+        lineLimits = TextFieldLineLimits.SingleLine,
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -241,11 +244,11 @@ private fun ToolPathField(
         fontWeight = FontWeight.Medium,
     )
     TextField(
-        value = path,
-        onValueChange = {},
+        state = rememberAppTextFieldState(path),
         readOnly = true,
         label = "未配置",
         useLabelAsPlaceholder = path.isBlank(),
+        lineLimits = TextFieldLineLimits.SingleLine,
         modifier =
             Modifier
                 .fillMaxWidth()

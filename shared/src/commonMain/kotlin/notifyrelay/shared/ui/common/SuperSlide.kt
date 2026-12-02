@@ -6,11 +6,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -109,7 +115,16 @@ fun SuperSlide(
 
     if (showInputDialog) {
         var valueText by remember(inputInitialValue) { mutableStateOf(inputInitialValue) }
+        val valueTextFieldState = rememberTextFieldState(inputInitialValue)
+        val inputTransformation = remember(inputFilter) { InputTransformation.byValue { _, proposed -> inputFilter(proposed.toString()) } }
         var errorMessage by remember { mutableStateOf<String?>(null) }
+        // 确认按钮读 valueText；输入变化同步回 valueText 并清掉上一次的校验错误
+        LaunchedEffect(valueTextFieldState) {
+            snapshotFlow { valueTextFieldState.text.toString() }.collect {
+                valueText = it
+                errorMessage = null
+            }
+        }
         val activeInputRange = inputValueRange ?: valueRange
         WindowDialog(
             show = true,
@@ -122,14 +137,11 @@ fun SuperSlide(
             content = {
                 Column {
                     TextField(
-                        value = valueText,
-                        onValueChange = {
-                            valueText = inputFilter(it)
-                            errorMessage = null
-                        },
+                        state = valueTextFieldState,
                         label = inputHint,
-                        singleLine = true,
+                        inputTransformation = inputTransformation,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = Modifier.fillMaxWidth().padding(top = UiSpacing.Large),
                     )
                     errorMessage?.let { msg ->

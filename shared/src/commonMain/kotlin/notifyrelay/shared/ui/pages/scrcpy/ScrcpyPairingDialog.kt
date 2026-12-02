@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -17,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.launch
 import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.shared.ui.common.appDigitInputTransformation
+import notifyrelay.shared.ui.common.rememberAppTextFieldState
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -47,6 +51,10 @@ fun ScrcpyPairingDialog(
     var port by rememberSaveable(show) { mutableStateOf("") }
     var code by rememberSaveable(show) { mutableStateOf("") }
     var discovering by rememberSaveable(show) { mutableStateOf(false) }
+    val hostState = rememberAppTextFieldState(host) { host = it }
+    val portState = rememberAppTextFieldState(port) { port = it }
+    val codeState = rememberAppTextFieldState(code) { code = it }
+    val digitTransformation = remember { appDigitInputTransformation() }
     val scope = rememberCoroutineScope()
 
     suspend fun discover() {
@@ -82,25 +90,23 @@ fun ScrcpyPairingDialog(
         content = {
             Column {
                 TextField(
-                    value = host,
-                    onValueChange = { host = it },
+                    state = hostState,
                     label = "IP 地址",
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth().padding(bottom = UiSpacing.CardContent),
                 )
                 TextField(
-                    value = port,
-                    onValueChange = { port = it.filter(Char::isDigit) },
+                    state = portState,
                     label = "端口",
-                    singleLine = true,
+                    inputTransformation = digitTransformation,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth().padding(bottom = UiSpacing.CardContent),
                 )
                 TextField(
-                    value = code,
-                    onValueChange = { code = it },
+                    state = codeState,
                     label = "WLAN 配对码",
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth().padding(bottom = UiSpacing.CardContent),
                 )
                 TextButton(

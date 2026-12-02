@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import notifyrelay.data.Storage
+import notifyrelay.shared.ui.common.rememberAppTextFieldState
 import notifyrelay.shared.ui.port.LocalToastPort
 import notifyrelay.shared.ui.update.UpdatePlatform
 import notifyrelay.shared.ui.update.includePrereleaseEnabled
@@ -79,6 +81,7 @@ fun AboutScreen(
 
     var includePrerelease by remember { mutableStateOf(includePrereleaseEnabled()) }
     var proxyUrl by remember { mutableStateOf(Storage.getString(PROXY_URL_KEY, DEFAULT_PROXY_URL)) }
+    val proxyUrlState = rememberAppTextFieldState(proxyUrl) { proxyUrl = it }
 
     // 代理输入逐字符变化，落盘按防抖合并，避免每次按键写一次存储
     LaunchedEffect(proxyUrl) {
@@ -160,11 +163,10 @@ fun AboutScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
             TextField(
-                value = proxyUrl,
-                onValueChange = { proxyUrl = it },
+                state = proxyUrlState,
                 label = proxyHint,
                 modifier = Modifier.padding(horizontal = 16.dp),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
             )
         }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -23,6 +24,7 @@ import notifyrelay.overlay.api.BatteryDevice
 import notifyrelay.overlay.api.KeyMapping
 import notifyrelay.overlay.api.KeyboardSource
 import notifyrelay.shared.ui.common.deviceIconFontFamily
+import notifyrelay.shared.ui.common.rememberAppTextFieldState
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -47,6 +49,7 @@ fun DesktopOverlayBalanceContent() {
     var enabled by remember(revision) { mutableStateOf(DesktopOverlaySettings.balanceEnabled) }
     var token by remember(revision) { mutableStateOf(DesktopOverlaySettings.balanceApiToken) }
     var intervalSeconds by remember(revision) { mutableStateOf(DesktopOverlaySettings.balanceIntervalMs / 1000f) }
+    val tokenState = rememberAppTextFieldState(token) { token = it }
 
     Column(
         modifier =
@@ -68,10 +71,9 @@ fun DesktopOverlayBalanceContent() {
         )
 
         TextField(
-            value = token,
-            onValueChange = { token = it },
+            state = tokenState,
             label = "API 凭据",
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(
@@ -176,6 +178,7 @@ private fun BatteryDeviceListSection(features: DesktopOverlayFeatures?) {
     var devices by remember { mutableStateOf(features?.batteryDevices().orEmpty()) }
     var editing by remember { mutableStateOf<BatteryDevice?>(null) }
     var editText by remember { mutableStateOf("") }
+    val editTextState = rememberAppTextFieldState(editText) { editText = it }
 
     DisposableEffect(features) {
         val subscription = features?.observeBatteryDevices { devices = it }
@@ -233,10 +236,9 @@ private fun BatteryDeviceListSection(features: DesktopOverlayFeatures?) {
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextField(
-                    value = editText,
-                    onValueChange = { editText = it },
+                    state = editTextState,
                     label = target.deviceName,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
                 TextButton(
                     text = "保存",

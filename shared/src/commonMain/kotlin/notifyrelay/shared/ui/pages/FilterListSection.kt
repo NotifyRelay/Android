@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.shared.ui.common.AppBottomSheet
 import notifyrelay.shared.ui.common.FileTypeIcon
 import notifyrelay.shared.ui.common.FileTypeResolver
+import notifyrelay.shared.ui.common.rememberAppTextFieldState
 import notifyrelay.shared.ui.dialog.AppPickerDialog
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.appIconViewModel
@@ -71,6 +73,7 @@ fun FilterListSection(
 ) {
     val coroutineScope = rememberCoroutineScope()
     var newKeyword by remember { mutableStateOf("") }
+    val newKeywordState = rememberAppTextFieldState(newKeyword) { newKeyword = it }
     var newPackage by remember { mutableStateOf("") }
     var newPackageIcon by remember { mutableStateOf<ImageBitmap?>(null) }
     var showBuiltinSheet by remember { mutableStateOf(false) }
@@ -83,13 +86,12 @@ fun FilterListSection(
     ) {
         // 文本输入独占一行，避免被按钮压缩
         TextField(
-            value = newKeyword,
-            onValueChange = { newKeyword = it },
+            state = newKeywordState,
             label = "关键词(可空)",
             colors = TextFieldDefaults.textFieldColors(backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest),
             textStyle = MiuixTheme.textStyles.main.copy(color = MiuixTheme.colorScheme.onSurfaceContainerHighest),
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
         )
 
         // 按钮行：选择应用与添加

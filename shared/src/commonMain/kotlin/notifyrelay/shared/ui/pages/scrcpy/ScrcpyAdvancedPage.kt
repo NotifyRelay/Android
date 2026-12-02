@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +32,8 @@ import notifyrelay.shared.ui.common.MiuixSpinnerOption
 import notifyrelay.shared.ui.common.MiuixSpinnerPreference
 import notifyrelay.shared.ui.common.SuperSlide
 import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.shared.ui.common.appDigitInputTransformation
+import notifyrelay.shared.ui.common.rememberAppTextFieldState
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.port.LocalScrcpySessionPort
 import notifyrelay.shared.ui.port.LocalToastPort
@@ -101,6 +103,14 @@ fun ScrcpyAdvancedPage() {
             settings = next
             settingsPort.save(deviceUuid, next)
         }
+
+        val cameraIdState = rememberAppTextFieldState(settings.cameraId) { update(settings.copy(cameraId = it)) }
+        val cameraSizeCustomState = rememberAppTextFieldState(settings.cameraSizeCustom) { update(settings.copy(cameraSizeCustom = it)) }
+        val cameraAspectRatioState = rememberAppTextFieldState(settings.cameraAspectRatio) { update(settings.copy(cameraAspectRatio = it)) }
+        val audioSourceCustomState = rememberAppTextFieldState(settings.audioSourceCustom) { update(settings.copy(audioSourceCustom = it)) }
+        val videoCodecOptionsState = rememberAppTextFieldState(settings.videoCodecOptions) { update(settings.copy(videoCodecOptions = it)) }
+        val audioCodecOptionsState = rememberAppTextFieldState(settings.audioCodecOptions) { update(settings.copy(audioCodecOptions = it)) }
+        val customArgumentsState = rememberAppTextFieldState(settings.customArguments) { update(settings.copy(customArguments = it)) }
 
         val maxSizeIndex = presetIndexOf(settings.maxSize, ScrcpyPresets.MaxSize)
         val maxFpsIndex = presetIndexOf(settings.maxFps, ScrcpyPresets.MaxFPS)
@@ -213,10 +223,9 @@ fun ScrcpyAdvancedPage() {
                     }
                     if (settings.videoSource == "camera") {
                         TextField(
-                            value = settings.cameraId,
-                            onValueChange = { update(settings.copy(cameraId = it)) },
+                            state = cameraIdState,
                             label = "--camera-id",
-                            singleLine = true,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             modifier = fieldModifier(),
                         )
                         ArrowPreference(
@@ -252,18 +261,16 @@ fun ScrcpyAdvancedPage() {
                         )
                         if (settings.cameraSize == ScrcpyOptions.CAMERA_SIZE_CUSTOM) {
                             TextField(
-                                value = settings.cameraSizeCustom,
-                                onValueChange = { update(settings.copy(cameraSizeCustom = it)) },
+                                state = cameraSizeCustomState,
                                 label = "--camera-size",
-                                singleLine = true,
+                                lineLimits = TextFieldLineLimits.SingleLine,
                                 modifier = fieldModifier(),
                             )
                         }
                         TextField(
-                            value = settings.cameraAspectRatio,
-                            onValueChange = { update(settings.copy(cameraAspectRatio = it)) },
+                            state = cameraAspectRatioState,
                             label = "--camera-ar",
-                            singleLine = true,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             modifier = fieldModifier(),
                         )
                         SuperSlide(
@@ -316,10 +323,9 @@ fun ScrcpyAdvancedPage() {
                     )
                     if (settings.audioSource == ScrcpyOptions.AUDIO_SOURCE_CUSTOM) {
                         TextField(
-                            value = settings.audioSourceCustom,
-                            onValueChange = { update(settings.copy(audioSourceCustom = it)) },
+                            state = audioSourceCustomState,
                             label = "--audio-source",
-                            singleLine = true,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             modifier = fieldModifier(),
                         )
                     }
@@ -431,10 +437,9 @@ fun ScrcpyAdvancedPage() {
                         enabled = !sessionStarted,
                     )
                     TextField(
-                        value = settings.videoCodecOptions,
-                        onValueChange = { update(settings.copy(videoCodecOptions = it)) },
+                        state = videoCodecOptionsState,
                         label = "--video-codec-options",
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = fieldModifier(),
                     )
                     MiuixSpinnerPreference(
@@ -454,10 +459,9 @@ fun ScrcpyAdvancedPage() {
                         enabled = !sessionStarted && settings.audioEnabled,
                     )
                     TextField(
-                        value = settings.audioCodecOptions,
-                        onValueChange = { update(settings.copy(audioCodecOptions = it)) },
+                        state = audioCodecOptionsState,
                         label = "--audio-codec-options",
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = fieldModifier(),
                     )
                 }
@@ -564,10 +568,9 @@ fun ScrcpyAdvancedPage() {
             item {
                 Card {
                     TextField(
-                        value = settings.customArguments,
-                        onValueChange = { update(settings.copy(customArguments = it)) },
+                        state = customArgumentsState,
                         label = "自定义参数（原样追加）",
-                        singleLine = false,
+                        lineLimits = TextFieldLineLimits.Default,
                         modifier = fieldModifier(),
                     )
                 }
@@ -608,17 +611,21 @@ private fun NumericField(
     imeAction: ImeAction = ImeAction.Next,
     onValueChange: (String) -> Unit,
 ) {
+    val state = rememberAppTextFieldState(value, onValueChange)
+    val digitTransformation = remember { appDigitInputTransformation() }
     TextField(
-        value = value,
-        onValueChange = { onValueChange(it.filter(Char::isDigit)) },
+        state = state,
         label = label,
-        singleLine = true,
+        inputTransformation = digitTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
-        keyboardActions =
-            KeyboardActions(
-                onNext = { focusManager.moveFocus(FocusDirection.Next) },
-                onDone = { focusManager.clearFocus() },
-            ),
+        onKeyboardAction = { performDefaultAction ->
+            when (imeAction) {
+                ImeAction.Next -> focusManager.moveFocus(FocusDirection.Next)
+                ImeAction.Done -> focusManager.clearFocus()
+                else -> performDefaultAction()
+            }
+        },
+        lineLimits = TextFieldLineLimits.SingleLine,
         modifier = modifier,
     )
 }

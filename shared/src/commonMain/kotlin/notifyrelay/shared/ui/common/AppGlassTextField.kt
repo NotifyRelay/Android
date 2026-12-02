@@ -1,9 +1,20 @@
 package notifyrelay.shared.ui.common
 
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
@@ -22,6 +33,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @param enabled 是否可输入。
  * @param readOnly 是否只读。
  * @param singleLine 是否单行。
+ * @param inputTransformation 只作用于用户输入的输入变换；null 表示不过滤。
  * @param keyboardOptions 键盘与输入法选项。
  */
 @Composable
@@ -32,6 +44,7 @@ fun AppTextField(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     singleLine: Boolean = true,
+    inputTransformation: InputTransformation? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     val lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default
@@ -43,6 +56,7 @@ fun AppTextField(
             useLabelAsPlaceholder = true,
             enabled = enabled,
             readOnly = readOnly,
+            inputTransformation = inputTransformation,
             keyboardOptions = keyboardOptions,
             lineLimits = lineLimits,
         )
@@ -54,6 +68,7 @@ fun AppTextField(
             useLabelAsPlaceholder = true,
             enabled = enabled,
             readOnly = readOnly,
+            inputTransformation = inputTransformation,
             keyboardOptions = keyboardOptions,
             lineLimits = lineLimits,
             colors = TextFieldDefaults.textFieldColors(backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest),
@@ -61,3 +76,49 @@ fun AppTextField(
         )
     }
 }
+
+/**
+ * 由外部文本持有的输入状态。
+ *
+ * 外部文本变化时写回输入框并把光标置于末尾；用户输入时经 [onValueChange] 回报。
+ * 已回报的文本不再回报，外部回写也不再回落，避免两者互触发导致光标跳动。
+ *
+ * @param value 当前文本；外部来源变化时同步进输入框。
+ * @param onValueChange 用户输入变化回调。
+ */
+@Composable
+fun rememberAppTextFieldState(
+    value: String,
+    onValueChange: (String) -> Unit = {},
+): TextFieldState {
+    val state = rememberTextFieldState(value)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    var reported by remember { mutableStateOf(value) }
+    LaunchedEffect(value) {
+        if (state.text.toString() != value) {
+            reported = value
+            state.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { text ->
+            if (text != reported) {
+                reported = text
+                currentOnValueChange(text)
+            }
+        }
+    }
+    return state
+}
+
+/**
+ * 由过滤函数构造的输入变换。
+ *
+ * 只作用于用户输入（键入、粘贴、无障碍写入）；[TextFieldState] 的程序化写入不经过它。
+ *
+ * @param filter 输入过滤，返回保留下来的文本。
+ */
+fun appInputTransformation(filter: (String) -> String): InputTransformation = InputTransformation.byValue { _, proposed -> filter(proposed.toString()) }
+
+/** 只保留数字的输入变换。 */
+fun appDigitInputTransformation(): InputTransformation = appInputTransformation { text -> text.filter(Char::isDigit) }

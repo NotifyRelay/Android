@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.device.service.contract.DeviceChatPort
 import notifyrelay.domain.feature.notification.chat.ChatMemory
+import notifyrelay.shared.ui.common.rememberAppTextFieldState
 import notifyrelay.shared.ui.port.LocalClipboardPort
 import notifyrelay.shared.ui.port.LocalToastPort
 import top.yukonga.miuix.kmp.basic.Button
@@ -50,6 +51,7 @@ fun UIChatTest(
     val toastPort = LocalToastPort.current
 
     var chatInput by rememberSaveable { mutableStateOf("") }
+    val chatInputState = rememberAppTextFieldState(chatInput) { chatInput = it }
     val chatHistoryState = remember { mutableStateOf<List<String>>(emptyList()) }
 
     LaunchedEffect(Unit) {
@@ -134,8 +136,7 @@ fun UIChatTest(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             TextField(
-                value = chatInput,
-                onValueChange = { chatInput = it },
+                state = chatInputState,
                 modifier = Modifier.weight(1f),
                 label = "输入消息...",
             )

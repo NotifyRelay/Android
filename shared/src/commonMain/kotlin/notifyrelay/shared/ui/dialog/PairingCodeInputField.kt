@@ -13,9 +13,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -49,6 +57,22 @@ fun PairingCodeInputField(
     val inputShape = RoundedCornerShape(8.dp)
 
     val codeFocusRequester = remember { FocusRequester() }
+    val codeState = remember { TextFieldState(code) }
+    val codeTransformation =
+        remember {
+            InputTransformation.byValue { _, proposed -> proposed.toString().filter(Char::isDigit).take(6) }
+        }
+    val currentOnCodeChange by rememberUpdatedState(onCodeChange)
+    // 外部改动与禁用态写回输入框；用户输入经变换过滤后上报
+    LaunchedEffect(code, enabled) {
+        val target = if (enabled) code else ""
+        if (codeState.text.toString() != target) codeState.setTextAndPlaceCursorAtEnd(target)
+    }
+    LaunchedEffect(codeState, enabled) {
+        snapshotFlow { codeState.text.toString() }.collect { text ->
+            if (enabled) currentOnCodeChange(text)
+        }
+    }
     LaunchedEffect(Unit) { codeFocusRequester.requestFocus() }
 
     Row(
@@ -85,19 +109,15 @@ fun PairingCodeInputField(
 
     // 隐藏的输入框（弹出数字键盘）
     BasicTextField(
-        value = if (enabled) code else "",
-        onValueChange = { newVal ->
-            if (enabled) {
-                onCodeChange(newVal.filter { it.isDigit() }.take(6))
-            }
-        },
+        state = codeState,
         modifier =
             Modifier
                 .focusRequester(codeFocusRequester)
                 .width(0.dp)
                 .height(0.dp),
+        inputTransformation = codeTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         enabled = enabled,
     )
 
