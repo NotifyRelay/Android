@@ -4,10 +4,13 @@
  * 扫描口径、语料来源、合并规则与分层判定见 `scripts/duplication-report.ts` 的模块注释。
  *
  * 基线记的是已接受的重复指纹（文件对 + 片段长度 + 片段内容摘要）及其出现次数，另记整层接受
- * 的层标识。已接受条目只允许调低；确实无法消除的才调高，并在提交信息里说明理由。
+ * 的层标识。已接受条目只允许调低：每次运行先把当前扫描里不再出现的已接受指纹删掉并回写基线，
+ * 使基线随代码收敛保持最新；新增仍须人工处理，确实无法消除的才调高，并在提交信息里说明理由。
  *
  * 同一指纹在基线与当前各出现 N 次时视为未新增：jscpd 会把一处重复按相邻窗口合并成多条
  * 克隆，只比对实例存在与否会让基线随首处重复的条数变化而失效。
+ *
+ * 不带参数运行时先删掉已消除的指纹并回写基线，再判定新增。
  *
  * 用法：tsx scripts/verify-duplication.ts [--update | --accept <layer> | --pin <layer> | --report]
  *   --update         按当前扫描结果整体重写基线，并清空整层接受记录。
@@ -222,8 +225,27 @@ if ('error' in read) {
 }
 const accepted = read.baseline.fingerprints
 const acceptedLayers = new Set(read.baseline.acceptedLayers ?? [])
-const known = countByFingerprint(accepted)
 const seen = countByFingerprint(current)
+
+// 已被消除的条目当场出局：指纹在本次扫描里一次都不出现，说明对应重复已删或被改写。
+// 只做减法，新增条目不会因此被自动接受；同指纹出现次数下降时按多重集各减一次。
+const remaining = new Map(seen)
+const kept: string[] = []
+for (const item of accepted) {
+  const left = remaining.get(item) ?? 0
+  if (left > 0) {
+    kept.push(item)
+    remaining.set(item, left - 1)
+  }
+}
+let baselineEntries = accepted
+if (kept.length < accepted.length) {
+  writeBaseline(kept, [...acceptedLayers])
+  console.log(`verify-duplication: baseline lowered from ${accepted.length} to ${kept.length} fingerprint(s); ${accepted.length - kept.length} eliminated clone(s) pruned.`)
+  console.log('verify-duplication: commit the smaller duplication-baseline.json so the repository tracks the lower baseline.')
+  baselineEntries = kept
+}
+const known = countByFingerprint(baselineEntries)
 const added: string[] = []
 for (const [item, times] of seen) {
   if (acceptedLayers.has(layerByFingerprint.get(item) ?? '')) continue
@@ -231,7 +253,7 @@ for (const [item, times] of seen) {
 }
 
 if (added.length > 0) {
-  console.error(`verify-duplication: ${added.length} clone(s) beyond the accepted baseline (accepted ${accepted.length}, current ${current.length}):`)
+  console.error(`verify-duplication: ${added.length} clone(s) beyond the accepted baseline (accepted ${baselineEntries.length}, current ${current.length}):`)
   for (const item of added.slice(0, DETAIL_LIMIT)) console.error(`  - ${item}`)
   if (added.length > DETAIL_LIMIT) console.error(`  … ${added.length - DETAIL_LIMIT} more`)
   console.error('Eliminate the duplication and rerun; keeping it requires --accept <layer> or --update with a reason in the commit message.')
@@ -239,4 +261,4 @@ if (added.length > 0) {
   process.exit(1)
 }
 
-console.log(`verify-duplication: ${current.length} clone(s), none beyond the accepted baseline of ${accepted.length}.`)
+console.log(`verify-duplication: ${current.length} clone(s), none beyond the accepted baseline of ${baselineEntries.length}.`)
