@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ fun UIChatTest(
     val clipboardPort = LocalClipboardPort.current
     val toastPort = LocalToastPort.current
 
+    val devices by deviceManager.devices.collectAsState()
     var chatInput by rememberSaveable { mutableStateOf("") }
     val chatInputState = rememberAppTextFieldState(chatInput) { chatInput = it }
     val chatHistoryState = remember { mutableStateOf<List<String>>(emptyList()) }
@@ -146,7 +148,7 @@ fun UIChatTest(
                     chatHistoryState.value = ChatMemory.getHistory()
                     chatInput = ""
                 },
-                enabled = deviceManager.devices.value.isNotEmpty() && chatInput.isNotBlank(),
+                enabled = devices.isNotEmpty() && chatInput.isNotBlank(),
                 modifier = Modifier.align(Alignment.CenterVertically),
             ) {
                 Text("发送")
