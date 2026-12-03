@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -93,9 +92,10 @@ fun BigIslandCollapsedCompose(
                 ).padding(horizontal = COLLAPSED_HORIZONTAL_PADDING, vertical = COLLAPSED_VERTICAL_PADDING)
                 .wrapContentWidth(),
     ) {
-        // A 区贴左、B 区贴右：中间留出的宽度是摄像头与外圈留白，B 区不紧贴 A 区
+        // A 区贴左、B 区贴右：中间留出的宽度是摄像头与外圈留白，B 区不紧贴 A 区。
+        // 宽度由内容决定，不设最小宽度：窄组合（只有 A 区）在厂商那里同样收得很窄
         Row(
-            modifier = Modifier.widthIn(min = COLLAPSED_CONTENT_MIN_WIDTH),
+            modifier = Modifier.wrapContentWidth(),
             verticalAlignment = Alignment.CenterVertically,
             // 剩余空间把两区推向两端；B 区自带左内边距保证最小间隔
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -127,14 +127,11 @@ fun BigIslandCollapsedCompose(
 /** 收起态胶囊的左右内边距。 */
 private val COLLAPSED_HORIZONTAL_PADDING = 10.dp
 
-/** 收起态胶囊的上下内边距：与 20dp 图标合成 40dp 胶囊高度。 */
+/** 收起态胶囊的上下内边距：与 24dp 图标合成 44dp 胶囊高度。 */
 private val COLLAPSED_VERTICAL_PADDING = 10.dp
 
 /** A 区与 B 区之间的最小间隔：对应胶囊中部的摄像头缺口。 */
-private val COLLAPSED_MIN_GAP = 32.dp
-
-/** 收起态胶囊内容区最小宽度：不足时留白在 A/B 之间，B 区贴右。 */
-private val COLLAPSED_CONTENT_MIN_WIDTH = 148.dp
+private val COLLAPSED_MIN_GAP = 20.dp
 
 /** 收起态胶囊的目标圆角：大于任意高度，由形状裁切为胶囊端部。 */
 val COLLAPSED_CAPSULE_CORNER_RADIUS = 999.dp

@@ -1,5 +1,6 @@
 package github.xzynine.superislandui.floating.bigisland.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
 import github.xzynine.superislandui.floating.common.SuperIslandComposeRoot
+import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.model.components.MediaProgress
 import github.xzynine.superislandui.model.components.MediaSessionData
 import github.xzynine.superislandui.model.core.ParamV2
+import github.xzynine.superislandui.model.templates.PicInfo
 import top.yukonga.miuix.kmp.basic.Text
 
 /** 媒体封面在 picMap 中的键。 */
@@ -195,16 +198,44 @@ private fun FallbackCompose(
 }
 
 /**
- * 识别图形的边长：按模板类型区分。
+ * 识别图形：按模板类型取尺寸，宽图形按最大宽高比截断。
  *
- * type=1 为应用图标（与功能图标同档），2 为中等尺寸图形，3 为大尺寸图形。
+ * type=1 为应用图标（与功能图标同档），2 为中等尺寸图形（宽高比上限 1.45:1），
+ * 3 为大尺寸图形（宽高比上限 2.2:1）。宽图形不能按正方形绘制，否则会被压扁。
  */
-private fun picInfoSize(type: Int): Dp =
-    when (type) {
-        3 -> 64.dp
-        2 -> 44.dp
-        else -> 24.dp
+@Composable
+private fun PicInfoGraphic(
+    picInfo: PicInfo,
+    picMap: Map<String, String>?,
+) {
+    val height =
+        when (picInfo.type) {
+            3 -> 64.dp
+            2 -> 44.dp
+            else -> 24.dp
+        }
+    val maxRatio =
+        when (picInfo.type) {
+            3 -> 2.2f
+            2 -> 1.45f
+            else -> 1f
+        }
+    val painter = picInfo.pic?.let { rememberSuperIslandImagePainter(url = null, picMap = picMap, iconKey = it) }
+    if (painter == null) {
+        CommonImageCompose(picKey = picInfo.pic, picMap = picMap, size = height)
+        return
     }
+    // 图上宽高比超过模板上限时按上限裁切，避免占掉整行
+    val intrinsic = painter.intrinsicSize
+    val ratio =
+        if (intrinsic.height > 0f) (intrinsic.width / intrinsic.height).coerceIn(1f, maxRatio) else 1f
+    Image(
+        painter = painter,
+        contentDescription = null,
+        modifier = Modifier.height(height).width(height * ratio),
+        contentScale = ContentScale.Crop,
+    )
+}
 
 /** 组合模板：主内容组件 + 右侧识别图形 + 底部按钮区。 */
 @Composable
@@ -252,11 +283,7 @@ private fun TemplateCompose(
                 }
                 if (hasPicInfo && hasPrimaryContent) {
                     Spacer(modifier = Modifier.width(12.dp))
-                    CommonImageCompose(
-                        picKey = paramV2.picInfo.pic,
-                        picMap = picMap,
-                        size = picInfoSize(paramV2.picInfo.type),
-                    )
+                    PicInfoGraphic(picInfo = paramV2.picInfo, picMap = picMap)
                 }
             }
         }

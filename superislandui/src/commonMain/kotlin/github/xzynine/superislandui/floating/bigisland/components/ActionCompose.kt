@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CircularProgressCompose
@@ -64,6 +65,7 @@ private fun CircleAction(
                 ?: 0xFF575757.toInt(),
         )
     val iconUrl = resolveIconUrl(picMap, action.actionIcon ?: action.actionIconDark)
+    val painter = iconUrl?.takeIf { it.isNotBlank() }?.let { rememberSuperIslandImagePainter(it) }
     Box(
         modifier =
             Modifier
@@ -72,10 +74,14 @@ private fun CircleAction(
                 .background(bg),
         contentAlignment = Alignment.Center,
     ) {
-        if (!iconUrl.isNullOrEmpty()) {
-            rememberSuperIslandImagePainter(iconUrl)?.let {
-                Image(painter = it, contentDescription = null, modifier = Modifier.size(ACTION_ICON_SIZE))
-            }
+        if (painter != null) {
+            // 图标即按钮本体：铺满整个圆，底色只在其透明处透出
+            Image(
+                painter = painter,
+                contentDescription = null,
+                modifier = Modifier.size(ACTION_SIZE).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+            )
         } else {
             action.actionTitle?.let {
                 Text(
@@ -147,9 +153,6 @@ private fun TextAction(action: ActionInfo) {
 
 /** 圆形按钮边长。 */
 private val ACTION_SIZE = 56.dp
-
-/** 圆形按钮内图标边长。 */
-private val ACTION_ICON_SIZE = 26.dp
 
 /** 按钮之间的间距。 */
 private val ACTION_GAP = 12.dp

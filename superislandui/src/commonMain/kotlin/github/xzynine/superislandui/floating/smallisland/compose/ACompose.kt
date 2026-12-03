@@ -1,6 +1,8 @@
 package github.xzynine.superislandui.floating.smallisland.compose
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,7 +33,7 @@ fun ACompose(
             ACell(
                 picKey = aComp.picKey,
                 picMap = picMap,
-                iconSize = if (hasText) 20.dp else 24.dp,
+                iconSize = if (hasText) 18.dp else 24.dp,
                 title = aComp.title,
                 content = aComp.content,
                 highlight = aComp.showHighlightColor,
@@ -44,7 +46,7 @@ fun ACompose(
             ACell(
                 picKey = aComp.picKey,
                 picMap = picMap,
-                iconSize = 20.dp,
+                iconSize = 18.dp,
                 title = aComp.title,
                 content = aComp.content,
                 highlight = aComp.showHighlightColor,
@@ -91,6 +93,7 @@ private fun ACell(
             isFocusIcon = true,
             contentDescription = null,
         )
+        Spacer(modifier = Modifier.width(6.dp))
         SummaryTextRow(
             title = title,
             content = content,
