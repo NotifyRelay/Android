@@ -73,7 +73,7 @@ class DeviceEventCallbackHandler(
         host.triggerDeviceListRefresh()
     }
 
-    /** TCP 连接建立：回填连接来源 IP 并刷新快照。 */
+    /** TCP 连接建立：刷新快照。 */
     fun handleConnected(uuidStr: String) {
         if (uuidStr == host.localUuid) return
         host.triggerDeviceListRefresh()

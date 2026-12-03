@@ -15,11 +15,7 @@ import notifyrelay.data.Storage
 
 /**
  * 基于小米超级岛文档（miui.focus.param）进行精确解析的实现。
- * 功能：
- *  - 判断系统是否支持岛通知（isSupportIsland）
- *  - 查询焦点通知协议版本（getFocusProtocolVersion）
- *  - 查询应用是否有焦点通知权限（hasFocusPermission）
- *  - 从通知 extras 中提取 miui.focus.param 内容并解析 param_v2 内容
+ * 功能：从通知 extras 中提取 miui.focus.param 内容并解析 param_v2。
  */
 object SuperIslandManager {
     private const val STORAGE_KEY = SuperIslandStorageKeys.ENABLED
