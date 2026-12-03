@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.common.AutoScrollText
 import github.xzynine.superislandui.floating.bigisland.components.MediaIslandCompose
+import github.xzynine.superislandui.floating.common.SUPER_ISLAND_CARD_CORNER_RADIUS
 import github.xzynine.superislandui.floating.common.SuperIslandExpandableCard
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.model.components.MediaSessionData
@@ -397,7 +398,8 @@ private fun OverlayMediaItem(
         expandedBackgroundColor = MEDIA_CARD_BACKGROUND,
         collapsedBackgroundColor = CAPSULE_BACKGROUND,
         modifier = Modifier.then(regionModifier),
-        expandedCornerRadius = MEDIA_CARD_CORNER_RADIUS,
+        // 与超级岛卡共用同一个圆角：所有浮窗卡片外形一致
+        expandedCornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
         // 收起态把白色描边换成绿色进度环；无进度信息时仍用白色描边
         // 按帧时钟推算：进度环与展开态进度条同源，暂停时停住
         collapsedProgress = snapshot.progressFractionAt(frameNow),
@@ -529,8 +531,7 @@ private val MEDIA_CARD_BACKGROUND = Color(0xFF1C1C1E)
 /** 媒体卡展开态宽度。 */
 private val MEDIA_CARD_WIDTH = 420.dp
 
-/** 媒体卡展开态圆角：形变起点，收起过程中逐步增大到胶囊圆角。 */
-private val MEDIA_CARD_CORNER_RADIUS = 24.dp
+
 
 /** 可点击区域的填充色（半透明红）。 */
 private val REGION_DEBUG_FILL = Color(0x4DFF0000)

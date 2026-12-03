@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import github.xzynine.superislandui.floating.common.SUPER_ISLAND_CARD_CORNER_RADIUS
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -40,8 +41,11 @@ internal const val NOTIFICATION_MAX_EXPANDED = 2
 /** 通知卡片宽度，与媒体卡同宽。 */
 internal val NOTIFICATION_CARD_WIDTH = 420.dp
 
-/** 卡片圆角。 */
-private val CARD_CORNER = 16.dp
+/** 卡片圆角：与媒体卡、超级岛卡共用同一个值，所有浮窗卡片外形一致。 */
+private val CARD_CORNER = SUPER_ISLAND_CARD_CORNER_RADIUS
+
+/** 卡片内容四周留白：与卡片圆角半径取同一数值。 */
+private val CARD_CONTENT_PADDING = CARD_CORNER
 
 /** 卡片与图标方块底色。 */
 private val CARD_BACKGROUND = Color(0xE6000000)
@@ -203,7 +207,8 @@ private fun NotificationCard(entry: NotificationEntry) {
                 .width(NOTIFICATION_CARD_WIDTH)
                 .clip(RoundedCornerShape(CARD_CORNER))
                 .background(CARD_BACKGROUND)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                // 留白等于圆角半径，内容不压进圆角内缩区
+                .padding(CARD_CONTENT_PADDING),
         horizontalArrangement = Arrangement.spacedBy(ITEM_GAP),
     ) {
         if (icon != null) {

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -213,7 +212,10 @@ private fun ExpandedMediaIsland(
 }
 
 /**
- * 圆形控制按钮：主操作（播放/暂停）用强调底色，其余用中性底色。
+ * 控制按钮：主操作（播放/暂停）用强调底色，其余用中性底色。
+ *
+ * 形状由内容决定：只有文字时为圆角矩形胶囊（圆角取高度一半，两端半圆但整体不是正圆）；
+ * 圆形按钮的圆就是图标本身，故这里不画正圆。
  *
  * @param label 按钮文案
  * @param onClick 点击回调
@@ -228,10 +230,11 @@ private fun ControlButton(
     Box(
         modifier =
             Modifier
-                .size(CONTROL_SIZE)
-                .clip(CircleShape)
+                .height(CONTROL_SIZE)
+                .clip(RoundedCornerShape(CONTROL_SIZE / 2))
                 .background(if (emphasized) CONTROL_PRIMARY else CONTROL_NEUTRAL)
-                .clickable { onClick() },
+                .clickable { onClick() }
+                .padding(horizontal = CONTROL_HORIZONTAL_PADDING),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -242,6 +245,9 @@ private fun ControlButton(
         )
     }
 }
+
+/** 控制按钮左右内边距。 */
+private val CONTROL_HORIZONTAL_PADDING = 22.dp
 
 /** 主操作按钮底色。 */
 private val CONTROL_PRIMARY = Color(0xFF3A3A3C)

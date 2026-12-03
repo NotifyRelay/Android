@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.common.AutoScrollText
+import github.xzynine.superislandui.floating.common.SUPER_ISLAND_CARD_CORNER_RADIUS
 import github.xzynine.superislandui.floating.common.SuperIslandExpandableCard
 import github.xzynine.superislandui.floating.common.superIslandCardColor
 import github.xzynine.superislandui.floating.smallisland.compose.collapsedCapsuleColor
@@ -132,6 +133,7 @@ internal fun BatteryIslandCard(
         expandedBackgroundColor = superIslandCardColor(isOverlapping = false),
         collapsedBackgroundColor = collapsedCapsuleColor(isOverlapping = false),
         modifier = regionModifier,
+        expandedCornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
         expandedContent = {
             Row(
                 modifier =

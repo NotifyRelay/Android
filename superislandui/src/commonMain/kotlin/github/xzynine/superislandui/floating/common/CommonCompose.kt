@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -394,50 +395,49 @@ private fun formatTimeFromSeconds(seconds: Int): String {
 private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
 
 /**
- * 超级岛根布局组件
- * 提供统一的卡片样式和布局结构
+ * 超级岛根布局组件。
  *
- * @param drawSurface 是否自行绘制卡片背景与圆角；由外部形态变换容器统一绘制表面时传 false
+ * 展开态内容四周留出 [ISLAND_EXPANDED_PADDING]：横向取「躲开圆角圆弧所需的内缩量」，
+ * 纵向取常规行距。收起态不套这层留白——胶囊两端本就是圆角，A/B 区内容就该落在端部。
+ *
+ * @param content 卡片内容
+ * @param isOverlapping 是否处于重叠提示态
+ * @param drawSurface 是否自行绘制卡片表面；由外部形变容器统一绘制时传 false
+ * @param expanded 当前是否为展开态；收起态不加留白
  */
 @Composable
 fun SuperIslandComposeRoot(
     content: @Composable () -> Unit,
     isOverlapping: Boolean = false,
     drawSurface: Boolean = true,
+    expanded: Boolean = true,
 ) {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-    ) {
-        if (drawSurface) {
-            Card(
-                cornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
-                colors = CardDefaults.defaultColors(color = superIslandCardColor(isOverlapping)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(ISLAND_CONTENT_PADDING),
-                ) {
-                    content()
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier.padding(ISLAND_CONTENT_PADDING),
-            ) {
+    // 自绘表面时由本组件给留白；交给形变容器绘制时留白也归它，避免双重内缩
+    val padding = if (drawSurface) ISLAND_EXPANDED_PADDING else PaddingValues(0.dp)
+    if (drawSurface) {
+        Card(
+            cornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
+            colors = CardDefaults.defaultColors(color = superIslandCardColor(isOverlapping)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(padding)) {
                 content()
             }
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            content()
         }
     }
 }
 
-/** 卡片内容四周留白：厂商卡片正文距边约 12dp。 */
-val ISLAND_CONTENT_PADDING = 12.dp
-
 /** 展开态卡片圆角：厂商卡片取高度的约三分之一。 */
 val SUPER_ISLAND_CARD_CORNER_RADIUS = 36.dp
+
+/** 展开态内容四周留白：四边均取 0.293R。 */
+private val ISLAND_EXPANDED_PADDING =
+    PaddingValues(SUPER_ISLAND_CARD_CORNER_RADIUS * CONTENT_INSET_RATIO)
+
 
 /**
  * 超级岛卡片的表面色：重叠提示态为红色，常态为半透明黑。

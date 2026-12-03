@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -51,6 +52,14 @@ private val DEFAULT_EXPANDED_CORNER_RADIUS = 16.dp
 
 /** 折叠态圆角：大于任意胶囊高度，由形状裁切出端部半圆。 */
 private val COLLAPSED_CORNER_RADIUS = 999.dp
+
+/**
+ * 内容内缩比例（相对圆角半径）。
+ *
+ * 圆角为 R 时，内接于角落 1/4 圆的内容矩形最大内缩为 R(1 − 1/√2) ≈ 0.293R，
+ * 超过这个量内容就会压进圆弧被裁掉。展开态内容按此内缩。
+ */
+const val CONTENT_INSET_RATIO = 0.293f
 
 /** 描边宽度。 */
 private val BORDER_WIDTH = 1.dp
@@ -178,10 +187,16 @@ fun SuperIslandExpandableCard(
                 }
             }
 
+            // 留白只包展开态：收起态内容是定高胶囊端部元素，不该被内缩。
+            // 两态各自测量后尺寸插值，展开态那份含留白、收起态那份不含，动画高度仍单调。
             MorphContent(
                 expanded = expanded,
                 progress = collapseProgress,
-                expandedContent = expandedContent,
+                expandedContent = {
+                    Box(modifier = Modifier.padding(expandedCornerRadius * CONTENT_INSET_RATIO)) {
+                        expandedContent()
+                    }
+                },
                 collapsedContent = collapsedContent,
             )
         }
