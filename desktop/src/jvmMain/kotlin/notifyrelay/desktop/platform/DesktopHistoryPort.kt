@@ -11,6 +11,7 @@ import notifyrelay.data.database.paging.GroupedPagingSource
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.history.AppIconInfo
 import notifyrelay.domain.feature.notification.history.GroupedNotifications
+import notifyrelay.domain.feature.notification.history.HistoryChangeSignal
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import notifyrelay.domain.feature.notification.history.NotificationHistoryPort
 
@@ -24,10 +25,8 @@ import notifyrelay.domain.feature.notification.history.NotificationHistoryPort
  */
 class DesktopHistoryPort(
     private val repository: DatabaseRepository,
-) : NotificationHistoryPort {
-    private val historyChangedState = MutableStateFlow(0L)
-    override val historyChanged: StateFlow<Long> = historyChangedState
-
+) : HistoryChangeSignal(),
+    NotificationHistoryPort {
     private val iconUpdatesState = MutableStateFlow<Pair<String, Long>?>(null)
     override val iconUpdates: StateFlow<Pair<String, Long>?> = iconUpdatesState
 
@@ -40,7 +39,7 @@ class DesktopHistoryPort(
 
     override fun selectDevice(device: String) {
         currentDevice = device
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 
     override fun installedPackages(): Set<String> = emptySet()
@@ -81,22 +80,17 @@ class DesktopHistoryPort(
 
     override suspend fun deleteNotification(key: String) {
         repository.deleteNotificationByKey(key)
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 
     override suspend fun deleteGroup(packageName: String) {
         repository.deleteNotificationsByPackageAndDevice(packageName, currentDevice)
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 
     override suspend fun clearHistory() {
         repository.deleteNotificationsByDevice(currentDevice)
-        historyChangedState.value = historyChangedState.value + 1
-    }
-
-    /** 外部写入后推送刷新信号，使界面重新分页。 */
-    fun notifyHistoryChanged() {
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 }
 

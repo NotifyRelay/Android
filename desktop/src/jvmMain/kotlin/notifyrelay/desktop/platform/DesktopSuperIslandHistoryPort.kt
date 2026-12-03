@@ -2,13 +2,13 @@ package notifyrelay.desktop.platform
 
 import androidx.paging.PagingSource
 import com.xzyht.notifyrelay.nativecore.device.appsync.RemoteAppIconCache
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.data.database.paging.SuperIslandHistoryPagingSource
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.history.AppIconInfo
 import notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
+import notifyrelay.domain.feature.notification.history.HistoryChangeSignal
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryPort
 
@@ -20,10 +20,8 @@ import notifyrelay.domain.feature.notification.history.SuperIslandHistoryPort
  */
 class DesktopSuperIslandHistoryPort(
     private val repository: DatabaseRepository,
-) : SuperIslandHistoryPort {
-    private val historyChangedState = MutableStateFlow(0L)
-    override val historyChanged: StateFlow<Long> = historyChangedState
-
+) : HistoryChangeSignal(),
+    SuperIslandHistoryPort {
     override val iconUpdates: StateFlow<Pair<String, Long>?> get() = RemoteAppIconCache.iconUpdates
 
     override fun pagingSource(): PagingSource<Int, GroupedSuperIslandHistory> = SuperIslandHistoryPagingSource(repository)
@@ -42,21 +40,17 @@ class DesktopSuperIslandHistoryPort(
 
     override suspend fun deleteEntry(id: Long) {
         repository.deleteSuperIslandHistoryById(id)
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 
     override suspend fun deleteGroup(packageName: String) {
         repository.deleteSuperIslandHistoryByGroup(packageName.takeIf { it != SuperIslandHistoryStore.UNKNOWN_PACKAGE_LABEL })
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 
     override suspend fun clearHistory() {
         repository.deleteOldSuperIslandHistory(0)
-        historyChangedState.value = historyChangedState.value + 1
-    }
-
-    override fun notifyHistoryChanged() {
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 
     private companion object {

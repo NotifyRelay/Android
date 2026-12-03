@@ -4,23 +4,21 @@ import android.content.Context
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.paging.PagingSource
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 import notifyrelay.domain.feature.notification.history.AppIconInfo
 import notifyrelay.domain.feature.notification.history.GroupedNotifications
+import notifyrelay.domain.feature.notification.history.HistoryChangeSignal
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import notifyrelay.domain.feature.notification.history.NotificationHistoryPort
 
 /** 以数据库与现有仓库实现通知历史端口。 */
 class AndroidNotificationHistoryPort(
     private val context: Context,
-) : NotificationHistoryPort {
-    private val _historyChanged = MutableStateFlow(0L)
-    override val historyChanged: StateFlow<Long> = _historyChanged
-
+) : HistoryChangeSignal(),
+    NotificationHistoryPort {
     override val iconUpdates: StateFlow<Pair<String, Long>?>
         get() = com.xzyht.notifyrelay.feature.appslist.AppIconRepository.iconUpdates
 
@@ -39,7 +37,7 @@ class AndroidNotificationHistoryPort(
     override fun selectDevice(device: String) {
         currentDevice = device
         com.xzyht.notifyrelay.feature.device.model.NotificationRepository.currentDevice = device
-        _historyChanged.value = _historyChanged.value + 1
+        bumpHistoryChanged()
     }
 
     override fun installedPackages(): Set<String> =
@@ -95,19 +93,19 @@ class AndroidNotificationHistoryPort(
 
     override suspend fun deleteNotification(key: String) {
         DatabaseRepository.getInstance().deleteNotificationByKey(key)
-        _historyChanged.value = _historyChanged.value + 1
+        bumpHistoryChanged()
     }
 
     override suspend fun deleteGroup(packageName: String) {
         DatabaseRepository
             .getInstance()
             .deleteNotificationsByPackageAndDevice(packageName, currentDevice)
-        _historyChanged.value = _historyChanged.value + 1
+        bumpHistoryChanged()
     }
 
     override suspend fun clearHistory() {
         DatabaseRepository.getInstance().deleteNotificationsByDevice(currentDevice)
-        _historyChanged.value = _historyChanged.value + 1
+        bumpHistoryChanged()
     }
 
     private companion object {

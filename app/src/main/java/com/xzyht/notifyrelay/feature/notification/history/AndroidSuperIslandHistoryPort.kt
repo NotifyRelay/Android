@@ -3,7 +3,6 @@ package com.xzyht.notifyrelay.feature.notification.history
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.paging.PagingSource
 import com.xzyht.notifyrelay.feature.appslist.AppIconRepository
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import notifyrelay.base.util.AppListHelper
 import notifyrelay.data.database.history.SuperIslandHistoryStore
@@ -11,6 +10,7 @@ import notifyrelay.data.database.paging.SuperIslandHistoryPagingSource
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.history.AppIconInfo
 import notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
+import notifyrelay.domain.feature.notification.history.HistoryChangeSignal
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryPort
 
@@ -21,10 +21,8 @@ import notifyrelay.domain.feature.notification.history.SuperIslandHistoryPort
  */
 class AndroidSuperIslandHistoryPort(
     private val context: android.content.Context,
-) : SuperIslandHistoryPort {
-    private val historyChangedState = MutableStateFlow(0L)
-    override val historyChanged: StateFlow<Long> = historyChangedState
-
+) : HistoryChangeSignal(),
+    SuperIslandHistoryPort {
     override val iconUpdates: StateFlow<Pair<String, Long>?>
         get() = AppIconRepository.iconUpdates
 
@@ -49,22 +47,18 @@ class AndroidSuperIslandHistoryPort(
 
     override suspend fun deleteEntry(id: Long) {
         DatabaseRepository.getInstance().deleteSuperIslandHistoryById(id)
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 
     override suspend fun deleteGroup(packageName: String) {
         val groupKey = packageName.takeIf { it != SuperIslandHistoryStore.UNKNOWN_PACKAGE_LABEL }
         DatabaseRepository.getInstance().deleteSuperIslandHistoryByGroup(groupKey)
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 
     override suspend fun clearHistory() {
         DatabaseRepository.getInstance().deleteOldSuperIslandHistory(0)
-        historyChangedState.value = historyChangedState.value + 1
-    }
-
-    override fun notifyHistoryChanged() {
-        historyChangedState.value = historyChangedState.value + 1
+        bumpHistoryChanged()
     }
 
     private companion object {
