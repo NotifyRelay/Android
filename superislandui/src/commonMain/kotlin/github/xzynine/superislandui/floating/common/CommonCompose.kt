@@ -438,7 +438,6 @@ val SUPER_ISLAND_CARD_CORNER_RADIUS = 36.dp
 private val ISLAND_EXPANDED_PADDING =
     PaddingValues(SUPER_ISLAND_CARD_CORNER_RADIUS * CONTENT_INSET_RATIO)
 
-
 /**
  * 超级岛卡片的表面色：重叠提示态为红色，常态为半透明黑。
  *

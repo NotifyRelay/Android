@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -54,8 +56,21 @@ private val BATTERY_CONTENT_PADDING_V = IslandMetrics.BASE_UNIT * 0.06f
 /** 收起态上下内边距：与胶囊高度成比例。 */
 private val BATTERY_CAPSULE_PADDING_V = IslandMetrics.BASE_UNIT * 0.09f
 
+/** 收起态左右内边距。 */
+private val BATTERY_CAPSULE_PADDING_H = IslandMetrics.BASE_UNIT * 0.115f
+
+/**
+ * 收起态胶囊高度相对基准的比例。
+ *
+ * 胶囊头直径等于高度，这个值同时决定中间长条的最窄宽度。
+ */
+private const val BATTERY_CAPSULE_HEIGHT_RATIO = 0.42f
+
 /** 收起态宽度上限。 */
 private val BATTERY_CAPSULE_MAX_WIDTH = IslandMetrics.BASE_UNIT * 3.2f
+
+/** 收起态设备名宽度上限相对基准的比例：短名按内容宽，超过此值才滚动。 */
+private val BATTERY_NAME_MAX_WIDTH = IslandMetrics.BASE_UNIT * 0.9f
 
 /** 电量图标相对字号的放大倍数：字形比文本高，需相应放大才与文本等高。 */
 private const val GLYPH_SCALE = 1.35f
@@ -141,24 +156,50 @@ internal fun BatteryIslandCard(
             }
         },
         collapsedContent = {
-            // 收起态补上下内边距：没有它胶囊会被内容压到最矮；宽度给上限，多设备时不无限拉长
-            Box(
-                Modifier
-                    .widthIn(max = BATTERY_CAPSULE_MAX_WIDTH)
-                    .then(
-                        if (interactiveEnabled) {
-                            Modifier.clickable { expandGeneration++ }
-                        } else {
-                            Modifier
-                        },
-                    ).padding(vertical = BATTERY_CAPSULE_PADDING_V),
+            // 收起胶囊分 A 区 / 中间长条 / B 区三段，让胶囊的视觉重心落在中间：
+            // 1 台：A 放电量图标、B 放设备名，中间留一个胶囊头直径；
+            // 2 台：A、B 各放一台；
+            // ≥3 台：A、B 各放一台，其余压进中间长条，长条最窄仍为胶囊头直径。
+            val capsuleHead = IslandMetrics.BASE_UNIT * BATTERY_CAPSULE_HEIGHT_RATIO
+            Row(
+                modifier =
+                    Modifier
+                        .widthIn(max = BATTERY_CAPSULE_MAX_WIDTH)
+                        .then(
+                            if (interactiveEnabled) {
+                                Modifier.clickable { expandGeneration++ }
+                            } else {
+                                Modifier
+                            },
+                        ).padding(horizontal = BATTERY_CAPSULE_PADDING_H, vertical = BATTERY_CAPSULE_PADDING_V),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(BATTERY_ITEM_GAP),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    devices.forEach { device ->
-                        CollapsedBatteryDeviceItem(device)
+                // 三段之间只用固定间距，不使用 weight：
+                // weight 会让 Row 撑满 widthIn 上限，胶囊被拉长且 B 区名字离右端很远。
+                when (devices.size) {
+                    // 单台：图标在 A，名字在 B，中间留一个胶囊头直径
+                    1 -> {
+                        val only = devices.first()
+                        CollapsedBatteryGlyph(only)
+                        Spacer(modifier = Modifier.widthIn(min = capsuleHead))
+                        CollapsedBatteryName(only)
+                    }
+
+                    2 -> {
+                        CollapsedBatteryDeviceItem(devices[0])
+                        Spacer(modifier = Modifier.widthIn(min = capsuleHead))
+                        CollapsedBatteryDeviceItem(devices[1])
+                    }
+
+                    else -> {
+                        // 首台在 A、末台在 B，中间设备排在长条里
+                        CollapsedBatteryDeviceItem(devices.first())
+                        Spacer(modifier = Modifier.widthIn(min = capsuleHead))
+                        devices.subList(1, devices.size - 1).forEach { device ->
+                            CollapsedBatteryDeviceItem(device)
+                            Spacer(modifier = Modifier.width(BATTERY_ITEM_GAP))
+                        }
+                        CollapsedBatteryDeviceItem(devices.last())
                     }
                 }
             }
@@ -198,6 +239,59 @@ private fun ExpandedBatteryDeviceItem(device: BatteryDevice) {
                 maxLines = 1,
             )
         }
+    }
+}
+
+/** 收起态电量图标：只画字形，供需要把图标与名字分置两端的场合使用。 */
+@Composable
+private fun CollapsedBatteryGlyph(device: BatteryDevice) {
+    Text(
+        text = batterySummaryGlyph(device),
+        color = batterySummaryColor(device),
+        fontSize = glyphFontSize(IslandMetrics.BODY_FONT),
+        fontFamily = deviceIconFontFamily(),
+    )
+}
+
+/**
+ * 收起态设备名：短名按内容宽显示，超过上限才滚动。
+ *
+ * @param modifier 施加于名字区域的修饰符
+ */
+@Composable
+private fun CollapsedBatteryName(
+    device: BatteryDevice,
+    modifier: Modifier = Modifier,
+) {
+    // 宽度上限随名字长度决定：短名不占满，长名才进入滚动
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val measurer =
+        androidx.compose.ui.text
+            .rememberTextMeasurer()
+    val style = TextStyle(fontSize = IslandMetrics.BODY_FONT)
+    val intrinsic =
+        with(density) {
+            measurer
+                .measure(
+                    androidx.compose.ui.text
+                        .AnnotatedString(device.deviceName),
+                    style = style,
+                ).size.width
+                .toDp()
+        }
+    val maxNameWidth = BATTERY_NAME_MAX_WIDTH
+    Box(modifier = modifier.widthIn(max = maxNameWidth)) {
+        AutoScrollText(
+            text = device.deviceName,
+            style = style,
+            color = Color(0xE6FFFFFF),
+            baseSpeedPxPerSec = 60f,
+            pauseMillis = 0,
+            endPauseMillis = 800,
+            maxWidth =
+                with(density) { intrinsic.coerceAtMost(maxNameWidth).toPx() }
+                    .toInt(),
+        )
     }
 }
 

@@ -531,8 +531,6 @@ private val MEDIA_CARD_BACKGROUND = Color(0xFF1C1C1E)
 /** 媒体卡展开态宽度。 */
 private val MEDIA_CARD_WIDTH = 420.dp
 
-
-
 /** 可点击区域的填充色（半透明红）。 */
 private val REGION_DEBUG_FILL = Color(0x4DFF0000)
 
