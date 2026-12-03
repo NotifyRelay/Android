@@ -1,22 +1,24 @@
 package com.xzyht.notifyrelay
 
 import android.app.Application
-import com.xzyht.notifyrelay.feature.appslist.AndroidAppIconCodecPort
-import com.xzyht.notifyrelay.feature.appslist.AndroidAppIconPort
-import com.xzyht.notifyrelay.feature.appslist.AndroidLocalAppsPort
-import com.xzyht.notifyrelay.feature.appslist.AndroidPinnedAppsPort
-import com.xzyht.notifyrelay.feature.appslist.AndroidRemoteAppsPort
-import com.xzyht.notifyrelay.feature.media.AndroidAudioRelayPort
-import com.xzyht.notifyrelay.feature.media.AndroidMediaControlPort
-import com.xzyht.notifyrelay.feature.notification.history.AndroidNotificationHistoryPort
-import com.xzyht.notifyrelay.feature.notification.history.AndroidSuperIslandHistoryPort
-import com.xzyht.notifyrelay.feature.notification.superisland.config.AndroidSuperIslandConfigPort
-import com.xzyht.notifyrelay.feature.platform.AndroidAppLabelPort
-import com.xzyht.notifyrelay.feature.platform.AndroidFormFactorPort
-import com.xzyht.notifyrelay.feature.platform.AndroidInstalledPackagesPort
+import com.xzyht.notifyrelay.feature.share.ShareClipboardWriter
 import com.xzyht.notifyrelay.nativecore.device.appsync.IconCodecPortRegistry
 import com.xzyht.notifyrelay.nativecore.device.filter.LocalForwardBridge
 import com.xzyht.notifyrelay.nativecore.device.filter.NativeFilterBridge
+import com.xzyht.notifyrelay.port.AndroidAppIconCodecPort
+import com.xzyht.notifyrelay.port.AndroidAppIconPort
+import com.xzyht.notifyrelay.port.AndroidAppLabelPort
+import com.xzyht.notifyrelay.port.AndroidAudioRelayPort
+import com.xzyht.notifyrelay.port.AndroidFileSharePort
+import com.xzyht.notifyrelay.port.AndroidFormFactorPort
+import com.xzyht.notifyrelay.port.AndroidInstalledPackagesPort
+import com.xzyht.notifyrelay.port.AndroidLocalAppsPort
+import com.xzyht.notifyrelay.port.AndroidMediaControlPort
+import com.xzyht.notifyrelay.port.AndroidNotificationHistoryPort
+import com.xzyht.notifyrelay.port.AndroidPinnedAppsPort
+import com.xzyht.notifyrelay.port.AndroidRemoteAppsPort
+import com.xzyht.notifyrelay.port.AndroidSuperIslandConfigPort
+import com.xzyht.notifyrelay.port.AndroidSuperIslandHistoryPort
 import notifyrelay.base.log.installLoggerFileSink
 import notifyrelay.data.DataLayerAndroid
 import notifyrelay.data.Storage
@@ -76,8 +78,8 @@ class NotifyRelayApplication : Application() {
 
         // 文件通道：端口实例兼作 core 事件监听，落在进程级持有者上供剪贴板链路复用
         val fileSharePort =
-            com.xzyht.notifyrelay.feature.share.AndroidFileSharePort(this) { kind, path ->
-                com.xzyht.notifyrelay.feature.share.ShareClipboardWriter
+            AndroidFileSharePort(this) { kind, path ->
+                ShareClipboardWriter
                     .write(this, kind, path)
             }
         com.xzyht.notifyrelay.feature.share.FileSharePortHolder

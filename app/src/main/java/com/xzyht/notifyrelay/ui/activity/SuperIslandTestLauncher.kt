@@ -2,7 +2,7 @@ package com.xzyht.notifyrelay.ui.activity
 
 import android.app.Activity
 import com.xzyht.notifyrelay.BuildConfig
-import com.xzyht.notifyrelay.feature.notification.history.AndroidSuperIslandDisplayPort
+import com.xzyht.notifyrelay.port.AndroidSuperIslandDisplayPort
 import notifyrelay.base.log.Logger
 import notifyrelay.data.Storage
 import notifyrelay.shared.ui.pages.superisland.SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY

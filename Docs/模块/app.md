@@ -3,13 +3,14 @@
 | 包 | 类 | 职责 |
 |---|---|---|
 | `util` | `ApkArchMatcher` | 依据设备 ABI 匹配更新包 |
+| `port` | `Android*Port` / `AndroidUiPorts`（`ProvideAndroidUiPorts` 组装）/ `ProvideGuideResources` / `ProvidePairingDependencies` | `:domain` 与 `:shared` 端口契约的安卓实现集中处；特性包只保留自身逻辑与接线，实现不再随特性散落 |
 | `sync` | `ConnectionDiscoveryManager` | 局域网设备发现 |
 | `sync` | `ConnectionKeepAlive` | 保活与重连 |
 | `sync` | `HeartbeatProcessor` / `ProtocolSender` / `MessageSender` | 心跳、协议封装、消息发送（`MessageSender` 为门面，`SendGateway` 与 `builder/*` 为具体实现） |
 | `sync/notification` | `NotificationProcessor` / `StatusProcessor` / `SuperIslandProcessor` | 三类协议的处理 |
 | `feature/appslist` | `InstalledAppsRepository` / `AppIconRepository` / `PinnedAppsRepository` / `RemoteAppsCache` / `AppListSyncManager` / `IconSyncManager` / `AppLaunchManager` | 应用列表采集与枚举、图标缓存、跨端同步与远程拉起（枚举与标签获取工具在 `:base` 的 `AppListHelper`） |
 | `feature/clipboard` | `ClipboardSyncManager` / `ClipboardProcessor` / `ClipboardSyncReceiver` / `FcitxClipboardManager` / `FcitxClipboardReceiver` | 剪贴板同步（含 Fcitx 适配）：监听即 Fcitx5 的剪贴板广播（仅条目文本非空时广播），另一条取剪贴板路径是通知点按经透明 Activity；写回文本按原样、图片写成内容 URI，超过 2 MiB 转文件通道。判定在 [`:core`](core.md) |
-| `feature/share` | `AndroidFileSharePort` / `ShareIntakeParser` / `ShareIntakeRouter` / `ShareDecision` / `ClipboardOversizeGuard` / `DownloadDirResolver` / `DownloadDirOpener` / `ShareClipboardWriter` / `ClipboardOversizeNotifier` / `FileTransferService` / `FileSharePortHolder` | 文件通道接入：系统分享与应用内「发送文件」共用同一条分流（`ShareDecision`）、待发送准备、事件转传输列表、前台服务与进度通知、完成后回写剪贴板；规则见 [`:core`](core/文件传输.md) |
+| `feature/share` | `ShareIntakeParser` / `ShareIntakeRouter` / `ShareDecision` / `ClipboardOversizeGuard` / `DownloadDirResolver` / `DownloadDirOpener` / `ShareClipboardWriter` / `ClipboardOversizeNotifier` / `FileTransferService` / `FileSharePortHolder` | 文件通道接入：系统分享与应用内「发送文件」共用同一条分流（`ShareDecision`）、待发送准备、事件转传输列表、前台服务与进度通知、完成后回写剪贴板；规则见 [`:core`](core/文件传输.md) |
 | `feature/audio` | `AudioRelayPlayer` / `AudioRelayForegroundService` / `AudioRelayController` | 音频转发播放 |
 | `feature/device` | `DeviceConnectionManager`(+`Singleton`) | 设备连接总控；单例获取唯一入口为 `DeviceConnectionManagerSingleton.getDeviceManager(context)` |
 | `feature/device/service/core` | `RustCoreSession` | 封装 `NativeCore` 会话 |
@@ -34,7 +35,7 @@
 | `feature/notification/superisland/replica` | `FloatingReplicaManager`（展示+关闭统一门面）/ `FloatingReplicaWindowManager`（纯 overlay 宿主）/ `FloatingReplicaNotificationManager`（通知通道薄壳）/ `ReplicaDisplayContent`（三个展示通道共用的待展示内容入参）/ `ReplicaTtlRegistry`（两组 TTL）/ `ReplicaNotificationCloser`（取消通知副作用）/ `ReplicaDisplayCache`（通道切换时的展示内容重建来源）/ `ReplicaErrorHandling`（包内异常吞没 helper） | 悬浮岛镜像副本（多窗口/列表模式）；状态与副作用分离 |
 | `feature/notification/superisland/store` | `SuperIslandSourceStore` | 超级岛按 sourceId 聚合的状态存储（单一来源）：远端载荷（sourceId → `DiffSystem.State`）与本地生命周期（sourceId → entryKey 集合 / 通知 id / 版本号 / 内容指纹 / 注入模式 / 超时任务 / 隐藏条目）同处一个对象；`clear()` 只清远端载荷，`clearAllMappings()` 清本地生命周期 |
 | `ui/activity` | `MainActivity`(+`MainActivityContent` / `MainActivityPermissions` / `ScreenCaptureCoordinator` / `SuperIslandTestLauncher`) / `GuideActivity` / `DeveloperModeActivity` / `ClipboardSyncActivity` | 四大 Activity 与主界面组件 |
-| `feature/scrcpy` | `AndroidScrcpySettingsPort` / `AndroidScrcpySessionPort` / `AndroidScrcpyFullscreenPorts` / `ScrcpyFullscreenActivity` / `ScrcpyShortcuts` / `ScrcpyIconBitmap` | 屏幕镜像的平台接线：四组端口的实现（引擎在 `:scrcpy`）、全屏活动与画中画、设备快捷方式、图标位图化 |
+| `feature/scrcpy` | `ScrcpyFullscreenActivity` / `ScrcpyShortcuts` / `ScrcpyIconBitmap` | 屏幕镜像的全屏活动与画中画、设备快捷方式、图标位图化；端口实现在 `port`，引擎在 `:scrcpy` |
 | `ui/navigation` | `Navigator` / `Route` | `miuix-nav` 导航（返回栈、路由 DSL、predictive back） |
 | `ui/screen` | `DeviceListScreen` / `DeviceForwardScreen` / `HistoryScreen` / `SettingsScreen` / `MainScreen` | 主界面四个 Tab 与容器 |
 | `ui/screen/devicelist` | `DeviceListScreenState` / `GlobalSelectedDeviceHolder` / `DeviceListButtons`（含 `DeviceListScreenContent` 与统一的 `DeviceButton`） / `DeviceListDialogs` | 设备列表状态持有、按钮组件与对话框 |

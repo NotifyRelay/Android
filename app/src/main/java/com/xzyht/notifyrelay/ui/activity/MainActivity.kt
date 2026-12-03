@@ -3,9 +3,12 @@ package com.xzyht.notifyrelay.ui.activity
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
@@ -15,15 +18,19 @@ import com.xzyht.notifyrelay.feature.device.model.NotificationRepository
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity
-import com.xzyht.notifyrelay.ui.port.ProvideAndroidUiPorts
-import com.xzyht.notifyrelay.ui.port.ProvidePairingDependencies
+import com.xzyht.notifyrelay.port.ProvideAndroidUiPorts
+import com.xzyht.notifyrelay.port.ProvidePairingDependencies
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.PermissionHelper
+import notifyrelay.base.util.ToastUtils
 import notifyrelay.data.config.DeviceInfoManager
+import notifyrelay.shared.ui.navigation.HistoryTabRequest
+import notifyrelay.shared.ui.navigation.LocalHistoryTabRequest
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.navigation.rememberNavigator
+import notifyrelay.shared.ui.port.LocalFileSharePort
 
 class MainActivity : FragmentActivity() {
     internal val showAutoStartBanner = mutableStateOf(false)
@@ -116,30 +123,29 @@ class MainActivity : FragmentActivity() {
                 }
             // 发起失败在端口上落地：确认发送后回传错误码，界面据此提示一次
             ProvideAndroidUiPorts(filePicker = filePicker) {
-                val sharePort = notifyrelay.shared.ui.port.LocalFileSharePort.current
+                val sharePort = LocalFileSharePort.current
                 if (sharePort != null) {
                     val sendError by sharePort.sendError.collectAsState()
-                    androidx.compose.runtime.LaunchedEffect(sendError) {
+                    LaunchedEffect(sendError) {
                         val message = sendError ?: return@LaunchedEffect
-                        notifyrelay.base.util.ToastUtils
+                        ToastUtils
                             .showShortToast(this@MainActivity, "发送失败：" + message)
                         sharePort.clearSendError()
                     }
                 }
                 val historyTabRequest =
-                    androidx.compose.runtime.remember {
-                        notifyrelay.shared.ui.navigation
-                            .HistoryTabRequest()
+                    remember {
+                        HistoryTabRequest()
                     }
-                androidx.compose.runtime.CompositionLocalProvider(
-                    notifyrelay.shared.ui.navigation.LocalHistoryTabRequest provides historyTabRequest,
+                CompositionLocalProvider(
+                    LocalHistoryTabRequest provides historyTabRequest,
                 ) {
                     ProvidePairingDependencies {
                         val navigator = rememberNavigator(Route.Main)
                         if (navigateToFileTransfers) {
-                            androidx.compose.runtime.LaunchedEffect(Unit) {
+                            LaunchedEffect(Unit) {
                                 // 传输历史是历史大页的子页签，不再压栈独立路由
-                                historyTabRequest.request(notifyrelay.shared.ui.navigation.HistoryTabRequest.FILE_TRANSFERS)
+                                historyTabRequest.request(HistoryTabRequest.FILE_TRANSFERS)
                             }
                         }
                         MainActivityContent(navigator)
