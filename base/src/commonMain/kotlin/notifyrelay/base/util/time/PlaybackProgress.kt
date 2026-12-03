@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.time
 
 /**
  * 播放进度的本地推算。

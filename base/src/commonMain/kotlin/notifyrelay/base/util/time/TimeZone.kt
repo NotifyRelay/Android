@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.time
 
 /**
  * 当前时区相对 UTC 的偏移（分钟）。

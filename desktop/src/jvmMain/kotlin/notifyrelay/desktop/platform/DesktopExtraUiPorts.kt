@@ -15,7 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.DataUrlUtils
+import notifyrelay.base.util.text.DataUrlUtils
 import notifyrelay.data.Storage
 import notifyrelay.shared.ui.pages.remoteapps.AppLaunchPort
 import notifyrelay.shared.ui.pages.remoteapps.DisplayInfo

@@ -1,6 +1,6 @@
 package github.xzynine.superislandui.support
 
-import notifyrelay.base.util.measureTime
+import notifyrelay.base.util.time.measureTime
 import kotlin.math.min
 
 /**

@@ -1,5 +1,6 @@
 package notifyrelay.base.util
 
+import notifyrelay.base.util.time.PlaybackProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

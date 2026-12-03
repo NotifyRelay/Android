@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import notifyrelay.base.SuperIslandVolatileFields
-import notifyrelay.base.util.sha256
+import notifyrelay.base.util.text.sha256
 
 /**
  * 超级岛历史条目的**事件身份**计算。

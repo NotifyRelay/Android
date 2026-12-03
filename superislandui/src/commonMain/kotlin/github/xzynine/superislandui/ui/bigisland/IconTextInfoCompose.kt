@@ -19,7 +19,7 @@ import github.xzynine.superislandui.model.template.pickTextColor
 import github.xzynine.superislandui.ui.common.IslandMetrics
 import github.xzynine.superislandui.ui.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.ui.common.resolveIconUrl
-import notifyrelay.base.util.SuperIslandImageUtils
+import notifyrelay.base.util.image.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
 
 /**

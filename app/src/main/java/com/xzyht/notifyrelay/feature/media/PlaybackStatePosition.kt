@@ -2,7 +2,7 @@ package com.xzyht.notifyrelay.feature.media
 
 import android.media.session.PlaybackState
 import android.os.SystemClock
-import notifyrelay.base.util.PlaybackPosition
+import notifyrelay.base.util.time.PlaybackPosition
 
 /**
  * 把安卓媒体会话的播放态接到公共的位置推算上。

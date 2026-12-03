@@ -20,7 +20,7 @@ import notifyrelay.base.util.IntentUtils
 import notifyrelay.base.util.SystemBarUtils
 import notifyrelay.base.util.ThemeSettingsManager
 import notifyrelay.base.util.ToastUtils
-import notifyrelay.base.util.decodeImageBitmap
+import notifyrelay.base.util.image.decodeImageBitmap
 import notifyrelay.base.util.image.toBitmapOrDefault
 import notifyrelay.shared.ui.common.glass.AppGlass
 import notifyrelay.shared.ui.common.glass.rememberAppGlassEnabled

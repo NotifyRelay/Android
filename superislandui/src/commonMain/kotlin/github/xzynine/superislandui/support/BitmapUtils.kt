@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.ColorUtils
-import notifyrelay.base.util.measureTime
+import notifyrelay.base.util.text.ColorUtils
+import notifyrelay.base.util.time.measureTime
 import kotlin.text.iterator
 
 /**

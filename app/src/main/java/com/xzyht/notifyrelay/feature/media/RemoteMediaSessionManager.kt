@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.TimerClock
+import notifyrelay.base.util.time.TimerClock
 import notifyrelay.data.Storage
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort

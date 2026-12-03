@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.text
 
 /**
  * 颜色解析工具（平台无关）。

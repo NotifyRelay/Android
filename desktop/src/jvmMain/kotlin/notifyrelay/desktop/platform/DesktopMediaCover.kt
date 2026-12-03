@@ -1,8 +1,8 @@
 package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.DataUrlUtils
-import notifyrelay.base.util.toHex
+import notifyrelay.base.util.text.DataUrlUtils
+import notifyrelay.base.util.text.toHex
 import java.io.File
 import java.security.MessageDigest
 import javax.imageio.ImageIO

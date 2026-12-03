@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.time
 
 /**
  * 时间戳格式化的唯一实现。

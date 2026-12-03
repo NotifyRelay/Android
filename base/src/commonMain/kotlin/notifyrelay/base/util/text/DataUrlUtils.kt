@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.text
 
 import notifyrelay.base.log.Logger
 

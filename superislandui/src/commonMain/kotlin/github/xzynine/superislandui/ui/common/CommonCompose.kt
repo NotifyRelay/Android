@@ -39,9 +39,9 @@ import github.xzynine.superislandui.support.AutoScrollText
 import github.xzynine.superislandui.support.LocalSuperIslandReceivedAtMs
 import github.xzynine.superislandui.support.formatDuration
 import kotlinx.coroutines.delay
-import notifyrelay.base.util.ColorUtils
-import notifyrelay.base.util.TimerClock
-import notifyrelay.base.util.nowMillis
+import notifyrelay.base.util.text.ColorUtils
+import notifyrelay.base.util.time.TimerClock
+import notifyrelay.base.util.time.nowMillis
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text

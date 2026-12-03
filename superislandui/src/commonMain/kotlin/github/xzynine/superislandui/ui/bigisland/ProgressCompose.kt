@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import github.xzynine.superislandui.model.component.ProgressInfo
 import github.xzynine.superislandui.ui.common.CommonImageCompose
 import github.xzynine.superislandui.ui.common.IslandMetrics
-import notifyrelay.base.util.ColorUtils
+import notifyrelay.base.util.text.ColorUtils
 import kotlin.math.max
 
 /** 进度条高度：按基准比例的细条。 */

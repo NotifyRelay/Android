@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.model.component.ActionInfo
-import notifyrelay.base.util.ColorUtils
+import notifyrelay.base.util.text.ColorUtils
 import top.yukonga.miuix.kmp.basic.Text
 
 /**

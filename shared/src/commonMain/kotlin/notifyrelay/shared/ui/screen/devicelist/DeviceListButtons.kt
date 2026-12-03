@@ -30,7 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import notifyrelay.base.util.BatteryIconConverter
+import notifyrelay.base.util.image.BatteryIconConverter
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
 import top.yukonga.miuix.kmp.basic.Badge

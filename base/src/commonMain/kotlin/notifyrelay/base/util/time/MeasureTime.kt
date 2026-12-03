@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.time
 
 import notifyrelay.base.log.Logger
 import kotlin.time.TimeSource

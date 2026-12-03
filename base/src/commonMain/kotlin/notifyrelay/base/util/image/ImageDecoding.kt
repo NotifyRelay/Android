@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.image
 
 import androidx.compose.ui.graphics.ImageBitmap
 

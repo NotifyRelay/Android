@@ -1,6 +1,6 @@
 package notifyrelay.shared.feature.notification.superisland.replica
 
-import notifyrelay.base.util.nowMillis
+import notifyrelay.base.util.time.nowMillis
 
 /**
  * 远端超级岛「当前展示内容」缓存。

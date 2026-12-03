@@ -22,7 +22,7 @@ import github.xzynine.superislandui.ui.common.CommonImageCompose
 import github.xzynine.superislandui.ui.common.IslandMetrics
 import github.xzynine.superislandui.ui.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.ui.common.rememberTimerText
-import notifyrelay.base.util.SuperIslandImageUtils
+import notifyrelay.base.util.image.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
 
 /**

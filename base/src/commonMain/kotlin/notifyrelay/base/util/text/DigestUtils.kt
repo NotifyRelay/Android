@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.text
 
 private const val HEX_DIGITS = "0123456789abcdef"
 

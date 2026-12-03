@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import github.xzynine.superislandui.model.component.MultiProgressInfo
 import github.xzynine.superislandui.ui.common.IslandMetrics
-import notifyrelay.base.util.ColorUtils
+import notifyrelay.base.util.text.ColorUtils
 import top.yukonga.miuix.kmp.basic.Text
 
 private const val DEFAULT_MULTI_PROGRESS_COLOR = 0xFF3482FF.toInt()

@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import github.xzynine.superislandui.model.component.TextButton
 import github.xzynine.superislandui.ui.common.IslandMetrics
-import notifyrelay.base.util.ColorUtils
+import notifyrelay.base.util.text.ColorUtils
 import top.yukonga.miuix.kmp.basic.Text
 
 /**

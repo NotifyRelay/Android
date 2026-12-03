@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
-import notifyrelay.base.util.BatteryIconConverter
+import notifyrelay.base.util.image.BatteryIconConverter
 import notifyrelay.shared.ui.common.theme.deviceIconFontFamily
 
 /**

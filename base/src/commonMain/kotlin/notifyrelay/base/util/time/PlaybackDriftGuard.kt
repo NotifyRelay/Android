@@ -1,4 +1,6 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.time
+
+import kotlin.math.abs
 
 /**
  * 采样位置与推算位置的偏离判定。
@@ -29,5 +31,5 @@ object PlaybackDriftGuard {
     fun needsResync(
         sampledPositionMs: Long,
         predictedPositionMs: Long,
-    ): Boolean = !(sampledPositionMs < 0L || predictedPositionMs < 0L) && kotlin.math.abs(sampledPositionMs - predictedPositionMs) >= DRIFT_THRESHOLD_MS
+    ): Boolean = !(sampledPositionMs < 0L || predictedPositionMs < 0L) && abs(sampledPositionMs - predictedPositionMs) >= DRIFT_THRESHOLD_MS
 }

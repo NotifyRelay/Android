@@ -1,7 +1,7 @@
 package notifyrelay.data.config
 
 import notifyrelay.base.SuperIslandStorageKeys
-import notifyrelay.base.util.VersionUtils
+import notifyrelay.base.util.text.VersionUtils
 import notifyrelay.data.Storage
 import notifyrelay.domain.feature.notification.superisland.SpecInjectionMode
 import notifyrelay.domain.platform.FormFactorPort

@@ -21,7 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import notifyrelay.base.util.ColorUtils
+import notifyrelay.base.util.text.ColorUtils
 import notifyrelay.overlay.api.BalanceSnapshot
 import notifyrelay.overlay.api.KeyboardSource
 import notifyrelay.overlay.api.KeyboardStateSnapshot

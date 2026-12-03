@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
-import notifyrelay.base.util.decodeImageBitmap
+import notifyrelay.base.util.image.decodeImageBitmap
 import notifyrelay.data.Storage
 import notifyrelay.desktop.DataLayerDesktop
 import notifyrelay.shared.ui.common.glass.AppGlass

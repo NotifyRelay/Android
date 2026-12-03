@@ -33,7 +33,7 @@ import github.xzynine.superislandui.ui.common.SuperIslandExpandableCard
 import github.xzynine.superislandui.ui.common.superIslandCardColor
 import github.xzynine.superislandui.ui.smallisland.collapsedCapsuleColor
 import kotlinx.coroutines.delay
-import notifyrelay.base.util.BatteryIconConverter
+import notifyrelay.base.util.image.BatteryIconConverter
 import notifyrelay.desktop.platform.DesktopOverlaySettings
 import notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
 import notifyrelay.overlay.api.BatteryDevice

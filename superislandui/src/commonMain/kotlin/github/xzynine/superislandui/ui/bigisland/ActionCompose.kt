@@ -26,7 +26,7 @@ import github.xzynine.superislandui.ui.common.CircularProgressCompose
 import github.xzynine.superislandui.ui.common.IslandMetrics
 import github.xzynine.superislandui.ui.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.ui.common.resolveIconUrl
-import notifyrelay.base.util.ColorUtils
+import notifyrelay.base.util.text.ColorUtils
 import top.yukonga.miuix.kmp.basic.Text
 
 /**

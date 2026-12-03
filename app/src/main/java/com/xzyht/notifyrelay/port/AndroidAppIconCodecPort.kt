@@ -6,7 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import com.xzyht.notifyrelay.feature.appslist.AppIconRepository
 import com.xzyht.notifyrelay.nativecore.device.appsync.IconCodecPort
-import notifyrelay.base.util.decodeImageBitmap
+import notifyrelay.base.util.image.decodeImageBitmap
 import notifyrelay.base.util.image.toBitmapOrDefault
 import notifyrelay.base.util.image.toPngByteArray
 

@@ -1,8 +1,11 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.image
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import notifyrelay.base.util.image.SuperIslandImageUtils.FOCUS_PIC_PREFIX
+import notifyrelay.base.util.text.ColorUtils
+import notifyrelay.base.util.text.TextUtils
 
 /**
  * 超级岛图片与文本工具（纯函数）。

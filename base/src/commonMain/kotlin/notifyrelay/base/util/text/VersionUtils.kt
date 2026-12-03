@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.text
 
 /**
  * 版本号比较工具（平台无关）。

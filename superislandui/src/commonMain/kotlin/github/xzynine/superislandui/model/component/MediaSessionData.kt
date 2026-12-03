@@ -1,7 +1,7 @@
 package github.xzynine.superislandui.model.component
 
-import notifyrelay.base.util.PlaybackProgress
-import notifyrelay.base.util.nowMillis
+import notifyrelay.base.util.time.PlaybackProgress
+import notifyrelay.base.util.time.nowMillis
 
 // 媒体会话快照：字段均为平台无关数据，时间戳默认值取跨源集的当前时间。
 data class MediaSessionData(

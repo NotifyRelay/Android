@@ -15,7 +15,7 @@ import com.xzyht.notifyrelay.feature.media.PlaybackStatePosition
 import com.xzyht.notifyrelay.feature.media.lyric.LyricResolver
 import com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.PlaybackDriftGuard
+import notifyrelay.base.util.time.PlaybackDriftGuard
 
 class MediaSessionMonitorService(
     private val service: NotificationListenerService,

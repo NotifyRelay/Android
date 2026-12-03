@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.text
 
 /**
  * 文本处理工具类

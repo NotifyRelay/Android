@@ -1,4 +1,4 @@
-package notifyrelay.base.util
+package notifyrelay.base.util.time
 
 /**
  * 计时器基准的本地换算，供超级岛计时器组件与媒体进度共用。
