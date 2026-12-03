@@ -1,7 +1,7 @@
 package github.xzynine.superislandui.model.component
 
-import github.xzynine.superislandui.support.currentTimeMillis
 import notifyrelay.base.util.PlaybackProgress
+import notifyrelay.base.util.nowMillis
 
 // 媒体会话快照：字段均为平台无关数据，时间戳默认值取跨源集的当前时间。
 data class MediaSessionData(
@@ -12,7 +12,7 @@ data class MediaSessionData(
     val coverUrl: String?,
     val appIconUrl: String? = null,
     val deviceName: String,
-    val timestamp: Long = currentTimeMillis(),
+    val timestamp: Long = nowMillis(),
     /** 采样时的播放位置（毫秒）；null 表示无进度信息。 */
     val positionMs: Long? = null,
     /** 曲目总时长（毫秒）；null 表示未知或直播。 */

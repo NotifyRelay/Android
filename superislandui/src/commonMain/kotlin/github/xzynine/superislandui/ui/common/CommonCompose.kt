@@ -37,10 +37,10 @@ import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.model.component.TimerInfo
 import github.xzynine.superislandui.support.AutoScrollText
 import github.xzynine.superislandui.support.LocalSuperIslandReceivedAtMs
-import github.xzynine.superislandui.support.currentTimeMillis
 import kotlinx.coroutines.delay
 import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.TimerClock
+import notifyrelay.base.util.nowMillis
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -352,7 +352,7 @@ fun formatTimerInfo(
     timer: TimerInfo,
     localSampleMs: Long = timer.timerSystemCurrent,
 ): String {
-    val now = currentTimeMillis()
+    val now = nowMillis()
     val timerType = timer.timerType
     val base = TimerClock.rebase(timerType, timer.timerWhen, timer.timerSystemCurrent, localSampleMs)
     // 正计时：开始时刻；倒计时：结束时刻。两种口径的时间戳都在本地换算后使用

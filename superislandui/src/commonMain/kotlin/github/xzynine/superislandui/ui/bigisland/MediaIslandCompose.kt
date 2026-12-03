@@ -34,10 +34,10 @@ import github.xzynine.superislandui.model.component.ActionInfo
 import github.xzynine.superislandui.model.component.MediaSessionData
 import github.xzynine.superislandui.support.AutoFitText
 import github.xzynine.superislandui.support.AutoScrollText
-import github.xzynine.superislandui.support.currentTimeMillis
 import github.xzynine.superislandui.ui.common.IslandMetrics
 import github.xzynine.superislandui.ui.common.rememberSuperIslandImagePainter
 import kotlinx.coroutines.delay
+import notifyrelay.base.util.nowMillis
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.milliseconds
@@ -294,12 +294,12 @@ private fun rememberMediaProgressClock(
     val advancing = mediaSession.isPlaying && mediaSession.sampledAtMs > 0L && mediaSession.durationMs != null
     val nowState =
         remember(mediaSession.sampledAtMs, mediaSession.positionMs, mediaSession.isPlaying) {
-            mutableLongStateOf(mediaSession.sampledAtMs.takeIf { it > 0L } ?: currentTimeMillis())
+            mutableLongStateOf(mediaSession.sampledAtMs.takeIf { it > 0L } ?: nowMillis())
         }
     LaunchedEffect(mediaSession.sampledAtMs, mediaSession.positionMs, mediaSession.isPlaying, advancing) {
         if (!advancing) return@LaunchedEffect
         while (true) {
-            nowState.longValue = currentTimeMillis()
+            nowState.longValue = nowMillis()
             delay(1_000L.milliseconds)
         }
     }
