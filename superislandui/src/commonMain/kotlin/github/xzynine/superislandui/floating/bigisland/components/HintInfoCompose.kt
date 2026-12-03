@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.ActionInfoButton
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
+import github.xzynine.superislandui.floating.common.rememberTimerText
 import github.xzynine.superislandui.floating.common.resolveIconUrl
 import github.xzynine.superislandui.model.templates.HintInfo
 import notifyrelay.base.util.ColorUtils
@@ -57,8 +58,15 @@ fun HintInfoCompose(
             horizontalArrangement = Arrangement.spacedBy(HINT_COLUMN_GAP),
         ) {
             if (hintInfo.type == 1) {
-                // 按钮组件3：主要文本
-                HtmlText(hintInfo.title, colorOf(hintInfo.colorTitle, hintInfo.colorTitleDark, 0xFFFFFFFF.toInt()), 16.sp)
+                // 按钮组件3：主要文本；有计时信息时由计时文本取代
+                hintInfo.timerInfo?.let { timer ->
+                    Text(
+                        text = rememberTimerText(timer),
+                        color = colorOf(hintInfo.colorTitle, hintInfo.colorTitleDark, 0xFFFFFFFF.toInt()),
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                    )
+                } ?: HtmlText(hintInfo.title, colorOf(hintInfo.colorTitle, hintInfo.colorTitleDark, 0xFFFFFFFF.toInt()), 16.sp)
                 // 图文特殊标签（图标 + 文本 + 背景色）
                 hintInfo.content?.let { label ->
                     val labelBg = Color(ColorUtils.parseColor(hintInfo.colorContentBg) ?: 0x333482FF)
@@ -90,10 +98,11 @@ fun HintInfoCompose(
                 }
             } else {
                 // 按钮组件2：两列，每列「前置小字在上、主要小字在下」
+                // 按钮组件2 的第一列：主要小文本同样可被计时信息取代
                 HintColumn(
                     small = hintInfo.content,
                     smallColor = colorOf(hintInfo.colorContent, hintInfo.colorContentDark, 0xFF999999.toInt()),
-                    main = hintInfo.title,
+                    main = hintInfo.timerInfo?.let { rememberTimerText(it) } ?: hintInfo.title,
                     mainColor = colorOf(hintInfo.colorTitle, hintInfo.colorTitleDark, 0xFFFFFFFF.toInt()),
                 )
                 HintColumn(

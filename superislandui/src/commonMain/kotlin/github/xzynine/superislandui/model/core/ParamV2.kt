@@ -2,6 +2,9 @@ package github.xzynine.superislandui.model.core
 
 import github.xzynine.superislandui.floating.smallisland.core.parseBigIslandArea
 import github.xzynine.superislandui.json.optArrayOrNull
+import github.xzynine.superislandui.json.optBooleanOr
+import github.xzynine.superislandui.json.optIntOr
+import github.xzynine.superislandui.json.optLongOr
 import github.xzynine.superislandui.json.optObjectOrNull
 import github.xzynine.superislandui.json.optStringOr
 import github.xzynine.superislandui.model.components.ActionInfo
@@ -57,6 +60,21 @@ data class ParamV2(
     val business: String? = null, // 可选的业务标识（例如 miui_flashlight）
     val aodPic: String? = null, // AOD图片键
     val picFunction: String? = null, // 功能图标键
+    // 通知级属性：决定首次是否展开、何时自动消失，以及息屏与状态栏文案
+    val protocol: Int? = null, // 协议版本
+    val islandFirstFloat: Boolean? = null, // 首次出现是否直接展开，默认 true
+    val enableFloat: Boolean? = null, // 更新时是否自动展开，默认 false
+    val updatable: Boolean? = null, // 是否为持续性通知
+    val timeout: Int? = null, // 通知消失时间，单位分钟
+    val aodTitle: String? = null, // 息屏显示文案
+    val ticker: String? = null, // 状态栏焦点文案
+    val tickerPic: String? = null, // 状态栏焦点图标
+    val orderId: String? = null, // 订单号：同一业务多次更新的归组键
+    val sequence: Long? = null, // 本订单第几次更新，用于丢弃乱序报文
+    val reopen: String? = null, // 同 id 通知被取消后再次发送是否显示
+    val cancel: Boolean? = null, // 直接结束通知
+    val carType: String? = null, // 车辆类型（extraInfo）
+    val carColor: String? = null, // 车辆颜色（extraInfo）
 )
 
 // 解析param_v2总容器，根据不同字段选择对应的子组件解析
@@ -84,6 +102,7 @@ fun parseParamV2(jsonString: String): ParamV2? =
         var highlightInfoV3: HighlightInfoV3? = null
         var paramIsland: ParamIsland? = null
         var bgInfo: BgInfo? = null
+        val extraInfo = json.optObjectOrNull("extraInfo")
 
         // 解析各个字段，每个字段单独try-catch，避免一个字段解析失败导致整体失败
         try {
@@ -205,6 +224,21 @@ fun parseParamV2(jsonString: String): ParamV2? =
         val paramV2 =
             ParamV2(
                 business = business,
+                protocol = json.optIntOr("protocol", -1).takeIf { it != -1 },
+                islandFirstFloat = json.optBooleanOr("islandFirstFloat", true),
+                enableFloat = json.optBooleanOr("enableFloat", false),
+                updatable = json.optBooleanOr("updatable", false),
+                timeout = json.optIntOr("timeout", -1).takeIf { it != -1 },
+                aodTitle = json.optStringOr("aodTitle", "").takeIf { it.isNotBlank() },
+                ticker = json.optStringOr("ticker", "").takeIf { it.isNotBlank() },
+                tickerPic = json.optStringOr("tickerPic", "").takeIf { it.isNotBlank() },
+                orderId = json.optStringOr("orderId", "").takeIf { it.isNotBlank() },
+                sequence = json.optLongOr("sequence", -1L).takeIf { it >= 0L },
+                reopen = json.optStringOr("reopen", "").takeIf { it.isNotBlank() },
+                cancel = json.optBooleanOr("cancel", false),
+                // 车辆信息既可放在 param_v2 顶层，也可放在 extraInfo 里
+                carType = extraInfo?.optStringOr("carType", "")?.takeIf { it.isNotBlank() },
+                carColor = extraInfo?.optStringOr("carColor", "")?.takeIf { it.isNotBlank() },
                 baseInfo = baseInfo,
                 chatInfo = chatInfo,
                 highlightInfo = highlight,

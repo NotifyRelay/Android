@@ -29,7 +29,8 @@ import top.yukonga.miuix.kmp.basic.Text
 /**
  * 操作按钮（actions）：按模板分圆形按钮、进度按钮与文字按钮三类。
  *
- * 圆形按钮与进度按钮占 1-3 个并排在右侧；文字按钮只有一个，且不与其它按钮并用。
+ * 形状由「有无图标」决定而不是只看 type：模板里圆形按钮的圆就是图标本身，
+ * 只有文字时是圆角矩形胶囊。圆形按钮与进度按钮可占 1-3 个并排在右侧。
  */
 @Composable
 fun ActionCompose(
@@ -46,9 +47,15 @@ fun ActionCompose(
             if (index > 0) {
                 Box(Modifier.padding(start = ACTION_GAP))
             }
-            when (action.type) {
-                2 -> TextAction(action)
-                1 -> ProgressAction(action)
+            when {
+                // 空按钮（无图标、无文字）不占位：否则只剩一个圆形底色，看着像识别图形
+                action.actionIcon.isNullOrBlank() && action.actionTitle.isNullOrBlank() -> Unit
+                // 进度按钮与文字按钮固定按 type 渲染
+                action.type == 1 -> ProgressAction(action)
+                action.type == 2 -> TextAction(action)
+                // 普通按钮：有图标才是圆形按钮，只有文字同样落成圆角矩形胶囊。
+                // 媒体通知的按钮常常只带 actionTitle，此时画圆会把文字挤成一团
+                action.actionIcon.isNullOrBlank() -> TextAction(action)
                 else -> CircleAction(action, picMap)
             }
         }
@@ -90,7 +97,8 @@ private fun CircleAction(
                 Text(
                     text = it,
                     color = Color(ColorUtils.parseColor(action.actionTitleColor) ?: 0xFFFFFFFF.toInt()),
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
+                    maxLines = 1,
                 )
             }
         }

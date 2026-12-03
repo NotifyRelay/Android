@@ -31,18 +31,11 @@ fun parseAComponent(
             val narrowFont = textInfo?.optBooleanOr("narrowFont", false) ?: false
             val showHighlightColor = textInfo?.optBooleanOr("showHighlightColor", false) ?: false
 
+            // picInfo.type 的取值（1 应用图标 / 2 中等图 / 3 大图 / 4 静态图标）只影响素材语义，
+            // 不参与能否解析的判定：模板表格与示例 JSON 的同字段取值并不一致
             val picInfo = left.optObjectOrNull("picInfo")
-            val t = picInfo?.optIntOr("type", 0) ?: 0
-            // picInfo.type 含义：
-            // - type=1: appIcon - 应用图标
-            // - type=2: middle - 中等尺寸图片
-            // - type=3: large - 大尺寸图片
-            // - type=4: 静态图标
             val picRaw = picInfo?.optStringOr("pic", "")?.takeIf { it.isNotBlank() }
             val picKey = resolvePicKey(picRaw, picFunction, aodPic)
-            // 对于 type=4（静态图资源键），pic 字段必须有效
-            val mustHavePicKey = (t == 4)
-            if (mustHavePicKey && picKey == null) return null
 
             AImageText1(
                 title = title,
@@ -59,12 +52,12 @@ fun parseAComponent(
             val showHighlightColor = textInfo?.optBooleanOr("showHighlightColor", false) ?: false
 
             val picInfo = left.optObjectOrNull("picInfo")
-            val picTypeOk = (picInfo?.optIntOr("type", 0) == 4)
             val picRaw = picInfo?.optStringOr("pic", "")?.takeIf { it.isNotBlank() }
             val picKey = resolvePicKey(picRaw, picFunction, aodPic)
 
-            // 必填：title、picInfo.type==4、picKey
-            if (title == null || !picTypeOk || picKey == null) return null
+            // 必填：title 与 picKey。模板表格写 picInfo.type=4，示例 JSON 有其它取值，
+            // 不按 type 卡死，能否绘制由 picKey 是否存在决定
+            if (title == null || picKey == null) return null
 
             AImageText5(
                 title = title,

@@ -4,6 +4,8 @@ import github.xzynine.superislandui.floating.smallisland.core.BigIslandArea
 import github.xzynine.superislandui.floating.smallisland.core.parseBigIslandArea
 import github.xzynine.superislandui.json.firstNonBlankString
 import github.xzynine.superislandui.json.optArrayOrNull
+import github.xzynine.superislandui.json.optBooleanOr
+import github.xzynine.superislandui.json.optIntOr
 import github.xzynine.superislandui.json.optObjectOrNull
 import github.xzynine.superislandui.json.optStringOr
 import github.xzynine.superislandui.model.components.ProgressInfo
@@ -19,6 +21,27 @@ data class ParamIsland(
     val bigIslandArea: BigIslandArea? = null,
     /** 文字强调色（#AARRGGBB 或 #RRGGBB）：showHighlightColor 为 true 的文本使用。 */
     val highlightColor: String? = null,
+    // 岛属性：决定岛是否允许自动收起与排序
+    val islandProperty: Int? = null, // 1 信息展示为主，2 操作为主
+    val islandTimeout: Int? = null, // 岛自动消失时间，单位秒
+    val dismissIsland: Boolean? = null, // 摘要态消失
+    val islandOrder: Boolean? = null, // 更新时是否更新排序
+    val shareData: ShareData? = null, // 拖拽分享：卡片图片、标题、正文与分享内容
+)
+
+/**
+ * 拖拽分享数据。
+ *
+ * @param pic 拖拽卡片上的展示图片键
+ * @param title 拖拽卡片标题
+ * @param content 拖拽卡片正文
+ * @param shareContent 实际分享出去的内容
+ */
+data class ShareData(
+    val pic: String? = null,
+    val title: String? = null,
+    val content: String? = null,
+    val shareContent: String? = null,
 )
 
 data class SmallIslandArea(
@@ -39,7 +62,24 @@ fun parseParamIsland(
     val bigJson = json.optObjectOrNull("bigIslandArea") ?: json.optObjectOrNull("bigIsland")
     val big = parseBigIslandArea(bigJson, picFunction, aodPic)
     val highlightColor = json.optStringOr("highlightColor", "").takeIf { it.isNotBlank() }
-    return ParamIsland(smallIslandArea = small, bigIslandArea = big, highlightColor = highlightColor)
+    return ParamIsland(
+        smallIslandArea = small,
+        bigIslandArea = big,
+        highlightColor = highlightColor,
+        islandProperty = json.optIntOr("islandProperty", -1).takeIf { it != -1 },
+        islandTimeout = json.optIntOr("islandTimeout", -1).takeIf { it != -1 },
+        dismissIsland = json.optBooleanOr("dismissIsland", false),
+        islandOrder = json.optBooleanOr("islandOrder", false),
+        shareData =
+            json.optObjectOrNull("shareData")?.let { share ->
+                ShareData(
+                    pic = share.optStringOr("pic", "").takeIf { it.isNotBlank() },
+                    title = share.optStringOr("title", "").takeIf { it.isNotBlank() },
+                    content = share.optStringOr("content", "").takeIf { it.isNotBlank() },
+                    shareContent = share.optStringOr("shareContent", "").takeIf { it.isNotBlank() },
+                )
+            },
+    )
 }
 
 private fun parseSmallIslandArea(obj: JsonObject): SmallIslandArea {

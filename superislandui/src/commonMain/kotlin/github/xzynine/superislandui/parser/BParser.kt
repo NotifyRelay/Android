@@ -60,8 +60,10 @@ fun parseBComponent(
                 )
             }
             3 -> {
+                // 图文组件3：模板表格写 type=1，但同节示例 JSON 用 type=2，
+                // 两份文档互相矛盾；按「有 pic 即可绘制」处理，不因 type 丢组件
                 val title = titleText ?: return BEmpty // 必传
-                if (!picTypeOk || picKey == null) return BEmpty // 必传
+                if (picKey == null) return BEmpty // 必传
                 BImageText3(
                     title = title,
                     narrowFont = narrowFont,
@@ -78,9 +80,9 @@ fun parseBComponent(
                 // type=6 的 title 实际取值，确认不会出现「带符号/百分号」的合法值（如 "100%"）被误杀。
                 // 确认后再放开下方约束；当前仅记录，不改变解析行为。
                 Logger.d("BParser", "imageText6 title 观测值: \"$title\"（拟校验：纯数字 && 长度<=3）")
-                // 组件6要求静态图标：picInfo.type==4 且 picKey 必传
-                val staticIcon = (picInfo?.optIntOr("type", 0) == 4)
-                if (!staticIcon || picKey == null) return BEmpty
+                // 组件6要求静态图标：文档写 type=4，但同类组件的示例取值不一，
+                // 按 picKey 是否存在判定，避免整块被 type 卡掉
+                if (picKey == null) return BEmpty
                 BImageText6(
                     title = title,
                     narrowFont = narrowFont,

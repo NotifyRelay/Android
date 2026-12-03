@@ -16,6 +16,8 @@ data class ActionInfo(
     val actionTitleColorDark: String? = null, // 深色模式按钮文本颜色
     val actionBgColor: String? = null, // 按钮背景颜色
     val actionBgColorDark: String? = null, // 深色模式按钮背景颜色
+    val actionBgPressColor: String? = null, // 按下时的背景色
+    val actionBgPressColorDark: String? = null, // 深色模式按下背景色
     val actionIntentType: Int? = null, // 跳转类型：1 activity, 2 broadcast, 3 service
     val actionIntent: String? = null, // 跳转URI
     val clickWithCollapse: Boolean? = null, // 点击是否收起面板
@@ -34,6 +36,8 @@ fun parseActionInfo(json: JsonObject): ActionInfo =
         actionTitleColorDark = json.optStringOr("actionTitleColorDark", "").takeIf { it.isNotEmpty() },
         actionBgColor = json.optStringOr("actionBgColor", "").takeIf { it.isNotEmpty() },
         actionBgColorDark = json.optStringOr("actionBgColorDark", "").takeIf { it.isNotEmpty() },
+        actionBgPressColor = json.optStringOr("actionBgPressColor", "").takeIf { it.isNotEmpty() },
+        actionBgPressColorDark = json.optStringOr("actionBgPressColorDark", "").takeIf { it.isNotEmpty() },
         actionIntentType = json.optIntOr("actionIntentType", -1).takeIf { it != -1 },
         actionIntent = json.optStringOr("actionIntent", "").takeIf { it.isNotEmpty() },
         clickWithCollapse = json.optBooleanOr("clickWithCollapse", false),

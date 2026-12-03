@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -246,7 +248,12 @@ private fun PicInfoGraphic(
     Image(
         painter = painter,
         contentDescription = null,
-        modifier = Modifier.height(height).width(height * ratio),
+        // 圆角取图形尺寸的四分之一：模板对图标与图形给同一条圆角规则
+        modifier =
+            Modifier
+                .height(height)
+                .width(height * ratio)
+                .clip(RoundedCornerShape(height / 4)),
         contentScale = ContentScale.Crop,
     )
 }
@@ -282,7 +289,8 @@ private fun TemplateCompose(
         if (hasPrimaryContent || hasPicInfo) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                // 识别图形贴顶：它与文本首行对齐，不随多行文本居中
+                verticalAlignment = Alignment.Top,
             ) {
                 // 文本类组件占满剩余宽度；只有识别图形时它自己就是整行内容，不能再撑满
                 val contentModifier = if (hasPrimaryContent) Modifier.weight(1f) else Modifier

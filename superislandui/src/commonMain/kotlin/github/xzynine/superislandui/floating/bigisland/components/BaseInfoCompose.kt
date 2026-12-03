@@ -1,6 +1,7 @@
 package github.xzynine.superislandui.floating.bigisland.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +36,15 @@ fun BaseInfoCompose(
     baseInfo: BaseInfo,
     picMap: Map<String, String>?,
 ) {
+    val preferDark = isSystemInDarkTheme()
+
+    // 模板给每段文本都准备了深浅两套颜色，取色统一走这里
+    fun pick(
+        light: String?,
+        dark: String?,
+        fallback: Int,
+    ): Color = Color((if (preferDark) ColorUtils.parseColor(dark) else ColorUtils.parseColor(light)) ?: fallback)
+
     Column(
         modifier =
             Modifier
@@ -46,30 +56,46 @@ fun BaseInfoCompose(
 
         if (baseInfo.type == 1) {
             if (hasSecondary) {
-                SecondaryTextRow(baseInfo = baseInfo, picMap = picMap)
+                SecondaryTextRow(baseInfo = baseInfo, picMap = picMap, pick = ::pick, preferDark = preferDark)
             }
             if (hasSecondary && hasMain) {
                 RowGap()
             }
             if (hasMain) {
-                MainTextRow(baseInfo = baseInfo)
+                MainTextRow(baseInfo = baseInfo, pick = ::pick)
             }
         } else {
             if (hasMain) {
-                MainTextRow(baseInfo = baseInfo)
+                MainTextRow(baseInfo = baseInfo, pick = ::pick)
             }
             if (hasSecondary && hasMain) {
                 RowGap()
             }
             if (hasSecondary) {
-                SecondaryTextRow(baseInfo = baseInfo, picMap = picMap)
+                SecondaryTextRow(baseInfo = baseInfo, picMap = picMap, pick = ::pick, preferDark = preferDark)
             }
         }
     }
 }
 
+/**
+ * 取功能图标的实际键：深色主题优先 `picFunctionDark`，未提供时退回浅色那张。
+ *
+ * @param light 浅色主题图标键
+ * @param dark 深色主题图标键
+ * @param preferDark 当前是否深色主题
+ */
+private fun resolveFunctionIcon(
+    light: String?,
+    dark: String?,
+    preferDark: Boolean,
+): String? = if (preferDark) (dark ?: light) else light
+
 @Composable
-private fun MainTextRow(baseInfo: BaseInfo) {
+private fun MainTextRow(
+    baseInfo: BaseInfo,
+    pick: (String?, String?, Int) -> Color,
+) {
     Row(
         modifier =
             Modifier
@@ -80,7 +106,7 @@ private fun MainTextRow(baseInfo: BaseInfo) {
         baseInfo.title?.let {
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-                color = Color(ColorUtils.parseColor(baseInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
+                color = pick(baseInfo.colorTitle, baseInfo.colorTitleDark, 0xFFFFFFFF.toInt()),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -96,7 +122,7 @@ private fun MainTextRow(baseInfo: BaseInfo) {
         baseInfo.subTitle?.let {
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-                color = Color(ColorUtils.parseColor(baseInfo.colorSubTitle) ?: 0xFFFFFFFF.toInt()),
+                color = pick(baseInfo.colorSubTitle, baseInfo.colorSubTitleDark, 0xFFFFFFFF.toInt()),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -111,7 +137,7 @@ private fun MainTextRow(baseInfo: BaseInfo) {
             }
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-                color = Color(ColorUtils.parseColor(baseInfo.colorExtraTitle) ?: 0xFFFFFFFF.toInt()),
+                color = pick(baseInfo.colorExtraTitle, baseInfo.colorExtraTitleDark, 0xFFFFFFFF.toInt()),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 maxLines = 1,
@@ -126,7 +152,7 @@ private fun MainTextRow(baseInfo: BaseInfo) {
             }
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-                color = Color(ColorUtils.parseColor(baseInfo.colorSpecialTitle) ?: 0xFFFFFFFF.toInt()),
+                color = pick(baseInfo.colorSpecialTitle, baseInfo.colorSpecialTitleDark, 0xFFFFFFFF.toInt()),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Normal,
                 maxLines = 1,
@@ -135,7 +161,7 @@ private fun MainTextRow(baseInfo: BaseInfo) {
                     Modifier
                         .wrapContentWidth()
                         .background(
-                            color = Color(ColorUtils.parseColor(baseInfo.colorSpecialBg) ?: 0xFFDDDDDD.toInt()),
+                            color = pick(baseInfo.colorSpecialBg, baseInfo.colorSpecialBgDark, 0xFFDDDDDD.toInt()),
                             shape = RoundedCornerShape(4.dp),
                         ).padding(horizontal = 6.dp, vertical = 2.dp),
             )
@@ -166,6 +192,8 @@ private fun VerticalDivider(fontSize: TextUnit) {
 private fun SecondaryTextRow(
     baseInfo: BaseInfo,
     picMap: Map<String, String>?,
+    pick: (String?, String?, Int) -> Color,
+    preferDark: Boolean,
 ) {
     Row(
         modifier =
@@ -177,7 +205,7 @@ private fun SecondaryTextRow(
         baseInfo.content?.let {
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-                color = Color(ColorUtils.parseColor(baseInfo.colorContent) ?: 0xFFDDDDDD.toInt()),
+                color = pick(baseInfo.colorContent, baseInfo.colorContentDark, 0xFFDDDDDD.toInt()),
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -195,7 +223,7 @@ private fun SecondaryTextRow(
             }
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-                color = Color(ColorUtils.parseColor(baseInfo.colorSubContent) ?: 0xFFDDDDDD.toInt()),
+                color = pick(baseInfo.colorSubContent, baseInfo.colorSubContentDark, 0xFFDDDDDD.toInt()),
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -208,7 +236,7 @@ private fun SecondaryTextRow(
                 Spacer(modifier = Modifier.width(8.dp))
             }
             CommonImageCompose(
-                picKey = it,
+                picKey = resolveFunctionIcon(baseInfo.picFunction, baseInfo.picFunctionDark, preferDark),
                 picMap = picMap,
                 size = 24.dp,
                 isFocusIcon = false,

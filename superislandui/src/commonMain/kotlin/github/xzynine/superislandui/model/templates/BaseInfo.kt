@@ -26,6 +26,7 @@ data class BaseInfo(
     val colorSpecialTitle: String? = null, // 特殊标签文本颜色
     val colorSpecialTitleDark: String? = null, // 深色模式特殊标签文本颜色
     val colorSpecialBg: String? = null, // 特殊标签背景色
+    val colorSpecialBgDark: String? = null, // 深色模式特殊标签背景色
     val colorContent: String? = null, // 次要文本1颜色
     val colorContentDark: String? = null, // 深色模式次要文本1颜色
     val colorSubContent: String? = null, // 次要文本2颜色
@@ -55,6 +56,7 @@ fun parseBaseInfo(json: JsonObject): BaseInfo =
         colorSpecialTitle = json.optStringOr("colorSpecialTitle").takeIf { it.isNotEmpty() },
         colorSpecialTitleDark = json.optStringOr("colorSpecialTitleDark").takeIf { it.isNotEmpty() },
         colorSpecialBg = json.optStringOr("colorSpecialBg").takeIf { it.isNotEmpty() },
+        colorSpecialBgDark = json.optStringOr("colorSpecialBgDark").takeIf { it.isNotEmpty() },
         colorContent = json.optStringOr("colorContent").takeIf { it.isNotEmpty() },
         colorContentDark = json.optStringOr("colorContentDark").takeIf { it.isNotEmpty() },
         colorSubContent = json.optStringOr("colorSubContent").takeIf { it.isNotEmpty() },

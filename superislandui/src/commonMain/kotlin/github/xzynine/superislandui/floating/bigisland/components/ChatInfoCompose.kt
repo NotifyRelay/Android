@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CircularProgressCompose
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
+import github.xzynine.superislandui.floating.common.rememberTimerText
 import github.xzynine.superislandui.model.core.ParamV2
 import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.SuperIslandImageUtils
@@ -114,9 +115,18 @@ fun ChatInfoCompose(
 
         // 文本内容
         Column(modifier = Modifier.weight(1f)) {
-            chatInfo.title?.let {
+            // 计时信息优先于静态主文本：模板里 timerInfo 与 title 二选一。
+            // 计时文本是组合函数，必须先无条件取值再决定用哪一份，不能在分支里调用
+            val timer = chatInfo.timerInfo
+            val titleText: String? =
+                if (timer != null) {
+                    rememberTimerText(timer)
+                } else {
+                    chatInfo.title
+                }
+            titleText?.let { text ->
                 Text(
-                    text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
+                    text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
                     color = Color(ColorUtils.parseColor(chatInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Medium,

@@ -188,7 +188,8 @@ private fun ExpandedMediaIsland(
         val hasPayloadActions = !actions.isNullOrEmpty()
         if (!showControls && !hasPayloadActions) return@Column
 
-        Spacer(modifier = Modifier.height(12.dp))
+        // 控件行与卡片底边之间留出余量：按钮压到圆角上会被裁掉一角
+        Spacer(modifier = Modifier.height(16.dp))
 
         if (hasPayloadActions) {
             // 载荷给了按钮就按载荷渲染，不再叠加内置控制键；ActionCompose 自身贴右

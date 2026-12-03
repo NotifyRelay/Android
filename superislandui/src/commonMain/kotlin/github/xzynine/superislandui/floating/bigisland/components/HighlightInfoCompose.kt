@@ -68,8 +68,9 @@ fun HighlightInfoCompose(
             }
         }
 
-        // 辅助文本1（content）
+        // 辅助文本1（content）：type=1 表示隐藏它（模板约定）
         highlightInfo.content
+            ?.takeIf { highlightInfo.type != 1 }
             ?.takeIf { it.isNotBlank() && it != renderedPrimaryText }
             ?.let {
                 Text(
@@ -80,9 +81,9 @@ fun HighlightInfoCompose(
                 )
             }
 
-        // 功能图标（picFunction）
+        // 功能图标（picFunction）：与辅助文本之间留间隔，模板中两者不相贴
         if (hasIcon) {
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             CommonImageCompose(
                 picKey = iconKey,
                 picMap = picMap,

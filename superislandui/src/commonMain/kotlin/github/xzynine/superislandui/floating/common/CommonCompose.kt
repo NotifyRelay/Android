@@ -408,23 +408,24 @@ fun SuperIslandComposeRoot(
     }
 }
 
-/** 卡片内容四周留白：厂商卡片正文距边约 18dp。 */
-val ISLAND_CONTENT_PADDING = 18.dp
+/** 卡片内容四周留白：厂商卡片正文距边约 12dp。 */
+val ISLAND_CONTENT_PADDING = 12.dp
 
 /** 展开态卡片圆角：厂商卡片取高度的约三分之一。 */
 val SUPER_ISLAND_CARD_CORNER_RADIUS = 36.dp
 
 /**
- * 超级岛卡片的表面色：重叠提示态为红色，常态为深灰实色。
+ * 超级岛卡片的表面色：重叠提示态为红色，常态为半透明黑。
  *
  * 形态变换容器以本函数返回值作唯一背景色，保证展开与收起共用同一底色。
- * 底色取厂商卡片的 #383838 而不是纯黑：纯黑叠加透明会在浅色桌面上发灰。
+ * 用半透明黑而不是实色灰：厂商卡片在浅色桌面上显示为 #383838，正是黑色以约 0.76
+ * 的透明度叠加浅色背景的结果，换深色壁纸时底色也随之变化。
  */
 fun superIslandCardColor(isOverlapping: Boolean): Color =
     if (isOverlapping) {
-        Color(0xFFB3261E)
+        Color(0xCCB3261E)
     } else {
-        Color(0xFF383838)
+        Color(0xCC000000)
     }
 
 /**

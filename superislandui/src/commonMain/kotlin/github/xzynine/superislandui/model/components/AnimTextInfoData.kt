@@ -1,11 +1,13 @@
 package github.xzynine.superislandui.model.components
 
+import github.xzynine.superislandui.json.optIntOr
 import github.xzynine.superislandui.json.optObjectOrNull
 import github.xzynine.superislandui.json.optStringOr
 import kotlinx.serialization.json.JsonObject
 
 // 动画文本组件：animTextInfo（独立于 HighlightInfo�?
 data class AnimIconInfo(
+    val type: Int = 0, // 图片类型：0 静态图片（默认）
     val src: String,
     val srcDark: String? = null,
 )
@@ -31,7 +33,12 @@ fun parseAnimTextInfo(json: JsonObject): AnimTextInfo? {
     if (title.isNullOrBlank() && tInfo == null) return null // 至少二选一
 
     return AnimTextInfo(
-        icon = AnimIconInfo(src = src, srcDark = srcDark),
+        icon =
+            AnimIconInfo(
+                type = iconObj.optIntOr("type", 0),
+                src = src,
+                srcDark = srcDark,
+            ),
         title = title,
         content = json.optStringOr("content", "").takeIf { it.isNotBlank() },
         timerInfo = tInfo,
