@@ -32,6 +32,7 @@ import github.xzynine.superislandui.common.AutoFitText
 import github.xzynine.superislandui.common.AutoScrollText
 import github.xzynine.superislandui.currentTimeMillis
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
+import github.xzynine.superislandui.model.components.ActionInfo
 import github.xzynine.superislandui.model.components.MediaSessionData
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
@@ -47,10 +48,24 @@ private val CONTROL_SIZE = 56.dp
 /** 暂停/播放按钮的图标字号。 */
 private val CONTROL_ICON_SIZE = 22.sp
 
+/**
+ * 媒体大岛。
+ *
+ * @param mediaSession 会话数据
+ * @param showControls 是否显示控制区
+ * @param actions 载荷自带的按钮；非空时取代内置的上/播放暂停/下三键
+ * @param picMap 图片键值表
+ * @param onPlayPause 播放/暂停回调
+ * @param onPrevious 上一首回调
+ * @param onNext 下一首回调
+ * @param progressNowMs 外部帧时钟；为空时自建秒级时钟
+ */
 @Composable
 fun MediaIslandCompose(
     mediaSession: MediaSessionData,
     showControls: Boolean = true,
+    actions: List<ActionInfo>? = null,
+    picMap: Map<String, String>? = null,
     onPlayPause: () -> Unit = {},
     onPrevious: () -> Unit = {},
     onNext: () -> Unit = {},
@@ -60,6 +75,8 @@ fun MediaIslandCompose(
         mediaSession = mediaSession,
         progressNowMs = progressNowMs,
         showControls = showControls,
+        actions = actions,
+        picMap = picMap,
         onPlayPause = onPlayPause,
         onPrevious = onPrevious,
         onNext = onNext,
@@ -71,6 +88,8 @@ private fun ExpandedMediaIsland(
     mediaSession: MediaSessionData,
     progressNowMs: Long?,
     showControls: Boolean,
+    actions: List<ActionInfo>?,
+    picMap: Map<String, String>?,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -165,22 +184,29 @@ private fun ExpandedMediaIsland(
             )
         }
 
-        if (!showControls) return@Column
+        // 载荷自带按钮时不受 showControls 影响：那些按钮是通知内容的一部分
+        val hasPayloadActions = !actions.isNullOrEmpty()
+        if (!showControls && !hasPayloadActions) return@Column
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ControlButton(label = "上一首", onClick = onPrevious)
-            ControlButton(
-                label = if (mediaSession.isPlaying) "暂停" else "播放",
-                onClick = onPlayPause,
-                emphasized = true,
-            )
-            ControlButton(label = "下一首", onClick = onNext)
+        if (hasPayloadActions) {
+            // 载荷给了按钮就按载荷渲染，不再叠加内置控制键；ActionCompose 自身贴右
+            ActionCompose(actions, picMap)
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ControlButton(label = "上一首", onClick = onPrevious)
+                ControlButton(
+                    label = if (mediaSession.isPlaying) "暂停" else "播放",
+                    onClick = onPlayPause,
+                    emphasized = true,
+                )
+                ControlButton(label = "下一首", onClick = onNext)
+            }
         }
     }
 }

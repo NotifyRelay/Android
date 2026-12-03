@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +37,7 @@ fun ActionCompose(
     picMap: Map<String, String>? = null,
 ) {
     Row(
+        // 按钮组总在所在行的右端：卡片右侧是操作区，左侧留给内容
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
@@ -125,7 +128,12 @@ private fun ProgressAction(action: ActionInfo) {
     }
 }
 
-/** 文字按钮：圆角胶囊，只有一个，不与其它按钮并用。 */
+/**
+ * 文字按钮：圆角矩形，只有一个，不与其它按钮并用。
+ *
+ * 模板 p047 里文字按钮是右侧的圆角矩形，高度与圆形按钮一致、宽度随文案伸缩，
+ * 圆角取高度的一半形成胶囊端，而不是正圆。
+ */
 @Composable
 private fun TextAction(action: ActionInfo) {
     val bg =
@@ -138,18 +146,25 @@ private fun TextAction(action: ActionInfo) {
         Box(
             modifier =
                 Modifier
-                    .clip(CircleShape)
+                    .height(ACTION_SIZE)
+                    // 圆角取高度的一半：两端呈半圆，整体是圆角矩形而非正圆
+                    .clip(RoundedCornerShape(ACTION_SIZE / 2))
                     .background(bg)
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .padding(horizontal = TEXT_ACTION_HORIZONTAL_PADDING),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = it,
                 color = Color(ColorUtils.parseColor(action.actionTitleColor) ?: 0xFFFFFFFF.toInt()),
-                fontSize = 15.sp,
+                fontSize = 17.sp,
+                maxLines = 1,
             )
         }
     }
 }
+
+/** 文字按钮左右内边距。 */
+private val TEXT_ACTION_HORIZONTAL_PADDING = 24.dp
 
 /** 圆形按钮边长。 */
 private val ACTION_SIZE = 56.dp

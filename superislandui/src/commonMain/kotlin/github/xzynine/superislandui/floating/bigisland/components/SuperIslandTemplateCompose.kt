@@ -82,13 +82,16 @@ fun SuperIslandTemplateCompose(
                 paramV2.business == "media" -> {
                     // 按展示内容记忆：本组件会随宿主重组重建会话对象，
                     // 逐次新建会让下游以对象为键的进度时钟反复重启
+                    // 标题/正文优先取载荷文本，其次退回焦点文本组件的字段
+                    val mediaTitle = fallbackTitle ?: paramV2.baseInfo?.title ?: paramV2.highlightInfo?.title
+                    val mediaText = fallbackContent ?: paramV2.baseInfo?.content ?: paramV2.chatInfo?.content
                     val mediaSession =
-                        remember(mediaAppName, fallbackTitle, fallbackContent, picMap, mediaProgress) {
+                        remember(mediaAppName, mediaTitle, mediaText, picMap, mediaProgress) {
                             MediaSessionData(
                                 packageName = mediaAppName.orEmpty(),
                                 appName = mediaAppName,
-                                title = fallbackTitle.orEmpty(),
-                                text = fallbackContent.orEmpty(),
+                                title = mediaTitle.orEmpty(),
+                                text = mediaText.orEmpty(),
                                 coverUrl = picMap?.get(COVER_PIC_KEY) ?: picMap?.values?.firstOrNull(),
                                 deviceName = mediaAppName.orEmpty(),
                                 positionMs = mediaProgress?.positionMs,
@@ -100,6 +103,9 @@ fun SuperIslandTemplateCompose(
                     MediaIslandCompose(
                         mediaSession = mediaSession,
                         showControls = mediaControlsVisible,
+                        // 载荷自带的按钮优先于内置的三个控制键
+                        actions = paramV2.actions,
+                        picMap = picMap,
                         onPlayPause = onPlayPause,
                         onPrevious = onPrevious,
                         onNext = onNext,
@@ -278,7 +284,9 @@ private fun TemplateCompose(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(modifier = Modifier.weight(1f)) {
+                // 文本类组件占满剩余宽度；只有识别图形时它自己就是整行内容，不能再撑满
+                val contentModifier = if (hasPrimaryContent) Modifier.weight(1f) else Modifier
+                Box(modifier = contentModifier) {
                     when {
                         paramV2.baseInfo != null -> BaseInfoCompose(paramV2.baseInfo, picMap)
                         paramV2.chatInfo != null -> ChatInfoCompose(paramV2, picMap)

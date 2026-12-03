@@ -30,5 +30,5 @@
 | `BaseInfo` / `ChatInfo` / `HighlightInfo` / `HintInfo` / `PicInfo` | 模板数据模型 |
 | `ActionInfo` / `AnimTextInfo` / `MediaSessionData` / `MultiProgressInfo` / `ProgressInfo` / `TextButton` / `TimerInfo` | 组件数据模型 |
 | `BigIslandArea` / `ACompose` / `BCompose` / `BigIslandCollapsedCompose` | 小岛与折叠态渲染：A 贴左、B 贴右的定高胶囊，文本经 `SummaryTextRow` 单行横排，强调色取 `param_island.highlightColor` |
-| `bigisland/components/*Compose` | 大岛 14 个具体组件渲染：留白由根布局给 18dp，主文本 20sp、次要 14sp；按钮分圆形/进度/文字三类 |
+| `bigisland/components/*Compose` | 大岛 14 个具体组件渲染：留白由根布局给 18dp，主文本 20sp、次要 14sp；按钮按 `type` 分圆形/进度/圆角矩形文字三类 |
 | `SuperIslandComposeRoot` | 卡片表面：深灰 `#383838`、圆角 36dp、18dp 留白；识别图形按 `picInfo.type` 取 24/44/64dp |
