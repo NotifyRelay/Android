@@ -3,9 +3,9 @@ package com.xzyht.notifyrelay.feature.media
 import android.content.Context
 import com.xzyht.notifyrelay.feature.notification.superisland.media.MediaCapsulePresenter
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
-import github.xzynine.superislandui.diff.DiffSystem
-import github.xzynine.superislandui.model.components.MediaProgress
-import github.xzynine.superislandui.model.components.MediaSessionData
+import github.xzynine.superislandui.model.component.MediaProgress
+import github.xzynine.superislandui.model.component.MediaSessionData
+import github.xzynine.superislandui.support.DiffSystem
 import notifyrelay.domain.feature.media.MediaSessionSnapshot
 
 /**

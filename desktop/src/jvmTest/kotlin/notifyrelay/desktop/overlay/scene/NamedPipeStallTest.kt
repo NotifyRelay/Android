@@ -220,12 +220,13 @@ class NamedPipeStallTest {
         /**
          * 供帧读取的原生缓冲。
          *
-         * 服务端直接从该地址写出像素，不复制到 Java 堆，
-         * 因此这里必须先分配一块真实可写内存。
+         * 服务端直接从该地址写出像素，不复制到 Java 堆，因此必须先分配真实可写内存。
+         * 本对象必须被强引用持有：只保存地址时 [Memory] 可被 GC 回收并释放原生块，
+         * 后续写帧会落到已释放的地址上，表现为「订阅成立却推不出任何一帧」。
          */
-        private val payloadAddress: Long =
-            Memory((FRAME_WIDTH * FRAME_HEIGHT * 4).toLong())
-                .also { it.clear() }
-                .let { Pointer.nativeValue(it) }
+        private val payloadMemory: Memory = Memory((FRAME_WIDTH * FRAME_HEIGHT * 4).toLong()).also { it.clear() }
+
+        /** 像素缓冲的原生地址；生命周期由 [payloadMemory] 保证。 */
+        private val payloadAddress: Long = Pointer.nativeValue(payloadMemory)
     }
 }

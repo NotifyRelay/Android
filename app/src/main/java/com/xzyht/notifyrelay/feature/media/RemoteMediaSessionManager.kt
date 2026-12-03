@@ -7,7 +7,7 @@ import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingRe
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.ProtocolSender
-import github.xzynine.superislandui.model.components.MediaSessionData
+import github.xzynine.superislandui.model.component.MediaSessionData
 import io.github.miuzarte.scrcpyforandroid.services.AudioForwardingService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -12,15 +12,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
-import github.xzynine.superislandui.common.LocalSuperIslandReceivedAtMs
-import github.xzynine.superislandui.floating.bigisland.components.SuperIslandTemplateCompose
-import github.xzynine.superislandui.floating.common.SuperIslandExpandableCard
-import github.xzynine.superislandui.floating.common.parseIslandColor
-import github.xzynine.superislandui.floating.common.superIslandCardColor
-import github.xzynine.superislandui.floating.smallisland.compose.BigIslandCollapsedCompose
-import github.xzynine.superislandui.floating.smallisland.compose.collapsedCapsuleColor
 import github.xzynine.superislandui.model.core.ParamV2
 import github.xzynine.superislandui.model.core.parseParamV2
+import github.xzynine.superislandui.support.LocalSuperIslandReceivedAtMs
+import github.xzynine.superislandui.ui.bigisland.SuperIslandTemplateCompose
+import github.xzynine.superislandui.ui.common.SUPER_ISLAND_CARD_CORNER_RADIUS
+import github.xzynine.superislandui.ui.common.SuperIslandExpandableCard
+import github.xzynine.superislandui.ui.common.parseIslandColor
+import github.xzynine.superislandui.ui.common.superIslandCardColor
+import github.xzynine.superislandui.ui.smallisland.BigIslandCollapsedCompose
+import github.xzynine.superislandui.ui.smallisland.collapsedCapsuleColor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -100,6 +101,7 @@ internal fun SuperIslandCard(
             backgroundPic = bgInfo?.picBg,
             backgroundPicMap = entry.pics,
             backgroundPicRightSide = bgInfo?.type == BG_INFO_TYPE_RIGHT,
+            expandedCornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
             showBorder = false,
             showShadow = false,
             expandedContent = { ExpandedSuperIslandCard(entry, paramV2) },

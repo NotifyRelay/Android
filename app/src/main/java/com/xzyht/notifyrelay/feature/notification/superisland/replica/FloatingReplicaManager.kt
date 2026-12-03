@@ -10,7 +10,7 @@ import com.xzyht.notifyrelay.feature.notification.superisland.list.FloatingRepli
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
-import github.xzynine.superislandui.model.components.MediaProgress
+import github.xzynine.superislandui.model.component.MediaProgress
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.notification.superisland.list.SuperIslandListManager
 import notifyrelay.domain.feature.notification.superisland.replica.runReplicaCatching

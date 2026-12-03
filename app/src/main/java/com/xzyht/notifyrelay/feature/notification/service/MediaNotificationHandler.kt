@@ -10,7 +10,7 @@ import com.xzyht.notifyrelay.feature.media.service.MediaSessionMonitorService
 import com.xzyht.notifyrelay.feature.notification.superisland.media.MediaCapsulePresenter
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
 import com.xzyht.notifyrelay.sync.builder.MediaMessageBuilder
-import github.xzynine.superislandui.model.components.MediaProgress
+import github.xzynine.superislandui.model.component.MediaProgress
 import notifyrelay.base.log.Logger
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap

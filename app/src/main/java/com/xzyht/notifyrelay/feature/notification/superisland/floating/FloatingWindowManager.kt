@@ -4,7 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
-import github.xzynine.superislandui.model.components.MediaProgress
+import github.xzynine.superislandui.model.component.MediaProgress
 import github.xzynine.superislandui.model.core.ParamV2
 import notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
 import java.util.concurrent.ConcurrentHashMap

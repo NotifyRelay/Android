@@ -7,7 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator.NOTIFICATION_CHANNEL_ID
-import github.xzynine.superislandui.common.CapsuleScrollManager
+import github.xzynine.superislandui.support.CapsuleScrollManager
 import notifyrelay.base.log.Logger
 
 /**
