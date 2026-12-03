@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.R
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -148,7 +147,7 @@ object LiveUpdatesNotificationManager {
         }
 
         // 验证规范信息注入开关状态，确保至少有一种开启
-        SuperIslandConfigUtils.validateSpecInjectionSwitches(appContext)
+        SuperIslandConfigUtils.validateSpecInjectionSwitches()
 
         // 检查是否可以使用Live Updates，但即使不可用也继续尝试发送通知
         if (!canUseLiveUpdates()) {
@@ -172,7 +171,7 @@ object LiveUpdatesNotificationManager {
     ): Notification? {
         // 检查浮窗功能是否开启；列表模式（浮窗关闭时）也需要点击意图用于切换。
         // 判定统一走 SuperIslandConfigUtils.needClickIntent（D3：唯一判定处）
-        val needClickIntent = SuperIslandConfigUtils.needClickIntent(appContext)
+        val needClickIntent = SuperIslandConfigUtils.needClickIntent()
 
         // 创建删除意图，用于处理用户移除通知时关闭浮窗
         val deleteIntent =
@@ -203,7 +202,7 @@ object LiveUpdatesNotificationManager {
             buildBaseNotification()
                 .setContentTitle(title ?: appName ?: "超级岛通知")
                 .setContentText(text ?: "未知")
-                .setSmallIcon(R.drawable.stat_notify_more)
+                .setSmallIcon(android.R.drawable.stat_notify_more)
 
         // 在浮窗或列表模式下设置删除意图和点击意图
         if (needClickIntent) {
@@ -406,7 +405,7 @@ object LiveUpdatesNotificationManager {
             val canPostPromotedNotificationsMethod = notificationManager.javaClass.getMethod("canPostPromotedNotifications")
             val result = canPostPromotedNotificationsMethod.invoke(notificationManager) as Boolean
             return result
-        } catch (e: NoSuchMethodException) {
+        } catch (_: NoSuchMethodException) {
             Logger.w(TAG, "canUseLiveUpdates: 未找到canPostPromotedNotifications方法 - 设备可能不支持Live Updates")
             // 方法不存在，可能设备不支持，返回false
             return false
@@ -449,8 +448,7 @@ object LiveUpdatesNotificationManager {
             paramV2Raw = paramV2Raw,
             picMap = picMap,
             title = paramV2?.baseInfo?.title,
-            text = paramV2?.baseInfo?.content,
-            isSuperIslandSpecInjectionEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled(appContext),
+            isSuperIslandSpecInjectionEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled(),
         )
     }
 }

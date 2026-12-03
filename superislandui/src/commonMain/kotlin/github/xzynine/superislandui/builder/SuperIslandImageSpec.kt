@@ -20,9 +20,6 @@ object SuperIslandImageSpec {
     /** 单个通知图片数量上限 */
     const val MAX_IMAGE_COUNT = 10
 
-    /** 最小宽高比（1:1） */
-    const val MIN_ASPECT_RATIO = 1.0f
-
     /** 最大宽高比（16:9） */
     const val MAX_ASPECT_RATIO = 16.0f / 9.0f
 
@@ -114,13 +111,4 @@ object SuperIslandImageSpec {
         width: Int,
         height: Int,
     ): Float = if (width <= 0 || height <= 0) 0f else maxOf(width, height).toFloat() / minOf(width, height)
-
-    /** 是否满足宽高比（1:1 ~ 16:9） */
-    fun isAspectRatioValid(
-        width: Int,
-        height: Int,
-    ): Boolean {
-        val ratio = aspectRatio(width, height)
-        return ratio >= MIN_ASPECT_RATIO - 0.01f && ratio <= MAX_ASPECT_RATIO + 0.01f
-    }
 }

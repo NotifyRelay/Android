@@ -17,6 +17,7 @@ import notifyrelay.base.util.PermissionHelper
 import notifyrelay.domain.feature.notification.chat.ChatMemory
 import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 远程通知处理管线（单条通知级别，不负责网络收发）。
@@ -40,10 +41,10 @@ object NotificationProcessor {
         input: NotificationInput,
         notificationCallbacks: Collection<(String) -> Unit>,
     ) {
-        val (header, data, remoteUuid) = input
+        val (_, data, remoteUuid) = input
 
         // data 已由 ProtocolRouter 解密为明文，直接处理；返回值为落库记录与已入库检定结果
-        val inbound = handleJsonLevel(context, manager, header, data, remoteUuid)
+        val inbound = handleJsonLevel(context, data, remoteUuid)
 
         // 已入库检定：命中则跳过复刻到系统通知中心（历史与聊天记忆照常）
         if (inbound == null) {
@@ -72,8 +73,6 @@ object NotificationProcessor {
      */
     private fun handleJsonLevel(
         context: Context,
-        manager: DeviceConnectionManager,
-        header: String?,
         decrypted: String,
         remoteUuid: String?,
     ): InboundNotificationProcessor.InboundResult? {
@@ -84,7 +83,7 @@ object NotificationProcessor {
                     InboundNotificationProcessor.process(decrypted, remoteUuid)
                 }
             if (result != null) {
-                NotificationRepository.notifyHistoryChanged(remoteUuid, context)
+                NotificationRepository.notifyHistoryChanged()
                 NotificationRepository.scanDeviceList(context)
             }
             result
@@ -119,7 +118,6 @@ object NotificationProcessor {
                         val sourceDevice = manager.lookupDevice(remoteUuid)
                         if (sourceDevice != null) {
                             IconSyncManager.checkAndSyncIcon(
-                                context,
                                 result.mappedPkg,
                                 manager,
                                 sourceDevice,
@@ -150,7 +148,7 @@ object NotificationProcessor {
         scope.launch {
             try {
                 val waitMs = 15_000L
-                delay(waitMs)
+                delay(waitMs.milliseconds)
 
                 val localDevice = InboundNotificationProcessor.localDevice()
                 val localList = NotificationRepository.getNotificationsByDevice(localDevice)
@@ -170,7 +168,7 @@ object NotificationProcessor {
                     val placeholderStillExists =
                         try {
                             BackendRemoteFilter.isPlaceholderPresent(result.title, result.text, result.mappedPkg)
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             true
                         }
 

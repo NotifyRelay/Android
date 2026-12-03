@@ -44,10 +44,8 @@ class DeviceEventCallbackHandler(
     /** TCP 扫描发现：core 已完成自身过滤/名称解码/状态登记，平台端仅触发一次快照刷新。 */
     fun handleDiscovered(
         remoteUuid: String,
-        nameB64: String,
         port: Int,
         battery: Int,
-        deviceType: String,
         remoteIp: String,
     ) {
         try {
@@ -75,11 +73,8 @@ class DeviceEventCallbackHandler(
         host.triggerDeviceListRefresh()
     }
 
-    /** TCP 连接建立：回填连接来源 IP 并刷新快照。 */
-    fun handleConnected(
-        uuidStr: String,
-        ip: String,
-    ) {
+    /** TCP 连接建立：刷新快照。 */
+    fun handleConnected(uuidStr: String) {
         if (uuidStr == host.localUuid) return
         host.triggerDeviceListRefresh()
     }

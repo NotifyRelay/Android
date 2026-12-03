@@ -41,7 +41,7 @@ internal object DesktopAudioRemoteHandler {
             Logger.w(TAG, "scrcpy 模式下对端请求本机推送音频，桌面端暂不支持采集本机声音")
         }
         // 回执拒绝，避免对端等待超时
-        replyAudioResponse(root, accepted = false)
+        replyAudioResponse(root)
     }
 
     /** 对端对本机 audioRequest 的回执。 */
@@ -115,19 +115,15 @@ internal object DesktopAudioRemoteHandler {
     }
 
     /** 回 audioResponse 给请求方。 */
-    private fun replyAudioResponse(
-        root: JsonObject,
-        accepted: Boolean,
-    ) {
+    private fun replyAudioResponse(root: JsonObject) {
         val host = DataLayerDesktop.callbackHost() ?: return
         val fromUuid = (root["fromUuid"] as? JsonPrimitive)?.jsonPrimitive?.content.orEmpty()
         val device = DataLayerDesktop.findOnlineDevice(fromUuid) ?: return
-        val result = if (accepted) "accepted" else "rejected"
         runCatching {
             host.sendDataMessage(
                 device,
                 "DATA_MEDIA_CONTROL",
-                """{"type":"MEDIA_CONTROL","action":"audioResponse","result":""" + result + "\"}",
+                """{"type":"MEDIA_CONTROL","action":"audioResponse","result":"rejected"}""",
             )
         }
     }

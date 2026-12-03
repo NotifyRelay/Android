@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.sync.builder
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.SendGateway
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +60,7 @@ object SuperIslandMessageBuilder {
                                         processedPics[k] = v
                                     }
                                 } else {
-                                    val uri = Uri.parse(v)
+                                    val uri = v.toUri()
                                     context.contentResolver.openInputStream(uri)?.use { input ->
                                         val bytes = input.readBytes()
                                         val mime =
@@ -80,7 +80,7 @@ object SuperIslandMessageBuilder {
                             // 非本地资源（如 http:// 或 已经是 base64 字符串），保持原样
                             processedPics[k] = v
                         }
-                    } catch (e: Exception) {
+                    } catch (_: Exception) {
                         processedPics[k] = v
                     }
                 }
@@ -148,7 +148,6 @@ object SuperIslandMessageBuilder {
      * 发送超级岛终止事件：当本地确认没有该超级岛通知时调用。
      */
     fun sendSuperIslandEnd(
-        context: Context,
         superPkg: String,
         appName: String?,
         time: Long,

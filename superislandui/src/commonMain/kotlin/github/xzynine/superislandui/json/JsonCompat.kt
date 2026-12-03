@@ -106,13 +106,6 @@ fun JsonObjectBuilder.putOpt(
 
 fun JsonObjectBuilder.putOpt(
     key: String,
-    value: Long?,
-) {
-    if (value != null) put(key, value)
-}
-
-fun JsonObjectBuilder.putOpt(
-    key: String,
     value: Boolean?,
 ) {
     if (value != null) put(key, value)

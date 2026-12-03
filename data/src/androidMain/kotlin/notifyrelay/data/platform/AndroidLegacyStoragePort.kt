@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
+import androidx.core.graphics.createBitmap
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.AppListHelper
 import java.io.ByteArrayOutputStream
@@ -50,7 +51,7 @@ class AndroidLegacyStoragePort(
                             } else {
                                 val width = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
                                 val height = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 96
-                                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { created ->
+                                createBitmap(width, height).also { created ->
                                     val canvas = Canvas(created)
                                     drawable.setBounds(0, 0, width, height)
                                     drawable.draw(canvas)

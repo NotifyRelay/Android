@@ -12,12 +12,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,11 +27,11 @@ import notifyrelay.domain.feature.device.service.contract.DevicePairingPort
 import notifyrelay.shared.feature.device.pairing.LocalPairingDependencies
 import notifyrelay.shared.feature.device.pairing.PairingViewModel
 import notifyrelay.shared.ui.common.AppDialog
-import notifyrelay.shared.ui.dialog.PairingCodeInputField
-import notifyrelay.shared.ui.dialog.PairingMode
+import notifyrelay.shared.ui.port.LocalClipboardPort
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 构造 [PairingViewModel]，注入核心端口与握手等待器。 */
 @Composable
@@ -64,7 +61,6 @@ fun PairingCodeDialog(
     mode: PairingMode,
     deviceManager: DevicePairingPort,
     targetDevice: DeviceInfo? = null,
-    pairingCode: String = "",
     show: Boolean,
     onDismiss: () -> Unit,
     onPairingComplete: (success: Boolean, message: String) -> Unit = { _, _ -> },
@@ -77,8 +73,7 @@ fun PairingCodeDialog(
     val colorScheme = MiuixTheme.colorScheme
 
     if (mode == PairingMode.CLIENT_MODE) {
-        val clipboardManager = LocalClipboardManager.current
-        val scope = rememberCoroutineScope()
+        val clipboardPort = LocalClipboardPort.current
         val displayCode =
             remember {
                 viewModel.ensureDisplayCode()
@@ -86,7 +81,7 @@ fun PairingCodeDialog(
 
         LaunchedEffect(show) {
             if (show && targetDevice != null) {
-                delay(500)
+                delay(500.milliseconds)
                 val battery = deps.batteryProvider()
                 viewModel.startClientPairing(targetDevice, battery) { success, message ->
                     onPairingComplete(success, message)
@@ -125,7 +120,7 @@ fun PairingCodeDialog(
                     TextButton(
                         text = "点击复制",
                         onClick = {
-                            displayCode?.let { clipboardManager.setText(AnnotatedString(it)) }
+                            displayCode?.let { clipboardPort.copyText("配对码", it) }
                         },
                     )
                     Spacer(modifier = Modifier.height(8.dp))

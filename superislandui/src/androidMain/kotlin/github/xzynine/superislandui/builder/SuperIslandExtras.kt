@@ -20,7 +20,6 @@ object SuperIslandExtras {
     const val KEY_ISLAND_FIRST_FLOAT = SuperIslandExtrasCore.KEY_ISLAND_FIRST_FLOAT
     const val KEY_ENABLE_FLOAT = SuperIslandExtrasCore.KEY_ENABLE_FLOAT
     const val PIC_KEY_PREFIX = SuperIslandExtrasCore.PIC_KEY_PREFIX
-    const val ACTION_KEY_PREFIX = SuperIslandExtrasCore.ACTION_KEY_PREFIX
 
     /**
      * 写入图片资源：仅接受 `miui.focus.pic_` 前缀的 key，同时写入独立 extra 与 [KEY_PICS] Bundle。

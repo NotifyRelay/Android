@@ -9,13 +9,6 @@ object ScrcpyDefaults {
     const val EVENT_LOG_LINES = 512
     const val ADB_PORT = 5555
 
-    // 设备与配对
-    const val QUICK_CONNECT_INPUT = ""
-
-    const val PAIR_HOST = ""
-    const val PAIR_PORT = ""
-    const val PAIR_CODE = ""
-
     // 音频与视频
     const val AUDIO_ENABLED = true
     const val AUDIO_CODEC = "opus"
@@ -32,7 +25,6 @@ object ScrcpyDefaults {
     const val VIDEO_CODEC = "h264"
     const val VIDEO_ENCODER = ""
     const val VIDEO_CODEC_OPTION = ""
-    const val VIDEO_BIT_RATE_MBPS = 8f
     const val VIDEO_BIT_RATE_INPUT = "8.0"
 
     const val TURN_SCREEN_OFF = false
@@ -73,7 +65,6 @@ object ScrcpyDefaults {
         "more:1,pip:0,ime:0,app_switch:1,home:0,back:1,menu:0,notification:0,volume_up:0,volume_down:0,volume_mute:0,power:0,screenshot:0"
 
     // scrcpy-server 与 adb
-    const val CUSTOM_SERVER_URI = ""
     const val SERVER_REMOTE_PATH = "/data/local/tmp/scrcpy-server.jar"
     const val SERVER_REMOTE_PATH_INPUT = ""
 

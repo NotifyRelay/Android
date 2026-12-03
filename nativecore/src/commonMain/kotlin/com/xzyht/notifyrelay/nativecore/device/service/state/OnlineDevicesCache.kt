@@ -33,13 +33,13 @@ open class OnlineDevicesCache : OnlineDevicesCachePort {
     private var lastOnlineDevices: List<OnlineDeviceRecord> = emptyList()
 
     override fun update(
-        deviceMap: Map<String, Pair<DeviceInfo, Boolean>>,
+        devices: Map<String, Pair<DeviceInfo, Boolean>>,
         addressable: List<DeviceSnapshot>,
     ) {
         try {
             val onlineDevices =
                 addressable.mapNotNull { snapshot ->
-                    val info = deviceMap[snapshot.uuid]?.first ?: return@mapNotNull null
+                    val info = devices[snapshot.uuid]?.first ?: return@mapNotNull null
                     OnlineDeviceRecord(
                         uuid = info.uuid,
                         displayName = info.displayName,

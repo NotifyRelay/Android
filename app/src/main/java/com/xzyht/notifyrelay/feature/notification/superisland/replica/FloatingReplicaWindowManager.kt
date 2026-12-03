@@ -69,7 +69,7 @@ object FloatingReplicaWindowManager {
 
     fun getFloatingWindowManager(): FloatingWindowManager = floatingWindowManager
 
-    private fun isFloatingWindowEnabled(context: Context): Boolean = SuperIslandConfigUtils.isFloatingWindowEnabled(context)
+    private fun isFloatingWindowEnabled(): Boolean = SuperIslandConfigUtils.isFloatingWindowEnabled()
 
     private fun canShowOverlay(context: Context): Boolean = PermissionHelper.checkOverlayPermission(context)
 
@@ -89,7 +89,7 @@ object FloatingReplicaWindowManager {
         contentKey: String? = null,
     ) {
         runReplicaCatching(TAG, "显示浮窗") {
-            if (!isFloatingWindowEnabled(context)) {
+            if (!isFloatingWindowEnabled()) {
                 Logger.i(TAG, "超级岛: 浮窗功能已关闭，不创建浮窗, sourceId=${content.sourceId}")
                 return@runReplicaCatching
             }
@@ -178,8 +178,8 @@ object FloatingReplicaWindowManager {
         content: ReplicaDisplayContent,
     ) {
         val sourceId = content.sourceId
-        if (!isFloatingWindowEnabled(context)) {
-            if (SuperIslandConfigUtils.isNotificationListMode(context)) {
+        if (!isFloatingWindowEnabled()) {
+            if (SuperIslandConfigUtils.isNotificationListMode()) {
                 FloatingReplicaListModeManager.switchNotificationInList(context.applicationContext)
             } else {
                 Logger.i(TAG, "超级岛: 浮窗功能已关闭，不处理浮窗状态切换, sourceId=$sourceId")

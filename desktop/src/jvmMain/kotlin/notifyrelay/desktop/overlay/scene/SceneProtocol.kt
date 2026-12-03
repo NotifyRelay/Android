@@ -19,9 +19,6 @@ internal const val SCENE_PROTOCOL_VERSION = 1
 /** 命令管道名：会话报文与场景文档均经此传输。 */
 internal const val SCENE_PIPE_NAME = "NotifyRelayGamebarScene"
 
-/** 心跳发送间隔（毫秒）。 */
-internal const val SCENE_PING_INTERVAL_MS = 2_000L
-
 /** 心跳判定超时（毫秒）：超过此时长未收到对端信号即判失效。 */
 internal const val SCENE_HEARTBEAT_TIMEOUT_MS = 6_000L
 

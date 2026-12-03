@@ -119,9 +119,6 @@ class DeviceSnapshotStore(
             it.online && it.paired && it.ip.isNotBlank() && it.ip != "0.0.0.0"
         }
 
-    /** 指定设备是否已配对（core 判定）。 */
-    fun isPaired(uuid: String): Boolean = projection[uuid]?.paired == true
-
     /** 指定设备的设备类型（core 不落库，可能为空）。 */
     fun deviceType(uuid: String): String? = projection[uuid]?.deviceType?.takeIf { it.isNotBlank() && it != DeviceSnapshot.UNKNOWN_DEVICE_TYPE }
 

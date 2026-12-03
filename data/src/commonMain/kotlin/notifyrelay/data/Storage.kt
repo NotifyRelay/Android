@@ -73,12 +73,6 @@ object Storage {
         prefsType: PrefsType = PrefsType.GENERAL,
     ) = runBlockingCommon { core().putBoolean(key, value, prefsType) }
 
-    /** 批量写入布尔值。 */
-    fun putBooleans(
-        values: Map<String, Boolean>,
-        prefsType: PrefsType = PrefsType.GENERAL,
-    ) = runBlockingCommon { core().putBooleans(values, prefsType) }
-
     /** 读取整数，键不存在时返回 [default]。 */
     fun getInt(
         key: String,
@@ -120,18 +114,6 @@ object Storage {
         value: Long,
         prefsType: PrefsType = PrefsType.GENERAL,
     ) = runBlockingCommon { core().putLong(key, value, prefsType) }
-
-    /** 批量写入字符串键值对。 */
-    fun putStrings(
-        values: Map<String, String>,
-        prefsType: PrefsType = PrefsType.GENERAL,
-    ) = runBlockingCommon { core().putStrings(values, prefsType) }
-
-    /** 批量写入整数键值对。 */
-    fun putInts(
-        values: Map<String, Int>,
-        prefsType: PrefsType = PrefsType.GENERAL,
-    ) = runBlockingCommon { core().putInts(values, prefsType) }
 
     /** 读取字符串集合，键不存在或内容无法解析时返回 [default]。 */
     fun getStringSet(

@@ -29,8 +29,8 @@ data class BigIslandArea(
 
 fun parseBigIslandArea(
     json: JsonObject?,
-    picFunction: String?,
-    aodPic: String?,
+    picFunction: String? = null,
+    aodPic: String? = null,
 ): BigIslandArea? {
     if (json == null) return null
 

@@ -21,7 +21,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.shared.ui.port.LocalImageDecodePort
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
@@ -36,7 +35,6 @@ fun SuperIslandHistoryImage(
     imageKey: String,
     data: String,
     modifier: Modifier = Modifier,
-    viewModel: AppIconViewModel = appIconViewModel(),
 ) {
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
@@ -107,7 +105,7 @@ fun rememberAppIconBitmap(packageName: String?): ImageBitmap? {
                 value = null
                 return@produceState
             }
-            val cached = viewModel.externalIcon(target) { value = it }
+            viewModel.externalIcon(target) { value = it }
             if (value != null) return@produceState
             viewModel.iconWithAutoRequest(target) { value = it }
         }
@@ -129,7 +127,7 @@ fun rememberAppIconBitmap(packageName: String?): ImageBitmap? {
  * @returns 图标位图；两者都不可得时为 null，由 [SuperIslandAppIcon] 画占位。
  */
 @Composable
-fun SuperIslandHistoryIcon(
+fun superIslandHistoryIcon(
     entry: SuperIslandHistoryEntry?,
     packageName: String?,
     packageIcons: Map<String, Pair<String, ImageBitmap?>>,

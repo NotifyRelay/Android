@@ -1,15 +1,12 @@
 package com.xzyht.notifyrelay.feature.device.model
 
-import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.sync.notification.data.NotificationRecordDto
 
-class NotificationRecordStore private constructor(
-    private val context: Context,
-) {
+class NotificationRecordStore private constructor() {
     // 数据库仓库实例
     private val repository = DatabaseRepository.getInstance()
 
@@ -72,34 +69,13 @@ class NotificationRecordStore private constructor(
             .sortedByDescending { it.time }
     }
 
-    suspend fun deleteByKey(
-        key: String,
-        device: String,
-    ) {
-        // 直接调用数据库删除方法，key是唯一的，不需要设备参数
-        repository.deleteNotificationByKey(key)
-    }
-
-    suspend fun clearByDevice(device: String) {
-        val deviceUuid = if (device == "local") "本机" else device
-        repository.deleteNotificationsByDevice(deviceUuid)
-    }
-
-    suspend fun deleteByPackageAndDevice(
-        packageName: String,
-        device: String,
-    ) {
-        val deviceUuid = if (device == "local") "本机" else device
-        repository.deleteNotificationsByPackageAndDevice(packageName, deviceUuid)
-    }
-
     companion object {
         @Volatile
         private var instance: NotificationRecordStore? = null
 
-        fun getInstance(context: Context): NotificationRecordStore =
+        fun getInstance(): NotificationRecordStore =
             instance ?: synchronized(this) {
-                instance ?: NotificationRecordStore(context.applicationContext).also { instance = it }
+                instance ?: NotificationRecordStore().also { instance = it }
             }
     }
 }

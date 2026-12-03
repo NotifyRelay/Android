@@ -35,7 +35,6 @@ import kotlin.coroutines.coroutineContext
  */
 object AppListSyncManagerCore {
     private const val TAG = "AppListSyncManager"
-    private const val REQ_TIMEOUT = 15000L
     private const val DEFAULT_PORT = 23333
     private const val SCOPE_USER = "user"
 
@@ -45,12 +44,6 @@ object AppListSyncManagerCore {
     /** 按设备 uuid 跟踪的在途同步任务；设备被移除时按 uuid 取消。 */
     private val deviceJobs = mutableMapOf<String, MutableList<Job>>()
     private val jobsLock = Mutex()
-
-    /** 取消指定设备的全部在途同步任务。 */
-    suspend fun cancelForDevice(deviceUuid: String) {
-        val jobs = jobsLock.withLock { deviceJobs.remove(deviceUuid) }
-        jobs?.forEach { it.cancel() }
-    }
 
     /** 在协程内部登记自身 Job，完成时移除。 */
     private suspend fun trackCurrentJob(deviceUuid: String) {
@@ -76,7 +69,7 @@ object AppListSyncManagerCore {
         scope: String = SCOPE_USER,
     ) {
         val message = NativeCore.appSyncBuildApplistRequest(scope, System.currentTimeMillis())
-        ProtocolSender.sendEncrypted(deviceManager, targetDevice, message.header, message.payload, REQ_TIMEOUT)
+        ProtocolSender.sendEncrypted(deviceManager, targetDevice, message.header, message.payload)
     }
 
     /**
@@ -116,7 +109,7 @@ object AppListSyncManagerCore {
                         put("time", JsonPrimitive(System.currentTimeMillis()))
                     },
                 )
-            ProtocolSender.sendEncrypted(deviceManager, sourceDevice, "DATA_APP_LIST_RESPONSE", raw, REQ_TIMEOUT)
+            ProtocolSender.sendEncrypted(deviceManager, sourceDevice, "DATA_APP_LIST_RESPONSE", raw)
             Logger.d(TAG, "已响应应用列表：" + sourceDevice.displayName + "，共" + appArray.size + "项")
         } catch (e: IllegalArgumentException) {
             Logger.e(TAG, "处理应用列表请求失败", e)
@@ -202,7 +195,7 @@ object AppListSyncManagerCore {
                 .jsonObject[field]
                 ?.jsonPrimitive
                 ?.content
-        } catch (e: IllegalArgumentException) {
+        } catch (_: IllegalArgumentException) {
             null
         }
 }

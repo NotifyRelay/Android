@@ -35,7 +35,7 @@ class AndroidAppIconCodecPort(
                     drawable.toBitmapOrDefault(96)
                 }
             bitmap.toPngByteArray()
-        } catch (e: android.content.pm.PackageManager.NameNotFoundException) {
+        } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
             null
         }
     }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,19 +35,17 @@ import github.xzynine.superislandui.model.components.MediaSessionData
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val COVER_SIZE = 80
 
 @Composable
 fun MediaIslandCompose(
     mediaSession: MediaSessionData,
-    isExpanded: Boolean = true,
     showControls: Boolean = true,
-    onCollapse: () -> Unit = {},
     onPlayPause: () -> Unit = {},
     onPrevious: () -> Unit = {},
     onNext: () -> Unit = {},
-    onClose: () -> Unit = {},
     progressNowMs: Long? = null,
 ) {
     ExpandedMediaIsland(
@@ -58,7 +55,6 @@ fun MediaIslandCompose(
         onPlayPause = onPlayPause,
         onPrevious = onPrevious,
         onNext = onNext,
-        onClose = onClose,
     )
 }
 
@@ -70,7 +66,6 @@ private fun ExpandedMediaIsland(
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onClose: () -> Unit,
 ) {
     Column(
         modifier =
@@ -248,7 +243,7 @@ private fun rememberMediaProgressClock(
         if (!advancing) return@LaunchedEffect
         while (true) {
             nowState.longValue = currentTimeMillis()
-            delay(1_000L)
+            delay(1_000L.milliseconds)
         }
     }
     return nowState.longValue

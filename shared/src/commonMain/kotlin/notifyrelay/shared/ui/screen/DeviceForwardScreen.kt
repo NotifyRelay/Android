@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.dp
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.pages.RemoteAppsPage
-import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
 import notifyrelay.shared.ui.viewmodel.DevicePortsViewModel
 import notifyrelay.shared.ui.viewmodel.RemoteFilterViewModel
 import notifyrelay.shared.ui.viewmodel.devicePortsViewModel

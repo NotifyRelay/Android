@@ -4,9 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
-import android.net.Uri
-import android.os.Bundle
-import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.core.graphics.drawable.toBitmap
 import github.xzynine.superislandui.model.core.SuperIslandData
@@ -18,11 +15,7 @@ import notifyrelay.data.Storage
 
 /**
  * 基于小米超级岛文档（miui.focus.param）进行精确解析的实现。
- * 功能：
- *  - 判断系统是否支持岛通知（isSupportIsland）
- *  - 查询焦点通知协议版本（getFocusProtocolVersion）
- *  - 查询应用是否有焦点通知权限（hasFocusPermission）
- *  - 从通知 extras 中提取 miui.focus.param 内容并解析 param_v2 内容
+ * 功能：从通知 extras 中提取 miui.focus.param 内容并解析 param_v2。
  */
 object SuperIslandManager {
     private const val STORAGE_KEY = SuperIslandStorageKeys.ENABLED
@@ -30,37 +23,11 @@ object SuperIslandManager {
     /**
      * 检查用户/配置是否启用了超级岛读取
      */
-    private fun isEnabled(context: Context): Boolean =
+    private fun isEnabled(): Boolean =
         try {
             Storage.getBoolean(STORAGE_KEY, true)
         } catch (_: Exception) {
             true
-        }
-
-    /**
-     * 获取焦点通知协议版本：Settings.System.getInt(notification_focus_protocol)
-     */
-    fun getFocusProtocolVersion(context: Context): Int =
-        try {
-            Settings.System.getInt(context.contentResolver, "notification_focus_protocol", 0)
-        } catch (e: Exception) {
-            Logger.w("超级岛", "超级岛: 获取聚焦协议版本失败: ${e.message}")
-            0
-        }
-
-    /**
-     * 调用 content://miui.statusbar.notification.public canShowFocus 判断应用是否有焦点通知权限
-     */
-    fun hasFocusPermission(context: Context): Boolean =
-        try {
-            val uri = Uri.parse("content://miui.statusbar.notification.public")
-            val extras = Bundle()
-            extras.putString("package", context.packageName)
-            val bundle = context.contentResolver.call(uri, "canShowFocus", null, extras)
-            bundle?.getBoolean("canShowFocus", false) ?: false
-        } catch (e: Exception) {
-            Logger.w("超级岛", "超级岛: 查询应用聚焦权限失败: ${e.message}")
-            false
         }
 
     /**
@@ -72,7 +39,7 @@ object SuperIslandManager {
         context: Context,
     ): SuperIslandData? {
         try {
-            if (!isEnabled(context)) return null
+            if (!isEnabled()) return null
 
             val extras = sbn.notification.extras ?: return null
 
@@ -93,7 +60,7 @@ object SuperIslandManager {
             // 解析 JSON（如果有）
             var title: String? = null
             var text: String? = null
-            var appName: String? = null
+            var appName: String?
             // 系统短信App在锁屏状态下会把真实验证码放在 verify_code 字段
             val verifyCode = extras.getString("verify_code")
             val rawExtras = mutableMapOf<String, Any?>()

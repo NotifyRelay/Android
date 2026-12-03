@@ -44,14 +44,12 @@ internal object GeneralReplicaNotifier {
         context: Context,
         builder: NotificationCompat.Builder,
         content: ReplicaContent,
-        key: String,
     ): Notification {
         val title = content.title
         val text = content.text
         val appName = content.appName
         val paramV2 = content.paramV2
         val picMap = content.picMap
-        val paramV2Raw = content.paramV2Raw
         val localSampleMs = content.localSampleMs
         // 使用已解析的 paramV2 中的组件数据，避免重复解析
         val bigIslandArea = paramV2?.paramIsland?.bigIslandArea
@@ -157,7 +155,7 @@ internal object GeneralReplicaNotifier {
         val isProgressType = SuperIslandDataFormatter.isProgressType(paramV2)
         // 注入模式：本方法即「超级岛通道」构建器；仅当进度类型确实由 Live Updates 处理时才跳过胶囊注入。
         // 超级岛模式下，即便含 progressInfo 也走到这里，必须正常添加胶囊兼容字段与图标注入。
-        val liveUpdatesMode = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled(context)
+        val liveUpdatesMode = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled()
 
         // 构建通知
         val notification =

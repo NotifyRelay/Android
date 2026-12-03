@@ -23,12 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
-import notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import notifyrelay.shared.ui.common.AppDropdownPreference
 import notifyrelay.shared.ui.dialog.AppPickerDialog
-import notifyrelay.shared.ui.pages.FilterEntryItem
-import notifyrelay.shared.ui.pages.FilterListSection
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.RemoteFilterViewModel
 import notifyrelay.shared.ui.viewmodel.appIconViewModel
@@ -287,6 +284,5 @@ fun UIRemoteFilter(
 private fun remoteFilterViewModel(): RemoteFilterViewModel {
     val filterPort = RemoteFilterPortRegistry.current ?: error("RemoteFilterPort 未注册")
     val appsPort = LocalAppsPortRegistry.current ?: error("LocalAppsPort 未注册")
-    val iconPort = AppIconPortRegistry.current ?: error("AppIconPort 未注册")
-    return viewModel(factory = factoryOf { RemoteFilterViewModel(filterPort, appsPort, iconPort) })
+    return viewModel(factory = factoryOf { RemoteFilterViewModel(filterPort, appsPort) })
 }

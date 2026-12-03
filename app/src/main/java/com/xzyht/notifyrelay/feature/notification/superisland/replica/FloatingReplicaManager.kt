@@ -56,7 +56,7 @@ object FloatingReplicaManager {
         }
 
         when {
-            SuperIslandConfigUtils.isFloatingWindowEnabled(context) -> {
+            SuperIslandConfigUtils.isFloatingWindowEnabled() -> {
                 cacheDisplay()
                 FloatingReplicaWindowManager.showFloatingInternal(
                     context = context,
@@ -66,7 +66,7 @@ object FloatingReplicaManager {
                     contentKey = contentKey,
                 )
             }
-            SuperIslandConfigUtils.isNotificationListMode(context) -> {
+            SuperIslandConfigUtils.isNotificationListMode() -> {
                 cacheDisplay()
                 FloatingReplicaListModeManager.showFloatingListMode(context, content)
             }
@@ -88,7 +88,7 @@ object FloatingReplicaManager {
         runReplicaCatching(TAG, "根据通知ID关闭浮窗条目") {
             val ctx = appContext ?: return@runReplicaCatching
 
-            if (!SuperIslandConfigUtils.isFloatingWindowEnabled(ctx) && SuperIslandConfigUtils.isNotificationListMode(ctx)) {
+            if (!SuperIslandConfigUtils.isFloatingWindowEnabled() && SuperIslandConfigUtils.isNotificationListMode()) {
                 FloatingReplicaListModeManager.closeListModeNotification(ctx, notificationId)
                 return@runReplicaCatching
             }
@@ -139,7 +139,7 @@ object FloatingReplicaManager {
 
             val ctx = SuperIslandSourceStore.getAppContext()
             // 列表模式通道：交由列表管理器摘除条目并切换下一条
-            if (ctx != null && !SuperIslandConfigUtils.isFloatingWindowEnabled(ctx) && SuperIslandConfigUtils.isNotificationListMode(ctx)) {
+            if (ctx != null && !SuperIslandConfigUtils.isFloatingWindowEnabled() && SuperIslandConfigUtils.isNotificationListMode()) {
                 FloatingReplicaListModeManager.dismissFromList(ctx, sourceId)
                 if (reason == FloatingWindowManager.RemovalReason.REMOTE || reason == FloatingWindowManager.RemovalReason.TIMEOUT) {
                     ReplicaTtlRegistry.removeBlockedInstance(sourceId)
@@ -147,7 +147,7 @@ object FloatingReplicaManager {
                 return@runReplicaCatching
             }
 
-            val floatingEnabled = ctx == null || SuperIslandConfigUtils.isFloatingWindowEnabled(ctx)
+            val floatingEnabled = ctx == null || SuperIslandConfigUtils.isFloatingWindowEnabled()
 
             val entryKeys = SuperIslandSourceStore.getSourceIdEntryKeys(sourceId)
 
@@ -225,7 +225,7 @@ object FloatingReplicaManager {
      * 「超级岛显示」关闭时不重建，只做撤下。
      */
     fun switchSuperIslandChannel(context: Context) {
-        if (!SuperIslandConfigUtils.isRemoteSuperIslandDisplayEnabled(context)) {
+        if (!SuperIslandConfigUtils.isRemoteSuperIslandDisplayEnabled()) {
             dismissAllRemoteSuperIsland(context)
             return
         }

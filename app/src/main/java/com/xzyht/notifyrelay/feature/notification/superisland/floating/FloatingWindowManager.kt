@@ -16,7 +16,6 @@ import kotlin.math.abs
 @Stable
 class FloatingWindowManager {
     // 时限全部取自 ReplicaTiming：两端共用同一份契约，不在此另立数值
-    private val expandedDurationMs = ReplicaTiming.EXPANDED_DURATION_MS
 
     private val heightUpdateThresholdPx = 4 // 高度变化去抖阈值，抑制形变动画期间的逐帧写入
 
@@ -148,7 +147,7 @@ class FloatingWindowManager {
 
         // 如果不是摘要态且处于展开状态，添加自动收起和自动移除任务
         if (!summaryOnly && finalIsExpanded) {
-            scheduleCollapse(key, expandedDurationMs)
+            scheduleCollapse(key)
         }
 
         // 非媒体条目添加自动移除任务；
@@ -176,10 +175,8 @@ class FloatingWindowManager {
     /**
      * 安排自动收起任务
      */
-    private fun scheduleCollapse(
-        key: String,
-        delayMs: Long,
-    ) {
+    private fun scheduleCollapse(key: String) {
+        val delayMs = ReplicaTiming.EXPANDED_DURATION_MS
         val entryWithTimestamp = entriesMap[key] ?: return
 
         val runnable =
@@ -280,7 +277,7 @@ class FloatingWindowManager {
 
             // 如果切换到展开状态，添加自动收起和自动移除任务
             if (isExpanded) {
-                scheduleCollapse(key, expandedDurationMs)
+                scheduleCollapse(key)
             }
 
             // 重新添加自动移除任务，根据business类型选择正确的自动移除时间
@@ -318,7 +315,7 @@ class FloatingWindowManager {
 
             // 如果切换到展开状态，添加自动收起任务
             if (finalIsExpanded) {
-                scheduleCollapse(key, expandedDurationMs)
+                scheduleCollapse(key)
             }
 
             // 重新添加自动移除任务，根据business类型选择正确的自动移除时间
@@ -326,57 +323,6 @@ class FloatingWindowManager {
 
             updateEntriesList()
         }
-    }
-
-    /**
-     * 设置条目重叠状态
-     */
-    fun setEntryOverlapping(
-        key: String,
-        isOverlapping: Boolean,
-    ) {
-        val entryWithTimestamp = entriesMap[key]
-        if (entryWithTimestamp != null) {
-            val currentEntry = entryWithTimestamp.entry
-
-            // 如果状态没有变化，直接返回
-            if (currentEntry.isOverlapping == isOverlapping) {
-                return
-            }
-
-            val updatedEntry = currentEntry.copy(isOverlapping = isOverlapping)
-            // 保留初始时间戳，只更新entry和timestamp
-            val updatedWithTimestamp =
-                entryWithTimestamp.copy(
-                    entry = updatedEntry,
-                    timestamp = System.currentTimeMillis(),
-                )
-            entriesMap[key] = updatedWithTimestamp
-
-            updateEntriesList()
-        }
-    }
-
-    /**
-     * 清除所有条目的重叠状态
-     */
-    fun clearAllEntriesOverlapping() {
-        val updatedEntriesMap =
-            entriesMap.mapValues { (_, entryWithTimestamp) ->
-                val currentEntry = entryWithTimestamp.entry
-                if (currentEntry.isOverlapping) {
-                    val updatedEntry = currentEntry.copy(isOverlapping = false)
-                    entryWithTimestamp.copy(
-                        entry = updatedEntry,
-                        timestamp = System.currentTimeMillis(),
-                    )
-                } else {
-                    entryWithTimestamp
-                }
-            }
-        entriesMap.clear()
-        entriesMap.putAll(updatedEntriesMap)
-        updateEntriesList()
     }
 
     /**
@@ -435,11 +381,6 @@ class FloatingWindowManager {
             onEntriesEmpty?.invoke()
         }
     }
-
-    /**
-     * 获取条目数量
-     */
-    fun getEntryCount(): Int = entriesMap.size
 
     /**
      * 清空所有条目

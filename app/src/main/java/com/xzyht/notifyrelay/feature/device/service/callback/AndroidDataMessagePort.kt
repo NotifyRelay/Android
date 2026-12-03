@@ -60,11 +60,11 @@ class AndroidDataMessagePort(
         device: DeviceInfo,
         payload: String,
     ) {
-        IconSyncManager.handleIconRequest(payload, deviceManager, device, context)
+        IconSyncManager.handleIconRequest(payload, deviceManager, device)
     }
 
     override fun onIconResponse(payload: String) {
-        IconSyncManager.handleIconResponse(payload, context)
+        IconSyncManager.handleIconResponse(payload)
     }
 
     override fun onAppListRequest(
@@ -78,7 +78,7 @@ class AndroidDataMessagePort(
         deviceUuid: String,
         payload: String,
     ) {
-        AppListSyncManager.handleAppListResponse(payload, context, deviceUuid, deviceManager)
+        AppListSyncManager.handleAppListResponse(payload, deviceUuid, deviceManager)
     }
 
     override fun onMediaControl(
@@ -96,8 +96,6 @@ class AndroidDataMessagePort(
     ) {
         StatusProcessor.process(
             context,
-            deviceManager,
-            host.callbackScope,
             StatusProcessor.StatusInput("DATA_STATUS", payload, deviceUuid),
             host.notificationDataReceivedCallbacks,
         )
@@ -107,7 +105,7 @@ class AndroidDataMessagePort(
         device: DeviceInfo,
         payload: String,
     ) {
-        AppLaunchManager.handleAppLaunchRequest(payload, deviceManager, device, context)
+        AppLaunchManager.handleAppLaunchRequest(payload, context)
     }
 
     override fun onSuperIsland(

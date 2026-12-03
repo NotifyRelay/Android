@@ -139,10 +139,6 @@ object SuperIslandListManager {
         manuallyChanged = false
     }
 
-    /** 指定 sourceId 是否在列表中 */
-    @Synchronized
-    fun containsSourceId(sourceId: String): Boolean = entries.any { it.sourceId == sourceId }
-
     /** 条目数量 */
     @Synchronized
     fun size(): Int = entries.size

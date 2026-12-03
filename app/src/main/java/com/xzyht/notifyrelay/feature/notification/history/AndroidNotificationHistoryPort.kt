@@ -44,7 +44,7 @@ class AndroidNotificationHistoryPort(
 
     override fun installedPackages(): Set<String> =
         com.xzyht.notifyrelay.feature.appslist.InstalledAppsRepository
-            .getInstalledPackageNames(context)
+            .getInstalledPackageNames()
 
     override suspend fun appIcons(packageNames: List<String>): Map<String, AppIconInfo> =
         packageNames.associateWith { pkg ->

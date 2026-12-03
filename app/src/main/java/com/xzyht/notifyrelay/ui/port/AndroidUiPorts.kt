@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.core.net.toUri
 import com.xzyht.notifyrelay.feature.appslist.launch.AndroidAppLaunchPort
 import com.xzyht.notifyrelay.feature.device.AndroidDeviceListPort
 import com.xzyht.notifyrelay.feature.device.service.AndroidDevicePortsProvider
@@ -83,23 +84,28 @@ private class AndroidIntentLaunchPort(
         data: String?,
         addNewTaskFlag: Boolean,
     ) {
-        IntentUtils.startActivity(context, action, data?.let { android.net.Uri.parse(it) }, addNewTaskFlag)
+        IntentUtils.startActivity(context, action, data?.toUri(), addNewTaskFlag)
     }
 }
 
 private class AndroidThemePort(
     private val context: Context,
 ) : ThemePort {
+    /** 端口侧回调到注册时创建的监听实例；移除必须复用同一实例。 */
+    private val listeners = mutableMapOf<(Int) -> Unit, ThemeSettingsManager.ThemeChangeListener>()
+
     override fun currentIndex(): Int = ThemeSettingsManager.getThemeBaseIndex(context)
 
     override fun setIndex(index: Int) = ThemeSettingsManager.setThemeBaseIndex(context, index)
 
     override fun addListener(listener: (Int) -> Unit) {
-        ThemeSettingsManager.addThemeChangeListener(context, listener)
+        val handle = ThemeSettingsManager.ThemeChangeListener { listener(it) }
+        listeners[listener] = handle
+        ThemeSettingsManager.addThemeChangeListener(context, handle)
     }
 
     override fun removeListener(listener: (Int) -> Unit) {
-        ThemeSettingsManager.removeThemeChangeListener(context, listener)
+        listeners.remove(listener)?.let { ThemeSettingsManager.removeThemeChangeListener(context, it) }
     }
 }
 
@@ -167,14 +173,14 @@ fun ProvideAndroidUiPorts(
         LocalIntentLaunchPort provides AndroidIntentLaunchPort(context),
         LocalThemePort provides AndroidThemePort(context),
         LocalGlassRenderPort provides glassRenderPort,
-        AppGlass.Enabled provides rememberAppGlassEnabled(glassRenderPort),
+        AppGlass.LocalEnabled provides rememberAppGlassEnabled(glassRenderPort),
         LocalSystemBarPort provides AndroidSystemBarPort(view),
         LocalBitmapPort provides AndroidBitmapPort,
         LocalDisplayPort provides AndroidDisplayPort(context),
         LocalAppLaunchPort provides AndroidAppLaunchPort(context),
         LocalDeviceListPort provides AndroidDeviceListPort(context),
         LocalDevicePortsProvider provides AndroidDevicePortsProvider(context),
-        LocalSettingsPort provides AndroidSettingsPort(context),
+        LocalSettingsPort provides AndroidSettingsPort(),
         LocalMainScreenPort provides AndroidMainScreenPort(context, LocalActivity.current as? MainActivity),
         LocalPreferencePort provides AndroidPreferencePort,
         LocalNotificationActionPort provides AndroidNotificationActionPort(context),

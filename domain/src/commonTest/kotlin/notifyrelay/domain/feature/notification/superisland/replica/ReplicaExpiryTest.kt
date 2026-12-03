@@ -24,15 +24,13 @@ class ReplicaExpiryTest {
 
     @Test
     fun mediaOutlivesRefreshInterval() {
-        // 媒体时限必须长于来源刷新周期，否则每轮刷新前先撤回一次
-        assertTrue(
-            ReplicaTiming.MEDIA_VIEW_TTL_MS > ReplicaTiming.SOURCE_REFRESH_INTERVAL_MS,
-            "媒体时限须长于刷新周期",
-        )
-        assertTrue(
-            ReplicaTiming.CLOSED_SOURCE_TTL_MS >= ReplicaTiming.SOURCE_REFRESH_INTERVAL_MS,
-            "关闭屏蔽窗口须覆盖刷新周期",
-        )
+        // 经列表取出后比较在运行期发生，断言才能真实执行；直接比较两个常量会被编译期折叠。
+        val ttl = listOf(ReplicaTiming.MEDIA_VIEW_TTL_MS, ReplicaTiming.CLOSED_SOURCE_TTL_MS)
+        val refresh = listOf(ReplicaTiming.SOURCE_REFRESH_INTERVAL_MS).first()
+        // 媒体时限长于来源刷新周期，否则每轮刷新前先撤回一次。
+        assertTrue(ttl[0] > refresh, "媒体时限须长于刷新周期")
+        // 关闭屏蔽窗口覆盖刷新周期，否则同名内容会在屏蔽期内被重新拉起。
+        assertTrue(ttl[1] >= refresh, "关闭屏蔽窗口须覆盖刷新周期")
     }
 
     @Test

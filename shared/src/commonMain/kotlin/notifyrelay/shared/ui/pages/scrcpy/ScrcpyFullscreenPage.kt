@@ -31,6 +31,7 @@ import notifyrelay.shared.ui.port.ScrcpyFullscreenState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 全屏投屏页。
@@ -69,7 +70,7 @@ fun ScrcpyFullscreenPage(
         if (state !is ScrcpyFullscreenState.Running) return@LaunchedEffect
         while (true) {
             fpsHolder.value = session.currentFps()
-            delay(500L)
+            delay(500L.milliseconds)
         }
     }
 

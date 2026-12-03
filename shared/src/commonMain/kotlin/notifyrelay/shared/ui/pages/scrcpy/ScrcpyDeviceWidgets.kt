@@ -2,7 +2,6 @@ package notifyrelay.shared.ui.pages.scrcpy
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -209,48 +208,5 @@ fun ScrcpyLogsPanel(lines: List<String>) {
                 Text(line, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             }
         }
-    }
-}
-
-/** 卡片内的分区标签。 */
-@Composable
-fun ScrcpyCardLabel(text: String) {
-    Text(
-        text = text,
-        modifier =
-            Modifier
-                .padding(horizontal = UiSpacing.CardTitle)
-                .padding(top = UiSpacing.CardContent, bottom = UiSpacing.FieldLabelBottom),
-        fontWeight = FontWeight.Medium,
-    )
-}
-
-/** 卡片内一行说明文本。 */
-@Composable
-fun ScrcpyCardHint(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(horizontal = UiSpacing.CardTitle, vertical = UiSpacing.CardContent),
-        fontSize = 13.sp,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-    )
-}
-
-/** 两列等宽按钮行。 */
-@Composable
-fun ScrcpyButtonRow(
-    leftText: String,
-    leftEnabled: Boolean,
-    onLeft: () -> Unit,
-    rightText: String,
-    rightEnabled: Boolean,
-    onRight: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = UiSpacing.CardContent, vertical = UiSpacing.CardContent),
-        horizontalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
-    ) {
-        TextButton(text = leftText, onClick = onLeft, enabled = leftEnabled, modifier = Modifier.weight(1f))
-        TextButton(text = rightText, onClick = onRight, enabled = rightEnabled, modifier = Modifier.weight(1f))
     }
 }

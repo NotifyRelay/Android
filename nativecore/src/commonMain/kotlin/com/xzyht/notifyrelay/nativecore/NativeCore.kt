@@ -90,12 +90,6 @@ object NativeCore {
 
     fun hasKeypair(): Boolean = guarded { it.ecdhHasKeypair() } ?: false
 
-    /** 由对端长期公钥派生共享密钥并登记为设备密钥。 */
-    fun deriveSharedSecret(
-        deviceUuid: String,
-        peerPubKey: String,
-    ): Boolean = guarded { it.ecdhDeriveSharedSecret(deviceUuid, peerPubKey) } ?: false
-
     fun migrateSharedSecret(
         deviceUuid: String,
         secret: ByteArray,

@@ -74,17 +74,17 @@ class FairMemoryReceiver : BroadcastReceiver() {
                     NOTIFY_TYPE_PHYSICAL_MEMORY,
                     NOTIFY_TYPE_JAVA_HEAP,
                     -> {
-                        handleTrim(context, notifyType)
-                        reply(notifyType, notifyId, RESULT_SUCCESS, null, callbackBinder)
+                        handleTrim(notifyType)
+                        reply(notifyType, notifyId, callbackBinder)
                     }
                     else -> {
                         Logger.w(TAG, "未知的 notifyType: $notifyType")
-                        reply(notifyType, notifyId, RESULT_SUCCESS, null, callbackBinder)
+                        reply(notifyType, notifyId, callbackBinder)
                     }
                 }
             } catch (e: Exception) {
                 Logger.e(TAG, "处理公平运行内存广播异常", e)
-                reply(notifyType, notifyId, RESULT_SUCCESS, null, callbackBinder)
+                reply(notifyType, notifyId, callbackBinder)
             } finally {
                 pendingResult.finish()
             }
@@ -94,10 +94,7 @@ class FairMemoryReceiver : BroadcastReceiver() {
     /**
      * 处理内存预警：释放非关键缓存，降低内存占用。
      */
-    private fun handleTrim(
-        context: Context,
-        notifyType: Int,
-    ) {
+    private fun handleTrim(notifyType: Int) {
         val typeName = if (notifyType == NOTIFY_TYPE_PHYSICAL_MEMORY) "物理内存" else "Java堆"
         Logger.i(TAG, "执行内存预警处理（$typeName）")
 
@@ -142,8 +139,6 @@ class FairMemoryReceiver : BroadcastReceiver() {
     private fun reply(
         notifyType: Int,
         notifyId: Int,
-        result: Int,
-        extra: Bundle?,
         callbackBinder: IBinder,
     ) {
         var data: Parcel? = null
@@ -153,10 +148,10 @@ class FairMemoryReceiver : BroadcastReceiver() {
             reply = Parcel.obtain()
             data.writeInt(notifyType)
             data.writeInt(notifyId)
-            data.writeInt(result)
-            data.writeBundle(extra ?: Bundle())
+            data.writeInt(RESULT_SUCCESS)
+            data.writeBundle(Bundle())
             callbackBinder.transact(TRANSACTION_EXCEPTION_REPLY, data, reply, IBinder.FLAG_ONEWAY)
-            Logger.i(TAG, "回调系统成功: notifyType=$notifyType, result=$result")
+            Logger.i(TAG, "回调系统成功: notifyType=$notifyType")
         } catch (e: Exception) {
             Logger.e(TAG, "回调系统失败", e)
         } finally {

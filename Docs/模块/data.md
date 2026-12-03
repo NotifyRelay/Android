@@ -6,7 +6,7 @@ KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、
 
 | 文件 | 类/对象 | 主要公开方法 |
 |---|---|---|
-| `PersistenceManager.kt` | `object PersistenceManager` | 旧 JSON 记录读取与枚举 |
+| `PersistenceManager.kt` | `object PersistenceManager` | 旧通知记录文件名枚举 |
 | `Storage.kt`（commonMain） | `object Storage` | 平台无关存储入口：`initialize` / `isInitialized` 与各类型读写（按 `Storage.PrefsType` 加键前缀；阻塞式，经 `runBlockingCommon`） |
 | `StorageCore.kt`（commonMain） | `class StorageCore` | 存储核心的 `suspend` 实现 |
 | `StringSetJsonCodec.kt`（commonMain） | `object StringSetJsonCodec` | `Set<String>` 的 JSON 数组编解码 |
@@ -44,4 +44,4 @@ KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、
 | `repository/MirrorFilterRepository.kt` | `object MirrorFilterRepository` | 镜像过滤条目的默认集与增删改 |
 | `database/paging/GroupedPagingSource.kt` | `abstract class GroupedPagingSource<T>` + `GroupPreview` | 两个历史页共用的分组分页骨架；同目录 `SuperIslandHistoryPagingSource` 是其超级岛实现 |
 | `database/history/SuperIslandContentFingerprint.kt` | `object SuperIslandContentFingerprint` | 历史事件身份：`of(...)` 算指纹，`normalize` 替换易变字段；解析失败按原文 |
-| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` + `SuperIslandHistoryStoreEntry` | 历史写入与详情：`append(entry, onComplete)`（同一事件只留一条，时刻取最近）、`loadEntryDetail(id)`、`loadGroupEntries`、`clearAll()`、`migrateLegacyImages()`（经 `LegacyStoragePort`） |
+| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` + `SuperIslandHistoryStoreEntry` | 历史写入与详情：`append(entry, onComplete)`（同一事件只留一条，时刻取最近）、`loadEntryDetail(id)`、`loadGroupEntries`、`clearAll()` |

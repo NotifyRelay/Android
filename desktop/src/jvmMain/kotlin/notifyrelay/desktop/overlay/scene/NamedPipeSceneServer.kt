@@ -14,25 +14,10 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 /**
- * 场景会话状态机。
- *
- * 尺寸未知时布局约束不成立，故 [Handshaking] 期间不推场景；
- * 心跳超时进入 [Stale] 后必定走 [Teardown] 回收管道实例。
- */
-internal enum class SceneSessionState {
-    Idle,
-    WaitingClient,
-    Handshaking,
-    Live,
-    Stale,
-    Teardown,
-}
-
-/**
  * 矢量场景的命名管道服务端。
  *
  * 单实例管道：Gamebar 小组件同一时刻只有一个。连接、握手、订阅、推场景与心跳
- * 全部在一条守护线程里推进，外部只通过 [publish] 提交「有新场景可推」这一事实，
+ * 全部在一条守护线程里推进，外部只通过 `publish` 提交「有新场景可推」这一事实，
  * 渲染与录制留在调用线程之外执行，避免与 Compose 的界面线程争用。
  *
  * 存活判定用显式心跳：管道可读只说明「暂时没有报文」，无法区分对端卡死与空闲。
@@ -513,7 +498,6 @@ internal class NamedPipeSceneServer(
         // SECURITY_ATTRIBUTES 必须连同 nLength 一起传，故取结构体自身指针
         val security = buildSecurityAttributes()
         val fullName = PIPE_PREFIX + pipeName
-        val securityPointer = security.pointer
         val handle =
             kernel32.CreateNamedPipe(
                 fullName,

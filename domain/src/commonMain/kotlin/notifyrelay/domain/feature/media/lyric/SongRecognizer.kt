@@ -116,7 +116,7 @@ class SongRecognizer {
                     probe.confirmed = current
                 }
                 // 已确认该字段，或连续观测已达阈值，才切歌词态；避免学习期首次滚动即误判
-                val canLyric = probe.confirmed == current || probe.streak >= LYRIC_FIELD_CONFIRM_THRESHOLD
+                val canLyric = probe.confirmed == current
                 if (canLyric && probe.state != LyricState.LYRIC) {
                     probe.state = LyricState.LYRIC
                 }

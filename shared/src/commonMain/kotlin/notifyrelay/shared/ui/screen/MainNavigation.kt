@@ -67,8 +67,8 @@ internal fun MainBottomBar(
     onSelect: (Int) -> Unit,
     backdrop: Backdrop?,
 ) {
-    if (AppGlass.Enabled.current) {
-        val appearance = AppGlass.Appearance.current
+    if (AppGlass.LocalEnabled.current) {
+        val appearance = AppGlass.LocalAppearance.current
         GlassNavigationBar(
             items = MAIN_NAV_ITEMS.map { (label, icon, _) -> GlassNavigationItem(icon = icon, label = label) },
             selectedIndex = selectedTab,

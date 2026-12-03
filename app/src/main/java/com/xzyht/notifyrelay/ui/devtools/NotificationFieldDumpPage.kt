@@ -100,7 +100,7 @@ fun NotificationFieldDumpPage() {
     // 导出缓存占用（进入页面与每次清理后刷新）
     var cacheSummary by remember { mutableStateOf("") }
 
-    suspend fun refreshCacheSummary() {
+    fun refreshCacheSummary() {
         val size = NotificationDumpCache.sizeBytes(context)
         val count = NotificationDumpCache.fileCount(context)
         cacheSummary = "$count 个文件 · ${NotificationDumpCache.formatSize(size)}"

@@ -22,9 +22,6 @@ class AudioRelayViewModel(
         port.stopAudio()
     }
 
-    /** 当前转发方式（0 = scrcpy，1 = 中继）。 */
-    fun relayMode(): Int = port.relayMode()
-
     private fun AudioOperationResult.message(): String =
         when (this) {
             is AudioOperationResult.Success -> message

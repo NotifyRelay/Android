@@ -22,10 +22,7 @@ import kotlin.test.Test
  * 不用「非零字节数」：元素平移时该计数基本不变，会把运动误判为静止。
  */
 class AnimationProgressTest {
-    private fun sample(
-        label: String,
-        content: @androidx.compose.runtime.Composable () -> Unit,
-    ) {
+    private fun sample(content: @androidx.compose.runtime.Composable () -> Unit) {
         val recorder =
             OverlaySceneRecorder(
                 widthDp = 100,
@@ -43,12 +40,12 @@ class AnimationProgressTest {
             Thread.sleep(40)
         }
         recorder.close()
-        println(label + " => distinct_hash=" + hashes.distinct().size + "  " + hashes.take(6).joinToString(","))
+        println("SCROLL => distinct_hash=" + hashes.distinct().size + "  " + hashes.take(6).joinToString(","))
     }
 
     @Test
     fun scrollAnimationAdvances() {
-        sample("SCROLL") {
+        sample {
             val a = androidx.compose.runtime.remember { Animatable(0f) }
             LaunchedEffect(Unit) {
                 a.animateTo(60f, animationSpec = tween(800, easing = LinearEasing))

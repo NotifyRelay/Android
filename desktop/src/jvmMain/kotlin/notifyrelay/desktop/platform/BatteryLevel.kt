@@ -43,7 +43,7 @@ internal object BatteryLevel {
     fun isCharging(): Boolean = readStatus()?.isCharging() ?: false
 
     /**
-     * 带符号电量：正=充电、负=放电（core 的 [battery]/[isCharging] 以符号区分，见 device_registry）。
+     * 带符号电量：正=充电、负=放电（core 的 `battery`/[isCharging] 以符号区分，见 device_registry）。
      *
      * 上报 core 的启动参数、周期广播、配对应答与心跳调度器参数一律用本方法。
      */
@@ -82,7 +82,12 @@ internal object BatteryLevel {
         fun GetSystemPowerStatus(powerStatus: SystemPowerStatus): Boolean
     }
 
-    /** Win32 的 SYSTEM_POWER_STATUS 结构体（字段顺序与声明一致）。 */
+    /**
+     * Win32 的 SYSTEM_POWER_STATUS 结构体（字段顺序与声明一致）。
+     *
+     * 六个字段按 [Structure.FieldOrder] 由 JNA 直接读写内存，Kotlin 侧只读其中三个；
+     * 其余字段仍须保留，删除会改变结构体布局并让 Win32 调用读到错位的数据。
+     */
     @Structure.FieldOrder("acLineStatus", "batteryFlag", "batteryLifePercent", "reserved1", "batteryLifeTime", "batteryFullLifeTime")
     internal class SystemPowerStatus : Structure() {
         @JvmField

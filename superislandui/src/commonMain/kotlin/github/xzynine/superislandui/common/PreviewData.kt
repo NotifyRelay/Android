@@ -199,15 +199,6 @@ object PreviewData {
             timerInfo = sampleTimerInfo,
         )
 
-    val sampleParamV2 =
-        ParamV2(
-            baseInfo = sampleBaseInfo,
-            chatInfo = sampleChatInfo,
-            highlightInfo = sampleHighlightInfo,
-            progressInfo = sampleProgressInfo,
-            actions = sampleActions,
-        )
-
     val sampleParamV2WithChat =
         ParamV2(
             chatInfo = sampleChatInfo,

@@ -19,7 +19,7 @@ import notifyrelay.domain.feature.notification.superisland.contract.SuperIslandA
  * - 复刻通道与 Live Updates 通道原先各有一份「删除意图」，且都转调
  *   `SuperIslandConfigUtils.createDeletePendingIntent`——配置类因此越权承担了意图构造；
  * - `needClickIntent` 的判定原先散落三处（本工厂、`LiveUpdatesNotificationManager`、
- *   `LiveUpdatesIconLoader`），现统一为 [needClickIntent]。
+ *   `LiveUpdatesIconLoader`），现统一为 `needClickIntent`。
  *
  * 纯构造、无状态。action 契约取自 [SuperIslandActions]，与消费侧
  * [NotificationBroadcastReceiver] 共用同一常量。
@@ -31,10 +31,7 @@ object NotificationIntentFactory {
     /**
      * 创建并注册「超级岛复刻」通知渠道（幂等）
      */
-    fun ensureChannel(
-        context: Context,
-        notificationManager: NotificationManager,
-    ) {
+    fun ensureChannel(notificationManager: NotificationManager) {
         // 统一使用"超级岛复刻"通知渠道
         val channel =
             NotificationChannel(

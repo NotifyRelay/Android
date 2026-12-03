@@ -7,7 +7,9 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.util.Base64
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.scale
 import coil.Coil
 import coil.request.ErrorResult
 import coil.request.ImageRequest
@@ -39,10 +41,7 @@ object ImageUtils {
     /** 判断文本是否为 data URL；实现位于 [DataUrlUtils]。 */
     fun isDataUrl(text: String): Boolean = DataUrlUtils.isDataUrl(text)
 
-    suspend fun decodeDataUrlToBitmap(
-        context: Context,
-        dataUrl: String,
-    ): Bitmap? {
+    suspend fun decodeDataUrlToBitmap(dataUrl: String): Bitmap? {
         val cleaned = cleanDataUrl(dataUrl)
         if (cleaned == null) {
             Logger.w(TAG, "data URL 格式无效，原始前64字符: ${dataUrl.take(64)}")
@@ -90,7 +89,7 @@ object ImageUtils {
     fun bitmapToDataUri(bitmap: Bitmap): String =
         try {
             "data:image/png;base64,${bitmapToBase64(bitmap)}"
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             ""
         }
 
@@ -113,7 +112,7 @@ object ImageUtils {
         uri: Any,
     ): Bitmap? {
         if (uri is String && DataUrlUtils.isDataUrl(uri)) {
-            return decodeDataUrlToBitmap(context, uri)
+            return decodeDataUrlToBitmap(uri)
         }
         return withContext(Dispatchers.IO) {
             try {
@@ -171,7 +170,7 @@ object ImageUtils {
         val ratio = maxDimension.toFloat() / longest
         val targetWidth = (bitmap.width * ratio).toInt().coerceAtLeast(1)
         val targetHeight = (bitmap.height * ratio).toInt().coerceAtLeast(1)
-        return Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
+        return bitmap.scale(targetWidth, targetHeight)
     }
 
     // ==================== 私有辅助方法 ====================
@@ -195,7 +194,7 @@ fun Drawable.toBitmapOrDefault(fallbackSize: Int = 96): Bitmap {
     if (this is BitmapDrawable) return bitmap
     val width = intrinsicWidth.takeIf { it > 0 } ?: fallbackSize
     val height = intrinsicHeight.takeIf { it > 0 } ?: fallbackSize
-    val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val bmp = createBitmap(width, height)
     val canvas = Canvas(bmp)
     setBounds(0, 0, width, height)
     draw(canvas)

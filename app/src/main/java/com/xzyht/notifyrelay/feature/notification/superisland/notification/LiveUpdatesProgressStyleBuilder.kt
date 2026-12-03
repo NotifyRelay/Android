@@ -245,7 +245,7 @@ internal object LiveUpdatesProgressStyleBuilder {
         segmentColor: Int,
     ): List<NotificationCompat.ProgressStyle.Segment> {
         val progressSegments = mutableListOf<NotificationCompat.ProgressStyle.Segment>()
-        for (i in 0 until segmentCount) {
+        repeat(segmentCount) {
             progressSegments.add(NotificationCompat.ProgressStyle.Segment(segmentSize).setColor(segmentColor))
         }
         progressStyle.setProgressPoints(progressPoints)

@@ -152,7 +152,6 @@ internal class LineReader(
         private const val ERROR_BROKEN_PIPE = 109
         private const val ERROR_NO_DATA = 232
         private const val ERROR_PIPE_NOT_CONNECTED = 233
-        private const val ERROR_MORE_DATA = 234
         private const val ERROR_IO_PENDING = 997
 
         /** 单次读取的等待上限；超时即认为对端停止发送。 */

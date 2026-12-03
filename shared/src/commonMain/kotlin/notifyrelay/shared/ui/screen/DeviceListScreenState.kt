@@ -23,8 +23,6 @@ class DeviceListScreenState {
 
     var pairingCodeDialogMode by mutableStateOf(PairingMode.SERVER_MODE)
 
-    var serverPairingCode by mutableStateOf("")
-
     /**
      * 检查是否有任何弹窗显示
      */

@@ -52,7 +52,6 @@ class AndroidScrcpyFullscreenPorts(
     private var scrcpy: Scrcpy? = null
     private var sessionInfo by mutableStateOf<Scrcpy.Session.SessionInfo?>(null)
     private var state by mutableStateOf<ScrcpyFullscreenState>(ScrcpyFullscreenState.Connecting)
-    private var imeToken by mutableStateOf(0)
     private var fps by mutableStateOf(0f)
 
     /** 画面与触摸槽位。 */

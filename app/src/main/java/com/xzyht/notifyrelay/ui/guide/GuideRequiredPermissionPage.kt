@@ -82,12 +82,8 @@ internal fun GuideRequiredPermissionPage(
     }
 
     fun requestPostNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissionRequester.requestPostNotifications()
-            showToast("请求通知发送权限")
-        } else {
-            showToast("请在系统设置中开启通知权限")
-        }
+        permissionRequester.requestPostNotifications()
+        showToast("请求通知发送权限")
     }
 
     fun requestLocalNetworkPermission() {
@@ -109,9 +105,7 @@ internal fun GuideRequiredPermissionPage(
     val requiredChecks =
         buildList {
             add(permissionState.notificationListener)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                add(permissionState.postNotifications)
-            }
+            add(permissionState.postNotifications)
             if (Build.VERSION.SDK_INT >= 37) {
                 add(permissionState.localNetworkGranted)
             }
@@ -173,19 +167,17 @@ internal fun GuideRequiredPermissionPage(
                         granted = permissionState.queryApps,
                         onClick = ::requestQueryAppsPermission,
                     )
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        GuidePermissionItem(
-                            title = "通知发送权限",
-                            summary =
-                                if (permissionState.postNotifications) {
-                                    "已允许发送本地通知"
-                                } else {
-                                    "用于发送本地通知，部分功能需要开启"
-                                },
-                            granted = permissionState.postNotifications,
-                            onClick = ::requestPostNotificationPermission,
-                        )
-                    }
+                    GuidePermissionItem(
+                        title = "通知发送权限",
+                        summary =
+                            if (permissionState.postNotifications) {
+                                "已允许发送本地通知"
+                            } else {
+                                "用于发送本地通知，部分功能需要开启"
+                            },
+                        granted = permissionState.postNotifications,
+                        onClick = ::requestPostNotificationPermission,
+                    )
                     if (Build.VERSION.SDK_INT >= 37) {
                         val localNetworkGranted = permissionState.localNetworkGranted
                         GuidePermissionItem(

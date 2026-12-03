@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import notifyrelay.base.log.Logger as AppLogger
@@ -88,7 +89,7 @@ object CoreWatchdog {
             monitorStarted = true
             scope.launch {
                 while (true) {
-                    delay(POLL_INTERVAL_MS)
+                    delay(POLL_INTERVAL_MS.milliseconds)
                     check()
                 }
             }

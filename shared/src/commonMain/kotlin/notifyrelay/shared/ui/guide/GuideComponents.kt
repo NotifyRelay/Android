@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +48,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 引导页应用 Logo 的平台实现在启动时提供。 */
 val LocalGuideAppLogo = staticCompositionLocalOf<(@Composable (Modifier) -> Unit)?> { null }
@@ -321,7 +321,7 @@ fun GuideScaffold(
     var revealed by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        delay(delayMillis)
+        delay(delayMillis.milliseconds)
         revealed = true
     }
 

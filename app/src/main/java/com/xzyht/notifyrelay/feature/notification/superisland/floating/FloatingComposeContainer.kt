@@ -165,9 +165,6 @@ class FloatingComposeContainer
         // 容器拖动中回调，用于实时检测重叠
         var onContainerDragging: (() -> Unit)? = null
 
-        // 更新条目高度的回调
-        var onUpdateEntryHeight: ((String, Int) -> Unit)? = null
-
         @Composable
         override fun Content() {
             // 只有当浮窗管理器初始化后才渲染内容

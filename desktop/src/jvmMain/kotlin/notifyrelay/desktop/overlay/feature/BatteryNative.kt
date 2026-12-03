@@ -2,7 +2,6 @@ package notifyrelay.desktop.overlay.feature
 
 import notifyrelay.base.log.Logger
 import notifyrelay.battery.ffi.BatteryDeviceInfo
-import notifyrelay.battery.ffi.BatteryLevelKind
 import notifyrelay.battery.ffi.BatteryLib
 import notifyrelay.battery.ffi.ChargeStatus
 import notifyrelay.overlay.api.BatteryDevice
@@ -31,7 +30,7 @@ internal object BatteryNative {
      *
      * @return 设备列表；库不可用或枚举失败时返回空列表
      */
-    suspend fun enumerate(): List<BatteryDevice> {
+    fun enumerate(): List<BatteryDevice> {
         val lib = library ?: return emptyList()
         val snapshot =
             runCatching { lib.enumerateDevices() }.getOrElse {
@@ -71,14 +70,4 @@ internal fun ChargeStatus.rawValue(): Int =
         ChargeStatus.FULL -> 3
         ChargeStatus.ERROR -> 4
         ChargeStatus.UNKNOWN -> 5
-    }
-
-/** 电量等级的线协议取值。 */
-internal fun BatteryLevelKind.rawValue(): Int =
-    when (this) {
-        BatteryLevelKind.CRITICAL -> 0
-        BatteryLevelKind.LOW -> 1
-        BatteryLevelKind.GOOD -> 2
-        BatteryLevelKind.FULL -> 3
-        BatteryLevelKind.UNKNOWN -> 4
     }

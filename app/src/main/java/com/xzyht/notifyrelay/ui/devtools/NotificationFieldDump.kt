@@ -11,6 +11,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.SparseArray
 import android.widget.RemoteViews
+import androidx.core.util.size
 import notifyrelay.base.util.image.ImageUtils
 import notifyrelay.base.util.image.toBitmapOrDefault
 import org.json.JSONArray
@@ -396,7 +397,7 @@ internal object NotificationFieldDump {
         visited: MutableSet<Int>,
     ): JSONObject =
         JSONObject().apply {
-            val size = array.size()
+            val size = array.size
             val limit = minOf(size, MAX_ITEMS)
             for (i in 0 until limit) {
                 val key = array.keyAt(i).toString()
@@ -424,7 +425,7 @@ internal object NotificationFieldDump {
         val keys =
             try {
                 bundle.keySet()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 emptySet<String>()
             }
         if (keys.isEmpty()) {

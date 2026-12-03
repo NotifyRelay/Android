@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.PermissionHelper
 import notifyrelay.domain.feature.device.model.DeviceInfo
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 负责「网络环境」与「设备发现」的整体协调：
@@ -206,7 +207,7 @@ class ConnectionDiscoveryManager(
             reconnectRefreshJob?.cancel()
             reconnectRefreshJob =
                 scope.launch {
-                    delay(1000)
+                    delay(1000.milliseconds)
                     deviceManager.refreshAllReconnectTargets()
                 }
         }

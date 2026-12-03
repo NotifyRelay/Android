@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPort
-import notifyrelay.shared.feature.appslist.AppIconPort
 import notifyrelay.shared.feature.appslist.LocalAppsPort
 
 /**
@@ -16,7 +15,6 @@ import notifyrelay.shared.feature.appslist.LocalAppsPort
 class RemoteFilterViewModel(
     private val port: RemoteFilterPort,
     private val appsPort: LocalAppsPort,
-    private val iconPort: AppIconPort,
 ) : ViewModel() {
     var filterMode by mutableStateOf(port.filterMode)
         private set
@@ -177,14 +175,5 @@ class RemoteFilterViewModel(
 
     fun loadApps() {
         viewModelScope.launch { appsPort.load() }
-    }
-
-    fun loadIcon(
-        packageName: String,
-        onResult: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
-    ) {
-        viewModelScope.launch {
-            onResult(runCatching { iconPort.localIcon(packageName) }.getOrNull())
-        }
     }
 }

@@ -28,11 +28,11 @@ interface LocalForwardPort {
     ): Boolean?
 
     /**
-     * 去掉形如 `(xxx)` 的首个串首括注前缀并 trim；核心不可用时返回 null。
+     * 去掉形如 `(xxx)` 的首个串首括注前缀并 trim。
      *
      * 占位匹配与被动去重都以此口径比较标题。
      */
-    fun normalizeTitle(title: String): String?
+    fun normalizeTitle(title: String): String
 
     /**
      * 包名或应用名含自身标识即为自身通知。

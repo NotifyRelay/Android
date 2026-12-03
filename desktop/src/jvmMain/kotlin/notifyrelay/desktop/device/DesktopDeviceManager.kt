@@ -30,6 +30,7 @@ import notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandle
 import notifyrelay.domain.feature.device.service.contract.DeviceAdminPort
 import notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
 import notifyrelay.domain.feature.device.service.pairing.HandshakeWaiterRegistry
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 托盘镜像设备条目。
@@ -136,12 +137,10 @@ class DesktopDeviceManager(
      * 仅在设备尚未连接时调用；建联结果异步回落到下一轮 [mirrorDevices] 快照。
      *
      * @param deviceUuid 设备标识
-     * @param deviceName 设备显示名，供解析器按型号匹配
      * @param deviceIp 设备地址
      */
     fun connectAdbFor(
         deviceUuid: String,
-        deviceName: String,
         deviceIp: String,
     ) {
         DesktopAdbDeviceResolver.ensureWireless(
@@ -378,16 +377,6 @@ class DesktopDeviceManager(
     /** 注销电源状态监听。 */
     fun stopPowerMonitor() = PowerStatusMonitor.stop()
 
-    /** 启动设备发现（周期性广播）。 */
-    fun startDiscovery() {
-        NativeCore.periodicBroadcast(1, localUuid, localDisplayName, BatteryLevel.signedPercent(), "pc")
-    }
-
-    /** 停止设备发现。 */
-    fun stopDiscovery() {
-        NativeCore.periodicBroadcast(0)
-    }
-
     /**
      * 对新上线的已配对设备自动请求应用列表。
      *
@@ -404,7 +393,7 @@ class DesktopDeviceManager(
             if (uuid == localUuid) continue
             if (!autoRequestedDevices.add(uuid)) continue
             scope.launch {
-                delay(AUTO_APP_LIST_DELAY_MS)
+                delay(AUTO_APP_LIST_DELAY_MS.milliseconds)
                 val deviceInfo = snapshotStore.currentInfo(uuid) ?: return@launch
                 AppListSyncManagerCore.requestAppList(this@DesktopDeviceManager, deviceInfo)
                 Logger.i(TAG, "已自动触发应用列表请求: " + deviceInfo.displayName)

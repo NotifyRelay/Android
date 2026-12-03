@@ -201,7 +201,7 @@ internal class NotificationFieldDumpViewModel(
         }
     }
 
-    /** 供 [com.xzyht.notifyrelay.ui.pages.history.NotificationCard] 读取「包名 → (应用名, 图标)」。 */
+    /** 供 `com.xzyht.notifyrelay.ui.pages.history.NotificationCard` 读取「包名 → (应用名, 图标)」。 */
     fun getCachedAppInfo(packageName: String?): Pair<String, androidx.compose.ui.graphics.ImageBitmap?> {
         if (packageName.isNullOrBlank()) return "" to null
         return iconCache[packageName] ?: (packageName to null)

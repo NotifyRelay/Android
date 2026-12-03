@@ -21,12 +21,12 @@ class AndroidMediaControlPort(
 
     override fun currentDevice(): DeviceInfo? = RemoteMediaSessionManager.getCurrentDevice()
 
-    override fun isEnabled(): Boolean = RemoteMediaSessionManager.isEnabled(context)
+    override fun isEnabled(): Boolean = RemoteMediaSessionManager.isEnabled()
 
-    override fun receiveMode(): MediaMessageReceiveMode = RemoteMediaSessionManager.getReceiveMode(context)
+    override fun receiveMode(): MediaMessageReceiveMode = RemoteMediaSessionManager.getReceiveMode()
 
     override fun setReceiveMode(mode: MediaMessageReceiveMode) {
-        RemoteMediaSessionManager.setReceiveMode(context, mode)
+        RemoteMediaSessionManager.setReceiveMode(mode)
     }
 
     override fun localControl(action: MediaControlAction) {
@@ -45,9 +45,9 @@ class AndroidMediaControlPort(
             com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
                 .getDeviceMessage(context)
         when (action) {
-            MediaControlAction.PLAY_PAUSE -> RemoteMediaSessionManager.onPlayPause(context, deviceManager)
-            MediaControlAction.PREVIOUS -> RemoteMediaSessionManager.onPrevious(context, deviceManager)
-            MediaControlAction.NEXT -> RemoteMediaSessionManager.onNext(context, deviceManager)
+            MediaControlAction.PLAY_PAUSE -> RemoteMediaSessionManager.onPlayPause(deviceManager)
+            MediaControlAction.PREVIOUS -> RemoteMediaSessionManager.onPrevious(deviceManager)
+            MediaControlAction.NEXT -> RemoteMediaSessionManager.onNext(deviceManager)
         }
         return true
     }

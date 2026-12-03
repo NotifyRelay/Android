@@ -60,7 +60,7 @@ class MainActivity : FragmentActivity() {
             val targetDevice = devices.find { it.ip == deviceIp }
             if (targetDevice != null) {
                 Logger.d("MainActivity", "发送应用启动请求: $packageName 到 ${targetDevice.displayName}, displayId: $displayId")
-                AppLaunchManager.sendAppLaunchRequest(this, deviceManager, targetDevice, packageName, displayId)
+                AppLaunchManager.sendAppLaunchRequest(deviceManager, targetDevice, packageName, displayId)
             } else {
                 Logger.w("MainActivity", "未找到目标设备: $deviceIp")
             }
@@ -69,7 +69,7 @@ class MainActivity : FragmentActivity() {
         // 调试入口：通过 intent 直接触发超级岛测试样本（仅 debug 构建生效，见 SuperIslandTestLauncher）
         SuperIslandTestLauncher.tryLaunchFromIntent(this)
 
-        PermissionHelper.AppForegroundDetector.initialize(this)
+        PermissionHelper.AppForegroundDetector.initialize()
 
         WindowCompat.setDecorFitsSystemWindows(this.window, false)
         this.window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
@@ -93,7 +93,7 @@ class MainActivity : FragmentActivity() {
                     androidx.activity.result.contract.ActivityResultContracts
                         .OpenMultipleDocuments(),
                 ) { uris ->
-                    if (uris.isNullOrEmpty()) return@rememberLauncherForActivityResult
+                    if (uris.isEmpty()) return@rememberLauncherForActivityResult
                     val intake =
                         com.xzyht.notifyrelay.feature.share.ShareIntakeParser.ShareIntake(
                             text = null,

@@ -125,18 +125,6 @@ class GroupEntriesCache<T>(
         }
     }
 
-    /**
-     * 取某分组要展示的条目，缺省时回落到给定的头部条目。
-     *
-     * @param groupKey 分组键。
-     * @param fallback 尚未取回组内条目时使用的头部条目。
-     * @returns 组内条目。
-     */
-    fun entriesOf(
-        groupKey: String,
-        fallback: List<T>,
-    ): List<T> = _entries.value[groupKey] ?: fallback
-
     /** 丢弃全部缓存；数据变化后由调用方触发重新分页与重取。 */
     fun clear() {
         _entries.value = emptyMap()

@@ -26,6 +26,7 @@ import notifyrelay.overlay.api.KeyboardSource
 import notifyrelay.overlay.api.KeyboardStateSnapshot
 import notifyrelay.overlay.api.OverlayStyle
 import top.yukonga.miuix.kmp.basic.Text
+import java.util.Locale
 
 /**
  * 时间元素。
@@ -97,7 +98,7 @@ internal fun BalanceElement(
         if (snapshot.balance == null) {
             "¥--"
         } else {
-            "¥" + String.format("%.2f", snapshot.balance)
+            "¥" + String.format(Locale.ROOT, "%.2f", snapshot.balance)
         }
     val change = changeLabel(snapshot.change)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -116,8 +117,8 @@ internal fun BalanceElement(
 /** 余额变化文案；未变化时为空串。 */
 private fun changeLabel(change: Double): String =
     when {
-        change > 0.0001 -> "▲ " + String.format("%.2f", change)
-        change < -0.0001 -> "▼ " + String.format("%.2f", -change)
+        change > 0.0001 -> "▲ " + String.format(Locale.ROOT, "%.2f", change)
+        change < -0.0001 -> "▼ " + String.format(Locale.ROOT, "%.2f", -change)
         else -> ""
     }
 

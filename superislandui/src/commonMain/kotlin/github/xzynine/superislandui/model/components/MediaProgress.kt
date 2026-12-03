@@ -15,8 +15,4 @@ data class MediaProgress(
     val isPlaying: Boolean,
     /** [positionMs] 的采样时刻（epoch 毫秒）；0 表示不推进。 */
     val sampledAtMs: Long,
-) {
-    /** 是否能据此显示进度：需要已知总时长。 */
-    val isUsable: Boolean
-        get() = durationMs > 0L && positionMs >= 0L
-}
+)

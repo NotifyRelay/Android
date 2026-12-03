@@ -60,7 +60,7 @@ class AndroidLocalAppsPort(
 
     override fun isDataLoaded(): Boolean = InstalledAppsRepository.isDataLoaded()
 
-    override fun installedPackageNames(): Set<String> = InstalledAppsRepository.getInstalledPackageNames(context)
+    override fun installedPackageNames(): Set<String> = InstalledAppsRepository.getInstalledPackageNames()
 
     override fun installedPackageNamesSync(): Set<String> = InstalledAppsRepository.getInstalledPackageNamesSync(context)
 

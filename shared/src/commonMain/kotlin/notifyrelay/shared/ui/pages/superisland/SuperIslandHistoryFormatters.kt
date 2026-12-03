@@ -106,7 +106,7 @@ private fun prettyPrintJson(text: String): List<String>? {
             .lineSequence()
             .flatMap { wrapPlainText(it).asSequence() }
             .toList()
-    } catch (e: IllegalArgumentException) {
+    } catch (_: IllegalArgumentException) {
         null
     }
 }

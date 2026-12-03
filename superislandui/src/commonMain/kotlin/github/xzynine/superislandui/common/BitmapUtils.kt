@@ -34,7 +34,6 @@ object BitmapUtils {
     private const val EQUIVALENT_LENGTH_BASE = 2f
     private const val EQUIVALENT_LENGTH_STEP = 0.1f
     private const val MIN_FONT_SCALE = 0.5f
-    private const val MIN_TEXT_SCALE_X = 0.5f
 
     private const val MAX_BITMAP_SIZE = 500
     private const val MAX_TEXT_LENGTH_FOR_ALBUM = 6
@@ -46,7 +45,6 @@ object BitmapUtils {
     private const val ALBUM_DRAW_Y = 5f
     private const val ALBUM_TEXT_SPACING = 15f
     private const val ALBUM_FIXED_PADDING = 20
-    private const val ALBUM_FIXED_PADDING_F = 20f
 
     private const val PROGRESS_SIZE = 100
     private const val PROGRESS_STROKE_WIDTH = 10f
@@ -111,7 +109,7 @@ object BitmapUtils {
 
                 val metrics = measurer.measureTextMetrics(text, currentFontSize, 1f)
                 val baseline = -metrics.ascent
-                var textWidth = metrics.width
+                val textWidth = metrics.width
                 val height = (baseline + metrics.descent + HEIGHT_PADDING).toInt()
 
                 // 计算真实的专辑图宽度
@@ -142,21 +140,6 @@ object BitmapUtils {
                 var finalWidth = if (shouldAddAlbum) widthWithAlbum else widthWithoutAlbum
                 finalWidth = finalWidth.coerceAtMost(MAX_BITMAP_SIZE)
                 val finalHeight = height.coerceAtMost(MAX_BITMAP_SIZE)
-
-                // 确保文本能完全显示在 finalWidth 内
-                val availableTextWidth =
-                    if (shouldAddAlbum) {
-                        finalWidth - scaledAlbumWidth - ALBUM_FIXED_PADDING_F
-                    } else {
-                        finalWidth - LEFT_PADDING
-                    }
-
-                // 如果文本宽度超过可用宽度，水平缩放文字（变为窄体）
-                var textScaleX = 1f
-                if (textWidth > availableTextWidth) {
-                    textScaleX = (availableTextWidth / textWidth).coerceAtLeast(MIN_TEXT_SCALE_X)
-                    textWidth = measurer.measureTextMetrics(text, currentFontSize, textScaleX).width
-                }
 
                 val image = getOrCreateBitmap(finalWidth, finalHeight)
                 Canvas(image).drawInto(finalWidth, finalHeight) {
@@ -278,7 +261,6 @@ object BitmapUtils {
                     androidx.compose.ui.unit
                         .Constraints(maxWidth = Int.MAX_VALUE, maxHeight = Int.MAX_VALUE),
             )
-        val firstLine = layout.getLineBaseline(0).let { if (it > 0) it else layout.size.height.toFloat() }
         val ascent = if (layout.lineCount > 0) layout.getLineBaseline(0) - layout.getLineTop(0) else 0f
         return TextMetrics(
             ascent = -ascent,

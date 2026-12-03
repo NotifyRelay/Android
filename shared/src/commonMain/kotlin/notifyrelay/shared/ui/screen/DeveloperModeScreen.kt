@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -141,6 +140,3 @@ fun loadLogLevel(read: (String, Int) -> Int) {
     val ordinal = read(KEY_LOG_LEVEL, Logger.Level.INFO.ordinal)
     Logger.currentLevel = Logger.Level.entries.getOrElse(ordinal) { Logger.Level.INFO }
 }
-
-/** 开发者模式开关的共享状态类型别名，供平台伴生对象转发。 */
-typealias DebugUiEnabledState = MutableState<Boolean>

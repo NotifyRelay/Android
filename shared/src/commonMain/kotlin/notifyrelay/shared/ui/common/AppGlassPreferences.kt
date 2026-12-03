@@ -27,13 +27,13 @@ fun AppDropdownPreference(
     summary: String? = null,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
-    if (AppGlass.Enabled.current) {
+    if (AppGlass.LocalEnabled.current) {
         GlassDropdownPreference(
             title = title,
             items = items,
             selectedIndex = selectedIndex,
             onSelectedIndexChange = onSelectedIndexChange,
-            backdrop = AppGlass.Backdrop.current,
+            backdrop = AppGlass.LocalBackdrop.current,
             modifier = modifier,
             summary = summary,
         )

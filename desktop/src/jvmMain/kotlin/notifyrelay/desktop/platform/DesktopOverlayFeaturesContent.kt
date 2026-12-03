@@ -195,7 +195,7 @@ private fun BatteryDeviceListSection(features: DesktopOverlayFeatures?) {
 
     ArrowPreference(
         title = "电池设备列表",
-        summary = statusHint ?: "共 " + devices.size + " 台；点击设备名可修改显示名",
+        summary = statusHint ?: ("共 " + devices.size + " 台；点击设备名可修改显示名"),
         endActions = {
             TextButton(
                 text = "立即刷新",
@@ -373,8 +373,8 @@ fun DesktopOverlayClockContent() {
  * 缩放与描边的公共滑块组。
  *
  * 位置由叠加层固定列决定，故不再提供位置项。缩放 0.5~4 倍，描边 0~8 像素。
- * 拖动期经 [onValueChange] 实时写入背景态，渲染侧读取即触发重组；
- * 松手时经 [onValueChangeFinished] 落盘并 [DesktopOverlaySettings.notifyChanged]。
+ * 拖动期经 `onValueChange` 实时写入背景态，渲染侧读取即触发重组；
+ * 松手时经 `onValueChangeFinished` 落盘并 [DesktopOverlaySettings.notifyChanged]。
  */
 @Composable
 private fun ElementStylePreferences(

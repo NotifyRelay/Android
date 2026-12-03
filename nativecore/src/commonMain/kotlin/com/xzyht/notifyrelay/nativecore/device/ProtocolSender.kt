@@ -10,7 +10,8 @@ import notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
  *
  * 通过 Rust sender queue 异步发送加密数据：
  * - 入队后由 Rust 侧处理加密、限流、重试和去重
- * - 返回后不保证立即发送成功
+ * - 返回后不保证立即发送成功；入队本身是同步调用，不设逐次超时，
+ *   核心调用阻塞由 [com.xzyht.notifyrelay.nativecore.CoreWatchdog] 的全局上限兜底
  */
 object ProtocolSender {
     private const val TAG = "ProtocolSender"
@@ -23,7 +24,6 @@ object ProtocolSender {
         target: DeviceInfo,
         header: String,
         plaintext: String,
-        timeoutMs: Long = 10000L,
     ): EnqueueResult {
         val auth = deviceManager.authenticatedSnapshot()[target.uuid]
         if (auth == null || !auth.isAccepted) return EnqueueResult.AUTH_FAILED

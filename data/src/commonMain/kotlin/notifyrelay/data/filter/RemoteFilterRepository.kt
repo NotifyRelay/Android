@@ -69,16 +69,6 @@ class RemoteFilterRepository(
 
     override var customGroupEnabled: List<Boolean> = mutableListOf()
 
-    /** 合并后的包名等价组（仅启用组）。 */
-    val packageGroups: List<Set<String>>
-        get() =
-            if (!enablePackageGroupMapping) {
-                emptyList()
-            } else {
-                defaultPackageGroups.withIndex().filter { defaultGroupEnabled.getOrNull(it.index) == true }.map { it.value.toSet() } +
-                    customPackageGroups.withIndex().filter { customGroupEnabled.getOrNull(it.index) == true }.map { it.value.toSet() }
-            }
-
     override var enableDedup: Boolean = true
 
     override var filterMode: String = MODE_NONE

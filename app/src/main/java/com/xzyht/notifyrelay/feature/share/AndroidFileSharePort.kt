@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.feature.share
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import com.xzyht.notifyrelay.core.ffi.FileMeta
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferClient
@@ -118,7 +118,7 @@ class AndroidFileSharePort(
     private fun materialize(file: ShareFile): ShareFile? {
         if (!file.sourceRef.startsWith(CONTENT_SCHEME)) return file
         val target = File(DownloadDirResolver.cacheDir(appContext), file.displayName)
-        appContext.contentResolver.openInputStream(Uri.parse(file.sourceRef))?.use { input ->
+        appContext.contentResolver.openInputStream(file.sourceRef.toUri())?.use { input ->
             target.outputStream().use { output -> input.copyTo(output) }
         } ?: return null
         return file.copy(sourceRef = target.absolutePath, sizeBytes = target.length())

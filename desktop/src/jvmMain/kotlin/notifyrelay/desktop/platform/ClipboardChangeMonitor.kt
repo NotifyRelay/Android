@@ -123,9 +123,6 @@ internal object ClipboardChangeMonitor {
         listener = null
     }
 
-    /** 是否已成功注册。 */
-    fun isActive(): Boolean = targetWindow != null
-
     private fun isWindows(): Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
 
     /** user32 的剪贴板监听与窗口过程接口。 */

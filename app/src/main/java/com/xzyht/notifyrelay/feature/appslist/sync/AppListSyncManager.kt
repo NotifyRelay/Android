@@ -34,7 +34,6 @@ import org.json.JSONObject
  */
 object AppListSyncManager {
     private const val TAG = "AppListSyncManager"
-    private const val REQ_TIMEOUT = 15000L
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** 按设备 uuid 跟踪的在途同步任务；设备被移除时按 uuid 取消，避免残留协程回写已删设备数据。 */
@@ -55,20 +54,6 @@ object AppListSyncManager {
             set.remove(job)
             if (set.isEmpty()) deviceJobs.remove(deviceUuid, set)
         }
-    }
-
-    /**
-     * 主动向目标设备请求其“用户应用”列表。
-     */
-    fun requestAppListFromDevice(
-        context: Context,
-        deviceManager: DeviceMessagePort,
-        targetDevice: DeviceInfo,
-        scope: String = "user",
-    ) {
-        context.hashCode()
-        val message = NativeCore.appSyncBuildApplistRequest(scope, System.currentTimeMillis())
-        ProtocolSender.sendEncrypted(deviceManager, targetDevice, message.header, message.payload, REQ_TIMEOUT)
     }
 
     /**
@@ -128,7 +113,7 @@ object AppListSyncManager {
         target: DeviceInfo,
         responseData: String,
     ) {
-        ProtocolSender.sendEncrypted(deviceManager, target, "DATA_APP_LIST_RESPONSE", responseData, REQ_TIMEOUT)
+        ProtocolSender.sendEncrypted(deviceManager, target, "DATA_APP_LIST_RESPONSE", responseData)
     }
 
     /**
@@ -139,7 +124,6 @@ object AppListSyncManager {
      */
     fun handleAppListResponse(
         responseData: String,
-        context: Context,
         deviceUuid: String,
         deviceManager: DeviceMessagePort,
     ) {
@@ -153,7 +137,6 @@ object AppListSyncManager {
             val job =
                 ioScope.launch {
                     RemoteAppsCache.cacheRemoteAppList(
-                        context,
                         apps.associate { it.packageName to it.appName },
                         deviceUuid,
                     )
@@ -175,7 +158,7 @@ object AppListSyncManager {
                     // 请求缺失的图标
                     val packageNames = apps.map { it.packageName }
                     val sourceDevice = deviceManager.resolveDeviceInfo(deviceUuid, null, 23333)
-                    sourceDevice?.let { checkAndRequestMissingIcons(context, packageNames, deviceManager, it) }
+                    sourceDevice?.let { checkAndRequestMissingIcons(packageNames, deviceManager, it) }
                 }
             trackJob(deviceUuid, job)
         } catch (e: Exception) {
@@ -186,13 +169,11 @@ object AppListSyncManager {
     /**
      * 检查并批量请求缺失的图标。
      *
-     * @param context 上下文
      * @param packageNames 要检查的包名列表
      * @param deviceManager 设备连接管理器
      * @param sourceDevice 源设备信息
      */
     fun checkAndRequestMissingIcons(
-        context: Context,
         packageNames: List<String>,
         deviceManager: DeviceMessagePort,
         sourceDevice: DeviceInfo,
@@ -212,7 +193,7 @@ object AppListSyncManager {
                 }
 
                 // 过滤掉本机已安装的应用（本机已安装的应用图标可直接获取，无需请求）
-                val installedPackages = InstalledAppsRepository.getInstalledPackageNames(context)
+                val installedPackages = InstalledAppsRepository.getInstalledPackageNames()
                 val needRequestIcons = missingIcons.filter { !installedPackages.contains(it) }
 
                 if (needRequestIcons.isEmpty()) {
@@ -221,7 +202,7 @@ object AppListSyncManager {
                 }
 
                 // 批量请求缺失的图标
-                IconSyncManager.requestIconsBatch(context, needRequestIcons, deviceManager, sourceDevice)
+                IconSyncManager.requestIconsBatch(needRequestIcons, deviceManager, sourceDevice)
                 // Logger.d(TAG, "批量请求缺失图标：${needRequestIcons.size} 个")
             }
         trackJob(sourceDevice.uuid, job)

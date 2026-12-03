@@ -8,10 +8,7 @@ import com.xzyht.notifyrelay.nativecore.device.appsync.InboundNotificationProces
 import kotlinx.coroutines.delay
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.image.toBitmapOrDefault
-
-// 延迟去重缓存（10秒内）
-// private val dedupCache = mutableListOf<Triple<String, String, Long>>() // title, text, time
-private val pendingDelayedNotifications = mutableListOf<Triple<String, String, String>>() // title, text, rawData
+import kotlin.time.Duration.Companion.milliseconds
 
 // 远程通知过滤与复刻到系统通知中心
 fun remoteNotificationFilter(
@@ -31,7 +28,6 @@ suspend fun replicateNotification(
     try {
         // Logger.d("NotifyRelay(狂鼠)", "[立即]准备复刻通知: title=${result.title} text=${result.text} mappedPkg=${result.mappedPkg}")
         val json = org.json.JSONObject(result.rawData)
-        val originalPackage = json.optString("packageName")
         json.put("packageName", result.mappedPkg)
         val pkg = result.mappedPkg
         // 超级岛 由路由层按 DATA_SUPERISLAND 分流处理，不在此处特殊化包名处理
@@ -59,21 +55,13 @@ suspend fun replicateNotification(
                             // Logger.d("NotifyRelay(狂鼠)", "等待期间获取到图标: $pkg")
                             break
                         }
-                        delay(intervalMs)
+                        delay(intervalMs.milliseconds)
                     }
                 } catch (ce: kotlin.coroutines.cancellation.CancellationException) {
                     // 协程被取消，记录并重新抛出以尊重取消
                     Logger.w("NotifyRelay(狂鼠)", "等待图标时协程被取消", ce)
                     throw ce
                 }
-            }
-
-            // 统一方法已经处理了本地和外部图标的获取，无需额外逻辑
-
-            if (appIcon != null) {
-                // Logger.d("NotifyRelay(狂鼠)", "成功获取应用图标: $pkg")
-            } else {
-                // Logger.d("NotifyRelay(狂鼠)", "未能获取到应用图标（将使用系统默认图标回退）: $pkg")
             }
         } catch (e: Exception) {
             Logger.e("NotifyRelay(狂鼠)", "获取应用图标失败: $pkg", e)

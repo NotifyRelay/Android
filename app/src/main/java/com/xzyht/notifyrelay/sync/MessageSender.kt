@@ -30,19 +30,7 @@ object MessageSender {
     /**
      * 发送媒体播放结束通知
      */
-    fun sendMediaPlayEndNotification(
-        context: Context,
-        packageName: String,
-        appName: String?,
-        time: Long,
-        deviceManager: DeviceMessagePort,
-    ) = MediaMessageBuilder.sendMediaPlayEndNotification(
-        context,
-        packageName,
-        appName,
-        time,
-        deviceManager,
-    )
+    fun sendMediaPlayEndNotification(deviceManager: DeviceMessagePort) = MediaMessageBuilder.sendMediaPlayEndNotification(deviceManager)
 
     /**
      * 发送普通通知转发消息
@@ -106,7 +94,6 @@ object MessageSender {
      * 发送超级岛终止事件：当本地确认没有该超级岛通知时调用。
      */
     fun sendSuperIslandEnd(
-        context: Context,
         superPkg: String,
         appName: String?,
         time: Long,
@@ -116,7 +103,6 @@ object MessageSender {
         deviceManager: DeviceMessagePort,
         featureIdOverride: String? = null,
     ) = SuperIslandMessageBuilder.sendSuperIslandEnd(
-        context,
         superPkg,
         appName,
         time,
@@ -139,18 +125,4 @@ object MessageSender {
         title: String?,
         text: String?,
     ) = HighPriorityNotifier.send(context, title, text)
-
-    /**
-     * 检查是否有可用的设备
-     * @param deviceManager 设备管理器
-     * @return 是否有可用的设备
-     */
-    fun hasAvailableDevices(deviceManager: DeviceMessagePort): Boolean = deviceManager.devices.value.isNotEmpty()
-
-    /**
-     * 检查消息是否有效
-     * @param message 消息内容
-     * @return 消息是否有效
-     */
-    fun isValidMessage(message: String?): Boolean = !message.isNullOrBlank()
 }

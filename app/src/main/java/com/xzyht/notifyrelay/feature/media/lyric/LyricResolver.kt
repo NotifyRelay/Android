@@ -62,7 +62,7 @@ internal class LyricResolver(
         reportedStates[pkg] = result.state
         if (result.songSwitched && !result.firstObservation) {
             Logger.i(TAG, "换歌: $pkg songKey=" + result.songKey)
-            scheduleLyricProbeRechecks(pkg, result.state)
+            scheduleLyricProbeRechecks(pkg)
         }
         return result
     }
@@ -92,10 +92,7 @@ internal class LyricResolver(
      * - 已确认歌词在歌手位的包名：100ms 粒度快速监听 1.5s，窗口结束再按自适应阈值复核一次
      * - 其余包名：走保守阶梯
      */
-    private fun scheduleLyricProbeRechecks(
-        pkg: String,
-        state: LyricState,
-    ) {
+    private fun scheduleLyricProbeRechecks(pkg: String) {
         handler.removeCallbacks(recheckRunnable)
         val delays = mutableListOf<Long>()
         val confirmedArtist =

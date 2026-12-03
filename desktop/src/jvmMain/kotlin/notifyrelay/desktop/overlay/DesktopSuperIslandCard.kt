@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,9 +32,6 @@ private val SUPER_ISLAND_CARD_WIDTH = 420.dp
 
 /** 仅摘要显示的业务标识（手电筒）：不展开为大岛。 */
 private const val BUSINESS_SUMMARY_ONLY = "miui_flashlight"
-
-/** 媒体封面在 picMap 中的键。 */
-private const val COVER_PIC_KEY = "miui.focus.pic_cover"
 
 /**
  * 超级岛卡片。

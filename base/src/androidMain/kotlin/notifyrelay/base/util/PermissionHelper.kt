@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -54,7 +55,7 @@ object PermissionHelper {
             if (isMiui) {
                 canQueryApps = canQueryApps && (ContextCompat.checkSelfPermission(context, "com.android.permission.GET_INSTALLED_APPS") == PackageManager.PERMISSION_GRANTED)
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             canQueryApps = false
         }
 
@@ -162,13 +163,13 @@ object PermissionHelper {
     /**
      * 精确判断本应用的通知监听服务是否已在系统中启用。
      *
-     * 注意：系统设置 [Settings.Secure.ENABLED_NOTIFICATION_LISTENERS] 的每条记录
+     * 注意：系统设置 `Settings.Secure.ENABLED_NOTIFICATION_LISTENERS` 的每条记录
      * 格式为「包名/组件类名」（多条目以 `:` 分隔）。仅比对包名会在服务类名发生
      * 历史变更时误判为已授权（旧授权记录仍含旧包名前缀），导致无法引导用户重新授权。
      * 因此这里使用 [ComponentName] 精确匹配完整组件标识。
      *
      * @param context 用于读取包信息与 PackageManager 的上下文。
-     * @param enabledListeners [Settings.Secure.ENABLED_NOTIFICATION_LISTENERS] 的原始字符串，可空。
+     * @param enabledListeners `Settings.Secure.ENABLED_NOTIFICATION_LISTENERS` 的原始字符串，可空。
      * @return 当系统已启用本应用声明的某个 NotificationListenerService 组件时返回 true，否则返回 false。
      */
     private fun isNotificationListenerEnabled(
@@ -240,7 +241,8 @@ object PermissionHelper {
      * 低版本由 INTERNET 权限隐式授予本地网络访问，无需也不会请求该权限，
      * 从而确保不影响其他旧安卓版本（避免在旧设备上把该权限当作必需权限而卡死引导流程）。
      */
-    fun isLocalNetworkPermissionRequired(): Boolean = Build.VERSION.SDK_INT >= 37
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
+    fun isLocalNetworkPermissionRequired(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
 
     /**
      * 检查本地网络权限是否已授予。
@@ -276,10 +278,9 @@ object PermissionHelper {
     /**
      * 检查文件管理权限（MANAGE_EXTERNAL_STORAGE）。
      *
-     * @param context 用于检查权限的上下文。
      * @return 在 API 30+（Android 11）时检查是否具有文件管理权限，低版本始终返回 true。
      */
-    fun checkManageExternalStoragePermission(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager() // 低版本默认有权限
+    fun checkManageExternalStoragePermission(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager()
 
     /**
      * 请求文件管理权限（MANAGE_EXTERNAL_STORAGE）。
@@ -322,7 +323,7 @@ object PermissionHelper {
             }
 
             null
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -374,10 +375,9 @@ object PermissionHelper {
      * 通过 ActivityLifecycleCallbacks 计数法判断应用当前是否在前台运行。
      * 这是目前最可靠且实时的方案，无需任何权限。
      *
-     * @param context 用于注册 ActivityLifecycleCallbacks 的上下文。
      * @return 如果应用处于前台则返回 true，否则返回 false。
      */
-    fun isAppInForeground(context: Context): Boolean = AppForegroundDetector.isForeground()
+    fun isAppInForeground(): Boolean = AppForegroundDetector.isForeground()
 
     /**
      * 应用前后台检测器
@@ -389,7 +389,7 @@ object PermissionHelper {
         private val listeners = java.util.concurrent.CopyOnWriteArrayList<(Boolean) -> Unit>()
 
         @Synchronized
-        fun initialize(context: Context) {
+        fun initialize() {
             if (isInitialized) return
             isInitialized = true
 
@@ -413,10 +413,6 @@ object PermissionHelper {
         }
 
         fun isForeground(): Boolean = isForeground
-
-        fun addListener(listener: (Boolean) -> Unit) {
-            listeners.add(listener)
-        }
 
         fun removeListener(listener: (Boolean) -> Unit) {
             listeners.remove(listener)

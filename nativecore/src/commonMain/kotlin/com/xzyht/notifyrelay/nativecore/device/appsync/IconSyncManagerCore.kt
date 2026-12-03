@@ -31,8 +31,6 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  */
 object IconSyncManagerCore {
     private const val TAG = "IconSyncManager"
-    internal const val ICON_REQUEST_TIMEOUT_MS = 10000L
-
     private val json = Json { ignoreUnknownKeys = true }
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -167,7 +165,7 @@ object IconSyncManagerCore {
                             put("time", JsonPrimitive(System.currentTimeMillis()))
                         },
                     )
-                ProtocolSender.sendEncrypted(deviceManager, sourceDevice, "DATA_ICON_RESPONSE", raw, ICON_REQUEST_TIMEOUT_MS)
+                ProtocolSender.sendEncrypted(deviceManager, sourceDevice, "DATA_ICON_RESPONSE", raw)
                 Logger.d(TAG, "批量图标响应已发送(" + icons.size + ") -> " + sourceDevice.displayName)
             } else if (single.isNotEmpty()) {
                 val base64 = localIconBase64(single)
@@ -185,7 +183,7 @@ object IconSyncManagerCore {
                             put("time", JsonPrimitive(System.currentTimeMillis()))
                         },
                     )
-                ProtocolSender.sendEncrypted(deviceManager, sourceDevice, "DATA_ICON_RESPONSE", raw, ICON_REQUEST_TIMEOUT_MS)
+                ProtocolSender.sendEncrypted(deviceManager, sourceDevice, "DATA_ICON_RESPONSE", raw)
                 Logger.d(TAG, "单图标响应已发送：" + single + " -> " + sourceDevice.displayName)
             }
         } catch (e: IllegalArgumentException) {
@@ -247,7 +245,7 @@ object IconSyncManagerCore {
     }
 
     /** 发送由 Rust 构造好的 ICON_REQUEST 报文；入队失败抛异常以触发调用方清理 pending。 */
-    internal suspend fun requestIconsFromDevice(
+    internal fun requestIconsFromDevice(
         requestJson: String,
         deviceManager: DeviceMessagePort,
         sourceDevice: DeviceInfo,
@@ -258,7 +256,6 @@ object IconSyncManagerCore {
                 sourceDevice,
                 "DATA_ICON_REQUEST",
                 requestJson,
-                ICON_REQUEST_TIMEOUT_MS,
             )
         if (result != ProtocolSender.EnqueueResult.SUCCESS) {
             // 入队失败时抛异常，使调用方进入 catch 分支清理 pending 状态，避免后续无法重新请求

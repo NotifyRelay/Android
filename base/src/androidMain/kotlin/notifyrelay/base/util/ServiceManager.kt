@@ -64,17 +64,13 @@ object ServiceManager {
         try {
             val notificationStarted = startNotificationListenerService(context)
             if (!notificationStarted) {
-                if (errorMessage == null) {
-                    errorMessage = AUTO_START_ERROR_MESSAGE
-                }
+                errorMessage = AUTO_START_ERROR_MESSAGE
             } else {
                 serviceStarted = true
             }
         } catch (e: Exception) {
             Logger.e("ServiceManager", "启动所有服务时发生异常", e)
-            if (errorMessage == null) {
-                errorMessage = AUTO_START_ERROR_MESSAGE
-            }
+            errorMessage = AUTO_START_ERROR_MESSAGE
         }
 
         return Pair(serviceStarted, errorMessage)

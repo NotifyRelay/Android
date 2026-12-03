@@ -11,15 +11,6 @@ data class KeyboardStateSnapshot(
     /** Scroll Lock（0x91）是否锁定。 */
     val scrollLockToggled: Boolean = false,
 ) {
-    /** 读取指定切换键的锁定状态；非切换键返回 false。 */
-    fun isToggled(vkCode: Int): Boolean =
-        when (vkCode) {
-            0x14 -> capsLockToggled
-            0x90 -> numLockToggled
-            0x91 -> scrollLockToggled
-            else -> false
-        }
-
     companion object {
         /** 空快照（无按键、切换键均未锁定）。 */
         val EMPTY = KeyboardStateSnapshot()
@@ -63,7 +54,7 @@ interface KeyboardSource {
     /** 当前映射规则。 */
     fun mappings(): List<KeyMapping>
 
-    /** 覆写映射规则；[reload] 由实现决定是否即时生效。 */
+    /** 覆写映射规则；`reload` 由实现决定是否即时生效。 */
     fun setMappings(mappings: List<KeyMapping>)
 
     /** 安装钩子；已安装时幂等。 */

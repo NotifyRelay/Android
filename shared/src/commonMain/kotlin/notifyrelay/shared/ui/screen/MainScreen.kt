@@ -41,17 +41,9 @@ import notifyrelay.shared.ui.common.AppGlass
 import notifyrelay.shared.ui.common.AppGlassHost
 import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.navigation.Route
-import notifyrelay.shared.ui.screen.DeviceForwardScreen
-import notifyrelay.shared.ui.screen.DeviceListContentArgs
-import notifyrelay.shared.ui.screen.DeviceListScreen
-import notifyrelay.shared.ui.screen.DeviceListScreenState
-import notifyrelay.shared.ui.screen.HistoryScreen
-import notifyrelay.shared.ui.screen.LocalMainScreenPort
-import notifyrelay.shared.ui.screen.SettingsScreen
 import notifyrelay.shared.ui.screen.devicelist.DeviceButton
 import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
 import notifyrelay.shared.ui.viewmodel.devicePortsViewModel
-import notifyrelay.shared.ui.viewmodel.remoteFilterViewModel
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Snackbar
 import top.yukonga.miuix.kmp.basic.SnackbarDefaults
@@ -72,7 +64,6 @@ fun MainScreen(
     forwardContent: @Composable () -> Unit,
     settingsContent: @Composable () -> Unit,
 ) {
-    val filterViewModel = remoteFilterViewModel()
     val colorScheme = MiuixTheme.colorScheme
 
     val mainPort = LocalMainScreenPort.current ?: error("LocalMainScreenPort 未提供")
@@ -141,7 +132,7 @@ fun MainScreen(
     val density = LocalDensity.current
 
     AppGlassHost {
-        val barBackdrop = AppGlass.Backdrop.current
+        val barBackdrop = AppGlass.LocalBackdrop.current
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
@@ -212,7 +203,7 @@ fun MainScreen(
                             .fillMaxSize()
                             .then(if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier),
                 ) {
-                    CompositionLocalProvider(AppGlass.Backdrop provides null) {
+                    CompositionLocalProvider(AppGlass.LocalBackdrop provides null) {
                         Box(
                             modifier =
                                 Modifier
@@ -247,7 +238,7 @@ fun MainScreen(
                                                     .fillMaxHeight()
                                                     .background(colorScheme.background),
                                         ) {
-                                            DeviceListScreen(navigator, deviceListState, content = deviceListContent)
+                                            DeviceListScreen(deviceListState, content = deviceListContent)
                                         }
                                     }
 
@@ -307,7 +298,7 @@ fun MainScreen(
                                         width = panelWidth,
                                         height = contentAreaHeight,
                                     ) {
-                                        DeviceListScreen(navigator, deviceListState, content = portraitDeviceListContent)
+                                        DeviceListScreen(deviceListState, content = portraitDeviceListContent)
                                     }
                                 }
                             }
@@ -322,8 +313,8 @@ fun MainScreen(
 /**
  * 主界面的页内返回：只处理「栈停在根路由」这一种情形。
  *
- * 栈深大于 1 时返回由 [NavDisplay] 内置手势接管，本处理器不武装，避免两套手势争用同一段
- * 预测返回流。[onProgress] 留空表示页内返回没有可跟手的位移：关弹窗、回首个页签与双击退出
+ * 栈深大于 1 时返回由 `NavDisplay` 内置手势接管，本处理器不武装，避免两套手势争用同一段
+ * 预测返回流。`onProgress` 留空表示页内返回没有可跟手的位移：关弹窗、回首个页签与双击退出
  * 都在提交时一次性完成。
  */
 @Composable

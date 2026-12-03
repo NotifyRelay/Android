@@ -21,7 +21,7 @@ internal object NotificationTextReader {
         try {
             val charSeq = bundle.getCharSequence(key)
             return charSeq?.toString()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             return null
         }
     }
@@ -57,7 +57,7 @@ internal object NotificationTextReader {
 
             // 如果没有 verify_code，则使用标准的 android.text 字段
             return getStringCompat(extras, Notification.EXTRA_TEXT)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             return null
         }
     }

@@ -39,13 +39,11 @@ internal object MediaReplicaNotifier {
     ): Notification {
         val title = content.title
         val text = content.text
-        val appName = content.appName
-        val paramV2Raw = content.paramV2Raw
         val picMap = content.picMap
         val paramV2 = content.paramV2
         // 检查规范信息注入模式
-        val isSuperIslandEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled(context)
-        val isLiveUpdatesEnabled = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled(context)
+        val isSuperIslandEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled()
+        val isLiveUpdatesEnabled = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled()
 
         // 处理歌词拆分和显示（逻辑统一在 LyricsSplitter，P3-1/D2）
         val split = LyricsSplitter.split(context, title)

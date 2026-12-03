@@ -66,10 +66,4 @@ object ChatSendGateway {
         ChatMemory.append("发送: " + message)
         Logger.i(TAG, "聊天消息已加入队列，共发送到 " + allDevices.size + " 个设备")
     }
-
-    /** 是否有可用设备。 */
-    fun hasAvailableDevices(deviceManager: DeviceMessagePort): Boolean = deviceManager.devices.value.isNotEmpty()
-
-    /** 消息内容是否有效。 */
-    fun isValidMessage(message: String?): Boolean = !message.isNullOrBlank()
 }

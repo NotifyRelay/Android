@@ -72,7 +72,7 @@ class LogDocumentsProvider : DocumentsProvider() {
         // 根节点直接指向应用存储目录（externalFilesDir），
         // docId 因此相对其父目录，形如 files、files/logs。
         baseDir = context.getExternalFilesDir(null) ?: context.filesDir
-        docIdPrefix = baseDir.parent + File.separator
+        docIdPrefix = (baseDir.parent ?: error("应用存储目录缺少父目录")) + File.separator
         return true
     }
 

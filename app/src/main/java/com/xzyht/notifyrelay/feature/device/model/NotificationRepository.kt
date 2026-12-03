@@ -50,14 +50,11 @@ object NotificationRepository {
      * 主动刷新指定设备的通知历史并推送到StateFlow
      */
     @Synchronized
-    fun notifyHistoryChanged(
-        deviceKey: String,
-        context: Context,
-    ) {
+    fun notifyHistoryChanged() {
         // 只允许刷新 currentDevice 的内容，禁止外部刷新非 currentDevice
         val realKey = currentDevice
         try {
-            val store = NotificationRecordStore.getInstance(context)
+            val store = NotificationRecordStore.getInstance()
             val history = runBlocking { store.getAll(if (realKey == "本机") "local" else realKey) }
             val mapped =
                 history.map {
@@ -170,14 +167,14 @@ object NotificationRepository {
             }
         }
 
-        notifyHistoryChanged(device, context)
+        notifyHistoryChanged()
         return !existed
     }
 
     /**
      * 扫描并刷新设备列表。
      *
-     * 设备列表来自 [DeviceConnectionManager] 暴露的 core 快照投影（已配对 uuid 集合）。
+     * 设备列表来自 `DeviceConnectionManager` 暴露的 core 快照投影（已配对 uuid 集合）。
      *
      * 注意：不加 `@Synchronized`（与拆分前一致）。[init] / [syncToCache] 在持锁状态下也会调用它，
      * 若在此加锁会与自身监视器重入叠加；`deviceList` 的 clear+addAll 非原子，仅影响 UI 展示瞬时一致性。
@@ -213,7 +210,7 @@ object NotificationRepository {
         try {
             scanDeviceList(context)
             // 主动加载本地历史到内存，保证判重有效
-            val store = NotificationRecordStore.getInstance(context)
+            val store = NotificationRecordStore.getInstance()
             val localList =
                 runBlocking {
                     store.readAll("本机").map {
@@ -234,11 +231,11 @@ object NotificationRepository {
             // 清理历史通知，确保每个包名的通知数量不超过80条
             if (!hasCleanedUpOldNotifications) {
                 runBlocking {
-                    cleanupOldNotifications(context)
+                    cleanupOldNotifications()
                 }
                 hasCleanedUpOldNotifications = true
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             notifications.clear()
         }
     }
@@ -266,15 +263,7 @@ object NotificationRepository {
         NotificationCacheCleaner.registerCacheCleaner(cleaner)
     }
 
-    private fun clearProcessedCache(notificationKeys: Set<String>) {
-        NotificationCacheCleaner.clearProcessedCache(notificationKeys)
-    }
-
-    private fun clearProcessedCacheAll() {
-        NotificationCacheCleaner.clearProcessedCacheAll()
-    }
-
-    private suspend fun cleanupOldNotifications(context: Context) {
-        NotificationCacheCleaner.cleanupOldNotifications(context, deviceList)
+    private suspend fun cleanupOldNotifications() {
+        NotificationCacheCleaner.cleanupOldNotifications(deviceList)
     }
 }

@@ -50,7 +50,7 @@ internal object DesktopAutoLaunch {
     /**
      * 预加载原生后端。
      *
-     * 后台线程调用，避免首次加载原生库阻塞界面。任务标识已由 [init] 同步注入。
+     * 后台线程调用，避免首次加载原生库阻塞界面。任务标识已由 `init` 同步注入。
      */
     fun preload() {
         runCatching { AutoLaunch.preload() }

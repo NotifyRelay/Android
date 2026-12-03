@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 复现叠加层的真实组合形态：LaunchedEffect 计时 + 由录制方写入的帧脉冲。
@@ -30,7 +31,7 @@ class OverlayTimingTest {
                     frameTick.longValue
                     LaunchedEffect(Unit) {
                         while (true) {
-                            delay(200)
+                            delay(200.milliseconds)
                             ticks++
                         }
                     }
@@ -61,7 +62,7 @@ class OverlayTimingTest {
                 Box(Modifier.size(64.dp)) {
                     LaunchedEffect(Unit) {
                         while (true) {
-                            delay(200)
+                            delay(200.milliseconds)
                             ticks++
                         }
                     }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -149,7 +148,7 @@ fun UILocalFilter(
     }
 }
 
-/** 以已注册的 [LocalFilterPort] 构造 [LocalFilterViewModel]。 */
+/** 以已注册的 `LocalFilterPort` 构造 [LocalFilterViewModel]。 */
 @Composable
 private fun localFilterViewModel(): LocalFilterViewModel {
     val port =

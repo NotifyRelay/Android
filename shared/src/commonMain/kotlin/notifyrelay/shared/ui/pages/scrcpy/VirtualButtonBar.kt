@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -124,12 +123,12 @@ class VirtualButtonBar(
                 }
             }
 
-        if (AppGlass.Enabled.current) {
+        if (AppGlass.LocalEnabled.current) {
             GlassPopup(
                 show = show,
                 onDismissRequest = onDismiss,
                 anchorBounds = anchorBounds,
-                backdrop = AppGlass.Backdrop.current,
+                backdrop = AppGlass.LocalBackdrop.current,
             ) {
                 moreActions.forEach { action ->
                     GlassPopupItem(

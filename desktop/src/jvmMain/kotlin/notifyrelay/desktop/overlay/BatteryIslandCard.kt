@@ -35,6 +35,7 @@ import notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
 import notifyrelay.overlay.api.BatteryDevice
 import notifyrelay.shared.ui.common.deviceIconFontFamily
 import top.yukonga.miuix.kmp.basic.Text
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 电池汇总岛展开后的自动收起时长。 */
 private val BATTERY_EXPAND_MS = ReplicaTiming.EXPANDED_DURATION_MS
@@ -109,7 +110,7 @@ internal fun BatteryIslandCard(
     var expandGeneration by remember { mutableLongStateOf(0L) }
     LaunchedEffect(batteryKey, expandGeneration) {
         expanded = true
-        delay(BATTERY_EXPAND_MS)
+        delay(BATTERY_EXPAND_MS.milliseconds)
         expanded = false
     }
 

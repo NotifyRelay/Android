@@ -18,7 +18,7 @@ object BatteryUtils {
             val batteryLevel = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             // 确保电量值在0-100之间
             batteryLevel.coerceIn(0, 100)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // 获取电量失败时返回默认值100
             100
         }
@@ -33,7 +33,7 @@ object BatteryUtils {
             val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
             val status = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATUS)
             status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // 获取充电状态失败时返回 false
             false
         }

@@ -2,7 +2,6 @@ package notifyrelay.data.database
 
 import androidx.room.Room
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 
 /**
  * AppDatabase 的 JVM 侧构建入口。

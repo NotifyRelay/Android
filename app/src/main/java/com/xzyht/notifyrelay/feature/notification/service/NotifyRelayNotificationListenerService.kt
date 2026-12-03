@@ -35,6 +35,7 @@ import notifyrelay.base.util.PermissionHelper
 import notifyrelay.data.Storage
 import notifyrelay.domain.feature.device.service.contract.DeviceDiscoveryPort
 import notifyrelay.shared.feature.notification.superisland.tracker.LocalSuperIslandTracker
+import kotlin.time.Duration.Companion.milliseconds
 
 class NotifyRelayNotificationListenerService : NotificationListenerService() {
     companion object {
@@ -100,15 +101,8 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
             if (isMediaNotification) {
                 // 媒体通知被移除，发送媒体结束包
                 Logger.i(TAG, "媒体通知被移除，发送结束包: pkg=${sbn.packageName}")
-                val appName = getAppName(sbn.packageName)
                 // 发送媒体结束包
-                MessageSender.sendMediaPlayEndNotification(
-                    applicationContext,
-                    sbn.packageName,
-                    appName,
-                    System.currentTimeMillis(),
-                    deviceManager,
-                )
+                MessageSender.sendMediaPlayEndNotification(deviceManager)
                 // 更新全局最新媒体通知
                 if (latestMediaSbn?.key == sbn.key) {
                     latestMediaSbn = null
@@ -131,7 +125,6 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
                         val superPkg = superData.sourcePackage ?: "unknown"
                         LocalSuperIslandTracker.markInactive(superPkg)
                         MessageSender.sendSuperIslandEnd(
-                            applicationContext,
                             superPkg,
                             try {
                                 applicationContext.packageName
@@ -423,7 +416,6 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         Logger.i(TAG, "[NotifyListener] onNotificationPosted called, sbnKey=${sbn.key}, pkg=${sbn.packageName}")
-        val isMedia = sbn.notification.category == Notification.CATEGORY_TRANSPORT
         processNotification(sbn)
     }
 
@@ -474,7 +466,7 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
         foregroundJob =
             CoroutineScope(Dispatchers.Default).launch {
                 while (true) {
-                    delay(30000)
+                    delay(30000.milliseconds)
                     val actives = activeNotifications
                     if (actives != null) {
                         for (sbn in actives) {
@@ -502,7 +494,7 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
 
         // 兜底：通知监听权限被系统收回时，若应用仍处于前台，回弹引导页要求重新授权，
         // 避免胶囊歌词/媒体浮窗/转发等功能在权限掉落后静默失效且无入口恢复。
-        if (PermissionHelper.isAppInForeground(this) &&
+        if (PermissionHelper.isAppInForeground() &&
             !PermissionHelper.checkNotificationListenerServiceCanStart(this)
         ) {
             Logger.w(TAG, "[NotifyListener] 权限掉落且应用在前台，回弹引导页重新授权")

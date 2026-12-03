@@ -100,15 +100,6 @@ internal class RemoteFilterPendingMonitor(
             }
         }
 
-    /** 撤回匹配的待监控通知（命中 10 秒去重缓存时调用，按原始标题/文本匹配，与缓存写入口径一致）。返回被移除的通知。 */
-    fun cancelMatchingRaw(
-        rawTitle: String,
-        rawText: String,
-    ): List<PendingNotification> =
-        synchronized(pendingNotifications) {
-            cancelMatchingLocked { pending -> pending.title == rawTitle && pending.text == rawText }
-        }
-
     fun clear() {
         synchronized(pendingNotifications) { pendingNotifications.clear() }
     }

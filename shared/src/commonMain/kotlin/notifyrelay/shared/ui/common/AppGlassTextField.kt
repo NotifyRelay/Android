@@ -48,7 +48,7 @@ fun AppTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     val lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default
-    if (AppGlass.Enabled.current) {
+    if (AppGlass.LocalEnabled.current) {
         GlassTextField(
             state = state,
             modifier = modifier,

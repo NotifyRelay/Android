@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.R
 import android.app.Notification
 import android.content.Context
 import android.graphics.Bitmap
@@ -8,6 +7,7 @@ import android.graphics.drawable.Icon
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.createBitmap
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.data.SuperIslandStructuredDataHelper
 import github.xzynine.superislandui.common.BitmapUtils
@@ -31,7 +31,7 @@ import notifyrelay.base.log.Logger
 import notifyrelay.base.util.image.ImageUtils
 
 /**
- * 小图标注入与解析：封装反射写入 [Notification.mSmallIcon]、
+ * 小图标注入与解析：封装反射写入 `Notification.mSmallIcon`、
  * 胶囊兼容通知构建及图标位图解析。
  *
  * 与 [ReplicaScrollUpdater] 共用 [ReplicaIconCache]，注入时缓存图标供滚动更新恢复。
@@ -48,7 +48,7 @@ internal object ReplicaSmallIconInjector {
         try {
             val transparentIcon =
                 Icon.createWithBitmap(
-                    Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8).apply { eraseColor(android.graphics.Color.TRANSPARENT) },
+                    createBitmap(1, 1).apply { eraseColor(android.graphics.Color.TRANSPARENT) },
                 )
             val field = Notification::class.java.getDeclaredField("mSmallIcon")
             field.isAccessible = true
@@ -247,14 +247,8 @@ internal object ReplicaSmallIconInjector {
             // 提取 A/B 区数据（使用已解析的组件）
             val aTitle = aComponent.aTitle
             val aContent = aComponent.aContent
-            val aPicKey = aComponent.aPicKey
             val bTitle = bComponent.bTitle(localSampleMs)
             val bContent = bComponent.bContent(localSampleMs)
-            val bPicKey = bComponent.bPicKey
-            val bProgress = bComponent.bProgress
-            val bProgressColorReach = bComponent.bProgressColorReach
-            val bProgressColorUnReach = bComponent.bProgressColorUnReach
-            val bProgressIsCCW = bComponent.bProgressIsCCW
 
             // 设置标准通知字段
             // 根据计时器状态设置标题和内容（isTimerType 由调用方按「进度优先」判定后传入）
@@ -309,14 +303,13 @@ internal object ReplicaSmallIconInjector {
 
             // 确保右胶囊文本被正确设置到 miui.focus.param 字段
             // 使用 SuperIslandStructuredDataHelper 添加结构化数据
-            val superIslandInjectionEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled(context)
+            val superIslandInjectionEnabled = SuperIslandConfigUtils.isSuperIslandSpecInjectionEnabled()
             SuperIslandStructuredDataHelper.addSuperIslandStructuredData(
                 builder = builder,
                 context = context,
                 paramV2Raw = paramV2Raw,
                 picMap = picMap,
                 title = title,
-                text = text,
                 isSuperIslandSpecInjectionEnabled = superIslandInjectionEnabled,
             )
 
@@ -339,7 +332,7 @@ internal object ReplicaSmallIconInjector {
             }
 
             // 处理 smallIcon - 设置系统默认图标作为占位符
-            builder.setSmallIcon(R.drawable.stat_notify_more)
+            builder.setSmallIcon(android.R.drawable.stat_notify_more)
         } catch (e: CancellationException) {
             // 协程取消必须原样抛出：否则会被下面的 catch(Exception) 吞掉并继续走 notify 流程
             throw e

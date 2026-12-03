@@ -14,12 +14,12 @@ import com.xzyht.notifyrelay.nativecore.NativeCore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.ToastUtils
+import kotlin.time.Duration.Companion.milliseconds
 
 class AudioRelayPlayer(
     private val context: Context,
@@ -93,7 +93,7 @@ class AudioRelayPlayer(
                         .build()
                 audioTrack?.play()
 
-                NativeCore.registerAudioDataCallback { pcmData, sr, ch ->
+                NativeCore.registerAudioDataCallback { pcmData, _, _ ->
                     callbackFrames++
                     totalEnergy += pcmData.take(200).sumOf { kotlin.math.abs(it.toInt()) }
                     try {
@@ -181,7 +181,7 @@ class AudioRelayPlayer(
                         // 按实时速率节流发送（50 帧/秒），避免积压突发导致对端 UDP 缓冲溢出丢包
                         val now = System.currentTimeMillis()
                         if (nextFrameAt > now) {
-                            delay(nextFrameAt - now)
+                            delay((nextFrameAt - now).milliseconds)
                         } else if (now - nextFrameAt > 200) {
                             // 发送落后过多：重置节奏，避免积压导致突发
                             nextFrameAt = now
@@ -226,17 +226,6 @@ class AudioRelayPlayer(
         captureJob = null
     }
 
-    suspend fun stopSendCaptureAndJoin() {
-        val record = audioRecord
-        audioRecord = null
-        try {
-            record?.stop()
-        } catch (_: Exception) {
-        }
-        captureJob?.cancelAndJoin()
-        captureJob = null
-    }
-
     fun stop() {
         isRunning = false
         val record = audioRecord
@@ -267,7 +256,4 @@ class AudioRelayPlayer(
         val avgEnergy = if (callbackFrames > 0) totalEnergy / callbackFrames else 0L
         Logger.i("AudioRelay", "会话结束: callbackFrames=$callbackFrames, avgEnergy=$avgEnergy, writeErrors=$writeErrors")
     }
-
-    val isActive: Boolean
-        get() = isRunning && NativeCore.audioIsActive()
 }

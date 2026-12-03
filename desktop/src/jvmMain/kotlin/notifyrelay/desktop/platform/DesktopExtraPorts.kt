@@ -19,8 +19,6 @@ import notifyrelay.domain.platform.FormFactorPortRegistry
  * - [requestReceiveAudio]：本机主动拉取/接收对端音频并在本机播放。
  */
 class DesktopAudioRelayPort(
-    /** 当前是否在线可寻址的设备（发送控制报文用）。 */
-    private val findDevice: (uuid: String) -> notifyrelay.domain.feature.device.model.DeviceInfo? = { null },
     /** 发送一条 `DATA_MEDIA_CONTROL` 报文；返回是否已交给发送链路。 */
     private val sendControl: (notifyrelay.domain.feature.device.model.DeviceInfo, String) -> Boolean = { _, _ -> false },
 ) : AudioRelayPort {

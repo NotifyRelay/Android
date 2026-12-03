@@ -61,8 +61,8 @@ class StateQueryResponder(
     }
 
     /** 设备被移除时清除其全部比较键。 */
-    override fun removeKeysForDevice(uuid: String) {
-        stateQueryKeys.keys.removeIf { it.startsWith("$uuid|") }
+    override fun removeKeysForDevice(remoteUuid: String) {
+        stateQueryKeys.keys.removeIf { it.startsWith("$remoteUuid|") }
     }
 
     /**

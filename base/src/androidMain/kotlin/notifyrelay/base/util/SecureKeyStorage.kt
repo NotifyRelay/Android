@@ -4,6 +4,8 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
+import notifyrelay.base.log.Logger
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -52,11 +54,7 @@ object SecureKeyStorage {
         System.arraycopy(iv, 0, out, 1, iv.size)
         System.arraycopy(encryptedBytes, 0, out, 1 + iv.size, encryptedBytes.size)
         val encoded = Base64.encodeToString(out, Base64.NO_WRAP)
-        context
-            .getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(keyAlias, encoded)
-            .apply()
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit { putString(keyAlias, encoded) }
     }
 
     fun retrieveAndDecrypt(
@@ -78,7 +76,7 @@ object SecureKeyStorage {
             cipher.init(Cipher.DECRYPT_MODE, masterKey, spec)
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
         } catch (e: Exception) {
-            android.util.Log.w("SecureKeyStorage", "Failed to decrypt stored secure value for alias=$keyAlias", e)
+            Logger.w("SecureKeyStorage", "Failed to decrypt stored secure value for alias=$keyAlias", e)
             null
         }
     }
@@ -87,10 +85,6 @@ object SecureKeyStorage {
         context: Context,
         keyAlias: String,
     ) {
-        context
-            .getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(keyAlias)
-            .apply()
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit { remove(keyAlias) }
     }
 }

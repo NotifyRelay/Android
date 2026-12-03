@@ -5,11 +5,9 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
-import notifyrelay.base.util.PermissionHelper
-import notifyrelay.base.util.ToastUtils
 
 /**
- * 引导页运行时权限请求委托（单文件实现，由 [GuideActivity] 以组合方式持有，不通过接口继承）。
+ * 引导页运行时权限请求委托（单文件实现，由 `GuideActivity` 以组合方式持有，不通过接口继承）。
  *
  * 通过 [androidx.activity.result.ActivityResultLauncher] 触发系统权限弹窗，
  * 统一处理「拒绝后引导至设置页」的逻辑。涵盖引导流程中所有真正的运行时权限：

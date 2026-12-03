@@ -23,6 +23,24 @@ subprojects {
     if (name != "checkupdata" && name != "scrcpy") {
         apply(plugin = "org.jlleitschuh.gradle.ktlint")
     }
+
+    // JVM 目标统一到 26，与 app 模块的 jvmTarget 及 gradle-daemon-jvm.properties 的
+    // toolchainVersion 一致。
+    //
+    // 不统一时各模块取 KGP 默认值（等于运行 Gradle 的 JVM 目标），随开发机与 CI 而变：
+    // 目标较低的模块内联目标较高的依赖时，编译期报
+    // 「Cannot inline bytecode built with JVM target X into bytecode ... JVM target Y」。
+    // 工具链未安装时由 settings.gradle.kts 的 foojay 解析器按需下载。
+    plugins.withId("org.jetbrains.kotlin.multiplatform") {
+        extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
+            jvmToolchain(26)
+        }
+    }
+    plugins.withId("org.jetbrains.kotlin.android") {
+        extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension> {
+            jvmToolchain(26)
+        }
+    }
 }
 
 // Guard: ensure we don't create kotlinLSPProjectDeps task multiple times.

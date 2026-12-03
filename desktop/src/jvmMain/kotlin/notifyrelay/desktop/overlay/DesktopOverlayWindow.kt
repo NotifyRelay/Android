@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +48,7 @@ import notifyrelay.shared.ui.common.DebugFlags
 import top.yukonga.miuix.kmp.basic.Text
 import java.awt.Rectangle
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 叠加层内容宽度：媒体卡、超级岛卡与通知卡共用同一列宽。 */
 internal val OVERLAY_COLUMN_WIDTH = 420.dp
@@ -64,20 +64,18 @@ internal fun OverlayContent(
     interactiveEnabled: Boolean,
     spectrumEnabled: Boolean,
     interactiveRegions: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Rectangle>,
-    contentSize: IntSize,
     onContentSizeChanged: (IntSize) -> Unit,
     modifier: Modifier = Modifier,
     /**
      * 录制端的帧脉冲：每录制一帧递增一次。
      *
-     * 位图路径下帧时钟只由录制方推进，读它保证每帧按新时刻重组；
-     * 不用 withFrameMillis 自建时钟，避免帧时钟停摆时整列内容一起静止。
+     * 组合树读它来推进时间，因此位图路径的动画不依赖 Compose 内部的帧时钟：
+     * 只要录制循环在跑，收起、滚动与进度就按墙钟逐帧重算。
      */
     frameTick: Long = 0L,
 ) {
-    // 读帧脉冲：本列的时间推进完全由录制方驱动
-    frameTick
-    val frameNow = System.currentTimeMillis()
+    // 帧脉冲变化即重取时间基准：本列的时间推进完全由录制方驱动
+    val frameNow = remember(frameTick) { System.currentTimeMillis() }
 
     val regionDebug = DebugFlags.OVERLAY_REGION_DEBUG.value
     // 通知卡片的展开/收起状态：展开态卡片与状态行里的图标方块共用同一份
@@ -187,7 +185,7 @@ private fun overlayFillers(
     val hintAt = DesktopOverlayStore.keyboardHintAt.value
     LaunchedEffect(hint, hintAt) {
         if (hint.isNotBlank()) {
-            delay(KEYBOARD_HINT_DURATION_MS)
+            delay(KEYBOARD_HINT_DURATION_MS.milliseconds)
             DesktopOverlayStore.clearKeyboardHint()
         }
     }

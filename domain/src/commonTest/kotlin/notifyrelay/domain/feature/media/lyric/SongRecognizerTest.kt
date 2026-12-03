@@ -40,7 +40,7 @@ class SongRecognizerTest {
     @Test
     fun durationChangeIsSongSwitch() {
         val recognizer = SongRecognizer()
-        val first = recognize(recognizer, "歌词")
+        recognize(recognizer, "歌词")
         val second = recognize(recognizer, "歌词", durationMs = 200_000L)
         assertTrue(second.songSwitched)
         assertEquals("200000", second.songKey)

@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntSize
 import com.sun.jna.Pointer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +20,8 @@ import notifyrelay.desktop.overlay.DesktopOverlayStore
 import notifyrelay.desktop.overlay.OverlayContent
 import notifyrelay.desktop.platform.DesktopOverlaySettings
 import java.awt.Rectangle
+import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 把叠加层内容录制为矢量场景并经命名管道推给 Gamebar。
@@ -155,7 +156,7 @@ internal class OverlaySceneBridge {
     private suspend fun publishLoop() {
         while (true) {
             val animated = hasAnimatedContent()
-            delay(if (animated) ACTIVE_FRAME_MS else IDLE_FRAME_MS)
+            delay((if (animated) ACTIVE_FRAME_MS else IDLE_FRAME_MS).milliseconds)
             val current = server.viewport()
             if (!server.isSubscribed() || current == null) {
                 releaseRecorder()
@@ -182,7 +183,7 @@ internal class OverlaySceneBridge {
      * 动画态逐帧推送：动画由内容本身驱动，比较像素只会浪费一次读回。
      * 空闲态先比较内容：画面静止时不再重复占用 CPU 与管道带宽。
      */
-    private suspend fun publishFrame(
+    private fun publishFrame(
         current: ClientViewport,
         animated: Boolean,
     ) {
@@ -196,7 +197,7 @@ internal class OverlaySceneBridge {
                     widthDp = widthPx,
                     heightDp = heightPx,
                     coroutineContext = scope.coroutineContext,
-                    content = overlayContent(widthPx, heightPx),
+                    content = overlayContent(),
                 )
             recordedWidth = widthPx
             recordedHeight = heightPx
@@ -257,7 +258,7 @@ internal class OverlaySceneBridge {
         val elapsed = now - statSince
         if (elapsed < FRAME_STAT_INTERVAL_MS) return
         val fps = statFrames * 1000f / elapsed
-        Logger.d(TAG, "录制帧率=" + String.format("%.1f", fps) + " fps 内容高度=" + visibleHeight)
+        Logger.d(TAG, "录制帧率=" + String.format(Locale.ROOT, "%.1f", fps) + " fps 内容高度=" + visibleHeight)
         statFrames = 0
         statSince = now
     }
@@ -289,10 +290,7 @@ internal class OverlaySceneBridge {
     }
 
     /** 叠加层内容；与窗口共用同一份组合树。 */
-    private fun overlayContent(
-        widthPx: Int,
-        heightPx: Int,
-    ): @Composable () -> Unit =
+    private fun overlayContent(): @Composable () -> Unit =
         {
             // 读版本号使频谱等开关在改动后立即生效，无需重建叠加层
             DesktopOverlaySettings.revision.value
@@ -302,7 +300,6 @@ internal class OverlaySceneBridge {
                     interactiveEnabled = true,
                     spectrumEnabled = DesktopOverlaySettings.spectrumEnabled,
                     interactiveRegions = regions,
-                    contentSize = IntSize(widthPx, heightPx),
                     onContentSizeChanged = { size -> contentHeightDp = size.height },
                     modifier = Modifier,
                     frameTick = frameTick.longValue,

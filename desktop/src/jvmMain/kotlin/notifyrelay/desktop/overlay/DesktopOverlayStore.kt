@@ -85,7 +85,7 @@ internal object DesktopOverlayStore {
      *
      * 判据是「距最近一次收到该来源报文」的时长，不区分该报文是否改变了内容：
      * 保活重发证明来源仍在，条目应当继续展示。过期判据与时限都取自公共层
-     * [ReplicaExpiry] / [ReplicaTiming]，与 Android 端同一口径。
+     * [ReplicaExpiry] / `ReplicaTiming`，与 Android 端同一口径。
      *
      * @return 被移除的条数
      */
@@ -118,13 +118,6 @@ internal object DesktopOverlayStore {
                 nowMs = now,
             )
         }
-
-    /**
-     * 是否存在正在播放的媒体。
-     *
-     * 频谱与收起态进度环按时间连续推进，场景录制据此判断是否需要每帧刷新。
-     */
-    fun hasPlayingMedia(): Boolean = mediaSessions.values.any { it.isPlaying }
 
     /**
      * 入队一条通知卡片。

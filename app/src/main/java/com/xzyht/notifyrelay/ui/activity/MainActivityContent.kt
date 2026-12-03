@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.xzyht.notifyrelay.ui.activity.GuideActivity
 import com.xzyht.notifyrelay.ui.common.SetupSystemBars
 import com.xzyht.notifyrelay.ui.pages.UIAbout
 import com.xzyht.notifyrelay.ui.screen.ScrcpyAdvancedScreen
@@ -40,7 +39,6 @@ import notifyrelay.shared.ui.screen.SettingsRemoteFilterScreen
 import notifyrelay.shared.ui.screen.SettingsScreen
 import notifyrelay.shared.ui.viewmodel.devicePortsViewModel
 import notifyrelay.shared.ui.viewmodel.remoteFilterViewModel
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * `MainActivity` 的 Compose 内容根：主题（含跟随系统/手动切换）与 Miuix 导航图。
@@ -72,7 +70,6 @@ internal fun MainActivityContent(navigator: Navigator) {
     }
 
     NotifyRelayTheme(darkTheme = isDarkTheme) {
-        val colorScheme = MiuixTheme.colorScheme
         SetupSystemBars(isDarkTheme)
 
         val filterViewModel = remoteFilterViewModel()

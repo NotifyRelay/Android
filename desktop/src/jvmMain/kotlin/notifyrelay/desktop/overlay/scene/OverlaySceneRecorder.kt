@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import org.jetbrains.skia.Bitmap
@@ -16,7 +15,6 @@ import org.jetbrains.skia.ColorSpace
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Pixmap
-import java.lang.reflect.Field
 
 /**
  * 把叠加层的 Compose 合成结果录制为位图。
@@ -32,8 +30,8 @@ import java.lang.reflect.Field
  */
 @OptIn(InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal class OverlaySceneRecorder(
-    private val widthDp: Int,
-    private val heightDp: Int,
+    widthDp: Int,
+    heightDp: Int,
     coroutineContext: kotlin.coroutines.CoroutineContext,
     content: @androidx.compose.runtime.Composable () -> Unit,
 ) : AutoCloseable {
@@ -46,10 +44,6 @@ internal class OverlaySceneRecorder(
             coroutineContext = coroutineContext,
             content = content,
         )
-
-    /** 内部 [ComposeScene] 未公开，反射取一次并缓存。 */
-    private val composeScene: ComposeScene =
-        SCENE_FIELD.get(imageScene) as ComposeScene
 
     /** 复用位图与其原生视图；尺寸变化时重建。 */
     private var bitmap: Bitmap? = null
@@ -65,7 +59,7 @@ internal class OverlaySceneRecorder(
      * 先经 [ImageComposeScene.render] 驱动重组与布局，再取像素；
      * 顺序不可颠倒，否则取到的是上一帧的布局结果。
      *
-     * 优先走 [Image.peekPixels]：图像本身是光栅背衬时直接得到它的内存，
+     * 优先走 `Image.peekPixels`：图像本身是光栅背衬时直接得到它的内存，
      * 整条路径没有像素拷贝；只有图像不可直接访问时才退回位图读回。
      */
     fun render(
@@ -172,13 +166,6 @@ internal class OverlaySceneRecorder(
         bitmap?.close()
         bitmap = null
         imageScene.close()
-    }
-
-    private companion object {
-        private val SCENE_FIELD: Field =
-            ImageComposeScene::class.java
-                .getDeclaredField("scene")
-                .apply { isAccessible = true }
     }
 }
 

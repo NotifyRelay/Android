@@ -1,7 +1,6 @@
 package notifyrelay.desktop.overlay.feature
 
 import notifyrelay.base.log.Logger
-import notifyrelay.overlay.api.BalanceSnapshot
 import notifyrelay.overlay.api.BatteryDevice
 import notifyrelay.overlay.api.KeyMapping
 import notifyrelay.overlay.api.KeyboardStateSnapshot
@@ -82,17 +81,8 @@ class DesktopOverlayFeatures : Closeable {
 
     // ======== 设置页委托 ========
 
-    /** 当前余额快照（供设置页展示）。 */
-    fun balanceSnapshot(): BalanceSnapshot = balance.source.snapshot
-
     /** 当前电池设备快照（供设置页展示）。 */
     fun batteryDevices(): List<BatteryDevice> = battery.source.devices()
-
-    /** 当前按键状态（供设置页展示）。 */
-    fun keyboardState(): KeyboardStateSnapshot = keyboard.source.state()
-
-    /** 当前映射规则。 */
-    fun mappings(): List<KeyMapping> = keyboard.source.mappings()
 
     /** 订阅按键状态；供设置页录入组合键使用。 */
     fun observeKeyboard(listener: (KeyboardStateSnapshot) -> Unit): AutoCloseable = keyboard.source.observeState(listener)
@@ -102,15 +92,6 @@ class DesktopOverlayFeatures : Closeable {
         notifyrelay.desktop.platform.DesktopOverlaySettings.keyboardMappings = mappings
         keyboard.source.setMappings(mappings)
     }
-
-    /** 立即查询一次余额；失败返回 null。 */
-    suspend fun fetchBalanceOnce(): Double? = balance.source.fetchOnce()
-
-    /** 清空余额历史。 */
-    fun clearBalanceHistory() = balance.source.clearHistory()
-
-    /** 是否已配置余额凭据。 */
-    fun isBalanceConfigured(): Boolean = balance.source.isConfigured
 
     /** 电池原生库是否可用。 */
     fun isBatteryAvailable(): Boolean = battery.source.available
@@ -126,9 +107,6 @@ class DesktopOverlayFeatures : Closeable {
 
     /** 订阅电池设备快照；供设置页展示设备列表。 */
     fun observeBatteryDevices(listener: (List<BatteryDevice>) -> Unit): AutoCloseable = battery.source.observe(listener)
-
-    /** 键盘监控是否可用。 */
-    fun isKeyboardAvailable(): Boolean = keyboard.source.available
 
     companion object {
         const val TAG = "OverlayFeatures"

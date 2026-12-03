@@ -10,7 +10,4 @@ object ScrcpyPresets {
 
     /** 摄像头帧率候选值；0 表示默认。 */
     val CameraFPS = listOf(0, 10, 15, 24, 30, 60, 120, 240, 480, 960)
-
-    /** 音频码率候选值（Kbps）。 */
-    val AudioBitRate = listOf(32, 64, 96, 128, 160, 192, 256, 320, 384, 512)
 }

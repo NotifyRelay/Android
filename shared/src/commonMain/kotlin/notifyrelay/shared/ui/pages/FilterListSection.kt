@@ -18,13 +18,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.shared.ui.common.AppBottomSheet
 import notifyrelay.shared.ui.common.FileTypeIcon
 import notifyrelay.shared.ui.common.FileTypeResolver
@@ -71,7 +69,6 @@ fun FilterListSection(
     onRemoveEntry: (FilterEntryItem) -> Unit,
     viewModel: AppIconViewModel = appIconViewModel(),
 ) {
-    val coroutineScope = rememberCoroutineScope()
     var newKeyword by remember { mutableStateOf("") }
     val newKeywordState = rememberAppTextFieldState(newKeyword) { newKeyword = it }
     var newPackage by remember { mutableStateOf("") }

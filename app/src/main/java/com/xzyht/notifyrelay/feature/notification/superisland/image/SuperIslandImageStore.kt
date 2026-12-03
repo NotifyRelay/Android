@@ -96,7 +96,7 @@ object SuperIslandImageStore {
                 value
             }
         return when {
-            ImageUtils.isDataUrl(data) -> ImageUtils.decodeDataUrlToBitmap(context, data)
+            ImageUtils.isDataUrl(data) -> ImageUtils.decodeDataUrlToBitmap(data)
             data.startsWith("http", ignoreCase = true) -> ImageUtils.loadBitmap(context, data)
             else -> null
         }
@@ -114,17 +114,6 @@ object SuperIslandImageStore {
     private fun resolveId(value: String?): Long? {
         if (value.isNullOrBlank()) return null
         return value.trim().toLongOrNull()
-    }
-
-    /** 回收已无历史引用的图片；存活由引用决定，不按时间或数量裁剪。 */
-    suspend fun prune(context: Context) {
-        ensureMigrated(context)
-        DatabaseRepository.getInstance().pruneSuperIslandImages()
-    }
-
-    suspend fun clearAll(context: Context) {
-        ensureMigrated(context)
-        DatabaseRepository.getInstance().clearSuperIslandImages()
     }
 
     private fun normalizePackageName(packageName: String?): String {

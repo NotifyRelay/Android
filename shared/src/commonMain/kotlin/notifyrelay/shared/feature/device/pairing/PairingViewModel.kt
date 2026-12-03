@@ -14,6 +14,7 @@ import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.pairing.PairingCorePort
 import notifyrelay.domain.feature.device.service.contract.DevicePairingPort
 import notifyrelay.domain.feature.device.service.contract.HandshakeWaiterPort
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 配对失败原因码：core 版本不兼容。 */
 const val REASON_VERSION_MISMATCH = "version_mismatch"
@@ -96,7 +97,7 @@ class PairingViewModel(
                     onComplete(false, "配对初始化失败")
                     return@launch
                 }
-                val result = withTimeoutOrNull(90_000L) { deferred.await() }
+                val result = withTimeoutOrNull(90_000L.milliseconds) { deferred.await() }
                 when (result) {
                     true -> onComplete(true, "配对成功")
                     false -> onComplete(false, failureMessage(handshakePort.failureReason(targetDevice.uuid), "配对码验证失败"))
@@ -141,7 +142,7 @@ class PairingViewModel(
                                 if (sendOk != 0) {
                                     "配对失败：发送响应失败"
                                 } else {
-                                    val success = withTimeoutOrNull(30_000L) { deferred.await() }
+                                    val success = withTimeoutOrNull(30_000L.milliseconds) { deferred.await() }
                                     when (success) {
                                         true -> "配对成功"
                                         false -> failureMessage(handshakePort.failureReason(remoteUuid), "配对失败：对方拒绝了配对")

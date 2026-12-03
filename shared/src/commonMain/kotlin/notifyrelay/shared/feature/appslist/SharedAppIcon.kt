@@ -9,8 +9,6 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import notifyrelay.shared.generated.resources.Res
 import notifyrelay.shared.generated.resources.app_icon
 import notifyrelay.shared.generated.resources.app_icon_tile
@@ -70,12 +68,6 @@ object SharedAppIcon {
             }.getOrNull()
         cachedBytes = bytes
         return bytes
-    }
-
-    /** 在给定作用域中异步预加载。 */
-    fun preloadIn(scope: CoroutineScope) {
-        if (cachedBytes != null) return
-        scope.launch { preload() }
     }
 
     /** 把矢量绘制成指定边长的位图。 */

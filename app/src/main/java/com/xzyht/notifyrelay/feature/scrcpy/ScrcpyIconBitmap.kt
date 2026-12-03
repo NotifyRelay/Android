@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.runBlocking
 import notifyrelay.base.log.Logger
 import notifyrelay.shared.feature.scrcpy.SharedScrcpyIcon
@@ -50,7 +51,7 @@ object ScrcpyIconBitmap {
                 .onFailure { Logger.w(TAG, "矢量图标解析失败", it) }
                 .getOrNull() ?: return null
         return runCatching {
-            Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { bitmap ->
+            createBitmap(size, size).also { bitmap ->
                 drawable.setBounds(0, 0, size, size)
                 drawable.draw(Canvas(bitmap))
             }

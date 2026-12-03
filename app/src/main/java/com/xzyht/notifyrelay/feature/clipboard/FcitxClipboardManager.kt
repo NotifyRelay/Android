@@ -151,7 +151,7 @@ object FcitxClipboardManager {
                 Logger.d(TAG, "Fcitx5 配对失败：配对码错误或已过期")
             }
             onResult(success)
-        } catch (e: DeadObjectException) {
+        } catch (_: DeadObjectException) {
             Logger.e(TAG, "Fcitx5 服务已断开，清理后重新绑定")
             val ctx = bindingContext
             try {
@@ -174,10 +174,9 @@ object FcitxClipboardManager {
     }
 
     fun revokePairing(context: Context): Boolean {
-        var remoteSuccess = false
         try {
             if (pairingService == null) bindService(context)
-            remoteSuccess = pairingService?.revokePairing(context.packageName) ?: false
+            pairingService?.revokePairing(context.packageName)
         } catch (e: Exception) {
             Logger.e(TAG, "远程撤销失败，仅清除本地状态", e)
         }
@@ -200,17 +199,6 @@ object FcitxClipboardManager {
         return true
     }
 
-    fun checkPairingStatus(context: Context): Boolean =
-        try {
-            if (pairingService == null) bindService(context)
-            val result = pairingService?.isAppPaired(context.packageName) ?: false
-            isPaired = result
-            result
-        } catch (e: Exception) {
-            Logger.e(TAG, "检查 Fcitx5 配对状态失败", e)
-            false
-        }
-
     fun decryptClipboardData(
         context: Context,
         encryptedData: ByteArray,
@@ -227,7 +215,7 @@ object FcitxClipboardManager {
             val iv = encryptedData.copyOfRange(1, 1 + ivLength)
             val ciphertext = encryptedData.copyOfRange(1 + ivLength, encryptedData.size)
 
-            val keystoreKey = ensureClipboardKeyInKeystore(context, secretKey)
+            val keystoreKey = ensureClipboardKeyInKeystore(secretKey)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             val spec = GCMParameterSpec(128, iv)
             cipher.init(Cipher.DECRYPT_MODE, keystoreKey, spec)
@@ -238,10 +226,7 @@ object FcitxClipboardManager {
         }
     }
 
-    private fun ensureClipboardKeyInKeystore(
-        context: Context,
-        secretKeyBase64: String,
-    ): SecretKey {
+    private fun ensureClipboardKeyInKeystore(secretKeyBase64: String): SecretKey {
         val alias = "fcitx5_clipboard_imported"
         val keyStore = KeyStore.getInstance("AndroidKeyStore")
         keyStore.load(null)

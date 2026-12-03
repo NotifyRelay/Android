@@ -10,23 +10,14 @@ object ScrcpyPreferenceKeys {
     const val NATIVE_ADB_KEY_PREFS_NAME = "nativecore_adb_rsa"
     const val NATIVE_ADB_PRIVATE_KEY = "priv"
 
-    // 设备与配对
-    const val QUICK_CONNECT_INPUT = "quick_connect_input"
-
-    const val PAIR_HOST = "pair_host"
-    const val PAIR_PORT = "pair_port"
-    const val PAIR_CODE = "pair_code"
-
     // 音频与视频
     const val AUDIO_ENABLED = "audio_enabled"
     const val AUDIO_CODEC = "audio_codec"
     const val AUDIO_ENCODER = "audio_encoder"
     const val AUDIO_CODEC_OPTION = "audio_codec_options"
     const val AUDIO_BIT_RATE_INPUT = "audio_bit_rate_input"
-    const val AUDIO_BIT_RATE_KBPS = "audio_bit_rate_kbps"
     const val AUDIO_BUFFER = "audio_buffer"
     const val AUDIO_OUTPUT_BUFFER = "audio_output_buffer"
-    const val AUDIO_OUTPUT_MODE = "audio_output_mode"
     const val AUDIO_SOURCE_PRESET = "audio_source_preset"
     const val AUDIO_SOURCE_CUSTOM = "audio_source_custom"
     const val AUDIO_DUP = "audio_dup"
@@ -37,12 +28,9 @@ object ScrcpyPreferenceKeys {
     const val VIDEO_CODEC = "video_codec"
     const val VIDEO_ENCODER = "video_encoder"
     const val VIDEO_CODEC_OPTION = "video_codec_options"
-    const val VIDEO_BIT_RATE_MBPS = "video_bit_rate_mbps"
     const val VIDEO_BIT_RATE_INPUT = "video_bit_rate_input"
     const val VIDEO_BUFFER = "video_buffer"
     const val DISPLAY_ORIENTATION = "display_orientation"
-    const val CROP = "crop"
-    const val VIRTUAL_DISPLAY_SIZE = "virtual_display_size"
     const val VIRTUAL_DISPLAY_ENABLED = "virtual_display_enabled"
     const val CUSTOM_ARGUMENTS = "custom_arguments"
 

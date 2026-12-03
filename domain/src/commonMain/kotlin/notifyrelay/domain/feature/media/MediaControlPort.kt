@@ -39,10 +39,6 @@ data class MediaSessionSnapshot(
         return PlaybackProgress.positionAt(base, durationMs, isPlaying, sampledAtMs, nowMs)
     }
 
-    /** 采样时刻的播放进度比例 0~1；无位置或时长未知时为 null。 */
-    val progressFraction: Float?
-        get() = progressFractionAt(sampledAtMs)
-
     /**
      * 按计时器口径推算 [nowMs] 时刻的播放进度比例（0~1）。
      *
@@ -104,9 +100,6 @@ private val emptySessionsFlow: StateFlow<Map<String, MediaSessionSnapshot>> = ko
 
 /** 媒体控制动作。 */
 enum class MediaControlAction { PLAY_PAUSE, PREVIOUS, NEXT }
-
-/** 媒体接收模式。 */
-enum class MediaReceiveMode { OFF, LOCAL, REMOTE }
 
 /** [MediaControlPort] 的注册点。 */
 object MediaControlPortRegistry {

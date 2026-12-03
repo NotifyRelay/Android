@@ -24,15 +24,12 @@ import notifyrelay.shared.ui.dialog.RejectedDevicesDialog
 import notifyrelay.shared.ui.port.LocalToastPort
 import notifyrelay.shared.ui.port.ToastPort
 import notifyrelay.shared.ui.screen.DeviceListScreenState
-import notifyrelay.shared.ui.screen.devicelist.DeleteDeviceConfirmDialog
-import notifyrelay.shared.ui.screen.devicelist.DeviceListPairingCodeDialog
-import notifyrelay.shared.ui.screen.devicelist.RejectedDeviceRestoreDialog
 import top.yukonga.miuix.kmp.basic.TextButton
 
 /**
  * 配对码对话框（服务端模式 / 客户端模式两个分支）。
  *
- * 这些对话框块原先直接内联在 [DeviceListScreen] 函数体内，依赖外层闭包；
+ * 这些对话框块原先直接内联在 `DeviceListScreen` 函数体内，依赖外层闭包；
  * 抽离后原先的自由变量一律显式化为参数。配对成功后刷新已认证设备集合。
  */
 @Composable
@@ -41,13 +38,11 @@ fun DeviceListPairingCodeDialog(
     deviceManager: DeviceAdminPort,
     onAuthedUuidsChange: (Set<String>) -> Unit,
 ) {
-    val toastPort = LocalToastPort.current
     // 配对码对话框 - 服务端模式
     if (state.showPairingCodeDialog && state.pairingCodeDialogMode == PairingMode.SERVER_MODE) {
         PairingCodeDialog(
             mode = PairingMode.SERVER_MODE,
             deviceManager = deviceManager,
-            pairingCode = state.serverPairingCode,
             show = state.showPairingCodeDialog,
             onDismiss = {
                 deviceManager.cancelPendingPairing()

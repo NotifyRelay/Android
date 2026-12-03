@@ -68,10 +68,10 @@ fun HistoryClearScaffold(
             if (showClearAction) {
                 // 主界面底栏悬浮在页面之上；只把悬浮按钮抬到它上方，内容仍可延伸进去
                 Box(modifier = Modifier.padding(bottom = BottomBarClearance)) {
-                    if (AppGlass.Enabled.current) {
-                        val appearance = AppGlass.Appearance.current
+                    if (AppGlass.LocalEnabled.current) {
+                        val appearance = AppGlass.LocalAppearance.current
                         GlassFloatingToolbar(
-                            backdrop = AppGlass.Backdrop.current,
+                            backdrop = AppGlass.LocalBackdrop.current,
                             cornerRadius = 20.dp,
                             material = appearance.material(),
                             surfaceAlpha = appearance.surfaceAlphaMultiplier,

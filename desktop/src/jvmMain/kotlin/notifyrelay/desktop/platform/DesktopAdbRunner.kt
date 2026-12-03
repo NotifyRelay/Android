@@ -78,7 +78,7 @@ internal object DesktopAdbRunner {
         } catch (e: java.io.IOException) {
             Logger.w(TAG, "adb 执行失败", e)
             null
-        } catch (e: InterruptedException) {
+        } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             null
         }
@@ -123,7 +123,7 @@ internal object DesktopAdbRunner {
             shell(adbPath, serial, command) ?: return false
             try {
                 Thread.sleep(UNLOCK_COMMAND_DELAY_MS)
-            } catch (e: InterruptedException) {
+            } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
                 return false
             }
@@ -279,18 +279,6 @@ internal object DesktopAdbRunner {
         run(adbPath, listOf("-s", serial, "shell", "pm grant", PACKAGE_NAME, "android.permission.READ_LOGS"))
         // 后台读剪贴板所需；部分设备不支持该 appops，失败不影响主流程
         run(adbPath, listOf("-s", serial, "shell", "cmd", "appops", "set", PACKAGE_NAME, "READ_CLIPBOARD", "allow"))
-    }
-
-    /** 通过 `ip route` 取设备的 WiFi IP。 */
-    fun wifiIp(
-        adbPath: String,
-        serial: String,
-    ): String? {
-        val output = shell(adbPath, serial, "ip route get 0.0.0.0").orEmpty()
-        val idx = output.indexOf("src ")
-        if (idx < 0) return null
-        val ip = output.substring(idx + 4).trim().substringBefore(' ')
-        return ip.takeIf { it.isNotEmpty() }
     }
 
     /** 解析配置里的解锁命令：按行拆分、去空白、去空行。 */
