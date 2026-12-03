@@ -59,15 +59,6 @@ fun ChatInfoComposePreview() {
     )
 }
 
-@Preview(name = "封面组件", showBackground = true, backgroundColor = 0xFF000000, widthDp = 360)
-@Composable
-fun CoverInfoComposePreview() {
-    CoverInfoCompose(
-        coverInfo = PreviewData.sampleCoverInfo,
-        picMap = PreviewData.samplePicMap,
-    )
-}
-
 @Preview(name = "默认状态", showBackground = true, backgroundColor = 0xFF000000, widthDp = 360)
 @Composable
 fun DefaultComposePreview() {

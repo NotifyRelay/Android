@@ -12,26 +12,27 @@ import github.xzynine.superislandui.model.component.parseProgressInfo
 import github.xzynine.superislandui.model.component.parseTextButton
 import github.xzynine.superislandui.model.template.BaseInfo
 import github.xzynine.superislandui.model.template.ChatInfo
-import github.xzynine.superislandui.model.template.CoverInfo
 import github.xzynine.superislandui.model.template.HighlightInfo
 import github.xzynine.superislandui.model.template.HighlightInfoV3
 import github.xzynine.superislandui.model.template.HintInfo
+import github.xzynine.superislandui.model.template.IconTextAnimIcon
 import github.xzynine.superislandui.model.template.IconTextInfo
 import github.xzynine.superislandui.model.template.PicInfo
 import github.xzynine.superislandui.model.template.TextColors
 import github.xzynine.superislandui.model.template.parseBaseInfo
 import github.xzynine.superislandui.model.template.parseChatInfo
-import github.xzynine.superislandui.model.template.parseCoverInfo
 import github.xzynine.superislandui.model.template.parseHighlightInfo
 import github.xzynine.superislandui.model.template.parseHighlightInfoV3
 import github.xzynine.superislandui.model.template.parseHintInfo
 import github.xzynine.superislandui.model.template.parseIconTextInfo
 import github.xzynine.superislandui.model.template.parsePicInfo
+import github.xzynine.superislandui.model.template.parseTextColors
 import github.xzynine.superislandui.parse.parseBigIslandArea
 import github.xzynine.superislandui.support.optArrayOrNull
 import github.xzynine.superislandui.support.optBooleanOr
 import github.xzynine.superislandui.support.optIntOr
 import github.xzynine.superislandui.support.optLongOr
+import github.xzynine.superislandui.support.optNonEmptyString
 import github.xzynine.superislandui.support.optObjectOrNull
 import github.xzynine.superislandui.support.optStringOr
 import kotlinx.serialization.json.Json
@@ -54,7 +55,6 @@ data class ParamV2(
     val hintInfo: HintInfo? = null, // 提示组件（按钮组件2/3）
     val textButton: TextButton? = null, // 文本按钮组件
     val iconTextInfo: IconTextInfo? = null, // 新图文组件（OS3 模板 14/14-2/16/17/18/22）
-    val coverInfo: CoverInfo? = null, // 封面组件（OS3 模板 19）
     val highlightInfoV3: HighlightInfoV3? = null, // 按钮组件5（OS3 模板 17/18/19）
     val paramIsland: ParamIsland? = null, // 摘要态组件
     val bgInfo: BgInfo? = null, // 展开态模板背景
@@ -99,7 +99,6 @@ fun parseParamV2(jsonString: String): ParamV2? =
         var hintInfo: HintInfo? = null
         var textButton: TextButton? = null
         var iconTextInfo: IconTextInfo? = null
-        var coverInfo: CoverInfo? = null
         var highlightInfoV3: HighlightInfoV3? = null
         var paramIsland: ParamIsland? = null
         var bgInfo: BgInfo? = null
@@ -177,14 +176,18 @@ fun parseParamV2(jsonString: String): ParamV2? =
 
         try {
             iconTextInfo = json.optObjectOrNull("iconTextInfo")?.let { parseIconTextInfo(it) }
+                ?: json.optObjectOrNull("coverInfo")?.let { cover ->
+                    IconTextInfo(
+                        animIconInfo =
+                            IconTextAnimIcon(src = cover.optNonEmptyString("picCover")),
+                        title = cover.optNonEmptyString("title"),
+                        content = cover.optNonEmptyString("content"),
+                        subContent = cover.optNonEmptyString("subContent"),
+                        colors = parseTextColors(cover),
+                    )
+                }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析iconTextInfo失败: ${e.message}")
-        }
-
-        try {
-            coverInfo = json.optObjectOrNull("coverInfo")?.let { parseCoverInfo(it) }
-        } catch (e: Exception) {
-            Logger.w("超级岛", "解析coverInfo失败: ${e.message}")
         }
 
         try {
@@ -251,7 +254,6 @@ fun parseParamV2(jsonString: String): ParamV2? =
                 hintInfo = hintInfo,
                 textButton = textButton,
                 iconTextInfo = iconTextInfo,
-                coverInfo = coverInfo,
                 highlightInfoV3 = highlightInfoV3,
                 paramIsland = paramIsland,
                 bgInfo = bgInfo,

@@ -149,7 +149,6 @@ fun hasFocusTemplateContent(paramV2: ParamV2): Boolean =
         paramV2.chatInfo != null ||
         paramV2.animTextInfo != null ||
         paramV2.iconTextInfo != null ||
-        paramV2.coverInfo != null ||
         paramV2.highlightInfo != null ||
         paramV2.picInfo != null ||
         paramV2.highlightInfoV3 != null ||
@@ -265,7 +264,6 @@ private fun TemplateCompose(
             paramV2.chatInfo != null ||
             paramV2.animTextInfo != null ||
             paramV2.iconTextInfo != null ||
-            paramV2.coverInfo != null ||
             paramV2.highlightInfo != null
     val hasPicInfo = paramV2.picInfo != null
     val hasButton =
@@ -299,7 +297,6 @@ private fun TemplateCompose(
                         paramV2.chatInfo != null -> ChatInfoCompose(paramV2, picMap)
                         paramV2.animTextInfo != null -> AnimTextInfoCompose(paramV2.animTextInfo, picMap)
                         paramV2.iconTextInfo != null -> IconTextInfoCompose(paramV2.iconTextInfo, picMap)
-                        paramV2.coverInfo != null -> CoverInfoCompose(paramV2.coverInfo, picMap)
                         paramV2.highlightInfo != null -> HighlightInfoCompose(paramV2.highlightInfo, picMap)
                         paramV2.picInfo != null -> PicInfoCompose(paramV2.picInfo, picMap)
                     }

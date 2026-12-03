@@ -11,7 +11,6 @@ import github.xzynine.superislandui.model.component.TimerInfo
 import github.xzynine.superislandui.model.core.ParamV2
 import github.xzynine.superislandui.model.template.BaseInfo
 import github.xzynine.superislandui.model.template.ChatInfo
-import github.xzynine.superislandui.model.template.CoverInfo
 import github.xzynine.superislandui.model.template.HighlightInfo
 import github.xzynine.superislandui.model.template.HighlightInfoV3
 import github.xzynine.superislandui.model.template.HintInfo
@@ -233,8 +232,8 @@ object PreviewData {
         )
 
     val sampleCoverInfo =
-        CoverInfo(
-            picCover = "miui.focus.pic_forward_v2",
+        IconTextInfo(
+            animIconInfo = IconTextAnimIcon(src = "miui.focus.pic_forward_v2"),
             title = "哪吒闹海",
             content = "1号厅",
             subContent = "21排322座",
