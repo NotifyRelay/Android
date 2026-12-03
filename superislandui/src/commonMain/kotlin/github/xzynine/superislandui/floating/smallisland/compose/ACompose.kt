@@ -42,7 +42,7 @@ fun ACompose(
         }
 
         is AImageText5 -> {
-            // 图文组件5：图标与定宽大字并排，小字为后置说明
+            // 图文组件5：图标 + 定宽大字（最多 3 个数字或 2 个汉字）+ 后置小字
             ACell(
                 picKey = aComp.picKey,
                 picMap = picMap,
@@ -51,6 +51,7 @@ fun ACompose(
                 content = aComp.content,
                 highlight = aComp.showHighlightColor,
                 highlightColor = highlightColor,
+                fixedWidthTitle = true,
             )
         }
 
@@ -70,6 +71,7 @@ fun ACompose(
  * @param content 后置小字
  * @param highlight 是否使用强调色
  * @param highlightColor 强调色；为空时用默认强调色
+ * @param fixedWidthTitle 大字是否按定宽显示（图文组件5 的约束：最多 3 个数字或 2 个汉字）
  */
 @Composable
 private fun ACell(
@@ -80,6 +82,7 @@ private fun ACell(
     content: String?,
     highlight: Boolean,
     highlightColor: Color?,
+    fixedWidthTitle: Boolean = false,
 ) {
     Row(
         modifier = Modifier.wrapContentWidth(),
@@ -100,6 +103,7 @@ private fun ACell(
             titleFontSize = 15.sp,
             smallFontSize = 12.sp,
             titleColor = if (highlight) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
+            fixedWidthTitle = fixedWidthTitle,
         )
     }
 }

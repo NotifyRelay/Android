@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -103,6 +104,9 @@ fun CommonImagePlaceholder(
     }
 }
 
+/** 定宽大字的宽度折算：按 3 个数字的字宽估计。 */
+private const val FIXED_WIDTH_DIGITS = 3
+
 /**
  * 摘要态文本行：大字与小字在同一行横向排列。
  *
@@ -117,6 +121,7 @@ fun CommonImagePlaceholder(
  * @param titleColor 大字颜色
  * @param smallColor 小字颜色
  * @param monospace 是否使用等宽字体（等宽数字组件）
+ * @param fixedWidthTitle 大字按定宽显示：宽度固定为 3 个数字，超长压成省略号
  */
 @Composable
 fun SummaryTextRow(
@@ -128,6 +133,7 @@ fun SummaryTextRow(
     titleColor: Color = Color.White,
     smallColor: Color = Color(0x99FFFFFF),
     monospace: Boolean = false,
+    fixedWidthTitle: Boolean = false,
 ) {
     val family = if (monospace) FontFamily.Monospace else FontFamily.Default
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -147,6 +153,14 @@ fun SummaryTextRow(
                 fontSize = titleFontSize,
                 fontFamily = family,
                 maxLines = 1,
+                overflow = TextOverflow.Clip,
+                // 定宽大字：按 3 个数字的宽度固定，超长直接压成省略号
+                modifier =
+                    if (fixedWidthTitle) {
+                        Modifier.widthIn(max = titleFontSize.value.dp * FIXED_WIDTH_DIGITS)
+                    } else {
+                        Modifier
+                    },
             )
         }
         content?.takeIf { it.isNotBlank() }?.let {

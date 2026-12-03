@@ -2,7 +2,7 @@ package github.xzynine.superislandui.floating.bigisland.components
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,35 +17,67 @@ import notifyrelay.base.util.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
- * 图片信息Compose组件
+ * 识别图形组件：按类型分别渲染。
+ *
+ * - type=1 应用图标 / type=2 middle / type=3 large：只有图形，图形本身即内容
+ * - type=5 倒计时带图：倒计时数字在左、图片在右（模板 p042）
+ *
+ * @param picInfo 识别图形数据
+ * @param picMap 图片键值表
  */
 @Composable
 fun PicInfoCompose(
     picInfo: PicInfo,
     picMap: Map<String, String>?,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // 图片
-        val picKey = picInfo.pic
+    if (picInfo.type == PIC_TYPE_COUNTDOWN) {
+        // 倒计时带图：数字与图片并排，图形尺寸小于数字行高
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            picInfo.title?.let {
+                Text(
+                    text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
+                    color = Color(ColorUtils.parseColor(picInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
+                    fontSize = 24.sp,
+                    maxLines = 1,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            CommonImageCompose(
+                picKey = picInfo.pic,
+                picMap = picMap,
+                size = COUNTDOWN_ICON_SIZE,
+                isFocusIcon = false,
+                contentDescription = null,
+            )
+        }
+        return
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
         CommonImageCompose(
-            picKey = picKey,
+            picKey = picInfo.pic,
             picMap = picMap,
-            size = 48.dp,
+            size = PLAIN_ICON_SIZE,
             isFocusIcon = false,
             contentDescription = null,
         )
-
-        // 标题
         picInfo.title?.let {
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = Color(ColorUtils.parseColor(picInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
-                fontSize = 14.sp,
+                fontSize = 20.sp,
+                maxLines = 1,
             )
         }
     }
 }
+
+/** 模板中倒计时带图组件的固定类型值。 */
+private const val PIC_TYPE_COUNTDOWN = 5
+
+/** 倒计时带图的图片边长：小于数字行高。 */
+private val COUNTDOWN_ICON_SIZE = 28.dp
+
+/** 单一图形组件的边长。 */
+private val PLAIN_ICON_SIZE = 48.dp

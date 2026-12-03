@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +38,14 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.milliseconds
 
-private const val COVER_SIZE = 80
+/** 封面边长：模板建议不小于 224px，卡内按 72dp 显示。 */
+private const val COVER_SIZE = 72
+
+/** 圆形控制按钮边长。 */
+private val CONTROL_SIZE = 56.dp
+
+/** 暂停/播放按钮的图标字号。 */
+private val CONTROL_ICON_SIZE = 22.sp
 
 @Composable
 fun MediaIslandCompose(
@@ -67,12 +75,7 @@ private fun ExpandedMediaIsland(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
@@ -171,47 +174,53 @@ private fun ExpandedMediaIsland(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .clickable { onPrevious() }
-                        .padding(8.dp),
-            ) {
-                Text(
-                    text = "上一首",
-                    style = MiuixTheme.textStyles.body2,
-                    color = Color(0xFFFFFFFF.toInt()),
-                )
-            }
-
-            Box(
-                modifier =
-                    Modifier
-                        .clickable { onPlayPause() }
-                        .padding(8.dp),
-            ) {
-                Text(
-                    text = if (mediaSession.isPlaying) "暂停" else "播放",
-                    style = MiuixTheme.textStyles.body2,
-                    color = Color(0xFFFFFFFF.toInt()),
-                )
-            }
-
-            Box(
-                modifier =
-                    Modifier
-                        .clickable { onNext() }
-                        .padding(8.dp),
-            ) {
-                Text(
-                    text = "下一首",
-                    style = MiuixTheme.textStyles.body2,
-                    color = Color(0xFFFFFFFF.toInt()),
-                )
-            }
+            ControlButton(label = "上一首", onClick = onPrevious)
+            ControlButton(
+                label = if (mediaSession.isPlaying) "暂停" else "播放",
+                onClick = onPlayPause,
+                emphasized = true,
+            )
+            ControlButton(label = "下一首", onClick = onNext)
         }
     }
 }
+
+/**
+ * 圆形控制按钮：主操作（播放/暂停）用强调底色，其余用中性底色。
+ *
+ * @param label 按钮文案
+ * @param onClick 点击回调
+ * @param emphasized 是否为强调（主）操作
+ */
+@Composable
+private fun ControlButton(
+    label: String,
+    onClick: () -> Unit,
+    emphasized: Boolean = false,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(CONTROL_SIZE)
+                .clip(CircleShape)
+                .background(if (emphasized) CONTROL_PRIMARY else CONTROL_NEUTRAL)
+                .clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = CONTROL_ICON_SIZE,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 主操作按钮底色。 */
+private val CONTROL_PRIMARY = Color(0xFF3A3A3C)
+
+/** 次操作按钮底色。 */
+private val CONTROL_NEUTRAL = Color(0xFF2C2C2E)
 
 /**
  * 播放进度的时间基准。

@@ -197,11 +197,14 @@ private fun FallbackCompose(
     }
 }
 
+/** 模板中倒计时带图组件的固定类型值。 */
+private const val COUNTDOWN_PIC_TYPE = 5
+
 /**
  * 识别图形：按模板类型取尺寸，宽图形按最大宽高比截断。
  *
  * type=1 为应用图标（与功能图标同档），2 为中等尺寸图形（宽高比上限 1.45:1），
- * 3 为大尺寸图形（宽高比上限 2.2:1）。宽图形不能按正方形绘制，否则会被压扁。
+ * 3 为大尺寸图形（宽高比上限 2.2:1），5 为倒计时带图。宽图形不能按正方形绘制，否则会被压扁。
  */
 @Composable
 private fun PicInfoGraphic(
@@ -220,6 +223,11 @@ private fun PicInfoGraphic(
             2 -> 1.45f
             else -> 1f
         }
+    // 倒计时带图（type=5）自带数字，交给完整组件渲染，不能只画图
+    if (picInfo.type == COUNTDOWN_PIC_TYPE) {
+        PicInfoCompose(picInfo, picMap)
+        return
+    }
     val painter = picInfo.pic?.let { rememberSuperIslandImagePainter(url = null, picMap = picMap, iconKey = it) }
     if (painter == null) {
         CommonImageCompose(picKey = picInfo.pic, picMap = picMap, size = height)
