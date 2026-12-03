@@ -1,6 +1,7 @@
 package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
+import notifyrelay.base.util.DataUrlUtils
 import java.io.File
 import java.security.MessageDigest
 import javax.imageio.ImageIO
@@ -34,7 +35,7 @@ internal object DesktopMediaCover {
     fun resolve(coverUrl: String?): String? {
         if (!coverUrl.isNullOrBlank()) {
             when {
-                coverUrl.startsWith("data:", ignoreCase = true) -> dataUrlToFile(coverUrl)?.let { return toFileUrl(it) }
+                DataUrlUtils.isDataUrl(coverUrl) -> dataUrlToFile(coverUrl)?.let { return toFileUrl(it) }
                 coverUrl.startsWith("http://", ignoreCase = true) ||
                     coverUrl.startsWith("https://", ignoreCase = true) -> return coverUrl
                 coverUrl.startsWith("file:", ignoreCase = true) -> return coverUrl

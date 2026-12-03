@@ -7,8 +7,8 @@ import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingE
 import github.xzynine.superislandui.support.DiffSystem
 import kotlinx.coroutines.Job
 import notifyrelay.base.log.Logger
+import notifyrelay.base.util.sha256
 import java.lang.ref.WeakReference
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -223,9 +223,7 @@ internal object SuperIslandSourceStore {
         val input =
             injectionModeOrdinal.toString() + "\u0001" +
                 title.orEmpty() + "\u0001" + text.orEmpty() + "\u0001" + paramV2Raw.orEmpty() + "\u0001" + pics
-        val digest = MessageDigest.getInstance("SHA-256")
-        val hash = digest.digest(input.toByteArray(Charsets.UTF_8))
-        return hash.joinToString("") { "%02x".format(it) }
+        return sha256(input)
     }
 
     fun getNotificationFingerprint(sourceId: String): String? = lastNotificationFingerprints[sourceId]

@@ -36,6 +36,7 @@ import github.xzynine.superislandui.ui.common.parseColorSafe
 import github.xzynine.superislandui.ui.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.ui.common.resolveIconUrl
 import kotlinx.coroutines.delay
+import notifyrelay.base.util.DataUrlUtils
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -105,7 +106,7 @@ fun BCompose(
                 // 图标 - 只加载data URL格式的图片
                 val iconUrl = resolveIconUrl(picMap, bComp.picKey)
                 // 只处理data URL格式的图片
-                if (iconUrl?.startsWith("data:", ignoreCase = true) == true) {
+                if (iconUrl?.let { DataUrlUtils.isDataUrl(it) } == true) {
                     val painter = rememberSuperIslandImagePainter(iconUrl, picMap, bComp.picKey)
 
                     if (painter != null) {

@@ -3,13 +3,13 @@ package notifyrelay.desktop.overlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
+import notifyrelay.base.util.sha256
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.MessageDigest
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
@@ -43,7 +43,7 @@ internal object DesktopSuperIslandImages {
         memory[url]?.let { return it }
         return withContext(Dispatchers.IO) {
             memory[url]?.let { return@withContext it }
-            val file = cacheDir.resolve(digest(url) + ".img")
+            val file = cacheDir.resolve(sha256(url).take(32) + ".img")
             val cached = runCatching { Files.readAllBytes(file) }.getOrNull()
             if (cached != null && cached.isNotEmpty()) {
                 memory[url] = cached
@@ -78,12 +78,4 @@ internal object DesktopSuperIslandImages {
         if (bytes.isEmpty() || bytes.size > MAX_BYTES) return null
         return bytes
     }
-
-    /** URL 的磁盘缓存名：URL 本身可能过长，取 SHA-256 前 32 位。 */
-    private fun digest(url: String): String =
-        MessageDigest
-            .getInstance("SHA-256")
-            .digest(url.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-            .take(32)
 }
