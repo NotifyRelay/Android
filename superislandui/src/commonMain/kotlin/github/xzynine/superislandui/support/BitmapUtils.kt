@@ -2,12 +2,14 @@ package github.xzynine.superislandui.support
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -39,6 +41,7 @@ object BitmapUtils {
     private const val EQUIVALENT_LENGTH_BASE = 2f
     private const val EQUIVALENT_LENGTH_STEP = 0.1f
     private const val MIN_FONT_SCALE = 0.5f
+    private const val MIN_TEXT_SCALE_X = 0.5f
 
     private const val MAX_BITMAP_SIZE = 500
     private const val MAX_TEXT_LENGTH_FOR_ALBUM = 6
@@ -50,6 +53,7 @@ object BitmapUtils {
     private const val ALBUM_DRAW_Y = 5f
     private const val ALBUM_TEXT_SPACING = 15f
     private const val ALBUM_FIXED_PADDING = 20
+    private const val ALBUM_FIXED_PADDING_F = 20f
 
     private const val PROGRESS_SIZE = 100
     private const val PROGRESS_STROKE_WIDTH = 10f
@@ -114,7 +118,7 @@ object BitmapUtils {
 
                 val metrics = measurer.measureTextMetrics(text, currentFontSize, 1f)
                 val baseline = -metrics.ascent
-                val textWidth = metrics.width
+                var textWidth = metrics.width
                 val height = (baseline + metrics.descent + HEIGHT_PADDING).toInt()
 
                 // 计算真实的专辑图宽度
@@ -146,6 +150,19 @@ object BitmapUtils {
                 finalWidth = finalWidth.coerceAtMost(MAX_BITMAP_SIZE)
                 val finalHeight = height.coerceAtMost(MAX_BITMAP_SIZE)
 
+                // 文本超出 finalWidth 可用区时横向压缩，下限 MIN_TEXT_SCALE_X
+                val availableTextWidth =
+                    if (shouldAddAlbum) {
+                        finalWidth - scaledAlbumWidth - ALBUM_FIXED_PADDING_F
+                    } else {
+                        finalWidth - LEFT_PADDING
+                    }
+                var textScaleX = 1f
+                if (textWidth > availableTextWidth && textWidth > 0f) {
+                    textScaleX = (availableTextWidth / textWidth).coerceAtLeast(MIN_TEXT_SCALE_X)
+                    textWidth = measurer.measureTextMetrics(text, currentFontSize, textScaleX).width
+                }
+
                 val image = getOrCreateBitmap(finalWidth, finalHeight)
                 Canvas(image).drawInto(finalWidth, finalHeight) {
                     if (shouldAddAlbum) {
@@ -173,10 +190,14 @@ object BitmapUtils {
                             constraints =
                                 Constraints(maxWidth = Int.MAX_VALUE, maxHeight = Int.MAX_VALUE),
                         )
-                    drawText(
-                        textLayoutResult = layout,
-                        topLeft = Offset(textX, baseline - metrics.ascent + ALBUM_DRAW_Y),
-                    )
+                    // topLeft 为文本布局左上角；纵向偏移由 ALBUM_DRAW_Y 提供。
+                    // 横向按 textScaleX 压缩，以 textX 为轴保持起始位置不变。
+                    scale(scaleX = textScaleX, scaleY = 1f, pivot = Offset(textX, 0f)) {
+                        drawText(
+                            textLayoutResult = layout,
+                            topLeft = Offset(textX, ALBUM_DRAW_Y),
+                        )
+                    }
                 }
 
                 Logger.d(TAG, "生成文本位图成功，尺寸: ${finalWidth}x$finalHeight")
@@ -327,7 +348,11 @@ object BitmapUtils {
             layoutDirection = LayoutDirection.Ltr,
             canvas = this,
             size = Size(width.toFloat(), height.toFloat()),
-            block = block,
+            block = {
+                // 位图自复用池取出，先清空上一张的内容再绘制
+                drawRect(color = Color.Black, blendMode = BlendMode.Clear)
+                block()
+            },
         )
     }
 }
