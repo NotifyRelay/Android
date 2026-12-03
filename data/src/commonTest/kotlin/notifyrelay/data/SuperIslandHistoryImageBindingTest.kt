@@ -11,6 +11,7 @@ import notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.data.database.migration.execSQL
 import notifyrelay.data.database.repository.DatabaseRepository
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -155,9 +156,12 @@ class SuperIslandHistoryImageBindingTest {
             repository.saveSuperIslandHistory(
                 SuperIslandHistoryEntity(
                     id = 1,
-                    originalPackage = "com.miui.weather2",
-                    mappedPackage = "com.miui.weather2",
-                    featureId = "feature-1",
+                    content =
+                        SuperIslandHistoryContent(
+                            originalPackage = "com.miui.weather2",
+                            mappedPackage = "com.miui.weather2",
+                            featureId = "feature-1",
+                        ),
                 ).apply { picMap = mapOf("miui.focus.pic_cover" to imageData) },
             )
 
@@ -232,10 +236,13 @@ class SuperIslandHistoryImageBindingTest {
             repository.saveSuperIslandHistory(
                 SuperIslandHistoryEntity(
                     id = 1,
-                    originalPackage = "com.android.incallui",
-                    mappedPackage = "com.android.incallui",
-                    featureId = "f1",
-                    title = "通话",
+                    content =
+                        SuperIslandHistoryContent(
+                            originalPackage = "com.android.incallui",
+                            mappedPackage = "com.android.incallui",
+                            featureId = "f1",
+                            title = "通话",
+                        ),
                 ).apply { picMap = mapOf("miui.focus.pic_app_icon" to icon) },
             )
 
@@ -257,10 +264,13 @@ class SuperIslandHistoryImageBindingTest {
     ): SuperIslandHistoryEntity =
         SuperIslandHistoryEntity(
             id = id,
-            originalPackage = "com.miui.weather2",
-            mappedPackage = "com.miui.weather2",
-            featureId = "feature-$id",
-            title = "title-$id",
+            content =
+                SuperIslandHistoryContent(
+                    originalPackage = "com.miui.weather2",
+                    mappedPackage = "com.miui.weather2",
+                    featureId = "feature-$id",
+                    title = "title-$id",
+                ),
         ).apply { picMap = mapOf(imageKey to data) }
 
     /** 当前 schema 的内存库。 */
@@ -279,8 +289,11 @@ class SuperIslandHistoryImageBindingTest {
     ): SuperIslandHistoryEntity =
         SuperIslandHistoryEntity(
             id = id,
-            originalPackage = "com.example",
-            featureId = "feature-$id",
+            content =
+                SuperIslandHistoryContent(
+                    originalPackage = "com.example",
+                    featureId = "feature-$id",
+                ),
         ).apply { this.picMap = picMap }
 
     /** 执行一条无返回值的 SQL。 */

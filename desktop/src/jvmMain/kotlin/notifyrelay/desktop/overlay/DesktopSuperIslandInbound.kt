@@ -11,6 +11,7 @@ import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.desktop.DataLayerDesktop
 import notifyrelay.domain.feature.appslist.InstalledPackagesPortRegistry
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryPortRegistry
 
@@ -88,16 +89,19 @@ internal object DesktopSuperIslandInbound {
         SuperIslandHistoryStore.append(
             SuperIslandHistoryEntry(
                 id = System.currentTimeMillis(),
-                sourceDeviceUuid = deviceUuid,
-                originalPackage = rawPkg,
-                mappedPackage = mappedPkg,
-                appName = parsed.appName.takeIf { it.isNotBlank() },
-                title = parsed.title?.takeIf { it.isNotBlank() },
-                text = parsed.text?.takeIf { it.isNotBlank() },
-                paramV2Raw = parsed.paramV2Raw?.takeIf { it.isNotBlank() },
+                content =
+                    SuperIslandHistoryContent(
+                        sourceDeviceUuid = deviceUuid,
+                        originalPackage = rawPkg,
+                        mappedPackage = mappedPkg,
+                        appName = parsed.appName.takeIf { it.isNotBlank() },
+                        title = parsed.title?.takeIf { it.isNotBlank() },
+                        text = parsed.text?.takeIf { it.isNotBlank() },
+                        paramV2Raw = parsed.paramV2Raw?.takeIf { it.isNotBlank() },
+                        rawPayload = payload,
+                        featureId = parsed.featureId,
+                    ),
                 picMap = parsed.pics.toMap(),
-                rawPayload = payload,
-                featureId = parsed.featureId,
             ),
         ) {
             SuperIslandHistoryPortRegistry.current?.notifyHistoryChanged()

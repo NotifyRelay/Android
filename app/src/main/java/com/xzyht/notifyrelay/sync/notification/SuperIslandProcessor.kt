@@ -18,6 +18,7 @@ import notifyrelay.base.util.PermissionHelper
 import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryPortRegistry
 import notifyrelay.shared.feature.notification.superisland.replica.ReplicaDisplayCache
@@ -350,16 +351,19 @@ object SuperIslandProcessor {
                 val historyEntry =
                     SuperIslandHistoryEntry(
                         id = System.currentTimeMillis(),
-                        sourceDeviceUuid = remoteUuid,
-                        originalPackage = pkg,
-                        mappedPackage = mappedPkg,
-                        appName = appName.takeIf { it.isNotEmpty() },
-                        title = finalTitle.takeIf { it.isNotBlank() },
-                        text = finalText.takeIf { it.isNotBlank() },
-                        paramV2Raw = mParam2?.takeIf { it.isNotBlank() },
+                        content =
+                            SuperIslandHistoryContent(
+                                sourceDeviceUuid = remoteUuid,
+                                originalPackage = pkg,
+                                mappedPackage = mappedPkg,
+                                appName = appName.takeIf { it.isNotEmpty() },
+                                title = finalTitle.takeIf { it.isNotBlank() },
+                                text = finalText.takeIf { it.isNotBlank() },
+                                paramV2Raw = mParam2?.takeIf { it.isNotBlank() },
+                                rawPayload = decrypted,
+                                featureId = featureId,
+                            ),
                         picMap = mPics.toMap(),
-                        rawPayload = decrypted,
-                        featureId = featureId,
                     )
 
                 SuperIslandHistoryStore.append(historyEntry) {

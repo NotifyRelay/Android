@@ -12,6 +12,7 @@ import notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import notifyrelay.data.database.history.SuperIslandContentFingerprint
 import notifyrelay.data.database.migration.execSQL
 import notifyrelay.data.database.repository.DatabaseRepository
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -166,10 +167,10 @@ class HistoryGroupedQueryTest {
             repository.saveSuperIslandHistory(base.copy(contentFingerprint = baseFingerprint))
 
             // 内容任一部分变化都不算同一次事件
-            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(title = "另一个标题"))))
-            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(text = "另一段正文"))))
-            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(featureId = "other"))))
-            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(originalPackage = "com.other"))))
+            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(title = "另一个标题")))))
+            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(text = "另一段正文")))))
+            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(featureId = "other")))))
+            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(originalPackage = "com.other")))))
         }
 
     @Test
@@ -284,12 +285,15 @@ class HistoryGroupedQueryTest {
     ): SuperIslandHistoryEntity =
         SuperIslandHistoryEntity(
             id = id,
-            originalPackage = originalPackage,
-            mappedPackage = mappedPackage,
-            appName = originalPackage ?: mappedPackage,
-            title = title,
-            text = text,
-            featureId = featureId,
+            content =
+                SuperIslandHistoryContent(
+                    originalPackage = originalPackage,
+                    mappedPackage = mappedPackage,
+                    appName = originalPackage ?: mappedPackage,
+                    title = title,
+                    text = text,
+                    featureId = featureId,
+                ),
         )
 
     /** 计算实体的事件身份指纹。 */

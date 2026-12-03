@@ -2,11 +2,10 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 126,
+  "count": 125,
   "fingerprints": [
     "checkupdata/src/androidMain/kotlin/github/xzynine/checkupdata/internal/Platform.android.kt|checkupdata/src/jvmMain/kotlin/github/xzynine/checkupdata/internal/Platform.jvm.kt|83|1efe95065de50315",
     "checkupdata/src/commonMain/kotlin/github/xzynine/checkupdata/CheckUpdateManager.kt|checkupdata/src/commonMain/kotlin/github/xzynine/checkupdata/version/VersionComparator.kt|7|aaa0e224b1d04eaa",
-    "data/src/commonMain/kotlin/notifyrelay/data/database/entity/SuperIslandHistoryEntity.kt|domain/src/commonMain/kotlin/notifyrelay/domain/feature/notification/history/NotificationHistoryModels.kt|9|e8e5ed32a6d24b8c",
     "desktop/device-battery-lib/crates/openlogi-core/src/bindings.rs|desktop/device-battery-lib/crates/openlogi-core/src/bindings.rs|7|d9d5727bca4277cc",
     "desktop/device-battery-lib/crates/openlogi-core/src/config/file.rs|desktop/device-battery-lib/crates/openlogi-core/src/config/file.rs|9|4b951c688e614a6e",
     "desktop/device-battery-lib/crates/openlogi-core/src/config/identity.rs|desktop/device-battery-lib/crates/openlogi-core/src/config/identity.rs|10|69f8cb48d469ad67",

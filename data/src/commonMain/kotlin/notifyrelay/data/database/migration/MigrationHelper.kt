@@ -17,6 +17,7 @@ import notifyrelay.data.database.entity.AppEntity
 import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import notifyrelay.data.platform.LegacyStoragePortRegistry
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 
 /**
  * 旧存储 → Room 的迁移逻辑。
@@ -76,14 +77,17 @@ object MigrationHelper {
                     try {
                         SuperIslandHistoryEntity(
                             id = entry.longOr("id", System.currentTimeMillis()),
-                            sourceDeviceUuid = entry.stringOr("sourceDeviceUuid") ?: "",
-                            originalPackage = entry.stringOr("originalPackage") ?: "",
-                            mappedPackage = entry.stringOr("mappedPackage") ?: "",
-                            appName = entry.stringOr("appName"),
-                            title = entry.stringOr("title"),
-                            text = entry.stringOr("text"),
-                            paramV2Raw = entry.stringOr("paramV2Raw"),
-                            rawPayload = entry.stringOr("rawPayload"),
+                            content =
+                                SuperIslandHistoryContent(
+                                    sourceDeviceUuid = entry.stringOr("sourceDeviceUuid") ?: "",
+                                    originalPackage = entry.stringOr("originalPackage") ?: "",
+                                    mappedPackage = entry.stringOr("mappedPackage") ?: "",
+                                    appName = entry.stringOr("appName"),
+                                    title = entry.stringOr("title"),
+                                    text = entry.stringOr("text"),
+                                    paramV2Raw = entry.stringOr("paramV2Raw"),
+                                    rawPayload = entry.stringOr("rawPayload"),
+                                ),
                         ).apply { picMap = parseLegacyPicMap(entry.stringOr("picMap")) }
                     } catch (_: Exception) {
                         null

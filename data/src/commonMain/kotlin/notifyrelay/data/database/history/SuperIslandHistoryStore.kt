@@ -7,6 +7,7 @@ import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import notifyrelay.data.database.repository.DatabaseRepository
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 
 /**
@@ -20,16 +21,19 @@ import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 fun SuperIslandHistoryEntity.toDomainEntry(picMap: Map<String, String>): SuperIslandHistoryEntry =
     SuperIslandHistoryEntry(
         id = id,
-        sourceDeviceUuid = sourceDeviceUuid,
-        originalPackage = originalPackage,
-        mappedPackage = mappedPackage,
-        appName = appName,
-        title = title,
-        text = text,
-        paramV2Raw = paramV2Raw,
+        content =
+            SuperIslandHistoryContent(
+                sourceDeviceUuid = sourceDeviceUuid,
+                originalPackage = originalPackage,
+                mappedPackage = mappedPackage,
+                appName = appName,
+                title = title,
+                text = text,
+                paramV2Raw = paramV2Raw,
+                rawPayload = rawPayload,
+                featureId = featureId,
+            ),
         picMap = picMap,
-        rawPayload = rawPayload,
-        featureId = featureId,
     )
 
 /**
@@ -103,15 +107,18 @@ object SuperIslandHistoryStore {
                 val entity =
                     SuperIslandHistoryEntity(
                         id = entry.id,
-                        sourceDeviceUuid = entry.sourceDeviceUuid,
-                        originalPackage = entry.originalPackage,
-                        mappedPackage = entry.mappedPackage,
-                        appName = entry.appName,
-                        title = entry.title,
-                        text = entry.text,
-                        paramV2Raw = entry.paramV2Raw,
-                        rawPayload = entry.rawPayload,
-                        featureId = entry.featureId,
+                        content =
+                            SuperIslandHistoryContent(
+                                sourceDeviceUuid = entry.sourceDeviceUuid,
+                                originalPackage = entry.originalPackage,
+                                mappedPackage = entry.mappedPackage,
+                                appName = entry.appName,
+                                title = entry.title,
+                                text = entry.text,
+                                paramV2Raw = entry.paramV2Raw,
+                                rawPayload = entry.rawPayload,
+                                featureId = entry.featureId,
+                            ),
                     ).apply {
                         // 图片原文的绑定与去重由仓储在保存时完成，这里只传原值。
                         picMap = entry.picMap

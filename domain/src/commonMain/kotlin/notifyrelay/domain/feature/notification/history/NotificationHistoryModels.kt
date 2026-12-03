@@ -29,17 +29,9 @@ data class GroupedNotifications(
 /** 超级岛历史条目（平台无关视图）。 */
 data class SuperIslandHistoryEntry(
     val id: Long,
-    val sourceDeviceUuid: String? = null,
-    val originalPackage: String? = null,
-    val mappedPackage: String? = null,
-    val appName: String? = null,
-    val title: String? = null,
-    val text: String? = null,
-    val paramV2Raw: String? = null,
+    val content: SuperIslandHistoryContent,
     val picMap: Map<String, String> = emptyMap(),
-    val rawPayload: String? = null,
-    val featureId: String? = null,
-)
+) : SuperIslandHistoryFields by content
 
 /**
  * 按应用分组的超级岛历史。
