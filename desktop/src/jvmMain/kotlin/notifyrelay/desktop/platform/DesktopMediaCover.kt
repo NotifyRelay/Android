@@ -2,6 +2,7 @@ package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.DataUrlUtils
+import notifyrelay.base.util.toHex
 import java.io.File
 import java.security.MessageDigest
 import javax.imageio.ImageIO
@@ -94,7 +95,7 @@ internal object DesktopMediaCover {
             MessageDigest
                 .getInstance("SHA-256")
                 .digest(bytes)
-                .joinToString("") { "%02x".format(it) }
+                .toHex()
                 .take(16)
         val target = File(cacheDir, digest + "." + extension)
         if (target.isFile && target.length() == bytes.size.toLong()) return target

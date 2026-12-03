@@ -34,6 +34,7 @@ import github.xzynine.superislandui.model.component.ActionInfo
 import github.xzynine.superislandui.model.component.MediaSessionData
 import github.xzynine.superislandui.support.AutoFitText
 import github.xzynine.superislandui.support.AutoScrollText
+import github.xzynine.superislandui.support.formatDuration
 import github.xzynine.superislandui.ui.common.IslandMetrics
 import github.xzynine.superislandui.ui.common.rememberSuperIslandImagePainter
 import kotlinx.coroutines.delay
@@ -354,20 +355,6 @@ private fun MediaProgressRow(
                 fontSize = 11.sp,
             )
         }
-    }
-}
-
-/** 毫秒格式化为 `m:ss` 或 `h:mm:ss`；非正数返回 `0:00`。 */
-internal fun formatDuration(ms: Long): String {
-    if (ms <= 0L) return "0:00"
-    val totalSeconds = ms / 1000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return if (hours > 0) {
-        hours.toString() + ":" + minutes.toString().padStart(2, '0') + ":" + seconds.toString().padStart(2, '0')
-    } else {
-        minutes.toString() + ":" + seconds.toString().padStart(2, '0')
     }
 }
 

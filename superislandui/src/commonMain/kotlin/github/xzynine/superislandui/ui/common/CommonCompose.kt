@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.model.component.TimerInfo
 import github.xzynine.superislandui.support.AutoScrollText
 import github.xzynine.superislandui.support.LocalSuperIslandReceivedAtMs
+import github.xzynine.superislandui.support.formatDuration
 import kotlinx.coroutines.delay
 import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.TimerClock
@@ -384,24 +385,8 @@ fun formatTimerInfo(
             else -> 0
         }
 
-    val seconds = (displayValue / 1000).toInt()
-    return formatTimeFromSeconds(seconds)
+    return formatDuration(displayValue)
 }
-
-private fun formatTimeFromSeconds(seconds: Int): String {
-    val minutes = seconds / 60
-    val hours = minutes / 60
-    return if (hours > 0) {
-        "${twoDigits(hours)}:${twoDigits(minutes % 60)}:${twoDigits(seconds % 60)}"
-    } else {
-        "${twoDigits(minutes % 60)}:${twoDigits(seconds % 60)}"
-    }
-}
-
-/**
- * 两位补零，等价于 %02d（value 超过两位时不截断）。
- */
-private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
 
 /**
  * 超级岛根布局组件。
