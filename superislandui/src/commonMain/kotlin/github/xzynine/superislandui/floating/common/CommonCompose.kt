@@ -115,7 +115,8 @@ fun CommonTextBlockCompose(
     horizontalPadding: Dp = 6.dp,
     frontTitleColor: Color = Color(0xCCFFFFFF),
     frontTitleFontSize: TextUnit = 11.sp,
-    titleColor: Color = if (highlight) Color(0xFF40C4FF) else Color.White,
+    highlightColor: Color? = null,
+    titleColor: Color = if (highlight) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
     titleFontSize: TextUnit = 14.sp,
     contentColor: Color = Color(0xCCFFFFFF),
     contentFontSize: TextUnit = 12.sp,
@@ -209,12 +210,22 @@ fun CircularProgressCompose(
 }
 
 /**
+ * 解析厂商颜色（`#RRGGBB` / `#AARRGGBB`）；空白或非法输入返回 null，调用方沿用默认色。
+ */
+fun parseIslandColor(value: String?): Color? {
+    val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    // 协议两种写法都存在：带 # 的 ColorUtils.parseColor，不带 # 的 ColorUtils.parseColorOr
+    val argb = ColorUtils.parseColor(text) ?: ColorUtils.parseColorOr(text, 0).takeIf { it != 0 }
+    return argb?.let { Color(it) }
+}
+
+/**
  * 安全解析不带 `#` 前缀的十六进制颜色文本；空白或非法输入返回 [default]。
  */
 fun parseColorSafe(
     s: String?,
     default: Int,
-): Int = ColorUtils.parseColorOr(s, default)
+): Int = s?.let { ColorUtils.parseColor(it) } ?: ColorUtils.parseColorOr(s, default)
 
 /**
  * 格式化计时器信息。
@@ -322,7 +333,7 @@ fun SuperIslandComposeRoot(
 }
 
 /** 展开态卡片圆角。 */
-val SUPER_ISLAND_CARD_CORNER_RADIUS = 16.dp
+val SUPER_ISLAND_CARD_CORNER_RADIUS = 24.dp
 
 /**
  * 超级岛卡片的表面色：重叠提示态为红色，常态为黑色。

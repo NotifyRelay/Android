@@ -44,6 +44,7 @@ import kotlin.time.Duration.Companion.milliseconds
 fun BCompose(
     bComp: BComponent,
     picMap: Map<String, String>?,
+    highlightColor: Color? = null,
 ) {
     Row(
         modifier = Modifier.wrapContentWidth(),
@@ -67,6 +68,7 @@ fun BCompose(
                     content = bComp.content,
                     narrow = bComp.narrowFont,
                     highlight = bComp.showHighlightColor,
+                    highlightColor = highlightColor,
                     monospace = false,
                     maxWidth = 160.dp,
                 )
@@ -89,6 +91,7 @@ fun BCompose(
                     content = null,
                     narrow = bComp.narrowFont,
                     highlight = bComp.showHighlightColor,
+                    highlightColor = highlightColor,
                     monospace = false,
                 )
             }
@@ -133,6 +136,7 @@ fun BCompose(
                     content = null,
                     narrow = bComp.narrowFont,
                     highlight = bComp.showHighlightColor,
+                    highlightColor = highlightColor,
                     monospace = false,
                 )
             }
@@ -145,6 +149,7 @@ fun BCompose(
                     content = bComp.content,
                     narrow = bComp.narrowFont,
                     highlight = bComp.showHighlightColor,
+                    highlightColor = highlightColor,
                     monospace = false,
                 )
             }
@@ -157,6 +162,7 @@ fun BCompose(
                     content = bComp.content,
                     narrow = false,
                     highlight = bComp.showHighlightColor,
+                    highlightColor = highlightColor,
                     monospace = true,
                 )
             }
@@ -199,6 +205,7 @@ fun BCompose(
                     content = bComp.content,
                     narrow = false,
                     highlight = bComp.showHighlightColor,
+                    highlightColor = highlightColor,
                     monospace = true,
                 )
             }
@@ -244,6 +251,7 @@ fun BCompose(
                     content = bComp.content,
                     narrow = bComp.narrowFont,
                     highlight = bComp.showHighlightColor,
+                    highlightColor = highlightColor,
                     monospace = false,
                 )
             }

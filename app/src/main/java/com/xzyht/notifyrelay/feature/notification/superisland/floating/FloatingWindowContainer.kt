@@ -20,6 +20,7 @@ import github.xzynine.superislandui.common.LocalSuperIslandReceivedAtMs
 import github.xzynine.superislandui.floating.bigisland.components.SuperIslandTemplateCompose
 import github.xzynine.superislandui.floating.common.SUPER_ISLAND_CARD_CORNER_RADIUS
 import github.xzynine.superislandui.floating.common.SuperIslandExpandableCard
+import github.xzynine.superislandui.floating.common.parseIslandColor
 import github.xzynine.superislandui.floating.common.superIslandCardColor
 import github.xzynine.superislandui.floating.smallisland.compose.BigIslandCollapsedCompose
 import github.xzynine.superislandui.floating.smallisland.compose.collapsedCapsuleColor
@@ -33,6 +34,9 @@ import notifyrelay.base.util.ToastUtils
 import notifyrelay.shared.ui.viewmodel.MediaControlViewModel
 import notifyrelay.shared.ui.viewmodel.mediaControlViewModel
 import org.json.JSONObject
+
+/** bgInfo.type=2：背景图只铺右侧。 */
+private const val BG_INFO_TYPE_RIGHT = 2
 
 /**
  * 浮窗条目数据类，对应原有EntryRecord
@@ -187,11 +191,18 @@ fun FloatingWindowContainer(
                         LocalSuperIslandReceivedAtMs provides entry.receivedAtMs.takeIf { it > 0L },
                     ) {
                         // 展开与收起共用折叠态底色：背景由容器单层绘制，组件自身不再画表面
+                        val bgInfo = entry.paramV2?.bgInfo
                         SuperIslandExpandableCard(
                             expanded = entry.isExpanded,
-                            expandedBackgroundColor = superIslandCardColor(entry.isOverlapping),
+                            expandedBackgroundColor =
+                                parseIslandColor(bgInfo?.colorBg) ?: superIslandCardColor(entry.isOverlapping),
                             collapsedBackgroundColor = collapsedCapsuleColor(entry.isOverlapping),
                             expandedCornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
+                            backgroundPic = bgInfo?.picBg,
+                            backgroundPicMap = entry.picMap,
+                            backgroundPicRightSide = bgInfo?.type == BG_INFO_TYPE_RIGHT,
+                            showBorder = false,
+                            showShadow = false,
                             expandedContent = {
                                 SuperIslandTemplateCompose(
                                     paramV2 = entry.paramV2,
@@ -218,6 +229,7 @@ fun FloatingWindowContainer(
                                     isOverlapping = entry.isOverlapping,
                                     picFunction = picFunction,
                                     aodPic = aodPic,
+                                    highlightColor = parseIslandColor(entry.paramV2?.paramIsland?.highlightColor),
                                     drawSurface = false,
                                 )
                             },

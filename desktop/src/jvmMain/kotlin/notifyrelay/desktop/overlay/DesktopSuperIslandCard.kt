@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import github.xzynine.superislandui.common.LocalSuperIslandReceivedAtMs
 import github.xzynine.superislandui.floating.bigisland.components.SuperIslandTemplateCompose
 import github.xzynine.superislandui.floating.common.SuperIslandExpandableCard
+import github.xzynine.superislandui.floating.common.parseIslandColor
 import github.xzynine.superislandui.floating.common.superIslandCardColor
 import github.xzynine.superislandui.floating.smallisland.compose.BigIslandCollapsedCompose
 import github.xzynine.superislandui.floating.smallisland.compose.collapsedCapsuleColor
@@ -29,6 +30,9 @@ import kotlin.math.roundToInt
 private val SUPER_ISLAND_CARD_WIDTH = 420.dp
 
 // 时长不在此定义：见 ReplicaTiming，两端共用同一份时限契约。
+
+/** bgInfo.type=2：背景图只铺右侧。 */
+private const val BG_INFO_TYPE_RIGHT = 2
 
 /** 仅摘要显示的业务标识（手电筒）：不展开为大岛。 */
 private const val BUSINESS_SUMMARY_ONLY = "miui_flashlight"
@@ -80,6 +84,9 @@ internal fun SuperIslandCard(
 
     // 摘要胶囊的入参解析只随内容变化重算：形变期间两态内容同时组合
     val bigIsland = remember(entry.paramV2Raw) { extractBigIsland(entry.paramV2Raw) }
+    // 强调色与模板背景都来自 param_island / bgInfo，随内容变化重算
+    val highlightColor = remember(entry.paramV2Raw) { parseIslandColor(paramV2?.paramIsland?.highlightColor) }
+    val bgInfo = paramV2?.bgInfo
 
     // 计时器基准取内容变化时刻：载荷里的计时字段只在该时刻重新生成，
     // 保活重发的同一份载荷不改变基准；对端时钟偏差因此不进入显示值
@@ -87,9 +94,14 @@ internal fun SuperIslandCard(
         // 展开与收起共用折叠态底色：背景由容器单层绘制，组件自身不再画表面
         SuperIslandExpandableCard(
             expanded = expanded,
-            expandedBackgroundColor = superIslandCardColor(isOverlapping = false),
+            expandedBackgroundColor = parseIslandColor(bgInfo?.colorBg) ?: superIslandCardColor(isOverlapping = false),
             collapsedBackgroundColor = collapsedCapsuleColor(isOverlapping = false),
             modifier = Modifier.then(regionModifier),
+            backgroundPic = bgInfo?.picBg,
+            backgroundPicMap = entry.pics,
+            backgroundPicRightSide = bgInfo?.type == BG_INFO_TYPE_RIGHT,
+            showBorder = false,
+            showShadow = false,
             expandedContent = { ExpandedSuperIslandCard(entry, paramV2) },
             collapsedContent = {
                 Box(
@@ -108,6 +120,7 @@ internal fun SuperIslandCard(
                         fallbackContent = entry.text,
                         picFunction = paramV2?.picFunction,
                         aodPic = paramV2?.aodPic,
+                        highlightColor = highlightColor,
                         drawSurface = false,
                     )
                 }

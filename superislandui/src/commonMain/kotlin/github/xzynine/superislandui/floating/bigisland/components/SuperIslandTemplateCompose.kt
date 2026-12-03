@@ -102,6 +102,11 @@ fun SuperIslandTemplateCompose(
                     )
                 }
 
+                hasFocusTemplateContent(paramV2) -> {
+                    TemplateCompose(paramV2, picMap)
+                }
+
+                // 只有摘要数据（不展开的大岛/小岛）时才退回摘要区渲染
                 paramV2.paramIsland != null -> {
                     ParamIslandCompose(
                         paramIsland = paramV2.paramIsland,
@@ -131,6 +136,20 @@ fun SuperIslandTemplateCompose(
         drawSurface = drawSurface,
     )
 }
+
+/** 焦点通知模板组件（展开态主体）是否存在。 */
+fun hasFocusTemplateContent(paramV2: ParamV2): Boolean =
+    paramV2.baseInfo != null ||
+        paramV2.chatInfo != null ||
+        paramV2.animTextInfo != null ||
+        paramV2.iconTextInfo != null ||
+        paramV2.coverInfo != null ||
+        paramV2.highlightInfo != null ||
+        paramV2.picInfo != null ||
+        paramV2.highlightInfoV3 != null ||
+        paramV2.hintInfo != null ||
+        paramV2.textButton != null ||
+        !paramV2.actions.isNullOrEmpty()
 
 /** 无 paramV2 时的兜底：A 区焦点图标 + 标题/正文。 */
 @Composable
@@ -219,11 +238,11 @@ private fun TemplateCompose(
                     }
                 }
                 if (hasPicInfo && hasPrimaryContent) {
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     CommonImageCompose(
                         picKey = paramV2.picInfo.pic,
                         picMap = picMap,
-                        size = 28.dp,
+                        size = 56.dp,
                     )
                 }
             }

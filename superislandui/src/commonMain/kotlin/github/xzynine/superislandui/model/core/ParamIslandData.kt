@@ -17,6 +17,8 @@ import kotlinx.serialization.json.JsonObject
 data class ParamIsland(
     val smallIslandArea: SmallIslandArea? = null,
     val bigIslandArea: BigIslandArea? = null,
+    /** 文字强调色（#AARRGGBB 或 #RRGGBB）：showHighlightColor 为 true 的文本使用。 */
+    val highlightColor: String? = null,
 )
 
 data class SmallIslandArea(
@@ -36,7 +38,8 @@ fun parseParamIsland(
             ?: json.optObjectOrNull("smallIsland")?.let { parseSmallIslandArea(it) }
     val bigJson = json.optObjectOrNull("bigIslandArea") ?: json.optObjectOrNull("bigIsland")
     val big = parseBigIslandArea(bigJson, picFunction, aodPic)
-    return ParamIsland(smallIslandArea = small, bigIslandArea = big)
+    val highlightColor = json.optStringOr("highlightColor", "").takeIf { it.isNotBlank() }
+    return ParamIsland(smallIslandArea = small, bigIslandArea = big, highlightColor = highlightColor)
 }
 
 private fun parseSmallIslandArea(obj: JsonObject): SmallIslandArea {

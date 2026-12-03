@@ -26,8 +26,8 @@
 | `SuperIslandImageUtil` | 图片加载与变换 |
 | `FocusIconResolver` | 焦点图标解析 |
 | `CommonCompose` / `SuperIslandExpandableCard` | 通用 Compose 组件；展开与收起之间的尺寸形变容器 |
-| `ParamV2` / `ParamIsland` / `SuperIslandData` | 核心数据模型 |
+| `ParamV2` / `ParamIsland` / `BgInfo` / `SuperIslandData` | 核心数据模型：摘要态强调色、模板背景图与底色 |
 | `BaseInfo` / `ChatInfo` / `HighlightInfo` / `HintInfo` / `PicInfo` | 模板数据模型 |
 | `ActionInfo` / `AnimTextInfo` / `MediaSessionData` / `MultiProgressInfo` / `ProgressInfo` / `TextButton` / `TimerInfo` | 组件数据模型 |
-| `BigIslandArea` / `ACompose` / `BCompose` / `BigIslandCollapsedCompose` | 小岛区域与折叠态渲染 |
+| `BigIslandArea` / `ACompose` / `BCompose` / `BigIslandCollapsedCompose` | 小岛区域与折叠态渲染：A 区贴左、B 区贴右的定高胶囊，强调色取 `param_island.highlightColor` |
 | `bigisland/components/*Compose` | 大岛 14 个具体组件渲染 |

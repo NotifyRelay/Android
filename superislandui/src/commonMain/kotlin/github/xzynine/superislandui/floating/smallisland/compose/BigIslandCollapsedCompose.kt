@@ -5,9 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -39,6 +38,7 @@ fun BigIslandCollapsedCompose(
     isOverlapping: Boolean = false,
     picFunction: String? = null,
     aodPic: String? = null,
+    highlightColor: Color? = null,
     drawSurface: Boolean = true,
 ) {
     // 使用真正的圆角形状
@@ -90,40 +90,44 @@ fun BigIslandCollapsedCompose(
                     } else {
                         Modifier
                     },
-                ).padding(horizontal = 10.dp, vertical = 6.dp)
+                ).padding(horizontal = COLLAPSED_HORIZONTAL_PADDING, vertical = COLLAPSED_VERTICAL_PADDING)
                 .wrapContentWidth(),
     ) {
-        // 主布局：使用Row实现保证长侧显示完全，加宽侧与链接处的空隙宽度
+        // A 区贴左、B 区贴右：中间留出的宽度是摄像头与外圈留白，B 区不紧贴 A 区
         Row(
-            modifier = Modifier.wrapContentWidth(),
+            modifier = Modifier.widthIn(min = COLLAPSED_CONTENT_MIN_WIDTH),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             // 左侧：A区内容，保证显示完全
             Box(
                 modifier = Modifier.wrapContentWidth(),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                ACompose(aComp, picMap)
+                ACompose(aComp, picMap, highlightColor)
             }
 
-            // 只有当B区存在内容时，才显示中间间距和B区
+            // 只有当B区存在内容时才显示 B 区；间距由 SpaceBetween 与最小内容宽度给出
             if (bComp != null && bComp !is BEmpty) {
-                // 动态中间间距：根据两侧内容宽度调整
-                val dynamicSpacing = 48.dp // 加宽侧与链接处的空隙宽度
-                Spacer(modifier = Modifier.width(dynamicSpacing))
-
-                // 右侧：B区内容，保证显示完全
                 Box(
                     modifier = Modifier.wrapContentWidth(),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
-                    BCompose(bComp, picMap)
+                    BCompose(bComp, picMap, highlightColor)
                 }
             }
         }
     }
 }
+
+/** 收起态胶囊的左右内边距。 */
+private val COLLAPSED_HORIZONTAL_PADDING = 10.dp
+
+/** 收起态胶囊的上下内边距：与 20dp 图标合成 40dp 胶囊高度。 */
+private val COLLAPSED_VERTICAL_PADDING = 10.dp
+
+/** 收起态胶囊内容区最小宽度：不足时留白在 A/B 之间，B 区贴右。 */
+private val COLLAPSED_CONTENT_MIN_WIDTH = 148.dp
 
 /** 收起态胶囊的目标圆角：大于任意高度，由形状裁切为胶囊端部。 */
 val COLLAPSED_CAPSULE_CORNER_RADIUS = 999.dp
@@ -137,5 +141,5 @@ fun collapsedCapsuleColor(isOverlapping: Boolean): Color =
     if (isOverlapping) {
         Color(0xEEFF0000.toInt()) // 半透明红色
     } else {
-        Color(0xCC000000.toInt()) // 半透明黑
+        Color(0xFF000000.toInt()) // 不透明黑：厂商岛摘要态为实色底板
     }

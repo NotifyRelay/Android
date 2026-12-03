@@ -763,6 +763,12 @@ tasks.withType<JavaExec>().configureEach {
 tasks.withType<Test>().configureEach {
     systemProperty("jna.library.path", nativeLibPath)
     systemProperty("java.library.path", nativeLibPath)
+    // 超级岛预览工具的数据源路径：命令行 -DislandJson=<json 路径> 传入，未给时不设该属性
+    providers
+        .systemProperty("islandJson")
+        .orNull
+        ?.takeIf { it.isNotBlank() }
+        ?.let { systemProperty("islandJson", it) }
     systemProperty("stdout.encoding", "UTF-8")
     systemProperty("stderr.encoding", "UTF-8")
     jvmArgs(nativeAccessArgs)

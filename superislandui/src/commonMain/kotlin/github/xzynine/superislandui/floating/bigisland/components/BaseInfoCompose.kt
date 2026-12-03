@@ -49,7 +49,7 @@ fun BaseInfoCompose(
                 SecondaryTextRow(baseInfo = baseInfo, picMap = picMap)
             }
             if (hasSecondary && hasMain) {
-                ContentDivider(baseInfo = baseInfo)
+                RowGap()
             }
             if (hasMain) {
                 MainTextRow(baseInfo = baseInfo)
@@ -59,7 +59,7 @@ fun BaseInfoCompose(
                 MainTextRow(baseInfo = baseInfo)
             }
             if (hasSecondary && hasMain) {
-                ContentDivider(baseInfo = baseInfo)
+                RowGap()
             }
             if (hasSecondary) {
                 SecondaryTextRow(baseInfo = baseInfo, picMap = picMap)
@@ -175,7 +175,18 @@ private fun SecondaryTextRow(
 
         baseInfo.subContent?.let {
             if (baseInfo.content != null) {
-                Spacer(modifier = Modifier.width(8.dp))
+                if (baseInfo.showContentDivider == true) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "|",
+                        color = Color(0x66FFFFFF),
+                        fontSize = 11.sp,
+                        modifier = Modifier.wrapContentWidth(),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                } else {
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
             }
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
@@ -202,19 +213,8 @@ private fun SecondaryTextRow(
     }
 }
 
+/** 主要文本行与次要文本行之间的行距；两行之间不放分割线，间隔符号只出现在行内。 */
 @Composable
-private fun ContentDivider(baseInfo: BaseInfo) {
-    if (baseInfo.showContentDivider == true) {
-        Spacer(modifier = Modifier.height(8.dp))
-        Spacer(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(color = Color(0xFFDDDDDD)),
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-    } else {
-        Spacer(modifier = Modifier.height(8.dp))
-    }
+private fun RowGap() {
+    Spacer(modifier = Modifier.height(4.dp))
 }

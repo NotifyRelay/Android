@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
 import github.xzynine.superislandui.floating.common.CommonTextBlockCompose
@@ -19,6 +20,7 @@ import github.xzynine.superislandui.floating.smallisland.left.AImageText5
 fun ACompose(
     aComp: AComponent?,
     picMap: Map<String, String>?,
+    highlightColor: Color? = null,
 ) {
     if (aComp == null) return
 
@@ -30,7 +32,7 @@ fun ACompose(
             is AImageText1 -> {
                 // 处理图标
                 val hasText = !aComp.title.isNullOrBlank() || !aComp.content.isNullOrBlank()
-                val iconSize = if (hasText) 18.dp else 24.dp
+                val iconSize = if (hasText) 16.dp else 20.dp
 
                 // 对于焦点图标，即使picKey为空，也应该尝试加载
                 // 直接调用CommonImageCompose，让它内部处理图片资源的解析和加载
@@ -51,6 +53,7 @@ fun ACompose(
                         content = aComp.content,
                         narrow = aComp.narrowFont,
                         highlight = aComp.showHighlightColor,
+                        highlightColor = highlightColor,
                         monospace = false,
                     )
                 }
@@ -74,6 +77,7 @@ fun ACompose(
                     content = aComp.content,
                     narrow = false,
                     highlight = aComp.showHighlightColor,
+                    highlightColor = highlightColor,
                     monospace = false,
                 )
             }

@@ -2,10 +2,12 @@ package notifyrelay.desktop.overlay.scene
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import com.sun.jna.Pointer
+import github.xzynine.superislandui.floating.common.LocalSuperIslandImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,6 +19,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import notifyrelay.base.log.Logger
 import notifyrelay.desktop.overlay.DesktopOverlayStore
+import notifyrelay.desktop.overlay.DesktopSuperIslandImages
 import notifyrelay.desktop.overlay.OverlayContent
 import notifyrelay.desktop.platform.DesktopOverlaySettings
 import java.awt.Rectangle
@@ -294,16 +297,19 @@ internal class OverlaySceneBridge {
         {
             // 读版本号使频谱等开关在改动后立即生效，无需重建叠加层
             DesktopOverlaySettings.revision.value
-            Box {
-                OverlayContent(
-                    // 交互恒定开启：叠加层的点击由 Gamebar 小组件送回，不受本机设置控制
-                    interactiveEnabled = true,
-                    spectrumEnabled = DesktopOverlaySettings.spectrumEnabled,
-                    interactiveRegions = regions,
-                    onContentSizeChanged = { size -> contentHeightDp = size.height },
-                    modifier = Modifier,
-                    frameTick = frameTick.longValue,
-                )
+            // 载荷里的图片是厂商 CDN 的 http(s) 地址，注入加载器后岛内图标与模板背景才能取到字节
+            CompositionLocalProvider(LocalSuperIslandImageLoader provides { url -> DesktopSuperIslandImages.load(url) }) {
+                Box {
+                    OverlayContent(
+                        // 交互恒定开启：叠加层的点击由 Gamebar 小组件送回，不受本机设置控制
+                        interactiveEnabled = true,
+                        spectrumEnabled = DesktopOverlaySettings.spectrumEnabled,
+                        interactiveRegions = regions,
+                        onContentSizeChanged = { size -> contentHeightDp = size.height },
+                        modifier = Modifier,
+                        frameTick = frameTick.longValue,
+                    )
+                }
             }
         }
 

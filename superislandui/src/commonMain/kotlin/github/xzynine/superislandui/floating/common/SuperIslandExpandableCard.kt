@@ -4,12 +4,16 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -21,6 +25,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,6 +58,9 @@ private val BORDER_WIDTH = 1.dp
 /** 描边颜色。 */
 private val BORDER_COLOR = Color(0x80FFFFFF)
 
+/** bgInfo.type=2 时背景图占卡片宽度的比例。 */
+private const val BACKGROUND_RIGHT_WIDTH_FRACTION = 0.45f
+
 /** 形变外框阴影高度。 */
 private val MORPH_SHADOW_ELEVATION = 6.dp
 
@@ -84,6 +92,11 @@ private val PROGRESS_STROKE_WIDTH = 2.dp
  * @param collapsedBackgroundColor 折叠态背景色（含透明度），进度为 1 时生效
  * @param modifier 施加于外框
  * @param expandedCornerRadius 展开态圆角；折叠过程中由该值逐步增大到胶囊圆角
+ * @param backgroundPic 展开态背景图在 pics 中的键；为空时不绘制背景图
+ * @param backgroundPicMap 背景图键值表
+ * @param backgroundPicRightSide 背景图只铺右侧（bgInfo.type=2）
+ * @param showBorder 是否绘制白色描边；厂商岛卡片无描边，媒体卡需要
+ * @param showShadow 是否绘制外框阴影；厂商岛卡片无阴影
  * @param collapsedProgress 收起态进度 0~1；null 表示不画进度环，仍用白色描边
  * @param progressColor 进度环颜色
  * @param expandedContent 展开态内容
@@ -96,6 +109,11 @@ fun SuperIslandExpandableCard(
     collapsedBackgroundColor: Color,
     modifier: Modifier = Modifier,
     expandedCornerRadius: Dp = DEFAULT_EXPANDED_CORNER_RADIUS,
+    backgroundPic: String? = null,
+    backgroundPicMap: Map<String, String>? = null,
+    backgroundPicRightSide: Boolean = false,
+    showBorder: Boolean = true,
+    showShadow: Boolean = true,
     collapsedProgress: Float? = null,
     progressColor: Color = DEFAULT_PROGRESS_COLOR,
     expandedContent: @Composable () -> Unit,
@@ -112,7 +130,9 @@ fun SuperIslandExpandableCard(
     val surfaceColor = lerpColor(expandedBackgroundColor, collapsedBackgroundColor, collapseProgress)
     // 有进度环时，白色描边随收起进度淡出，把轮廓让给绿色进度环
     val borderAlpha =
-        if (collapsedProgress == null) {
+        if (!showBorder) {
+            0f
+        } else if (collapsedProgress == null) {
             BORDER_COLOR.alpha * collapseProgress
         } else {
             BORDER_COLOR.alpha * collapseProgress * (1f - collapseProgress)
@@ -124,7 +144,7 @@ fun SuperIslandExpandableCard(
         Box(
             modifier =
                 Modifier
-                    .shadow(elevation = MORPH_SHADOW_ELEVATION, shape = shape)
+                    .then(if (showShadow) Modifier.shadow(elevation = MORPH_SHADOW_ELEVATION, shape = shape) else Modifier)
                     .clip(shape)
                     .background(color = surfaceColor, shape = shape)
                     .border(
@@ -133,6 +153,31 @@ fun SuperIslandExpandableCard(
                         shape = shape,
                     ),
         ) {
+            // 背景图铺在内容之下：随收起进度淡出，形状由外层裁切
+            if (backgroundPic != null) {
+                val painter = rememberSuperIslandImagePainter(url = null, picMap = backgroundPicMap, iconKey = backgroundPic)
+                if (painter != null) {
+                    val fade = Modifier.graphicsLayer { alpha = 1f - collapseProgress }
+                    if (backgroundPicRightSide) {
+                        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+                            Image(
+                                painter = painter,
+                                contentDescription = null,
+                                modifier = fade.fillMaxWidth(BACKGROUND_RIGHT_WIDTH_FRACTION).fillMaxHeight(),
+                                contentScale = ContentScale.Crop,
+                            )
+                        }
+                    } else {
+                        Image(
+                            painter = painter,
+                            contentDescription = null,
+                            modifier = fade.matchParentSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
+                }
+            }
+
             MorphContent(
                 expanded = expanded,
                 progress = collapseProgress,

@@ -54,6 +54,7 @@ data class ParamV2(
     val coverInfo: CoverInfo? = null, // 封面组件（OS3 模板 19）
     val highlightInfoV3: HighlightInfoV3? = null, // 按钮组件5（OS3 模板 17/18/19）
     val paramIsland: ParamIsland? = null, // 摘要态组件
+    val bgInfo: BgInfo? = null, // 展开态模板背景
     val business: String? = null, // 可选的业务标识（例如 miui_flashlight）
     val aodPic: String? = null, // AOD图片键
     val picFunction: String? = null, // 功能图标键
@@ -83,6 +84,7 @@ fun parseParamV2(jsonString: String): ParamV2? =
         var coverInfo: CoverInfo? = null
         var highlightInfoV3: HighlightInfoV3? = null
         var paramIsland: ParamIsland? = null
+        var bgInfo: BgInfo? = null
 
         // 解析各个字段，每个字段单独try-catch，避免一个字段解析失败导致整体失败
         try {
@@ -188,6 +190,12 @@ fun parseParamV2(jsonString: String): ParamV2? =
             Logger.w("超级岛", "解析paramIsland失败: ${e.message}")
         }
 
+        try {
+            bgInfo = json.optObjectOrNull("bgInfo")?.let { parseBgInfo(it) }
+        } catch (e: Exception) {
+            Logger.w("超级岛", "解析bgInfo失败: ${e.message}")
+        }
+
         // 如果multiProgressInfo为空，但progressInfo包含节点资源，则转换为multiProgressInfo
         val finalMultiProgressInfo =
             multiProgressInfo ?: run {
@@ -212,6 +220,7 @@ fun parseParamV2(jsonString: String): ParamV2? =
                 coverInfo = coverInfo,
                 highlightInfoV3 = highlightInfoV3,
                 paramIsland = paramIsland,
+                bgInfo = bgInfo,
                 aodPic = aodPic,
                 picFunction = highlight?.picFunction ?: picFunction,
             )
