@@ -4,7 +4,7 @@
 
 扫描参数 `minLines: 5`、`minTokens: 50`，语料为 `git ls-files` 列出的 Kotlin、Rust 与 TypeScript 源码。jscpd 会把同一处重复按滑动窗口拆成多条克隆，下表按「文件对 + 字节区间重叠」合并为独立重复点，因此条目数少于门禁报出的 280 条克隆。
 
-**共 274 个重复点，合计 3863 行。**「行数」取两侧中较长的一侧；位置为 1 基行号区间，按字节偏移换算。
+**共 274 个重复点，合计 3864 行。**「行数」取两侧中较长的一侧；位置为 1 基行号区间，按字节偏移换算。
 
 ## 优先级总览
 
@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | P0 | 主仓跨模块生产逻辑 | 1 | 9 | 本仓 |
 | P1 | 主仓同模块生产逻辑 | 3 | 25 | 本仓 |
-| P3 | 主仓 import 与包声明块 | 151 | 1276 | 本仓 |
+| P3 | 主仓 import 与包声明块 | 151 | 1277 | 本仓 |
 | P4 | 子模块生产代码 | 85 | 1860 | 子模块仓库 |
 | P6 | 子模块测试代码 | 34 | 693 | 子模块仓库 |
 
@@ -38,7 +38,7 @@
 
 ## P3 主仓 import 与包声明块
 
-两侧重合的是 import 与包声明，多来自同一套框架的固定引入；改写价值低于其余类别，已接受为基线。共 151 个重复点、1276 行。
+两侧重合的是 import 与包声明，多来自同一套框架的固定引入；改写价值低于其余类别，已接受为基线。共 151 个重复点、1277 行。
 
 | # | 行数 | 一侧 | 另一侧 | 简述 |
 |---|---|---|---|---|
@@ -48,9 +48,9 @@
 | 4 | 18 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/floating/bigisland/components/ChatInfoCompose.kt` :4-21 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/floating/bigisland/components/SuperIslandTemplateCompose.kt` :4-20 | 相同的 import 与包声明组 |
 | 5 | 15 | `app/src/main/java/com/xzyht/notifyrelay/feature/share/AndroidFileSharePort.kt` :14-28 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopFileSharePort.kt` :6-18 | 相同的 import 与包声明组 |
 | 6 | 15 | `app/src/main/java/com/xzyht/notifyrelay/ui/devtools/NotificationFieldDumpPage.kt` :13-22 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/SuperIslandHistoryScreen.kt` :6-20 | 相同的 import 与包声明组 |
-| 7 | 14 | `app/src/main/java/com/xzyht/notifyrelay/feature/notification/history/AndroidSuperIslandHistoryPort.kt` :9-21 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopSuperIslandHistoryPort.kt` :7-20 | 相同的 import 与包声明组 |
-| 8 | 14 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopMainWindow.kt` :4-14 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/floating/bigisland/components/SuperIslandTemplateCompose.kt` :3-16 | 相同的 import 与包声明组 |
-| 9 | 14 | `nativecore/src/commonMain/kotlin/com/xzyht/notifyrelay/nativecore/device/ProtocolSender.kt` :1-14 | `nativecore/src/commonMain/kotlin/com/xzyht/notifyrelay/nativecore/device/SendGateway.kt` :1-7 | 相同的 import 与包声明组 |
+| 7 | 15 | `nativecore/src/commonMain/kotlin/com/xzyht/notifyrelay/nativecore/device/ProtocolSender.kt` :1-15 | `nativecore/src/commonMain/kotlin/com/xzyht/notifyrelay/nativecore/device/SendGateway.kt` :1-7 | 相同的 import 与包声明组 |
+| 8 | 14 | `app/src/main/java/com/xzyht/notifyrelay/feature/notification/history/AndroidSuperIslandHistoryPort.kt` :9-21 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopSuperIslandHistoryPort.kt` :7-20 | 相同的 import 与包声明组 |
+| 9 | 14 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopMainWindow.kt` :4-14 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/floating/bigisland/components/SuperIslandTemplateCompose.kt` :3-16 | 相同的 import 与包声明组 |
 | 10 | 13 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/PairingCodeDialog.kt` :1-10 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/ShareTargetDialog.kt` :1-13 | 相同的 import 与包声明组 |
 | 11 | 13 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/NotificationCard.kt` :4-12 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt` :5-17 | 相同的 import 与包声明组 |
 | 12 | 13 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDeviceWidgets.kt` :5-12 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/floating/bigisland/components/ParamIslandCompose.kt` :3-15 | 相同的 import 与包声明组 |

@@ -34,7 +34,6 @@ import org.json.JSONObject
  */
 object AppListSyncManager {
     private const val TAG = "AppListSyncManager"
-    private const val REQ_TIMEOUT = 15000L
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** 按设备 uuid 跟踪的在途同步任务；设备被移除时按 uuid 取消，避免残留协程回写已删设备数据。 */
@@ -114,7 +113,7 @@ object AppListSyncManager {
         target: DeviceInfo,
         responseData: String,
     ) {
-        ProtocolSender.sendEncrypted(deviceManager, target, "DATA_APP_LIST_RESPONSE", responseData, REQ_TIMEOUT)
+        ProtocolSender.sendEncrypted(deviceManager, target, "DATA_APP_LIST_RESPONSE", responseData)
     }
 
     /**

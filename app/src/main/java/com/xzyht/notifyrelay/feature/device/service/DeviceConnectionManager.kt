@@ -526,7 +526,7 @@ class DeviceConnectionManager(
     override fun requestAudioForwarding(device: DeviceInfo): Boolean {
         try {
             val raw = "{\"type\":\"MEDIA_CONTROL\",\"action\":\"audioRequest\"}"
-            ProtocolSender.sendEncrypted(this, device, "DATA_MEDIA_CONTROL", raw, 10000L)
+            ProtocolSender.sendEncrypted(this, device, "DATA_MEDIA_CONTROL", raw)
             return true
         } catch (_: Exception) {
             return false

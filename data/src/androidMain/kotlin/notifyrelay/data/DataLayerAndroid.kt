@@ -3,6 +3,8 @@ package notifyrelay.data
 import android.content.Context
 import notifyrelay.data.database.AppDatabaseFactory
 import notifyrelay.data.database.repository.DatabaseRepository
+import notifyrelay.data.platform.AndroidLegacyStoragePort
+import notifyrelay.data.platform.LegacyStoragePortRegistry
 
 /**
  * Android 侧数据层初始化入口：用应用 Context 创建 Room 数据库并注入公共端的存储与仓储单例。
@@ -19,11 +21,17 @@ object DataLayerAndroid {
         return DatabaseRepository(database)
     }
 
-    /** 初始化公共端存储与仓储单例；重复调用无副作用。 */
+    /**
+     * 初始化公共端存储与仓储单例；重复调用无副作用。
+     *
+     * [LegacyStoragePortRegistry] 必须在 [createRepository] 之前注入：数据库首次创建时
+     * 的回调会启动旧存储迁移，迁移经该端口读取旧 JSON 文件与已安装应用。
+     */
     fun initialize(context: Context) {
         if (initialized) return
         synchronized(this) {
             if (initialized) return
+            LegacyStoragePortRegistry.install(AndroidLegacyStoragePort(context.applicationContext))
             Storage.initialize(createRepository(context))
             initialized = true
         }

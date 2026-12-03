@@ -45,6 +45,9 @@ internal class ListenerForegroundController(
          *
          * 超级岛列表条目增删不在已有的设备状态流 / 网络回调覆盖范围内，
          * 由 replica 包在条目变化后通过 [onSuperIslandListChanged] 反向触发刷新。
+         *
+         * 持有 Context 不构成泄漏：构造时传入的是 applicationContext（与进程同寿命），
+         * 且 [dispose] 在服务销毁时把该字段置空。
          */
         @Volatile
         private var activeController: ListenerForegroundController? = null
@@ -211,7 +214,13 @@ internal class ListenerForegroundController(
                 .setOnlyAlertOnce(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
 
-        // 为通知主体添加点击事件，实现剪贴板同步功能
+        // 为通知主体添加点击事件，实现剪贴板同步功能。
+        //
+        // **为什么点击走广播而非 Activity**（有意保留，勿改为 getActivity）：
+        // - 该动作是「立即把本机剪贴板同步到其他设备」，在进程内直接调用发送链路即可，
+        //   不需要拉起任何界面；改成 Activity 会闪一次界面再关闭；
+        // - Intent 以 ClipboardSyncReceiver 的类名构造，属显式投递，action 只供接收方分支；
+        // - 该接收器在清单里声明 exported=false，不对外暴露。
         try {
             val syncIntent =
                 Intent(context, ClipboardSyncReceiver::class.java).apply {

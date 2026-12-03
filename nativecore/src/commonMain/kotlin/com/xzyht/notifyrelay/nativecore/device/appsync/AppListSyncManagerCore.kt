@@ -35,7 +35,6 @@ import kotlin.coroutines.coroutineContext
  */
 object AppListSyncManagerCore {
     private const val TAG = "AppListSyncManager"
-    private const val REQ_TIMEOUT = 15000L
     private const val DEFAULT_PORT = 23333
     private const val SCOPE_USER = "user"
 
@@ -70,7 +69,7 @@ object AppListSyncManagerCore {
         scope: String = SCOPE_USER,
     ) {
         val message = NativeCore.appSyncBuildApplistRequest(scope, System.currentTimeMillis())
-        ProtocolSender.sendEncrypted(deviceManager, targetDevice, message.header, message.payload, REQ_TIMEOUT)
+        ProtocolSender.sendEncrypted(deviceManager, targetDevice, message.header, message.payload)
     }
 
     /**
@@ -110,7 +109,7 @@ object AppListSyncManagerCore {
                         put("time", JsonPrimitive(System.currentTimeMillis()))
                     },
                 )
-            ProtocolSender.sendEncrypted(deviceManager, sourceDevice, "DATA_APP_LIST_RESPONSE", raw, REQ_TIMEOUT)
+            ProtocolSender.sendEncrypted(deviceManager, sourceDevice, "DATA_APP_LIST_RESPONSE", raw)
             Logger.d(TAG, "已响应应用列表：" + sourceDevice.displayName + "，共" + appArray.size + "项")
         } catch (e: IllegalArgumentException) {
             Logger.e(TAG, "处理应用列表请求失败", e)
