@@ -1,10 +1,12 @@
 package github.xzynine.superislandui.floating.bigisland.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,11 +15,67 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import github.xzynine.superislandui.floating.common.CircularProgressCompose
 import github.xzynine.superislandui.floating.common.CommonImageCompose
 import github.xzynine.superislandui.model.components.ActionInfo
 import github.xzynine.superislandui.model.core.ParamIsland
+import notifyrelay.base.util.ColorUtils
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+
+/**
+ * 小岛图标：图标本身即容器内容；有进度时沿图标外圈画进度环，有角标时叠在右下角。
+ *
+ * @param iconKey 主图标在 pics 中的键
+ * @param picMap 图片键值表
+ * @param progress 进度 0-100；为空时不画进度环
+ * @param progressColor 进度环颜色
+ * @param smallIconKey 角标小图标的键
+ */
+@Composable
+private fun SmallIslandIcon(
+    iconKey: String,
+    picMap: Map<String, String>?,
+    progress: Int?,
+    progressColor: String?,
+    smallIconKey: String?,
+) {
+    Box(modifier = Modifier.size(SMALL_ICON_SIZE), contentAlignment = Alignment.Center) {
+        CommonImageCompose(
+            picKey = iconKey,
+            picMap = picMap,
+            size = SMALL_ICON_SIZE - 6.dp,
+            isFocusIcon = false,
+            contentDescription = null,
+        )
+        if (progress != null) {
+            CircularProgressCompose(
+                progress = progress,
+                colorReach = Color(ColorUtils.parseColor(progressColor) ?: 0xFF3482FF.toInt()),
+                colorUnReach = Color(0x33FFFFFF),
+                strokeWidth = 2.dp,
+                size = SMALL_ICON_SIZE,
+            )
+        }
+        if (!smallIconKey.isNullOrBlank()) {
+            Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+                CommonImageCompose(
+                    picKey = smallIconKey,
+                    picMap = picMap,
+                    size = SMALL_BADGE_SIZE,
+                    isFocusIcon = false,
+                    contentDescription = null,
+                )
+            }
+        }
+    }
+}
+
+/** 小岛图标边长。 */
+private val SMALL_ICON_SIZE = 36.dp
+
+/** 角标小图标边长。 */
+private val SMALL_BADGE_SIZE = 12.dp
 
 /**
  * ParamIsland（摘要区）的 Compose 实现。
@@ -45,29 +103,41 @@ fun ParamIslandCompose(
                 .fillMaxWidth()
                 .padding(8.dp),
     ) {
-        // 小岛区
+        // 小岛区：模板只有图标、图标组合（图标 + 进度环 + 角标）与图标文本三类
         paramIsland.smallIslandArea?.let { smallArea ->
-            Column(modifier = Modifier.fillMaxWidth()) {
-                smallArea.primaryText?.let {
-                    Text(
-                        text = it,
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!smallArea.iconKey.isNullOrBlank()) {
+                    SmallIslandIcon(
+                        iconKey = smallArea.iconKey,
+                        picMap = picMap,
+                        progress = smallArea.progressInfo?.progress,
+                        progressColor = smallArea.progressInfo?.colorProgress,
+                        smallIconKey = smallArea.smallIconKey,
                     )
                 }
 
-                smallArea.secondaryText?.let {
-                    Text(
-                        text = it,
-                        color = Color.Gray,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-
-                smallArea.progressInfo?.let { progressInfo ->
-                    ProgressInfoCompose(progressInfo = progressInfo)
+                if (!smallArea.primaryText.isNullOrBlank()) {
+                    Column(modifier = Modifier.padding(start = 8.dp)) {
+                        Text(
+                            text = smallArea.primaryText,
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                        smallArea.secondaryText?.let {
+                            Text(
+                                text = it,
+                                color = Color.Gray,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

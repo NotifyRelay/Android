@@ -17,6 +17,8 @@ data class IconTextInfo(
     val colorTitleDark: String? = null,
     val colorContent: String? = null,
     val colorContentDark: String? = null,
+    val colorSubContent: String? = null, // 次要文本2颜色
+    val colorSubContentDark: String? = null, // 深色模式次要文本2颜色
 )
 
 // 新图文组件内的图片资源（animIconInfo）
@@ -44,4 +46,6 @@ fun parseIconTextInfo(json: JsonObject): IconTextInfo =
         colorTitleDark = json.optNonEmptyString("colorTitleDark"),
         colorContent = json.optNonEmptyString("colorContent"),
         colorContentDark = json.optNonEmptyString("colorContentDark"),
+        colorSubContent = json.optNonEmptyString("colorSubContent"),
+        colorSubContentDark = json.optNonEmptyString("colorSubContentDark"),
     )

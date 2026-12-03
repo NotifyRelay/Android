@@ -221,14 +221,6 @@ fun ProgressComposeWithNodesPreview() {
     )
 }
 
-@Preview(name = "进度信息", showBackground = true, backgroundColor = 0xFF000000, widthDp = 360)
-@Composable
-fun ProgressInfoComposePreview() {
-    ProgressInfoCompose(
-        progressInfo = PreviewData.sampleProgressInfo,
-    )
-}
-
 @Preview(name = "文本按钮", showBackground = true, backgroundColor = 0xFF000000, widthDp = 360)
 @Composable
 fun TextButtonComposePreview() {

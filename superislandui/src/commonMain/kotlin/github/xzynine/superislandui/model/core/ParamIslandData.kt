@@ -49,6 +49,8 @@ data class SmallIslandArea(
     val secondaryText: String? = null,
     val iconKey: String? = null,
     val progressInfo: ProgressInfo? = null,
+    /** 小图标（combinePicInfo 的 type=5）：叠在主图标角上。 */
+    val smallIconKey: String? = null,
 )
 
 fun parseParamIsland(
@@ -96,12 +98,19 @@ private fun parseSmallIslandArea(obj: JsonObject): SmallIslandArea {
         combine
             ?.optObjectOrNull("progressInfo")
             ?.let { parseProgressInfo(it) }
+    // combinePicInfo 的 smallPicInfo（type=5）：角标小图标
+    val smallIcon =
+        combine
+            ?.optObjectOrNull("smallPicInfo")
+            ?.optStringOr("pic", "")
+            ?.takeIf { it.isNotBlank() }
     val finalIcon = combineIcon ?: icon
     return SmallIslandArea(
         primaryText = primary,
         secondaryText = secondary,
         iconKey = finalIcon,
         progressInfo = progressInfo,
+        smallIconKey = smallIcon,
     )
 }
 

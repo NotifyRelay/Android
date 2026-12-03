@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 129,
+  "count": 126,
   "fingerprints": [
     "checkupdata/src/androidMain/kotlin/github/xzynine/checkupdata/internal/Platform.android.kt|checkupdata/src/jvmMain/kotlin/github/xzynine/checkupdata/internal/Platform.jvm.kt|83|1efe95065de50315",
     "checkupdata/src/commonMain/kotlin/github/xzynine/checkupdata/CheckUpdateManager.kt|checkupdata/src/commonMain/kotlin/github/xzynine/checkupdata/version/VersionComparator.kt|7|aaa0e224b1d04eaa",
@@ -129,10 +129,7 @@
     "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/services/NativeAudioRecorder.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/services/NativeWavRecorder.kt|60|e926a83892ed87fa",
     "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/services/NativeMp4Recorder.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/services/NativeWavRecorder.kt|11|8d8a3d71d564e1bc",
     "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/services/NativeMp4Recorder.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/services/NativeWavRecorder.kt|48|5dc3e950e2dff613",
-    "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/widgets/DeviceWidgets.kt|shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandHistoryCards.kt|7|8b5c59f56a84cd61",
-    "superislandui/src/commonMain/kotlin/github/xzynine/superislandui/model/templates/CoverInfo.kt|superislandui/src/commonMain/kotlin/github/xzynine/superislandui/model/templates/HighlightInfo.kt|8|565390cbcd82ef57",
-    "superislandui/src/commonMain/kotlin/github/xzynine/superislandui/model/templates/CoverInfo.kt|superislandui/src/commonMain/kotlin/github/xzynine/superislandui/model/templates/IconTextInfo.kt|8|3be16e32df2f1b88",
-    "superislandui/src/commonMain/kotlin/github/xzynine/superislandui/model/templates/CoverInfo.kt|superislandui/src/commonMain/kotlin/github/xzynine/superislandui/model/templates/IconTextInfo.kt|9|482f798a5cd19e37"
+    "scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/widgets/DeviceWidgets.kt|shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandHistoryCards.kt|7|8b5c59f56a84cd61"
   ],
   "acceptedLayers": [
     "p3"
