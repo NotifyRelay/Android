@@ -1,4 +1,4 @@
-package notifyrelay.shared.feature.notification.superisland.replica
+package com.xzyht.notifyrelay.feature.notification.superisland.replica
 
 import notifyrelay.base.util.time.nowMillis
 

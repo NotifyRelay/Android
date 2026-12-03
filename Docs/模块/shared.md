@@ -14,7 +14,6 @@ KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目�
 | `ui/port` | 端口：`ToastPort`、`ClipboardPort`、`ThemePort`、`GlassRenderPort`、`PreferencePort`、`FileSharePort`、`FileTransferHistoryPort` 与四组 scrcpy 端口等 |
 | `feature/appslist` | `AppIconPort`、`LocalAppsPort`、`PinnedAppsPort` 及其 Registry，`RepositoryRemoteAppsPort`（端口中置顶成员转发到 `RepositoryPinnedAppsPort`），`SharedAppIcon` |
 | `feature/device/pairing` | `PairingViewModel`、`PairingDependencies` |
-| `feature/notification/superisland` | `ReplicaDisplayCache`、`LocalSuperIslandTracker` |
 | `ui/update` | 检测更新编排 `UpdatePlatform` / `rememberUpdateCheck`；`ui/screen/AboutScreen` 为两端共用的关于页 |
 
 判定口径：不含 `android.*`、`java.*`、`Context`、`org.json`；允许依赖 `:data` 的仓储门面（Room 与序列化细节不暴露给 UI）。

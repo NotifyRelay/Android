@@ -27,3 +27,5 @@ Status: implemented
 端口的实现位置由目录固定，新增端口只需落在 `port`；`feature/` 下的包不再混有纯接线文件，包名与内容重新对齐。代价是 `port` 包与它所服务的特性包之间多了一跳目录，改特性时需要在两处之间跳转。
 
 同一轮里 `:app` 的 `feature/audio` 并入 `feature/media/audio`：`:domain` 没有 audio 域，音频转发的契约在 `domain/feature/media/AudioRelayPort`，`feature/audio` 是唯一脱离所属域的顶层域。
+
+`:shared` 的 `feature/notification/superisland` 下两个对象迁回 `:app`：`ReplicaDisplayCache` 的写入方与重建方都在 `:app` 的 `FloatingReplicaManager`，`LocalSuperIslandTracker` 只有安卓通知监听服务与 `SuperIslandProcessor` 使用，桌面端引用数为零。它们留在 `:shared` 只是历史落点，不是共享契约。

@@ -1,4 +1,4 @@
-package notifyrelay.shared.feature.notification.superisland.tracker
+package com.xzyht.notifyrelay.feature.notification.superisland.store
 
 /** 本机超级岛活跃应用追踪。 */
 object LocalSuperIslandTracker {
