@@ -34,7 +34,6 @@ fun IconTextInfoCompose(
     val preferDark = isSystemInDarkTheme()
 
     Row(
-        modifier = Modifier.padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 左侧图标：尺寸 48dp，圆角 12dp（图片尺寸 1/4），和文本整体纵向居中
@@ -76,8 +75,8 @@ fun IconTextInfoCompose(
             iconTextInfo.title?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Medium,
                     color =
                         Color(
                             (if (preferDark) ColorUtils.parseColor(iconTextInfo.colorTitleDark) else ColorUtils.parseColor(iconTextInfo.colorTitle))
@@ -119,7 +118,7 @@ private fun ContentText(
     text?.let {
         Text(
             text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-            fontSize = 12.sp,
+            fontSize = 14.sp,
             color = color,
             maxLines = 1,
             modifier = modifier,

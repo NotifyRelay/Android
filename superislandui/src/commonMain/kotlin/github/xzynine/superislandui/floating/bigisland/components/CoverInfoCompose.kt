@@ -22,10 +22,19 @@ import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
 
+/** 封面图宽度。 */
+private val COVER_WIDTH = 60.dp
+
+/** 封面图高度。 */
+private val COVER_HEIGHT = 80.dp
+
+/** 封面图圆角：取短边的四分之一。 */
+private val COVER_CORNER = 15.dp
+
 /**
  * 封面组件（coverInfo）Compose 实现（OS3 模板 19）
  * 封面图（picCover，与文本整体纵向居中）+ 主要文本（title）+ 次要文本1（content）+ 次要文本2（subContent）
- * 封面图建议像素不小于 224*288（3:4），此处按 48dp x 64dp 渲染
+ * 封面图建议像素不小于 224*288（3:4），此处按 60dp x 80dp 渲染
  */
 @Composable
 fun CoverInfoCompose(
@@ -35,7 +44,6 @@ fun CoverInfoCompose(
     val preferDark = isSystemInDarkTheme()
 
     Row(
-        modifier = Modifier.padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 封面图：与文本整体纵向居中
@@ -54,8 +62,8 @@ fun CoverInfoCompose(
                     modifier =
                         Modifier
                             .padding(end = 8.dp)
-                            .size(width = 48.dp, height = 64.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .size(width = COVER_WIDTH, height = COVER_HEIGHT)
+                            .clip(RoundedCornerShape(COVER_CORNER)),
                 )
             }
         }
@@ -64,8 +72,8 @@ fun CoverInfoCompose(
             coverInfo.title?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Medium,
                     color =
                         Color(
                             (if (preferDark) ColorUtils.parseColor(coverInfo.colorTitleDark) else ColorUtils.parseColor(coverInfo.colorTitle))
@@ -77,7 +85,7 @@ fun CoverInfoCompose(
             coverInfo.content?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 12.sp,
+                    fontSize = 14.sp,
                     color =
                         Color(
                             (if (preferDark) ColorUtils.parseColor(coverInfo.colorContentDark) else ColorUtils.parseColor(coverInfo.colorContent))
@@ -90,7 +98,7 @@ fun CoverInfoCompose(
             coverInfo.subContent?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 12.sp,
+                    fontSize = 14.sp,
                     color =
                         Color(
                             (if (preferDark) ColorUtils.parseColor(coverInfo.colorSubContentDark) else ColorUtils.parseColor(coverInfo.colorSubContent))

@@ -19,7 +19,7 @@ import github.xzynine.superislandui.common.LocalSuperIslandReceivedAtMs
 import github.xzynine.superislandui.floating.common.CircularProgressCompose
 import github.xzynine.superislandui.floating.common.CommonImageCompose
 import github.xzynine.superislandui.floating.common.CommonImagePlaceholder
-import github.xzynine.superislandui.floating.common.CommonTextBlockCompose
+import github.xzynine.superislandui.floating.common.SummaryTextRow
 import github.xzynine.superislandui.floating.common.formatTimerInfo
 import github.xzynine.superislandui.floating.common.parseColorSafe
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
@@ -56,21 +56,17 @@ fun BCompose(
                 CommonImageCompose(
                     picKey = bComp.picKey,
                     picMap = picMap,
-                    size = 18.dp,
+                    size = 20.dp,
                     isFocusIcon = false,
                     contentDescription = null,
                 )
 
-                // 文本内容
-                CommonTextBlockCompose(
+                // 文本内容：摘要态大字与小字同行
+                SummaryTextRow(
                     frontTitle = bComp.frontTitle,
                     title = bComp.title,
                     content = bComp.content,
-                    narrow = bComp.narrowFont,
-                    highlight = bComp.showHighlightColor,
-                    highlightColor = highlightColor,
-                    monospace = false,
-                    maxWidth = 160.dp,
+                    titleColor = if (bComp.showHighlightColor) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
                 )
             }
 
@@ -79,20 +75,15 @@ fun BCompose(
                 CommonImageCompose(
                     picKey = bComp.picKey,
                     picMap = picMap,
-                    size = 18.dp,
+                    size = 20.dp,
                     isFocusIcon = false,
                     contentDescription = null,
                 )
 
-                // 文本内容
-                CommonTextBlockCompose(
-                    frontTitle = null,
+                // 文本内容：图文组件3 只有大字
+                SummaryTextRow(
                     title = bComp.title,
-                    content = null,
-                    narrow = bComp.narrowFont,
-                    highlight = bComp.showHighlightColor,
-                    highlightColor = highlightColor,
-                    monospace = false,
+                    titleColor = if (bComp.showHighlightColor) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
                 )
             }
 
@@ -100,17 +91,13 @@ fun BCompose(
                 // 图标 - 仅创建占位，不实际加载图片
                 CommonImagePlaceholder(
                     show = !bComp.pic.isNullOrBlank(),
-                    size = 18.dp,
+                    size = 20.dp,
                 )
 
-                // 文本内容
-                CommonTextBlockCompose(
-                    frontTitle = null,
+                // 文本内容：大字与小字同行
+                SummaryTextRow(
                     title = bComp.title,
                     content = bComp.content,
-                    narrow = false,
-                    highlight = false,
-                    monospace = false,
                 )
             }
             is BImageText6 -> {
@@ -130,39 +117,28 @@ fun BCompose(
                 }
 
                 // 文本内容（图文组件6：数字/大字，最多3个数字）
-                CommonTextBlockCompose(
-                    frontTitle = null,
+                SummaryTextRow(
                     title = bComp.title,
-                    content = null,
-                    narrow = bComp.narrowFont,
-                    highlight = bComp.showHighlightColor,
-                    highlightColor = highlightColor,
-                    monospace = false,
+                    titleColor = if (bComp.showHighlightColor) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
                 )
             }
 
             is BTextInfo -> {
-                // 文本内容
-                CommonTextBlockCompose(
+                // 文本内容：前置小字 + 大字 + 后置小字同行
+                SummaryTextRow(
                     frontTitle = bComp.frontTitle,
                     title = bComp.title,
                     content = bComp.content,
-                    narrow = bComp.narrowFont,
-                    highlight = bComp.showHighlightColor,
-                    highlightColor = highlightColor,
-                    monospace = false,
+                    titleColor = if (bComp.showHighlightColor) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
                 )
             }
 
             is BFixedWidthDigitInfo -> {
-                // 文本内容
-                CommonTextBlockCompose(
-                    frontTitle = null,
+                // 文本内容：定宽数字 + 后置小字，等宽显示
+                SummaryTextRow(
                     title = bComp.digit,
                     content = bComp.content,
-                    narrow = false,
-                    highlight = bComp.showHighlightColor,
-                    highlightColor = highlightColor,
+                    titleColor = if (bComp.showHighlightColor) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
                     monospace = true,
                 )
             }
@@ -198,14 +174,11 @@ fun BCompose(
                         bComp.digit ?: ""
                     }
 
-                // 文本内容
-                CommonTextBlockCompose(
-                    frontTitle = null,
+                // 文本内容：等宽数字 + 后置小字
+                SummaryTextRow(
                     title = titleText,
                     content = bComp.content,
-                    narrow = false,
-                    highlight = bComp.showHighlightColor,
-                    highlightColor = highlightColor,
+                    titleColor = if (bComp.showHighlightColor) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
                     monospace = true,
                 )
             }
@@ -244,15 +217,12 @@ fun BCompose(
                     }
                 }
 
-                // 文本内容
-                CommonTextBlockCompose(
+                // 文本内容：进度文本组件，进度环左侧或右侧的文本
+                SummaryTextRow(
                     frontTitle = bComp.frontTitle,
                     title = bComp.title,
                     content = bComp.content,
-                    narrow = bComp.narrowFont,
-                    highlight = bComp.showHighlightColor,
-                    highlightColor = highlightColor,
-                    monospace = false,
+                    titleColor = if (bComp.showHighlightColor) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
                 )
             }
 

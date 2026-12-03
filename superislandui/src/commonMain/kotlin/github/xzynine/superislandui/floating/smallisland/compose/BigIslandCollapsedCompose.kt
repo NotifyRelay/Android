@@ -97,6 +97,7 @@ fun BigIslandCollapsedCompose(
         Row(
             modifier = Modifier.widthIn(min = COLLAPSED_CONTENT_MIN_WIDTH),
             verticalAlignment = Alignment.CenterVertically,
+            // 剩余空间把两区推向两端；B 区自带左内边距保证最小间隔
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             // 左侧：A区内容，保证显示完全
@@ -110,7 +111,10 @@ fun BigIslandCollapsedCompose(
             // 只有当B区存在内容时才显示 B 区；间距由 SpaceBetween 与最小内容宽度给出
             if (bComp != null && bComp !is BEmpty) {
                 Box(
-                    modifier = Modifier.wrapContentWidth(),
+                    modifier =
+                        Modifier
+                            .wrapContentWidth()
+                            .padding(start = COLLAPSED_MIN_GAP),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     BCompose(bComp, picMap, highlightColor)
@@ -125,6 +129,9 @@ private val COLLAPSED_HORIZONTAL_PADDING = 10.dp
 
 /** 收起态胶囊的上下内边距：与 20dp 图标合成 40dp 胶囊高度。 */
 private val COLLAPSED_VERTICAL_PADDING = 10.dp
+
+/** A 区与 B 区之间的最小间隔：对应胶囊中部的摄像头缺口。 */
+private val COLLAPSED_MIN_GAP = 32.dp
 
 /** 收起态胶囊内容区最小宽度：不足时留白在 A/B 之间，B 区贴右。 */
 private val COLLAPSED_CONTENT_MIN_WIDTH = 148.dp

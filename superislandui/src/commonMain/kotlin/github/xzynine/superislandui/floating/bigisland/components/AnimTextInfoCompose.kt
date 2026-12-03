@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.common.LocalSuperIslandReceivedAtMs
@@ -36,9 +37,9 @@ fun AnimTextInfoCompose(
 ) {
     val preferDark = isSystemInDarkTheme()
 
-    Row(modifier = Modifier.padding(8.dp)) {
-        // 左侧图标
-        val iconSize = 40.dp
+    Row {
+        // 左侧图标：模板要求图标与文本整体纵向居中
+        val iconSize = 60.dp
         var finalIconUrl: String?
 
         // 复用图标选择和解析逻辑
@@ -117,7 +118,8 @@ fun AnimTextInfoCompose(
                 val isTimeLike = text.matches(Regex("[0-9: ]{2,}"))
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 15.sp,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Light,
                     color = Color(majorColor),
                     maxLines = 1,
                     fontFamily = if (isTimeLike) FontFamily.Monospace else null,
@@ -136,7 +138,7 @@ fun AnimTextInfoCompose(
             secondaryText?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 12.sp,
+                    fontSize = 15.sp,
                     color = Color(secondaryColor),
                     maxLines = 1,
                 )

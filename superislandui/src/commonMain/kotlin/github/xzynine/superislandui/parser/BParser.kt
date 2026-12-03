@@ -227,8 +227,10 @@ private fun resolvePicKey(
     default: String? = null,
 ): String? =
     when {
-        picRaw != null && picRaw.startsWith("miui.focus.pic_") -> picRaw
-        picFunction != null && picFunction.startsWith("miui.focus.pic_") -> picFunction
-        aodPic != null && aodPic.startsWith("miui.focus.pic_") -> aodPic
+        // 优先取载荷自带的图片键：不要求 miui.focus.pic_ 前缀，
+        // 前缀只是厂商约定，接收端应当按 pics 里是否存在该 key 决定能否绘制
+        picRaw != null -> picRaw
+        picFunction != null -> picFunction
+        aodPic != null -> aodPic
         else -> default
     }

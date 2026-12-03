@@ -14,6 +14,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import github.xzynine.superislandui.common.LocalSuperIslandReceivedAtMs
 import github.xzynine.superislandui.floating.bigisland.components.SuperIslandTemplateCompose
+import github.xzynine.superislandui.floating.common.SUPER_ISLAND_CARD_CORNER_RADIUS
 import github.xzynine.superislandui.floating.common.SuperIslandExpandableCard
 import github.xzynine.superislandui.floating.common.parseIslandColor
 import github.xzynine.superislandui.floating.common.superIslandCardColor
@@ -100,6 +101,7 @@ internal fun SuperIslandCard(
             backgroundPic = bgInfo?.picBg,
             backgroundPicMap = entry.pics,
             backgroundPicRightSide = bgInfo?.type == BG_INFO_TYPE_RIGHT,
+            expandedCornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
             showBorder = false,
             showShadow = false,
             expandedContent = { ExpandedSuperIslandCard(entry, paramV2) },

@@ -40,29 +40,3 @@ fun parseMultiProgressInfo(json: JsonObject): MultiProgressInfo {
         picEndUnselected = json.optStringOr("picEndUnselected", "").takeIf { it.isNotEmpty() },
     )
 }
-
-// 根据 ProgressInfo 构造多节点进度信息
-fun ProgressInfo.toMultiProgressInfo(
-    title: String? = null,
-    pointsOverride: Int? = null,
-): MultiProgressInfo? {
-    val hasNodeAssets =
-        listOf(picMiddle, picMiddleUnselected, picEnd, picEndUnselected, picForward)
-            .any { !it.isNullOrBlank() }
-    if (!hasNodeAssets) return null
-
-    val resolvedColor = colorProgress ?: colorProgressEnd
-    return MultiProgressInfo(
-        title = title?.trim().orEmpty(),
-        progress = progress,
-        color = resolvedColor,
-        points = pointsOverride,
-        picForward = picForward,
-        picForwardWait = null,
-        picForwardBox = null,
-        picMiddle = picMiddle,
-        picMiddleUnselected = picMiddleUnselected,
-        picEnd = picEnd,
-        picEndUnselected = picEndUnselected,
-    )
-}

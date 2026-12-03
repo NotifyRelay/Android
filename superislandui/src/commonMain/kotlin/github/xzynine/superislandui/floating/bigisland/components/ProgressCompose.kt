@@ -2,10 +2,10 @@ package github.xzynine.superislandui.floating.bigisland.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -22,8 +22,6 @@ import androidx.compose.ui.unit.dp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
 import github.xzynine.superislandui.model.components.ProgressInfo
 import notifyrelay.base.util.ColorUtils
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import kotlin.math.max
 
 private const val BAR_HEIGHT_DP = 8
@@ -50,20 +48,29 @@ fun ProgressCompose(
             !progressInfo.picEnd.isNullOrEmpty() ||
             !progressInfo.picEndUnselected.isNullOrEmpty()
 
-    // 进度组件2：无任何图标，仅进度条
+    // 进度组件2：无任何图标，仅一条进度条
     if (!hasNodes) {
-        val progressColor = Color(ColorUtils.parseColor(progressInfo.colorProgress) ?: 0xFF00FF00.toInt())
-        LinearProgressIndicator(
-            progress = progressInfo.progress.toFloat() / 100f,
+        val progressColor = Color(ColorUtils.parseColor(progressInfo.colorProgress) ?: 0xFF3482FF.toInt())
+        // 未达到部分：协议只给一个结束色，用同色降透明度作槽色
+        val trackColor =
+            ColorUtils.parseColor(progressInfo.colorProgressEnd)?.let { Color(it) }
+                ?: progressColor.copy(alpha = 0.25f)
+        val ratio = progressInfo.progress.coerceIn(0, 100) / 100f
+        Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, start = 0.dp, end = 0.dp, bottom = 0.dp),
-            colors =
-                ProgressIndicatorDefaults.progressIndicatorColors(
-                    foregroundColor = progressColor,
-                ),
-        )
+                    .height(BAR_HEIGHT_DP.dp)
+                    .background(trackColor, RoundedCornerShape(BAR_HEIGHT_DP.dp / 2)),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth(fraction = ratio)
+                        .fillMaxHeight()
+                        .background(progressColor, RoundedCornerShape(BAR_HEIGHT_DP.dp / 2)),
+            )
+        }
         return
     }
 

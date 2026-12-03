@@ -25,6 +25,21 @@ import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
 
+/** 头像边长：模板要求头像不小于 224px，卡内按 60dp 显示。 */
+private val CHAT_AVATAR_SIZE = 60.dp
+
+/** 头像圆角：取边长的四分之一。 */
+private val CHAT_AVATAR_CORNER = 15.dp
+
+/** 应用图标徽标边长。 */
+private val CHAT_BADGE_SIZE = 22.dp
+
+/** 徽标圆角。 */
+private val CHAT_BADGE_CORNER = 6.dp
+
+/** 头像与文本之间的间距。 */
+private val CHAT_TEXT_GAP = 14.dp
+
 /**
  * IM图文组件（chatInfo）Compose 实现
  * 版式（MD 结构图）：圆角方形头像（右下角叠加应用图标徽标）+ 主要文本 + 次要文本
@@ -37,10 +52,7 @@ fun ChatInfoCompose(
     val chatInfo = paramV2.chatInfo ?: return
 
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 头像（圆角方形，圆角取尺寸 1/4）+ 右下角应用图标徽标
@@ -50,7 +62,7 @@ fun ChatInfoCompose(
             chatInfo.appIconPkg?.let { picMap?.get(it) }
                 ?: picMap?.get("miui.focus.pic_app_icon")
         if (!avatarUrl.isNullOrEmpty() || !badgeUrl.isNullOrEmpty()) {
-            Box(modifier = Modifier.size(48.dp)) {
+            Box(modifier = Modifier.size(CHAT_AVATAR_SIZE)) {
                 if (!avatarUrl.isNullOrEmpty()) {
                     rememberSuperIslandImagePainter(avatarUrl)?.let {
                         Image(
@@ -58,8 +70,8 @@ fun ChatInfoCompose(
                             contentDescription = null,
                             modifier =
                                 Modifier
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .size(CHAT_AVATAR_SIZE)
+                                    .clip(RoundedCornerShape(CHAT_AVATAR_CORNER)),
                         )
                     }
                 }
@@ -71,8 +83,8 @@ fun ChatInfoCompose(
                             modifier =
                                 Modifier
                                     .align(Alignment.BottomEnd)
-                                    .size(18.dp)
-                                    .clip(RoundedCornerShape(5.dp)),
+                                    .size(CHAT_BADGE_SIZE)
+                                    .clip(RoundedCornerShape(CHAT_BADGE_CORNER)),
                         )
                     }
                 }
@@ -106,10 +118,10 @@ fun ChatInfoCompose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                     color = Color(ColorUtils.parseColor(chatInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = CHAT_TEXT_GAP),
                 )
             }
 
@@ -117,9 +129,9 @@ fun ChatInfoCompose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                     color = Color(ColorUtils.parseColor(chatInfo.colorContent) ?: 0xFFDDDDDD.toInt()),
-                    fontSize = 12.sp,
+                    fontSize = 15.sp,
                     maxLines = 1,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = CHAT_TEXT_GAP),
                 )
             }
         }

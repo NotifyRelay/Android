@@ -14,7 +14,6 @@ import github.xzynine.superislandui.model.components.parseAnimTextInfo
 import github.xzynine.superislandui.model.components.parseMultiProgressInfo
 import github.xzynine.superislandui.model.components.parseProgressInfo
 import github.xzynine.superislandui.model.components.parseTextButton
-import github.xzynine.superislandui.model.components.toMultiProgressInfo
 import github.xzynine.superislandui.model.templates.BaseInfo
 import github.xzynine.superislandui.model.templates.ChatInfo
 import github.xzynine.superislandui.model.templates.CoverInfo
@@ -196,12 +195,9 @@ fun parseParamV2(jsonString: String): ParamV2? =
             Logger.w("超级岛", "解析bgInfo失败: ${e.message}")
         }
 
-        // 如果multiProgressInfo为空，但progressInfo包含节点资源，则转换为multiProgressInfo
-        val finalMultiProgressInfo =
-            multiProgressInfo ?: run {
-                val title = baseInfo?.title?.takeIf { it.isNotBlank() }
-                progressInfo?.toMultiProgressInfo(title)
-            }
+        // 进度组件1（progressInfo 带前进图形/中间节点/目标点）与进度组件3（multiProgressInfo）是两个模板：
+        // 前者是单条进度条上的图形，后者是分段进度条上的圆点，不能互相推导。
+        val finalMultiProgressInfo = multiProgressInfo
 
         val paramV2 =
             ParamV2(

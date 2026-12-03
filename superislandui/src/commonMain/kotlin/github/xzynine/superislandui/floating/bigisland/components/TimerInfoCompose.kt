@@ -1,11 +1,8 @@
 package github.xzynine.superislandui.floating.bigisland.components
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.rememberTimerText
 import github.xzynine.superislandui.model.components.TimerInfo
@@ -16,7 +13,7 @@ import top.yukonga.miuix.kmp.basic.Text
  */
 @Composable
 fun TimerInfoCompose(timerInfo: TimerInfo) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column {
         Text(
             text = rememberTimerText(timerInfo),
             fontSize = 18.sp,

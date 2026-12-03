@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
@@ -38,7 +39,6 @@ fun BaseInfoCompose(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(8.dp)
                 .wrapContentHeight(),
     ) {
         val hasSecondary = baseInfo.content != null || baseInfo.subContent != null || baseInfo.picFunction != null
@@ -81,8 +81,8 @@ private fun MainTextRow(baseInfo: BaseInfo) {
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = Color(ColorUtils.parseColor(baseInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Normal,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.wrapContentWidth(),
@@ -90,22 +90,15 @@ private fun MainTextRow(baseInfo: BaseInfo) {
         }
 
         if (baseInfo.showDivider == true && baseInfo.title != null && (baseInfo.subTitle != null || baseInfo.extraTitle != null || baseInfo.specialTitle != null)) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "|",
-                color = Color(0xFFDDDDDD),
-                fontSize = 14.sp,
-                modifier = Modifier.wrapContentWidth(),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
+            VerticalDivider(fontSize = 20.sp)
         }
 
         baseInfo.subTitle?.let {
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = Color(ColorUtils.parseColor(baseInfo.colorSubTitle) ?: 0xFFFFFFFF.toInt()),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Normal,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.wrapContentWidth(),
@@ -150,6 +143,25 @@ private fun MainTextRow(baseInfo: BaseInfo) {
     }
 }
 
+/**
+ * 间隔符号：竖线，左右各留 8dp。
+ *
+ * 字号跟随所在行，使竖线高度与同行的文本视觉对齐。
+ *
+ * @param fontSize 竖线字号，取同行主文本的字号
+ */
+@Composable
+private fun VerticalDivider(fontSize: TextUnit) {
+    Spacer(modifier = Modifier.width(8.dp))
+    Text(
+        text = "|",
+        color = Color(0x66FFFFFF),
+        fontSize = fontSize,
+        modifier = Modifier.wrapContentWidth(),
+    )
+    Spacer(modifier = Modifier.width(8.dp))
+}
+
 @Composable
 private fun SecondaryTextRow(
     baseInfo: BaseInfo,
@@ -166,7 +178,7 @@ private fun SecondaryTextRow(
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = Color(ColorUtils.parseColor(baseInfo.colorContent) ?: 0xFFDDDDDD.toInt()),
-                fontSize = 12.sp,
+                fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.wrapContentWidth(),
@@ -176,14 +188,7 @@ private fun SecondaryTextRow(
         baseInfo.subContent?.let {
             if (baseInfo.content != null) {
                 if (baseInfo.showContentDivider == true) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "|",
-                        color = Color(0x66FFFFFF),
-                        fontSize = 11.sp,
-                        modifier = Modifier.wrapContentWidth(),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    VerticalDivider(fontSize = 14.sp)
                 } else {
                     Spacer(modifier = Modifier.width(8.dp))
                 }
@@ -191,7 +196,7 @@ private fun SecondaryTextRow(
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = Color(ColorUtils.parseColor(baseInfo.colorSubContent) ?: 0xFFDDDDDD.toInt()),
-                fontSize = 12.sp,
+                fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.wrapContentWidth(),

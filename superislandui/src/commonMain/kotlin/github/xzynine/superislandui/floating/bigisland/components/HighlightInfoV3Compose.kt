@@ -48,10 +48,7 @@ fun HighlightInfoV3Compose(
         )
 
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 左侧文本区：高亮文本 + 补充文本 + 文字标签（同一行）

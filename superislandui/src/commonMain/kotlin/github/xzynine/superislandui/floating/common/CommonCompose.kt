@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -36,6 +38,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Text
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -97,6 +100,65 @@ fun CommonImagePlaceholder(
 ) {
     if (show) {
         Spacer(modifier = Modifier.size(size))
+    }
+}
+
+/**
+ * 摘要态文本行：大字与小字在同一行横向排列。
+ *
+ * 大岛 A/B 区的模板结构图里，「正文大字」与前置/后置小字共处一行，
+ * 不是上下两行，故摘要态不能用 [CommonTextBlockCompose] 的纵向文本块。
+ *
+ * @param frontTitle 前置小字，位于大字之前
+ * @param title 大字
+ * @param content 后置小字，位于大字之后
+ * @param titleFontSize 大字字号
+ * @param smallFontSize 小字号
+ * @param titleColor 大字颜色
+ * @param smallColor 小字颜色
+ * @param monospace 是否使用等宽字体（等宽数字组件）
+ */
+@Composable
+fun SummaryTextRow(
+    frontTitle: String? = null,
+    title: String? = null,
+    content: String? = null,
+    titleFontSize: TextUnit = 15.sp,
+    smallFontSize: TextUnit = 12.sp,
+    titleColor: Color = Color.White,
+    smallColor: Color = Color(0x99FFFFFF),
+    monospace: Boolean = false,
+) {
+    val family = if (monospace) FontFamily.Monospace else FontFamily.Default
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        frontTitle?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                text = it,
+                color = smallColor,
+                fontSize = smallFontSize,
+                fontFamily = family,
+                maxLines = 1,
+            )
+        }
+        title?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                text = it,
+                color = titleColor,
+                fontSize = titleFontSize,
+                fontFamily = family,
+                maxLines = 1,
+            )
+        }
+        content?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                text = it,
+                color = smallColor,
+                fontSize = smallFontSize,
+                fontFamily = family,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 2.dp),
+            )
+        }
     }
 }
 
@@ -317,14 +379,14 @@ fun SuperIslandComposeRoot(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier.padding(ISLAND_CONTENT_PADDING),
                 ) {
                     content()
                 }
             }
         } else {
             Column(
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(ISLAND_CONTENT_PADDING),
             ) {
                 content()
             }
@@ -332,19 +394,23 @@ fun SuperIslandComposeRoot(
     }
 }
 
-/** 展开态卡片圆角。 */
-val SUPER_ISLAND_CARD_CORNER_RADIUS = 24.dp
+/** 卡片内容四周留白：厂商卡片正文距边约 18dp。 */
+val ISLAND_CONTENT_PADDING = 18.dp
+
+/** 展开态卡片圆角：厂商卡片取高度的约三分之一。 */
+val SUPER_ISLAND_CARD_CORNER_RADIUS = 36.dp
 
 /**
- * 超级岛卡片的表面色：重叠提示态为红色，常态为黑色。
+ * 超级岛卡片的表面色：重叠提示态为红色，常态为深灰实色。
  *
  * 形态变换容器以本函数返回值作唯一背景色，保证展开与收起共用同一底色。
+ * 底色取厂商卡片的 #383838 而不是纯黑：纯黑叠加透明会在浅色桌面上发灰。
  */
 fun superIslandCardColor(isOverlapping: Boolean): Color =
     if (isOverlapping) {
-        Color.Red.copy(alpha = 0.92f)
+        Color(0xFFB3261E)
     } else {
-        Color.Black.copy(alpha = 0.92f)
+        Color(0xFF383838)
     }
 
 /**

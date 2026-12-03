@@ -6,9 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
-import github.xzynine.superislandui.floating.common.CommonTextBlockCompose
+import github.xzynine.superislandui.floating.common.SummaryTextRow
 import github.xzynine.superislandui.floating.smallisland.left.AComponent
 import github.xzynine.superislandui.floating.smallisland.left.AImageText1
 import github.xzynine.superislandui.floating.smallisland.left.AImageText5
@@ -22,65 +24,79 @@ fun ACompose(
     picMap: Map<String, String>?,
     highlightColor: Color? = null,
 ) {
-    if (aComp == null) return
+    when (aComp) {
+        is AImageText1 -> {
+            // 图文组件1：有文本时图标略收，无文本时占满胶囊高度
+            val hasText = !aComp.title.isNullOrBlank() || !aComp.content.isNullOrBlank()
+            ACell(
+                picKey = aComp.picKey,
+                picMap = picMap,
+                iconSize = if (hasText) 20.dp else 24.dp,
+                title = aComp.title,
+                content = aComp.content,
+                highlight = aComp.showHighlightColor,
+                highlightColor = highlightColor,
+            )
+        }
 
+        is AImageText5 -> {
+            // 图文组件5：图标与定宽大字并排，小字为后置说明
+            ACell(
+                picKey = aComp.picKey,
+                picMap = picMap,
+                iconSize = 20.dp,
+                title = aComp.title,
+                content = aComp.content,
+                highlight = aComp.showHighlightColor,
+                highlightColor = highlightColor,
+            )
+        }
+
+        null -> Unit
+    }
+}
+
+/**
+ * A 区单元格：图标 + 单行大字与小字。
+ *
+ * 两种图文组件的版式相同，差别只在图标尺寸，故共用同一段渲染。
+ *
+ * @param picKey 图标在 pics 中的键
+ * @param picMap 图片键值表
+ * @param iconSize 图标边长
+ * @param title 大字
+ * @param content 后置小字
+ * @param highlight 是否使用强调色
+ * @param highlightColor 强调色；为空时用默认强调色
+ */
+@Composable
+private fun ACell(
+    picKey: String?,
+    picMap: Map<String, String>?,
+    iconSize: Dp,
+    title: String?,
+    content: String?,
+    highlight: Boolean,
+    highlightColor: Color?,
+) {
     Row(
         modifier = Modifier.wrapContentWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        when (aComp) {
-            is AImageText1 -> {
-                // 处理图标
-                val hasText = !aComp.title.isNullOrBlank() || !aComp.content.isNullOrBlank()
-                val iconSize = if (hasText) 16.dp else 20.dp
-
-                // 对于焦点图标，即使picKey为空，也应该尝试加载
-                // 直接调用CommonImageCompose，让它内部处理图片资源的解析和加载
-                CommonImageCompose(
-                    picKey = aComp.picKey,
-                    picMap = picMap,
-                    size = iconSize,
-                    isFocusIcon = true,
-                    contentDescription = null,
-                )
-
-                // 文本内容
-                val hasTitleOrContent = !aComp.title.isNullOrBlank() || !aComp.content.isNullOrBlank()
-                if (hasTitleOrContent) {
-                    CommonTextBlockCompose(
-                        frontTitle = null,
-                        title = aComp.title,
-                        content = aComp.content,
-                        narrow = aComp.narrowFont,
-                        highlight = aComp.showHighlightColor,
-                        highlightColor = highlightColor,
-                        monospace = false,
-                    )
-                }
-            }
-
-            is AImageText5 -> {
-                // 处理图标
-                // 直接调用CommonImageCompose，让它内部处理图片资源的解析和加载
-                CommonImageCompose(
-                    picKey = aComp.picKey,
-                    picMap = picMap,
-                    size = 18.dp,
-                    isFocusIcon = true,
-                    contentDescription = null,
-                )
-
-                // 文本内容
-                CommonTextBlockCompose(
-                    frontTitle = null,
-                    title = aComp.title,
-                    content = aComp.content,
-                    narrow = false,
-                    highlight = aComp.showHighlightColor,
-                    highlightColor = highlightColor,
-                    monospace = false,
-                )
-            }
-        }
+        // 焦点图标：picKey 为空时由 CommonImageCompose 自行挑兜底图标
+        CommonImageCompose(
+            picKey = picKey,
+            picMap = picMap,
+            size = iconSize,
+            isFocusIcon = true,
+            contentDescription = null,
+        )
+        SummaryTextRow(
+            title = title,
+            content = content,
+            titleFontSize = 15.sp,
+            smallFontSize = 12.sp,
+            titleColor = if (highlight) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
+        )
     }
 }

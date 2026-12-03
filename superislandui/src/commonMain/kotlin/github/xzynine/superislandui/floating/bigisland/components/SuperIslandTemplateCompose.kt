@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
@@ -193,6 +194,18 @@ private fun FallbackCompose(
     }
 }
 
+/**
+ * 识别图形的边长：按模板类型区分。
+ *
+ * type=1 为应用图标（与功能图标同档），2 为中等尺寸图形，3 为大尺寸图形。
+ */
+private fun picInfoSize(type: Int): Dp =
+    when (type) {
+        3 -> 64.dp
+        2 -> 44.dp
+        else -> 24.dp
+    }
+
 /** 组合模板：主内容组件 + 右侧识别图形 + 底部按钮区。 */
 @Composable
 private fun TemplateCompose(
@@ -242,7 +255,7 @@ private fun TemplateCompose(
                     CommonImageCompose(
                         picKey = paramV2.picInfo.pic,
                         picMap = picMap,
-                        size = 56.dp,
+                        size = picInfoSize(paramV2.picInfo.type),
                     )
                 }
             }
@@ -266,7 +279,7 @@ private fun TemplateCompose(
             }
             // 动作区独立于上方分支：actions 非空即渲染，避免被其它按钮组件吞掉
             if (!paramV2.actions.isNullOrEmpty()) {
-                ActionCompose(paramV2.actions)
+                ActionCompose(paramV2.actions, picMap)
             }
         }
     }

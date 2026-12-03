@@ -12,8 +12,8 @@ fun getFocusIconUrl(
     primaryKey: String?,
     isDarkTheme: Boolean,
 ): String? {
-    // 1) 若传入了主键且为miui.focus.*形式，应优先使用它（支持pic_和ic_两种前缀）
-    if (!primaryKey.isNullOrBlank() && primaryKey.startsWith("miui.focus.", ignoreCase = true)) {
+    // 1) 主键优先：只要 picMap 里有这个名字就直接用，不限前缀
+    if (!primaryKey.isNullOrBlank()) {
         picMap?.get(primaryKey)?.let { return it }
     }
 

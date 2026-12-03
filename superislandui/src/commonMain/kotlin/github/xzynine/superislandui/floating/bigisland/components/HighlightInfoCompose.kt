@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
@@ -49,10 +50,7 @@ fun HighlightInfoCompose(
     val renderedPrimaryText = if (timerInfo != null && !highlightInfo.iconOnly) null else primaryText
 
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 强调文本（支持计时器）
@@ -63,8 +61,9 @@ fun HighlightInfoCompose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                     color = Color(primaryColor),
-                    fontSize = 20.sp,
-                    modifier = Modifier.padding(end = 4.dp),
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Light,
+                    modifier = Modifier.padding(end = 8.dp),
                 )
             }
         }
@@ -76,7 +75,7 @@ fun HighlightInfoCompose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                     color = Color(ColorUtils.parseColor(highlightInfo.colorContent) ?: 0xFFDDDDDD.toInt()),
-                    fontSize = 12.sp,
+                    fontSize = 15.sp,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -87,7 +86,7 @@ fun HighlightInfoCompose(
             CommonImageCompose(
                 picKey = iconKey,
                 picMap = picMap,
-                size = 24.dp,
+                size = 32.dp,
                 isFocusIcon = false,
                 contentDescription = null,
             )
@@ -100,7 +99,7 @@ fun HighlightInfoCompose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                     color = Color(ColorUtils.parseColor(highlightInfo.colorSubContent) ?: 0xFF9EA3FF.toInt()),
-                    fontSize = 12.sp,
+                    fontSize = 15.sp,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -144,9 +143,10 @@ private fun TimerText(
 ) {
     Text(
         text = rememberTimerText(timerInfo),
-        fontSize = 20.sp,
+        fontSize = 30.sp,
+        fontWeight = FontWeight.Light,
         color = Color(colorInt),
-        modifier = Modifier.padding(end = 4.dp),
+        modifier = Modifier.padding(end = 8.dp),
     )
 }
 
