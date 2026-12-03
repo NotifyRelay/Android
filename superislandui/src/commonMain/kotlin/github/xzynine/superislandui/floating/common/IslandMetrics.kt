@@ -31,6 +31,14 @@ object IslandMetrics {
     /** 图标边长（功能图标、识别图形基档）。 */
     val ICON_SIZE: Dp get() = BASE_UNIT * ICON_RATIO
 
+    /**
+     * 主图块边长：IM 头像、封面、动画文本图标与右侧进度按钮共用同一尺寸。
+     *
+     * 模板里右侧的进度按钮与左侧 IM 头像是同一块图位，只是镜像放置，
+     * 两者必须等大等高，故由同一常量给出。
+     */
+    val FIGURE_SIZE: Dp get() = BASE_UNIT * FIGURE_RATIO
+
     /** 卡片内容留白：0.293R，R 为卡片圆角。 */
     fun contentInset(cornerRadius: Dp): Dp = cornerRadius * CONTENT_INSET_RATIO
 
@@ -40,6 +48,7 @@ object IslandMetrics {
     private const val REF_CAPTION_SP = 11f
     private const val REF_BUTTON_DP = 44f
     private const val REF_ICON_DP = 20f
+    private const val REF_FIGURE_DP = 60f
 
     /** 正文/次要文本相对基准的比例：参考尺寸除以 [BASE_UNIT]。 */
     val TITLE_RATIO: Float get() = REF_TITLE_SP / BASE_UNIT.value
@@ -47,6 +56,9 @@ object IslandMetrics {
     val CAPTION_RATIO: Float get() = REF_CAPTION_SP / BASE_UNIT.value
     val BUTTON_RATIO: Float get() = REF_BUTTON_DP / BASE_UNIT.value
     val ICON_RATIO: Float get() = REF_ICON_DP / BASE_UNIT.value
+
+    /** 主图块相对基准的比例。 */
+    val FIGURE_RATIO: Float get() = REF_FIGURE_DP / BASE_UNIT.value
 
     /**
      * 内容内缩相对圆角半径的比例。

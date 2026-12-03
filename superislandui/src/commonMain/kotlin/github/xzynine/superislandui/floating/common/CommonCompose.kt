@@ -20,6 +20,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -292,7 +294,9 @@ fun CircularProgressCompose(
     val fraction = progress.coerceIn(0, 100).toFloat() / 100f
     Canvas(modifier = Modifier.size(size)) {
         val stroke = strokeWidth.toPx()
-        val radius = (this.size.minDimension - stroke) / 2f
+        // 环外缘与控件边界重合：Stroke 沿路径中线两侧各占半个线宽，
+        // 因此路径半径取「尺寸一半减半个线宽」，视觉上环才是占满控件的整圈。
+        val radius = this.size.minDimension / 2f - stroke / 2f
         // Compose 的 0 度指向 3 点钟方向，顺时针为正角
         val startAngle = if (isCCW) 270f else 0f
         drawCircle(
@@ -301,11 +305,16 @@ fun CircularProgressCompose(
             center = center,
             style = Stroke(width = stroke),
         )
+        // 圆弧必须显式给出与圆同一外接矩形：不指定时 drawArc 按整个画布尺寸画，
+        // 半径会比圆大一个线宽，弧与槽不同心，看起来就是「进度环没对齐」。
+        val arcSize = radius * 2f
         drawArc(
             color = colorReach,
             startAngle = startAngle,
             sweepAngle = 360f * fraction,
             useCenter = false,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(arcSize, arcSize),
             style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
     }

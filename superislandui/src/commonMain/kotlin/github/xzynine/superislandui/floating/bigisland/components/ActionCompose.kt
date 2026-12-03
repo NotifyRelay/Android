@@ -41,10 +41,30 @@ import top.yukonga.miuix.kmp.basic.Text
 fun ActionCompose(
     actions: List<ActionInfo>,
     picMap: Map<String, String>? = null,
+    inline: Boolean = false,
 ) {
     // 空按钮不参与排布，否则会白占一份宽度
     val visible = actions.filter { !it.actionIcon.isNullOrBlank() || !it.actionTitle.isNullOrBlank() }
     if (visible.isEmpty()) return
+
+    if (inline) {
+        // 行内使用（与文本同行）：按按钮自身尺寸排列，不占满整行
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(ACTION_GAP),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            visible.forEach { action ->
+                // 进度按钮与左侧 IM 头像共用同一图位，只是镜像摆在行尾；其余按钮仍按按钮尺寸
+                when {
+                    action.type == 1 -> ProgressAction(action, IslandMetrics.FIGURE_SIZE, picMap)
+                    action.type == 2 -> TextAction(action, ACTION_MAX_SIZE)
+                    action.actionIcon.isNullOrBlank() -> TextAction(action, ACTION_MAX_SIZE)
+                    else -> CircleAction(action, picMap, ACTION_MAX_SIZE)
+                }
+            }
+        }
+        return
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val slot = (maxWidth - ACTION_GAP * (visible.size - 1)) / visible.size
@@ -56,7 +76,7 @@ fun ActionCompose(
         ) {
             visible.forEach { action ->
                 when {
-                    action.type == 1 -> ProgressAction(action, buttonSize)
+                    action.type == 1 -> ProgressAction(action, buttonSize, picMap)
                     action.type == 2 -> TextAction(action, buttonSize)
                     action.actionIcon.isNullOrBlank() -> TextAction(action, buttonSize)
                     else -> CircleAction(action, picMap, buttonSize)
@@ -110,11 +130,18 @@ private fun CircleAction(
     }
 }
 
-/** 进度按钮：圆形进度环内放图标。 */
+/**
+ * 进度按钮：圆形进度环与按钮自身内容叠在同一个圆里。
+ *
+ * 模板的进度按钮仍是一个完整按钮——环只是它的边框，圆心放 actionIcon，
+ * 没有图标时放 actionTitle。原实现只画环、丢掉图标与文字，界面上就只剩一个
+ * 孤立的圆环，无法与卡片内容同行表达。
+ */
 @Composable
 private fun ProgressAction(
     action: ActionInfo,
     size: Dp,
+    picMap: Map<String, String>?,
 ) {
     val bg =
         Color(
@@ -124,19 +151,48 @@ private fun ProgressAction(
         )
     val progress = action.progressInfo
     val reach = Color(ColorUtils.parseColor(progress?.colorProgress) ?: 0xFF3482FF.toInt())
-    Box(
-        modifier =
-            Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(bg),
-        contentAlignment = Alignment.Center,
-    ) {
+    // 未完成部分优先用 colorProgressEnd，缺省时同色降透明度
+    val track = ColorUtils.parseColor(progress?.colorProgressEnd)?.let { Color(it) } ?: reach.copy(alpha = 0.25f)
+    val iconUrl = resolveIconUrl(picMap, action.actionIcon ?: action.actionIconDark)
+    val painter = iconUrl?.takeIf { it.isNotBlank() }?.let { rememberSuperIslandImagePainter(it) }
+
+    // 进度按钮的图是整块方形素材，环直接内接于这块方图：圆的直径取方图的边长，
+    // 圆的外缘在方图四边中点相切，环因此压在图标外圈、不超出图片范围。
+    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
+        when {
+            painter != null -> {
+                Image(
+                    painter = painter,
+                    contentDescription = null,
+                    modifier = Modifier.size(size),
+                    contentScale = ContentScale.FillBounds,
+                )
+            }
+
+            !action.actionTitle.isNullOrBlank() -> {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(size)
+                            .background(bg, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = action.actionTitle,
+                        color = Color(ColorUtils.parseColor(action.actionTitleColor) ?: 0xFFFFFFFF.toInt()),
+                        fontSize = (size.value * IslandMetrics.BUTTON_TEXT_RATIO).sp,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        // 环画在图标之后：Compose 后绘制者在上层。直径取方图边长，即内接于图片。
         if (progress != null) {
             CircularProgressCompose(
                 progress = progress.progress,
                 colorReach = reach,
-                colorUnReach = reach.copy(alpha = 0.25f),
+                colorUnReach = track,
                 strokeWidth = size * IslandMetrics.PROGRESS_STROKE_RATIO,
                 size = size,
                 isCCW = progress.isCCW == true,

@@ -132,24 +132,18 @@ fun SuperIslandTemplateCompose(
                     TemplateCompose(paramV2, picMap)
                 }
             }
-
-            // 进度组件：主链之后独立追加
-            if (paramV2?.multiProgressInfo != null) {
-                MultiProgressCompose(
-                    paramV2.multiProgressInfo,
-                    picMap = picMap,
-                    business = paramV2.business,
-                )
-            } else if (paramV2?.progressInfo != null) {
-                ProgressCompose(paramV2.progressInfo, picMap)
-            }
         },
         isOverlapping = isOverlapping,
         drawSurface = drawSurface,
     )
 }
 
-/** 焦点通知模板组件（展开态主体）是否存在。 */
+/**
+ * 焦点通知模板组件（展开态主体）是否存在。
+ *
+ * 进度组件 1/2/3 也算：它们向下拼接在主体之后，只有进度时同样属于焦点模板，
+ * 不能退回摘要区渲染（摘要区的大岛是另一套版式）。
+ */
 fun hasFocusTemplateContent(paramV2: ParamV2): Boolean =
     paramV2.baseInfo != null ||
         paramV2.chatInfo != null ||
@@ -161,6 +155,8 @@ fun hasFocusTemplateContent(paramV2: ParamV2): Boolean =
         paramV2.highlightInfoV3 != null ||
         paramV2.hintInfo != null ||
         paramV2.textButton != null ||
+        paramV2.progressInfo != null ||
+        paramV2.multiProgressInfo != null ||
         !paramV2.actions.isNullOrEmpty()
 
 /** 无 paramV2 时的兜底：A 区焦点图标 + 标题/正文。 */
@@ -285,6 +281,9 @@ private fun TemplateCompose(
         return
     }
 
+    // 模板的两种拼接方向：
+    // 向右拼接（或本身就是主体）：文本、IM图文、强调图文、新图文、封面、动画文本、识别图形、按钮组件1；
+    // 向下拼接：进度组件 1/2/3 与按钮组件 2/3/4/5。
     Column(modifier = Modifier.fillMaxWidth()) {
         if (hasPrimaryContent || hasPicInfo) {
             Row(
@@ -305,14 +304,33 @@ private fun TemplateCompose(
                         paramV2.picInfo != null -> PicInfoCompose(paramV2.picInfo, picMap)
                     }
                 }
+
+                // 识别图形与按钮组件1 向右拼接：与本行内容并排。
+                // IM 图文的主图块与右侧图块是同一图位，两者要在同一水平线上，
+                // 因此有 chatInfo 时整行改用居中对齐；其余情况识别图形仍贴顶对齐文本首行。
                 if (hasPicInfo && hasPrimaryContent) {
                     Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
                     PicInfoGraphic(picInfo = paramV2.picInfo, picMap = picMap)
                 }
+                if (!paramV2.actions.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
+                    Box(modifier = if (paramV2.chatInfo != null) Modifier.align(Alignment.CenterVertically) else Modifier) {
+                        ActionCompose(paramV2.actions, picMap, inline = true)
+                    }
+                }
             }
         }
 
-        if (hasButton) {
+        // 向下拼接的组件：进度组件 1/2/3 与按钮组件 2/3/5 共享同一条分割线与间距。
+        // 进度组件排在按钮组件之前——模板里进度是内容的一部分，按钮是操作。
+        val hasStackedProgress =
+            paramV2.multiProgressInfo != null ||
+                paramV2.progressInfo != null
+        val hasStackedButton =
+            paramV2.highlightInfoV3 != null ||
+                paramV2.hintInfo != null ||
+                paramV2.textButton != null
+        if (hasStackedProgress || hasStackedButton) {
             if (hasPrimaryContent || hasPicInfo) {
                 Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.062f))
                 Box(
@@ -324,13 +342,19 @@ private fun TemplateCompose(
                 Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.021f))
             }
             when {
+                paramV2.multiProgressInfo != null ->
+                    MultiProgressCompose(
+                        paramV2.multiProgressInfo,
+                        picMap = picMap,
+                        business = paramV2.business,
+                    )
+
+                paramV2.progressInfo != null -> ProgressCompose(paramV2.progressInfo, picMap)
+            }
+            when {
                 paramV2.highlightInfoV3 != null -> HighlightInfoV3Compose(paramV2.highlightInfoV3, picMap)
                 paramV2.hintInfo != null -> HintInfoCompose(paramV2.hintInfo, picMap)
                 paramV2.textButton != null -> TextButtonCompose(paramV2.textButton)
-            }
-            // 动作区独立于上方分支：actions 非空即渲染，避免被其它按钮组件吞掉
-            if (!paramV2.actions.isNullOrEmpty()) {
-                ActionCompose(paramV2.actions, picMap)
             }
         }
     }

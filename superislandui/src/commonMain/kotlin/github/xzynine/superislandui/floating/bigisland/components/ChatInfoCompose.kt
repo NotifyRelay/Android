@@ -4,11 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import github.xzynine.superislandui.floating.common.CircularProgressCompose
 import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.rememberTimerText
@@ -26,8 +23,8 @@ import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
 
-/** 头像边长：模板要求头像不小于 224px，卡内按 60dp 显示。 */
-private val CHAT_AVATAR_SIZE = 60.dp
+/** 头像边长：与右侧进度按钮共用同一图位尺寸。 */
+private val CHAT_AVATAR_SIZE = IslandMetrics.FIGURE_SIZE
 
 /** 头像圆角：取边长的四分之一。 */
 private val CHAT_AVATAR_CORNER = 15.dp
@@ -90,28 +87,6 @@ fun ChatInfoCompose(
                     }
                 }
             }
-        }
-
-        // 圆形进度条（IM + 进度场景，从 actions/progressInfo 获取）
-        val actionWithProgress = paramV2.actions?.firstOrNull { it.progressInfo != null }
-        val progressInfo = actionWithProgress?.progressInfo ?: paramV2.progressInfo
-
-        if (progressInfo != null) {
-            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
-
-            val progressColor = ColorUtils.parseColor(progressInfo.colorProgress) ?: 0xFF3482FF.toInt()
-            val trackColor =
-                ColorUtils.parseColor(progressInfo.colorProgressEnd)
-                    ?: ((progressColor and 0x00FFFFFF) or (0x33 shl 24))
-
-            CircularProgressCompose(
-                progress = progressInfo.progress,
-                colorReach = Color(progressColor),
-                colorUnReach = Color(trackColor),
-                strokeWidth = 3.5.dp,
-                size = IslandMetrics.ICON_SIZE * 2f,
-                isCCW = progressInfo.isCCW == true,
-            )
         }
 
         // 文本内容
