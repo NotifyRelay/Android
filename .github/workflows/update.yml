@@ -198,6 +198,12 @@ jobs:
         with:
           tool: cargo-ndk,sccache
 
+      # :core:uniffiBindgen 直接以 PATH 上的 gobley-uniffi-bindgen 生成 Kotlin 绑定。
+      # 版本须与 Cargo.toml 的 uniffi 精确一致（Gobley 0.3.7 内置 uniffi_bindgen 0.29.4）。
+      - name: Install UniFFI bindgen
+        if: steps.release.outputs.tag != ''
+        run: cargo install gobley-uniffi-bindgen --version 0.3.7 --locked
+
       - name: Cache Cargo dependencies
         if: steps.release.outputs.tag != ''
         uses: actions/cache@v5
@@ -205,6 +211,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git/db
+            ~/.cargo/bin
           key: cargo-deps-${{ runner.os }}-${{ hashFiles('nativecore/notify-relay-core/Cargo.lock') }}
           restore-keys: |
             cargo-deps-${{ runner.os }}-
