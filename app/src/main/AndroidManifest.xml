@@ -148,7 +148,7 @@
 
         <!-- 音频中继前台服务 -->
         <service
-            android:name=".feature.audio.service.AudioRelayForegroundService"
+            android:name=".feature.media.audio.AudioRelayForegroundService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback|specialUse">
             <meta-data

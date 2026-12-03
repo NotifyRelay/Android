@@ -6,8 +6,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
-import com.xzyht.notifyrelay.feature.audio.AudioRelayPlayer
-import com.xzyht.notifyrelay.feature.audio.service.AudioRelayForegroundService
+import com.xzyht.notifyrelay.feature.media.audio.AudioRelayForegroundService
+import com.xzyht.notifyrelay.feature.media.audio.AudioRelayPlayer
 import com.xzyht.notifyrelay.feature.media.service.MediaProjectionForegroundService
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import io.github.miuzarte.scrcpyforandroid.services.AudioForwardingService

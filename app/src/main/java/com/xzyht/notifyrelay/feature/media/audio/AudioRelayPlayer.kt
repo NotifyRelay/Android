@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.audio
+package com.xzyht.notifyrelay.feature.media.audio
 
 import android.Manifest
 import android.content.Context
@@ -19,6 +19,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.ToastUtils
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 class AudioRelayPlayer(
@@ -95,7 +96,7 @@ class AudioRelayPlayer(
 
                 NativeCore.registerAudioDataCallback { pcmData, _, _ ->
                     callbackFrames++
-                    totalEnergy += pcmData.take(200).sumOf { kotlin.math.abs(it.toInt()) }
+                    totalEnergy += pcmData.take(200).sumOf { abs(it.toInt()) }
                     try {
                         val ret = audioTrack?.write(pcmData, 0, pcmData.size)
                         if (ret != null && ret < 0) writeErrors++
