@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import com.sun.jna.Pointer
-import github.xzynine.superislandui.floating.common.LocalSuperIslandImageLoader
 import github.xzynine.superislandui.model.core.parseParamV2
+import github.xzynine.superislandui.ui.common.LocalSuperIslandImageLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject

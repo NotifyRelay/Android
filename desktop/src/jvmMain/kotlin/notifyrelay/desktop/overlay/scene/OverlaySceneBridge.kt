@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import com.sun.jna.Pointer
-import github.xzynine.superislandui.floating.common.LocalSuperIslandImageLoader
+import github.xzynine.superislandui.ui.common.LocalSuperIslandImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

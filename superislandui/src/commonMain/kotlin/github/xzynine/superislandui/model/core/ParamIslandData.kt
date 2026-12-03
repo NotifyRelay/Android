@@ -1,15 +1,15 @@
 package github.xzynine.superislandui.model.core
 
-import github.xzynine.superislandui.floating.smallisland.core.BigIslandArea
-import github.xzynine.superislandui.floating.smallisland.core.parseBigIslandArea
-import github.xzynine.superislandui.json.firstNonBlankString
-import github.xzynine.superislandui.json.optArrayOrNull
-import github.xzynine.superislandui.json.optBooleanOr
-import github.xzynine.superislandui.json.optIntOr
-import github.xzynine.superislandui.json.optObjectOrNull
-import github.xzynine.superislandui.json.optStringOr
-import github.xzynine.superislandui.model.components.ProgressInfo
-import github.xzynine.superislandui.model.components.parseProgressInfo
+import github.xzynine.superislandui.model.component.ProgressInfo
+import github.xzynine.superislandui.model.component.parseProgressInfo
+import github.xzynine.superislandui.parse.BigIslandArea
+import github.xzynine.superislandui.parse.parseBigIslandArea
+import github.xzynine.superislandui.support.firstNonBlankString
+import github.xzynine.superislandui.support.optArrayOrNull
+import github.xzynine.superislandui.support.optBooleanOr
+import github.xzynine.superislandui.support.optIntOr
+import github.xzynine.superislandui.support.optObjectOrNull
+import github.xzynine.superislandui.support.optStringOr
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 

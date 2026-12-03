@@ -2,7 +2,7 @@ package com.xzyht.notifyrelay.feature.media
 
 import android.content.Context
 import android.os.Handler
-import github.xzynine.superislandui.model.components.MediaSessionData
+import github.xzynine.superislandui.model.component.MediaSessionData
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import java.util.concurrent.ConcurrentHashMap

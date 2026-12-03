@@ -20,18 +20,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import github.xzynine.superislandui.common.AutoScrollText
-import github.xzynine.superislandui.floating.common.IslandMetrics
-import github.xzynine.superislandui.floating.common.SUPER_ISLAND_CARD_CORNER_RADIUS
-import github.xzynine.superislandui.floating.common.SuperIslandExpandableCard
-import github.xzynine.superislandui.floating.common.superIslandCardColor
-import github.xzynine.superislandui.floating.smallisland.compose.collapsedCapsuleColor
+import github.xzynine.superislandui.support.AutoScrollText
+import github.xzynine.superislandui.ui.common.IslandMetrics
+import github.xzynine.superislandui.ui.common.SUPER_ISLAND_CARD_CORNER_RADIUS
+import github.xzynine.superislandui.ui.common.SuperIslandExpandableCard
+import github.xzynine.superislandui.ui.common.superIslandCardColor
+import github.xzynine.superislandui.ui.smallisland.collapsedCapsuleColor
 import kotlinx.coroutines.delay
 import notifyrelay.base.util.BatteryIconConverter
 import notifyrelay.desktop.platform.DesktopOverlaySettings
@@ -306,24 +307,8 @@ private fun CollapsedBatteryDeviceItem(device: BatteryDevice) {
         horizontalArrangement = Arrangement.spacedBy(IslandMetrics.BODY_FONT.value.dp * 0.3f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = batterySummaryGlyph(device),
-            color = batterySummaryColor(device),
-            fontSize = glyphFontSize(IslandMetrics.BODY_FONT),
-            fontFamily = deviceIconFontFamily(),
-        )
-        AutoScrollText(
-            text = device.deviceName,
-            style = TextStyle(fontSize = IslandMetrics.BODY_FONT),
-            color = Color(0xE6FFFFFF),
-            baseSpeedPxPerSec = 60f,
-            pauseMillis = 0,
-            endPauseMillis = 800,
-            maxWidth =
-                with(androidx.compose.ui.platform.LocalDensity.current) {
-                    (IslandMetrics.BASE_UNIT * 1.2f).toPx()
-                }.toInt(),
-        )
+        CollapsedBatteryGlyph(device)
+        CollapsedBatteryName(device)
     }
 }
 

@@ -21,8 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import github.xzynine.superislandui.floating.bigisland.components.MediaIslandCompose
-import github.xzynine.superislandui.model.components.MediaSessionData
+import github.xzynine.superislandui.model.component.MediaSessionData
+import github.xzynine.superislandui.ui.bigisland.MediaIslandCompose
 import notifyrelay.domain.feature.media.LOCAL_SESSION_KEY
 import notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import notifyrelay.shared.ui.common.MiuixSpinnerPreference

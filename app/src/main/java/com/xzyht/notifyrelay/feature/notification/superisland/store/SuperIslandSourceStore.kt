@@ -4,7 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.view.View
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingEntry
-import github.xzynine.superislandui.diff.DiffSystem
+import github.xzynine.superislandui.support.DiffSystem
 import kotlinx.coroutines.Job
 import notifyrelay.base.log.Logger
 import java.lang.ref.WeakReference

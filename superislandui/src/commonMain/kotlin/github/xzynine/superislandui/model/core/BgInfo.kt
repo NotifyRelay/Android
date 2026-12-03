@@ -1,7 +1,7 @@
 package github.xzynine.superislandui.model.core
 
-import github.xzynine.superislandui.json.optIntOr
-import github.xzynine.superislandui.json.optStringOr
+import github.xzynine.superislandui.support.optIntOr
+import github.xzynine.superislandui.support.optStringOr
 import kotlinx.serialization.json.JsonObject
 
 /**

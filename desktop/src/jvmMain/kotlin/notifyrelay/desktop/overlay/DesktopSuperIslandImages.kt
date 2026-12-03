@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
  * 叠加层图片加载：把超级岛载荷里的 http(s) 图片取成字节。
  *
  * 载荷只带远端地址（厂商 CDN），commonMain 无法取网络字节，故由本对象注入给
- * [github.xzynine.superislandui.floating.common.LocalSuperIslandImageLoader]。
+ * [github.xzynine.superislandui.ui.common.LocalSuperIslandImageLoader]。
  * 内存与磁盘两级缓存按 URL 摘要落盘，避免每次重组重复下载。
  */
 internal object DesktopSuperIslandImages {

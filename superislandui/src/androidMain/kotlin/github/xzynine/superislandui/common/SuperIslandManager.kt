@@ -7,6 +7,7 @@ import android.graphics.drawable.Icon
 import android.service.notification.StatusBarNotification
 import androidx.core.graphics.drawable.toBitmap
 import github.xzynine.superislandui.model.core.SuperIslandData
+import github.xzynine.superislandui.support.extractIslandSummary
 import notifyrelay.base.SuperIslandStorageKeys
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.AppListHelper

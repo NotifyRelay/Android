@@ -12,7 +12,7 @@ import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingRe
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaNotificationCloser
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
-import github.xzynine.superislandui.model.components.MediaProgress
+import github.xzynine.superislandui.model.component.MediaProgress
 import github.xzynine.superislandui.model.core.ParamV2
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

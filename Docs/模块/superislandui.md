@@ -1,34 +1,31 @@
 # `:superislandui`
 
-源集分布：UI 主体、model、parser、builder、diff、JSON 兼容层、摘要解析、位图与滚动工具都在 `superislandui/src/commonMain/`；Android 专属代码在 `superislandui/src/androidMain/`，共 5 个文件（3 处平台实现、2 处平台特性保留项）：
+小米超级岛载荷的解析、构建与复刻渲染。平台无关代码在 `superislandui/src/commonMain/`，Android 专属代码在 `superislandui/src/androidMain/`（`common/SuperIslandManager.kt` 依赖 `Context` 读通知，`build/SuperIslandExtras.kt` 是 Bundle 门面）。
 
-| androidMain 文件 | 作用 |
+## 层
+
+按依赖方向自下而上分层，层内再按调用关系分组：
+
+| 包 | 职责 |
 |---|---|
-| `common/PlatformBitmap.android.kt` | `PlatformBitmap` 的平台位图（actual typealias → `android.graphics.Bitmap`） |
-| `common/ImageCodec.android.kt` | 绘制端口 `ImageCodec` 的 Android 实现（Paint 度量 + Canvas） |
-| `builder/SuperIslandExtras.kt` | `SuperIslandExtrasCore` 的 Bundle 门面（常量转发 + `BundleExtrasWriter`） |
-| `common/SuperIslandManager.kt` | 依赖 `Context`/`StatusBarNotification` 的通知解析 |
-| `floating/common/SuperIslandImageUtil.android.kt` | `rememberSuperIslandImagePainter` 的 actual（data URL 解码委托 `:base` 的 `ImageUtils`） |
+| `model/core` | `param_v2` 根结构与岛属性：`ParamV2`、`ParamIsland`、`BgInfo` |
+| `model/template` | 焦点模板：`BaseInfo`、`ChatInfo`、`HighlightInfo`、`HintInfo`、`PicInfo` 等，配色统一为 `TextColors` |
+| `model/component` | 通用组件：`ActionInfo`、`ProgressInfo`、`MultiProgressInfo`、`TimerInfo`、媒体会话 |
+| `parse` | 摘要态 A/B 区解析：`AParser`、`BParser` 与 `AComponent`/`BComponent`/`BigIslandArea` |
+| `build` | 反向构建：把模型写回 `param_v2`（`SuperIslandParamBuilder`、各 `*Spec`、序列化器） |
+| `support` | 跨层支撑：JSON 兼容、摘要解析、位图与文本工具、`DiffSystem`、预览数据 |
+| `ui/common` | 两态共用的绘制原语：`SuperIslandComposeRoot`、`SuperIslandExpandableCard`、`IslandMetrics`、图片加载 |
+| `ui/bigisland` | 展开态组件与总装 `SuperIslandTemplateCompose` |
+| `ui/smallisland` | 摘要态 `ACompose`/`BCompose` 与折叠胶囊 |
 
-`BitmapUtils` 返回类型经 `PlatformBitmap` typealias 在 Android 侧仍为 `android.graphics.Bitmap`；`SuperIslandExtras.writePicMap` 仍接收 `android.os.Bundle`。日志统一使用 `notifyrelay.base.log.Logger`。
+`IslandMetrics` 是全部尺寸与字号的唯一来源：改 `BASE_UNIT` 即整体缩放，各组件不再各自写数值。
 
-| 类 | 职责 |
-|---|---|
-| `SuperIslandManager` | 悬浮岛启用检测、协议版本读取、权限判断、通知 extras 提取（JSON 摘要解析委托 `extractIslandSummary`） |
-| `IslandSummary` / `extractIslandSummary` | `miui.focus.param` 摘要纯解析：title/text 提取优先级与 param_v2/param_island/bigIslandArea raw 文本 |
-| `DiffSystem` | State 展示数据类 |
-| `TextSplitter` | 文本按宽度/规则分割 |
-| `CapsuleScrollManager` | 胶囊滚动管理 |
-| `BitmapUtils` | Bitmap 处理（缩放、圆角、缓存等） |
-| `PreviewData` / `SuperIslandTextComponents` | 预览数据；文本组件 `AutoFitText`、`AutoScrollText` |
-| `AParser` / `BParser` | 小岛 A/B 区组件解析器 |
-| `SuperIslandImageUtil` | 图片加载与变换 |
-| `FocusIconResolver` | 焦点图标解析 |
-| `CommonCompose` / `SuperIslandExpandableCard` | 通用 Compose 组件；展开与收起之间的尺寸形变容器 |
-| `ParamV2` / `ParamIsland` / `BgInfo` / `SuperIslandData` | 核心数据模型：通知级与岛属性、拖拽分享、模板背景 |
-| `BaseInfo` / `ChatInfo` / `HighlightInfo` / `HintInfo` / `PicInfo` | 模板数据模型 |
-| `ActionInfo` / `AnimTextInfo` / `MediaSessionData` / `MultiProgressInfo` / `ProgressInfo` / `TextButton` / `TimerInfo` | 组件数据模型 |
-| `BigIslandArea` / `ACompose` / `BCompose` / `BigIslandCollapsedCompose` | 小岛与折叠态渲染：A 贴左、B 贴右的定高胶囊，文本经 `SummaryTextRow` 单行横排；定宽大字容 3 位数字、超长压省略号 |
-| `bigisland/components/*Compose` | 大岛 14 个具体组件渲染：留白由根布局给 18dp，主文本 20sp、次要 14sp；按钮按 `type` 分圆形/进度/圆角矩形文字三类 |
-| `SuperIslandComposeRoot` | 卡片表面：深灰 `#383838`、圆角 36dp、18dp 留白；识别图形按 `picInfo.type` 取 24/44/64dp |
-| `TextColors` | 封面、新图文、强调图文共用同名配色；序列化时展开回扁平字段 |
+## 渲染口径
+
+卡片表面为半透明黑、圆角取 `SUPER_ISLAND_CARD_CORNER_RADIUS`，内容四边内缩 `0.293R`（内接于圆角的最大内缩），留白只由形变容器给，组件自身不叠加边距。
+
+展开态按模板两种方向拼接：文本、IM 图文、强调图文、新图文、封面、动画文本、识别图形与按钮组件1 向右拼接或本身是主体；进度组件 1/2/3 与按钮组件 2/3/4/5 向下拼接并共享分割线。摘要态胶囊的 A 区贴左、B 区贴右，文本经 `SummaryTextRow` 单行横排。
+
+## 验证
+
+`IslandMetrics` 的比例与 `TextColors` 的序列化有单元测试；渲染效果用 `:desktop` 的 `SuperIslandPreviewTool` 导入真实载荷出对照图，命令见[超级岛](../超级岛.md#verification)。
