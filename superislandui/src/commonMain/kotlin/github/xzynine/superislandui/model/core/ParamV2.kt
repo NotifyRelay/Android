@@ -147,7 +147,10 @@ fun parseParamV2(jsonString: String): ParamV2? =
         }
 
         try {
-            textButton = json.optObjectOrNull("textButton")?.let { parseTextButton(it) }
+            // 模板里 textButton 直接是 actionInfo 数组，也兼容包一层 {"actions": [...]} 的写法
+            textButton =
+                json.optArrayOrNull("textButton")?.let { TextButton(parseActions(it)) }
+                    ?: json.optObjectOrNull("textButton")?.let { parseTextButton(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析textButton失败: ${e.message}")
         }

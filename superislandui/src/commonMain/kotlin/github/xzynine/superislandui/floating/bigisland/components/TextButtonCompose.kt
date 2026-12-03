@@ -44,13 +44,13 @@ fun TextButtonCompose(textButton: TextButton) {
                             .weight(1f)
                             .clip(CircleShape)
                             .background(bg)
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = title,
                         color = Color(ColorUtils.parseColor(action.actionTitleColor) ?: 0xFFFFFFFF.toInt()),
-                        fontSize = 16.sp,
+                        fontSize = 17.sp,
                     )
                 }
             }
@@ -58,5 +58,5 @@ fun TextButtonCompose(textButton: TextButton) {
     }
 }
 
-/** 文字按钮之间的间距。 */
-private val TEXT_BUTTON_GAP = 12.dp
+/** 文字按钮之间的间距：范例左右两个胶囊之间留有明显空隙。 */
+private val TEXT_BUTTON_GAP = 24.dp
