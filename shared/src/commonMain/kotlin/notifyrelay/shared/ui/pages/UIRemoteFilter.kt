@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 import notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
-import notifyrelay.shared.ui.common.AppDropdownPreference
+import notifyrelay.shared.ui.common.glass.AppDropdownPreference
 import notifyrelay.shared.ui.dialog.AppPickerDialog
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.RemoteFilterViewModel

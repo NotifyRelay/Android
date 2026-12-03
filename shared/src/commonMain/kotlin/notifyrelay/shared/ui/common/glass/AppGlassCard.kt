@@ -1,4 +1,4 @@
-package notifyrelay.shared.ui.common
+package notifyrelay.shared.ui.common.glass
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues

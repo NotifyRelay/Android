@@ -1,4 +1,4 @@
-package notifyrelay.shared.ui.common
+package notifyrelay.shared.ui.common.filetype
 
 /**
  * 文件类型解析。

@@ -31,9 +31,9 @@ import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.MiuixSpinnerOption
 import notifyrelay.shared.ui.common.MiuixSpinnerPreference
 import notifyrelay.shared.ui.common.SuperSlide
-import notifyrelay.shared.ui.common.UiSpacing
-import notifyrelay.shared.ui.common.appDigitInputTransformation
-import notifyrelay.shared.ui.common.rememberAppTextFieldState
+import notifyrelay.shared.ui.common.glass.appDigitInputTransformation
+import notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
+import notifyrelay.shared.ui.common.theme.UiSpacing
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.port.LocalScrcpySessionPort
 import notifyrelay.shared.ui.port.LocalToastPort

@@ -1,4 +1,4 @@
-package notifyrelay.shared.ui.common
+package notifyrelay.shared.ui.common.filetype
 
 /**
  * 传统文件类别字形的绘制数据。

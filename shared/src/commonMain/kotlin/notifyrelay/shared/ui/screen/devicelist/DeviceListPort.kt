@@ -5,7 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import notifyrelay.base.util.BatteryIconConverter
-import notifyrelay.shared.ui.common.deviceIconFontFamily
+import notifyrelay.shared.ui.common.theme.deviceIconFontFamily
 
 /**
  * 设备列表页所需的本机信息。

@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import notifyrelay.base.util.TimestampFormatter
-import notifyrelay.shared.ui.common.FileTypeIcon
 import notifyrelay.shared.ui.common.bytesToReadable
+import notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import notifyrelay.shared.ui.pages.rememberDeleteSwipeWidth
 import notifyrelay.shared.ui.port.FileTransferEvents
 import notifyrelay.shared.ui.port.FileTransferRecord

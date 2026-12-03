@@ -22,8 +22,8 @@ import notifyrelay.base.util.ThemeSettingsManager
 import notifyrelay.base.util.ToastUtils
 import notifyrelay.base.util.decodeImageBitmap
 import notifyrelay.base.util.image.toBitmapOrDefault
-import notifyrelay.shared.ui.common.AppGlass
-import notifyrelay.shared.ui.common.rememberAppGlassEnabled
+import notifyrelay.shared.ui.common.glass.AppGlass
+import notifyrelay.shared.ui.common.glass.rememberAppGlassEnabled
 import notifyrelay.shared.ui.pages.history.LocalNotificationActionPort
 import notifyrelay.shared.ui.pages.remoteapps.LocalAppLaunchPort
 import notifyrelay.shared.ui.pages.remoteapps.LocalDisplayPort

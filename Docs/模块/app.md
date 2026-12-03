@@ -47,4 +47,4 @@
 | `ui/pages/superisland` | `SuperIslandHistoryListBlock` / `SuperIslandHistoryGroupCard` / `SuperIslandHistorySummaryRow` / `SuperIslandHistoryStoreEntryCard` / `SuperIslandHistoryImage` / `rememberAppIconBitmap` / `SuperIslandAppIcon` / `SuperIslandImageCache` / `formatTimestamp` / `buildEntryCopyText` / `copyEntryToClipboard` / `triggerFloatingReplica` / `sanitizeImageContent` | 超级岛历史页的卡片、图片图标、格式化工具与图片缓存 |
 | `ui/guide` | `GuideScreen` + `GuideWelcomePage` / `GuideAgreementPage` / `GuideRequiredPermissionPage` / `GuideOptionalPermissionPage` / `GuideBasicSettingsPage` / `GuideCompletePage` / `GuideComponents` / `GuidePermissionUiState` | 首次启动引导 |
 | `ui/viewmodel` | `*ViewModel` / `*UiState` / `*PagingSource` / `AppsState`+`AppsStateMachine` | UI 状态与 Paging3 数据源；本地/远程应用列表共用同一套状态与加载/搜索流程；`GroupedHistoryViewModel` 是两个历史页的共同基类 |
-| `ui/common` | `SystemBars`（`SetupSystemBars`） | 状态栏与导航栏图标的明暗设置；通用页面组件位于 `:shared` 的 `notifyrelay.shared.ui.common` |
+| `ui/common` | `SystemBars`（`SetupSystemBars`） | 状态栏与导航栏图标的明暗设置；通用页面组件位于 `:shared` 的 `notifyrelay.shared.ui.common` 及其 `glass` / `filetype` / `theme` 子包 |

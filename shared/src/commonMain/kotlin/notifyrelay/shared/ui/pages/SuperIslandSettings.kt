@@ -30,8 +30,8 @@ import notifyrelay.data.database.entity.SuperIslandMirrorFilterEntity
 import notifyrelay.data.repository.MirrorFilterRepository
 import notifyrelay.domain.feature.notification.superisland.SpecInjectionMode
 import notifyrelay.domain.platform.FormFactorPortRegistry
-import notifyrelay.shared.ui.common.AppDropdownPreference
 import notifyrelay.shared.ui.common.DebugFlags
+import notifyrelay.shared.ui.common.glass.AppDropdownPreference
 import notifyrelay.shared.ui.dialog.AppPickerDialog
 import notifyrelay.shared.ui.port.LocalPreferencePort
 import notifyrelay.shared.ui.port.LocalToastPort

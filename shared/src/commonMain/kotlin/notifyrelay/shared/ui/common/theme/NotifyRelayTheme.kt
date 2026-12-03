@@ -1,4 +1,4 @@
-package notifyrelay.shared.ui.common
+package notifyrelay.shared.ui.common.theme
 
 import androidx.compose.runtime.Composable
 import top.yukonga.miuix.kmp.theme.MiuixTheme

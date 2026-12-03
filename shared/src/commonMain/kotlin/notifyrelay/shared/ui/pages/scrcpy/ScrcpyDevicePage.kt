@@ -31,7 +31,7 @@ import notifyrelay.data.config.ScrcpySettings
 import notifyrelay.domain.feature.device.model.SelectedDeviceInfo
 import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.SectionSmallTitle
-import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.shared.ui.common.theme.UiSpacing
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.port.LocalScrcpySessionPort

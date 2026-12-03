@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.shared.ui.common.SectionSmallTitle
-import notifyrelay.shared.ui.common.UiSpacing
 import notifyrelay.shared.ui.common.rememberAppHaptics
+import notifyrelay.shared.ui.common.theme.UiSpacing
 import notifyrelay.shared.ui.port.ScrcpySessionSnapshot
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults

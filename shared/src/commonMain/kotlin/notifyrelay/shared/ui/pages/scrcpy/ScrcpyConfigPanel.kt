@@ -13,7 +13,7 @@ import notifyrelay.shared.ui.common.MiuixSpinnerOption
 import notifyrelay.shared.ui.common.MiuixSpinnerPreference
 import notifyrelay.shared.ui.common.SectionSmallTitle
 import notifyrelay.shared.ui.common.SuperSlide
-import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.shared.ui.common.theme.UiSpacing
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon

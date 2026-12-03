@@ -19,11 +19,11 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import notifyrelay.data.config.VirtualButtonAction
-import notifyrelay.shared.ui.common.AppGlass
 import notifyrelay.shared.ui.common.MiuixSpinnerItem
 import notifyrelay.shared.ui.common.MiuixSpinnerOption
-import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.shared.ui.common.glass.AppGlass
 import notifyrelay.shared.ui.common.rememberAppHaptics
+import notifyrelay.shared.ui.common.theme.UiSpacing
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon

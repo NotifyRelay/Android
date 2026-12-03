@@ -24,8 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import notifyrelay.shared.ui.common.FileTypeIcon
-import notifyrelay.shared.ui.common.FileTypeResolver
+import notifyrelay.shared.ui.common.filetype.FileTypeIcon
+import notifyrelay.shared.ui.common.filetype.FileTypeResolver
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 

@@ -1,4 +1,4 @@
-package notifyrelay.shared.ui.common
+package notifyrelay.shared.ui.common.filetype
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable

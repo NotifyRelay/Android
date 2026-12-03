@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import notifyrelay.data.config.ScrcpySettings
 import notifyrelay.data.config.VirtualButtonAction
 import notifyrelay.data.config.VirtualButtonLayout
-import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.shared.ui.common.theme.UiSpacing
 import notifyrelay.shared.ui.port.LocalScrcpyDisplayPort
 import notifyrelay.shared.ui.port.LocalScrcpyFullscreenSessionPort
 import notifyrelay.shared.ui.port.ScrcpyFullscreenState

@@ -1,9 +1,10 @@
-package notifyrelay.shared.ui.common
+package notifyrelay.shared.ui.common.glass
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import notifyrelay.shared.ui.port.LocalPreferencePort
+import notifyrelay.shared.ui.port.PreferencePort
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdge
 import top.yukonga.miuix.kmp.material.GlassMaterial
@@ -68,7 +69,7 @@ data class GlassAppearance(
 @Composable
 fun rememberGlassAppearance(): GlassAppearance = readAppearance(LocalPreferencePort.current)
 
-private fun readAppearance(port: notifyrelay.shared.ui.port.PreferencePort?): GlassAppearance =
+private fun readAppearance(port: PreferencePort?): GlassAppearance =
     if (port == null) {
         GlassAppearance.DEFAULT
     } else {

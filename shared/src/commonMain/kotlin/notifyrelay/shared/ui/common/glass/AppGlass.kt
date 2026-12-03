@@ -1,4 +1,4 @@
-package notifyrelay.shared.ui.common
+package notifyrelay.shared.ui.common.glass
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,7 +33,7 @@ object AppGlass {
 /**
  * 读取玻璃开关，并在端口通知变化时更新状态。
  *
- * [notifyrelay.shared.ui.port.GlassRenderPort.setEnabled] 只通知监听者，不触发组合重组；
+ * [GlassRenderPort.setEnabled] 只通知监听者，不触发组合重组；
  * 这里注册监听并写入 state，让开关翻转后整棵界面树拿到新值。
  */
 @Composable
