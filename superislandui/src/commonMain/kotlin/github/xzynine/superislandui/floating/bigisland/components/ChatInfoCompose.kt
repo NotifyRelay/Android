@@ -110,6 +110,7 @@ fun ChatInfoCompose(
                 colorUnReach = Color(trackColor),
                 strokeWidth = 3.5.dp,
                 size = 48.dp,
+                isCCW = progressInfo.isCCW == true,
             )
         }
 

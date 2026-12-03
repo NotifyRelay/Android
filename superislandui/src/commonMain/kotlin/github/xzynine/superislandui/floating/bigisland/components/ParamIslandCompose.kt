@@ -38,6 +38,7 @@ private fun SmallIslandIcon(
     picMap: Map<String, String>?,
     progress: Int?,
     progressColor: String?,
+    progressIsCCW: Boolean?,
     smallIconKey: String?,
 ) {
     Box(modifier = Modifier.size(SMALL_ICON_SIZE), contentAlignment = Alignment.Center) {
@@ -55,6 +56,7 @@ private fun SmallIslandIcon(
                 colorUnReach = Color(0x33FFFFFF),
                 strokeWidth = 2.dp,
                 size = SMALL_ICON_SIZE,
+                isCCW = progressIsCCW == true,
             )
         }
         if (!smallIconKey.isNullOrBlank()) {
@@ -115,6 +117,7 @@ fun ParamIslandCompose(
                         picMap = picMap,
                         progress = smallArea.progressInfo?.progress,
                         progressColor = smallArea.progressInfo?.colorProgress,
+                        progressIsCCW = smallArea.progressInfo?.isCCW,
                         smallIconKey = smallArea.smallIconKey,
                     )
                 }

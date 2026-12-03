@@ -350,8 +350,12 @@ internal fun formatDuration(ms: Long): String {
     }
 }
 
-/** 进度条高度。 */
+/** 进度条高度：与展开态卡片细进度条同一档。 */
 private val PROGRESS_TRACK_HEIGHT = 3.dp
 
-/** 已播进度颜色。 */
-private val PROGRESS_COLOR = Color(0xFF40C4FF)
+/**
+ * 已播进度颜色。
+ *
+ * 媒体载荷没有携带进度色的字段，取系统主色蓝作为默认，与按钮底色同色系。
+ */
+private val PROGRESS_COLOR = Color(0xFF3482FF)

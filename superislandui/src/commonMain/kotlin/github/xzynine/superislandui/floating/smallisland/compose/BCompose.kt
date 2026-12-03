@@ -120,6 +120,8 @@ fun BCompose(
                 SummaryTextRow(
                     title = bComp.title,
                     titleColor = if (bComp.showHighlightColor) (highlightColor ?: Color(0xFF40C4FF)) else Color.White,
+                    // 模板：数字最多 3 个，超出压成省略号
+                    fixedWidthTitle = true,
                 )
             }
 
@@ -197,6 +199,8 @@ fun BCompose(
                         colorUnReach = Color(parseColorSafe(bComp.colorUnReach, 0x33333333)),
                         strokeWidth = 2.5.dp,
                         size = size,
+                        // 模板：isCCW=false 从 3 点钟起画，true 从 12 点钟起画
+                        isCCW = bComp.isCCW,
                     )
 
                     // 中心图标

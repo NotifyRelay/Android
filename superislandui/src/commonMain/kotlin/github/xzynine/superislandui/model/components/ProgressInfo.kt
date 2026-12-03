@@ -16,7 +16,9 @@ data class ProgressInfo(
     val picEnd: String? = null, // 目标点选中状态资源key
     val picEndUnselected: String? = null, // 目标点未选中状态资源key
     val isCCW: Boolean? = null, // 是否逆时针旋�?
-    val isAutoProgress: Boolean? = null, // 是否自动更新进度
+    // 是否自更新。进度值由数据源随每次报文给出，渲染直接用 progress，
+    // 本字段只说明来源方会持续推送，不改变本地绘制
+    val isAutoProgress: Boolean? = null,
 )
 
 // 解析进度信息组件

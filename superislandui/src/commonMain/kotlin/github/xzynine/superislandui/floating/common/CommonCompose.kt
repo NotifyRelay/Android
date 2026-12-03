@@ -1,5 +1,6 @@
 package github.xzynine.superislandui.floating.common
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -19,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -37,8 +40,6 @@ import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.TimerClock
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -107,6 +108,9 @@ fun CommonImagePlaceholder(
 /** 定宽大字的宽度折算：按 3 个数字的字宽估计。 */
 private const val FIXED_WIDTH_DIGITS = 3
 
+/** 单个数字字符的宽度折算（相对字号），含字间距。 */
+private const val DIGIT_WIDTH_RATIO = 0.62f
+
 /**
  * 摘要态文本行：大字与小字在同一行横向排列。
  *
@@ -153,11 +157,12 @@ fun SummaryTextRow(
                 fontSize = titleFontSize,
                 fontFamily = family,
                 maxLines = 1,
-                overflow = TextOverflow.Clip,
-                // 定宽大字：按 3 个数字的宽度固定，超长直接压成省略号
+                // 定宽大字：模板要求超长压缩显示为「...」
+                overflow = if (fixedWidthTitle) TextOverflow.Ellipsis else TextOverflow.Clip,
                 modifier =
                     if (fixedWidthTitle) {
-                        Modifier.widthIn(max = titleFontSize.value.dp * FIXED_WIDTH_DIGITS)
+                        // 定宽上限容得下 3 个数字加一个省略号：模板规定最多显示 3 位数字
+                        Modifier.widthIn(max = (titleFontSize.value * DIGIT_WIDTH_RATIO * (FIXED_WIDTH_DIGITS + 1)).dp)
                     } else {
                         Modifier
                     },
@@ -262,8 +267,17 @@ fun CommonTextBlockCompose(
 }
 
 /**
- * 圆形进度环的Compose实现
- * 使用Miuix的CircularProgressIndicator实现
+ * 圆形进度环。
+ *
+ * [isCCW] 取模板对 `progressInfo.isCCW` 的定义：false 从 3 点钟方向起画，true 从 12 点钟方向起画；
+ * 两种取值都顺时针推进。为支持该起点，这里直接画弧而不是用 Miuix 的进度指示器。
+ *
+ * @param progress 进度 0-100
+ * @param colorReach 已完成部分颜色
+ * @param colorUnReach 未完成部分颜色
+ * @param strokeWidth 线宽
+ * @param size 直径
+ * @param isCCW true 表示起点在 12 点钟方向
  */
 @Composable
 fun CircularProgressCompose(
@@ -272,17 +286,28 @@ fun CircularProgressCompose(
     colorUnReach: Color,
     strokeWidth: Dp,
     size: Dp = 20.dp,
+    isCCW: Boolean = false,
 ) {
-    CircularProgressIndicator(
-        progress = progress.coerceIn(0, 100).toFloat() / 100f,
-        size = size,
-        strokeWidth = strokeWidth,
-        colors =
-            ProgressIndicatorDefaults.progressIndicatorColors(
-                foregroundColor = colorReach,
-                backgroundColor = colorUnReach,
-            ),
-    )
+    val fraction = progress.coerceIn(0, 100).toFloat() / 100f
+    Canvas(modifier = Modifier.size(size)) {
+        val stroke = strokeWidth.toPx()
+        val radius = (this.size.minDimension - stroke) / 2f
+        // Compose 的 0 度指向 3 点钟方向，顺时针为正角
+        val startAngle = if (isCCW) 270f else 0f
+        drawCircle(
+            color = colorUnReach,
+            radius = radius,
+            center = center,
+            style = Stroke(width = stroke),
+        )
+        drawArc(
+            color = colorReach,
+            startAngle = startAngle,
+            sweepAngle = 360f * fraction,
+            useCenter = false,
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+    }
 }
 
 /**

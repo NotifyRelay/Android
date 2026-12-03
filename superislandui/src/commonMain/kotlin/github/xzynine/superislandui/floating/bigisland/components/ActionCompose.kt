@@ -131,6 +131,7 @@ private fun ProgressAction(action: ActionInfo) {
                 colorUnReach = reach.copy(alpha = 0.25f),
                 strokeWidth = 3.dp,
                 size = ACTION_SIZE,
+                isCCW = progress.isCCW == true,
             )
         }
     }
@@ -177,5 +178,9 @@ private val TEXT_ACTION_HORIZONTAL_PADDING = 24.dp
 /** 圆形按钮边长。 */
 private val ACTION_SIZE = 56.dp
 
-/** 按钮之间的间距。 */
+/**
+ * 按钮之间的间距。
+ *
+ * 模板没有给出该数值，取卡片内容留白的一半，使按钮组内部的疏密小于内容与边框的距离。
+ */
 private val ACTION_GAP = 12.dp
