@@ -14,10 +14,10 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.xzyht.notifyrelay.feature.appslist.InstalledAppsRepository
 import com.xzyht.notifyrelay.feature.appslist.launch.AppLaunchManager
-import com.xzyht.notifyrelay.feature.device.model.NotificationRepository
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity
+import com.xzyht.notifyrelay.notification.NotificationRepository
 import com.xzyht.notifyrelay.port.ProvideAndroidUiPorts
 import com.xzyht.notifyrelay.port.ProvidePairingDependencies
 import kotlinx.coroutines.Dispatchers

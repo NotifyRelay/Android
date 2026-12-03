@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.device.model
+package com.xzyht.notifyrelay.notification
 
 import notifyrelay.base.log.Logger
 import notifyrelay.data.database.repository.DatabaseRepository

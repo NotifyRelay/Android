@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-应用列表的四个仓储直连，设备通知由 `NotificationRepository` 直接持有内存态，单例保留三种形态。当前结构见[模块结构](../../../../Docs/模块结构.md)。
+应用列表的四个仓储直连，设备通知由 `notification` 包的 `NotificationRepository` 直接持有内存态，单例保留三种形态。当前结构见[模块结构](../../../../Docs/模块结构.md)。
 
 ## Alternatives considered
 

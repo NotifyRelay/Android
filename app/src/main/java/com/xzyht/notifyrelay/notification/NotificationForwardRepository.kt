@@ -1,6 +1,15 @@
-package com.xzyht.notifyrelay.feature.device.repository
+package com.xzyht.notifyrelay.notification
 
+import android.R
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
 import androidx.compose.runtime.MutableState
 import com.xzyht.notifyrelay.feature.appslist.AppIconRepository
 import com.xzyht.notifyrelay.feature.notification.filter.BackendRemoteFilter
@@ -8,6 +17,9 @@ import com.xzyht.notifyrelay.nativecore.device.appsync.InboundNotificationProces
 import kotlinx.coroutines.delay
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.image.toBitmapOrDefault
+import notifyrelay.domain.feature.notification.chat.ChatMemory
+import org.json.JSONObject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 
 // 远程通知过滤与复刻到系统通知中心
@@ -27,7 +39,7 @@ suspend fun replicateNotification(
 ) {
     try {
         // Logger.d("NotifyRelay(狂鼠)", "[立即]准备复刻通知: title=${result.title} text=${result.text} mappedPkg=${result.mappedPkg}")
-        val json = org.json.JSONObject(result.rawData)
+        val json = JSONObject(result.rawData)
         json.put("packageName", result.mappedPkg)
         val pkg = result.mappedPkg
         // 超级岛 由路由层按 DATA_SUPERISLAND 分流处理，不在此处特殊化包名处理
@@ -35,7 +47,7 @@ suspend fun replicateNotification(
         val title = json.optString("title")
         val text = json.optString("text")
         val time = json.optLong("time", System.currentTimeMillis())
-        var appIcon: android.graphics.Bitmap? = null
+        var appIcon: Bitmap? = null
         try {
             // 使用统一的图标获取方法，自动处理本地和外部应用
             appIcon = AppIconRepository.getAppIconWithAutoRequest(context, pkg)
@@ -57,7 +69,7 @@ suspend fun replicateNotification(
                         }
                         delay(intervalMs.milliseconds)
                     }
-                } catch (ce: kotlin.coroutines.cancellation.CancellationException) {
+                } catch (ce: CancellationException) {
                     // 协程被取消，记录并重新抛出以尊重取消
                     Logger.w("NotifyRelay(狂鼠)", "等待图标时协程被取消", ce)
                     throw ce
@@ -70,7 +82,7 @@ suspend fun replicateNotification(
                 val pm = context.packageManager
                 // 尝试获取系统默认的应用图标
                 val defaultIcon = pm.defaultActivityIcon
-                if (defaultIcon is android.graphics.drawable.BitmapDrawable) {
+                if (defaultIcon is BitmapDrawable) {
                     appIcon = defaultIcon.bitmap
                 } else {
                     appIcon = defaultIcon.toBitmapOrDefault(96)
@@ -86,26 +98,26 @@ suspend fun replicateNotification(
         val notifyId = key.hashCode()
         val pendingIntent =
             if (launchIntent != null) {
-                launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                android.app.PendingIntent.getActivity(
+                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                PendingIntent.getActivity(
                     context,
                     notifyId,
                     launchIntent,
-                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
             } else {
                 null
             }
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "notifyrelay_remote"
         if (notificationManager.getNotificationChannel(channelId) == null) {
-            val channel = android.app.NotificationChannel(channelId, "远程通知", android.app.NotificationManager.IMPORTANCE_HIGH)
+            val channel = NotificationChannel(channelId, "远程通知", NotificationManager.IMPORTANCE_HIGH)
             channel.description = "远程设备转发通知"
             channel.enableLights(true)
-            channel.lightColor = android.graphics.Color.GREEN
+            channel.lightColor = Color.GREEN
             channel.enableVibration(false)
             channel.setSound(null, null)
-            channel.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             channel.setShowBadge(false)
             try {
                 channel.setBypassDnd(true)
@@ -116,14 +128,14 @@ suspend fun replicateNotification(
             // Logger.d("NotifyRelay(狂鼠)", "已创建通知渠道: $channelId")
         }
         val builder =
-            android.app.Notification
+            Notification
                 .Builder(context, channelId)
                 .setContentTitle("($appName)$title")
                 .setContentText(text)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setCategory(android.app.Notification.CATEGORY_MESSAGE)
+                .setSmallIcon(R.drawable.ic_dialog_info)
+                .setCategory(Notification.CATEGORY_MESSAGE)
                 .setAutoCancel(true)
-                .setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(false)
                 .setWhen(time)
         if (appIcon != null) {
@@ -148,9 +160,9 @@ suspend fun replicateNotification(
     } catch (e: Exception) {
         Logger.e("NotifyRelay(狂鼠)", "[立即]远程通知复刻失败", e)
     }
-    notifyrelay.domain.feature.notification.chat.ChatMemory
+    ChatMemory
         .append("收到: " + result.rawData)
     chatHistoryState?.value =
-        notifyrelay.domain.feature.notification.chat.ChatMemory
+        ChatMemory
             .getHistory()
 }

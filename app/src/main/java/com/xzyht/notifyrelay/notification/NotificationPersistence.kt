@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.device.model
+package com.xzyht.notifyrelay.notification
 
 import android.content.Context
 import com.xzyht.notifyrelay.sync.notification.data.NotificationRecord

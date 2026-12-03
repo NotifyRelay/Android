@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.device.model
+package com.xzyht.notifyrelay.notification
 
 import android.app.Notification
 import android.os.Bundle

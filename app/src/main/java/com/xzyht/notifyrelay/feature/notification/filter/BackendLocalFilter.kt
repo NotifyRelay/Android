@@ -4,7 +4,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.service.notification.StatusBarNotification
-import com.xzyht.notifyrelay.feature.device.model.NotificationTextReader
+import com.xzyht.notifyrelay.notification.NotificationTextReader
 import kotlinx.coroutines.runBlocking
 import notifyrelay.base.log.Logger
 import notifyrelay.data.filter.LocalFilterRepository

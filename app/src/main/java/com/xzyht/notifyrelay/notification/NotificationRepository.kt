@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.device.model
+package com.xzyht.notifyrelay.notification
 
 import android.app.Notification
 import android.content.Context
@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteException
 import android.service.notification.StatusBarNotification
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.feature.notification.filter.BackendRemoteFilter
 import com.xzyht.notifyrelay.sync.notification.data.NotificationRecord
 import kotlinx.coroutines.runBlocking
@@ -184,7 +185,7 @@ object NotificationRepository {
         found.add("本机")
 
         try {
-            com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
+            DeviceConnectionManagerSingleton
                 .getDeviceQuery(context)
                 .getPairedDeviceUuids()
                 .forEach { uuid ->

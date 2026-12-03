@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.paging.PagingSource
 import com.xzyht.notifyrelay.feature.appslist.AppIconRepository
 import com.xzyht.notifyrelay.feature.appslist.InstalledAppsRepository
-import com.xzyht.notifyrelay.feature.device.model.NotificationRepository
-import com.xzyht.notifyrelay.feature.notification.history.NotificationHistoryPagingSource
+import com.xzyht.notifyrelay.notification.NotificationHistoryPagingSource
+import com.xzyht.notifyrelay.notification.NotificationRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext

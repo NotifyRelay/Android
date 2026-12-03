@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.notification.history
+package com.xzyht.notifyrelay.notification
 
 import notifyrelay.data.database.dao.NotificationRecordPreview
 import notifyrelay.data.database.entity.NotificationRecordEntity

@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.ui.devtools
 
 import android.app.Application
+import android.app.Notification
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -12,8 +13,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.xzyht.notifyrelay.feature.appslist.AppIconRepository
 import com.xzyht.notifyrelay.feature.appslist.InstalledAppsRepository
-import com.xzyht.notifyrelay.feature.device.model.NotificationTextReader
 import com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService
+import com.xzyht.notifyrelay.notification.NotificationTextReader
 import com.xzyht.notifyrelay.sync.notification.data.NotificationRecord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -228,7 +229,7 @@ internal class NotificationFieldDumpViewModel(
             key = sbn.key ?: (sbn.id.toString() + sbn.packageName),
             packageName = sbn.packageName,
             appName = getAppLabel(sbn.packageName),
-            title = NotificationTextReader.getStringCompat(sbn.notification.extras, android.app.Notification.EXTRA_TITLE),
+            title = NotificationTextReader.getStringCompat(sbn.notification.extras, Notification.EXTRA_TITLE),
             text = NotificationTextReader.getNotificationTextWithVerifyCode(sbn),
             time = sbn.postTime,
             device = "本机",
