@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.resolveIconUrl
 import github.xzynine.superislandui.model.templates.IconTextInfo
-import notifyrelay.base.util.ColorUtils
+import github.xzynine.superislandui.model.templates.pickTextColor
 import notifyrelay.base.util.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -79,8 +79,7 @@ fun IconTextInfoCompose(
                     fontWeight = FontWeight.Medium,
                     color =
                         Color(
-                            (if (preferDark) ColorUtils.parseColor(iconTextInfo.colorTitleDark) else ColorUtils.parseColor(iconTextInfo.colorTitle))
-                                ?: 0xFFFFFFFF.toInt(),
+                            pickTextColor(iconTextInfo.colors.title, iconTextInfo.colors.titleDark, preferDark, 0xFFFFFFFF.toInt()),
                         ),
                     maxLines = 1,
                 )
@@ -91,8 +90,7 @@ fun IconTextInfoCompose(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val contentColor =
                         Color(
-                            (if (preferDark) ColorUtils.parseColor(iconTextInfo.colorContentDark) else ColorUtils.parseColor(iconTextInfo.colorContent))
-                                ?: 0xFFDDDDDD.toInt(),
+                            pickTextColor(iconTextInfo.colors.content, iconTextInfo.colors.contentDark, preferDark, 0xFFDDDDDD.toInt()),
                         )
                     ContentText(iconTextInfo.content, contentColor)
                     ContentText(iconTextInfo.subContent, contentColor, Modifier.padding(start = 8.dp))

@@ -19,6 +19,7 @@ import github.xzynine.superislandui.model.templates.HintInfo
 import github.xzynine.superislandui.model.templates.IconTextAnimIcon
 import github.xzynine.superislandui.model.templates.IconTextInfo
 import github.xzynine.superislandui.model.templates.PicInfo
+import github.xzynine.superislandui.model.templates.TextColors
 
 object PreviewData {
     val samplePicMap =
@@ -99,9 +100,7 @@ object PreviewData {
             title = "高亮标题",
             content = "辅助信息",
             subContent = "状态信息",
-            colorTitle = "FFFFFF",
-            colorContent = "DDDDDD",
-            colorSubContent = "9EA3FF",
+            colors = TextColors(title = "FFFFFF", content = "DDDDDD", subContent = "9EA3FF"),
         )
 
     val sampleHighlightInfoWithTimer =
@@ -109,7 +108,7 @@ object PreviewData {
             title = "计时中",
             content = "进行中",
             timerInfo = sampleTimerInfo,
-            colorTitle = "FFFFFF",
+            colors = TextColors(title = "FFFFFF"),
         )
 
     val sampleHintInfo =
@@ -230,8 +229,7 @@ object PreviewData {
             title = "手电筒",
             content = "已打开",
             subContent = "长按关闭",
-            colorTitle = "FFFFFF",
-            colorContent = "DDDDDD",
+            colors = TextColors(title = "FFFFFF", content = "DDDDDD"),
         )
 
     val sampleCoverInfo =
@@ -240,9 +238,7 @@ object PreviewData {
             title = "哪吒闹海",
             content = "1号厅",
             subContent = "21排322座",
-            colorTitle = "FFFFFF",
-            colorContent = "DDDDDD",
-            colorSubContent = "DDDDDD",
+            colors = TextColors(title = "FFFFFF", content = "DDDDDD", subContent = "DDDDDD"),
         )
 
     val sampleHighlightInfoV3 =

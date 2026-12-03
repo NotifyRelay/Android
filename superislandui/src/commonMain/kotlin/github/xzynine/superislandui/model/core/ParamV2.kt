@@ -25,6 +25,7 @@ import github.xzynine.superislandui.model.templates.HighlightInfoV3
 import github.xzynine.superislandui.model.templates.HintInfo
 import github.xzynine.superislandui.model.templates.IconTextInfo
 import github.xzynine.superislandui.model.templates.PicInfo
+import github.xzynine.superislandui.model.templates.TextColors
 import github.xzynine.superislandui.model.templates.parseBaseInfo
 import github.xzynine.superislandui.model.templates.parseChatInfo
 import github.xzynine.superislandui.model.templates.parseCoverInfo
@@ -309,9 +310,12 @@ private fun parseHighlightFromIconText(root: JsonObject): HighlightInfo? {
         subContent = sub,
         picFunction = iconKey,
         picFunctionDark = iconKeyDark,
-        colorTitle = iconText.optStringOr("titleColor", "").takeIf { it.isNotBlank() },
-        colorContent = iconText.optStringOr("contentColor", "").takeIf { it.isNotBlank() },
-        colorSubContent = iconText.optStringOr("subtitleColor", "").takeIf { it.isNotBlank() },
+        colors =
+            TextColors(
+                title = iconText.optStringOr("titleColor", "").takeIf { it.isNotBlank() },
+                content = iconText.optStringOr("contentColor", "").takeIf { it.isNotBlank() },
+                subContent = iconText.optStringOr("subtitleColor", "").takeIf { it.isNotBlank() },
+            ),
         bigImageLeft = leftPic,
         bigImageRight = rightPic,
         iconOnly = true,

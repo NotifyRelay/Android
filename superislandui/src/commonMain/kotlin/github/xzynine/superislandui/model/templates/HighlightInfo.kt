@@ -17,12 +17,7 @@ data class HighlightInfo(
     val picFunctionDark: String? = null, // 深色模式功能图标
     val subContent: String? = null, // 辅助文本2：状态信息
     val type: Int? = null, // 是否隐藏辅助文本1：1隐藏
-    val colorTitle: String? = null, // 强调文本颜色
-    val colorTitleDark: String? = null, // 深色模式强调文本颜色
-    val colorContent: String? = null, // 辅助文本1颜色
-    val colorContentDark: String? = null, // 深色模式辅助文本1颜色
-    val colorSubContent: String? = null, // 辅助文本2颜色
-    val colorSubContentDark: String? = null, // 深色模式辅助文本2颜色
+    val colors: TextColors = TextColors(), // 三段文本的深浅两套配色
     val bigImageLeft: String? = null, // 大岛区域左侧图片
     val bigImageRight: String? = null, // 大岛区域右侧图片
     val iconOnly: Boolean = false, // 是否仅展示图标
@@ -38,12 +33,7 @@ fun parseHighlightInfo(json: JsonObject): HighlightInfo =
         picFunctionDark = json.optNonEmptyString("picFunctionDark"),
         subContent = json.optNonEmptyString("subContent"),
         type = json.optIntOr("type", -1).takeIf { it != -1 },
-        colorTitle = json.optNonEmptyString("colorTitle"),
-        colorTitleDark = json.optNonEmptyString("colorTitleDark"),
-        colorContent = json.optNonEmptyString("colorContent"),
-        colorContentDark = json.optNonEmptyString("colorContentDark"),
-        colorSubContent = json.optNonEmptyString("colorSubContent"),
-        colorSubContentDark = json.optNonEmptyString("colorSubContentDark"),
+        colors = parseTextColors(json),
         bigImageLeft = json.optNonEmptyString("bigImageLeft"),
         bigImageRight = json.optNonEmptyString("bigImageRight"),
         iconOnly = json.optBooleanOr("iconOnly", false),

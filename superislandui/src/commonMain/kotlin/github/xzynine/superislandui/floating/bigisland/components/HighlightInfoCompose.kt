@@ -1,6 +1,7 @@
 package github.xzynine.superislandui.floating.bigisland.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +21,7 @@ import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePain
 import github.xzynine.superislandui.floating.common.rememberTimerText
 import github.xzynine.superislandui.model.components.TimerInfo
 import github.xzynine.superislandui.model.templates.HighlightInfo
-import notifyrelay.base.util.ColorUtils
+import github.xzynine.superislandui.model.templates.pickTextColor
 import notifyrelay.base.util.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -37,10 +38,9 @@ fun HighlightInfoCompose(
     val iconKey = selectIconKey(highlightInfo)
     val hasIcon = !iconKey.isNullOrEmpty()
 
+    val preferDark = isSystemInDarkTheme()
     val primaryColor =
-        ColorUtils.parseColor(highlightInfo.colorTitle)
-            ?: ColorUtils.parseColor(highlightInfo.colorContent)
-            ?: 0xFFFFFFFF.toInt()
+        pickTextColor(highlightInfo.colors.title, highlightInfo.colors.titleDark, preferDark, 0xFFFFFFFF.toInt())
     val primaryText =
         listOfNotNull(highlightInfo.title, highlightInfo.content, highlightInfo.subContent)
             .firstOrNull { it.isNotBlank() }
@@ -75,7 +75,15 @@ fun HighlightInfoCompose(
             ?.let {
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-                    color = Color(ColorUtils.parseColor(highlightInfo.colorContent) ?: 0xFFDDDDDD.toInt()),
+                    color =
+                        Color(
+                            pickTextColor(
+                                highlightInfo.colors.content,
+                                highlightInfo.colors.contentDark,
+                                preferDark,
+                                0xFFDDDDDD.toInt(),
+                            ),
+                        ),
                     fontSize = 15.sp,
                     modifier = Modifier.padding(start = 8.dp),
                 )
@@ -99,7 +107,15 @@ fun HighlightInfoCompose(
             ?.let {
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-                    color = Color(ColorUtils.parseColor(highlightInfo.colorSubContent) ?: 0xFF9EA3FF.toInt()),
+                    color =
+                        Color(
+                            pickTextColor(
+                                highlightInfo.colors.subContent,
+                                highlightInfo.colors.subContentDark,
+                                preferDark,
+                                0xFF9EA3FF.toInt(),
+                            ),
+                        ),
                     fontSize = 15.sp,
                     modifier = Modifier.padding(start = 8.dp),
                 )

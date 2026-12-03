@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.resolveIconUrl
 import github.xzynine.superislandui.model.templates.CoverInfo
-import notifyrelay.base.util.ColorUtils
+import github.xzynine.superislandui.model.templates.pickTextColor
 import notifyrelay.base.util.SuperIslandImageUtils
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -76,8 +76,7 @@ fun CoverInfoCompose(
                     fontWeight = FontWeight.Medium,
                     color =
                         Color(
-                            (if (preferDark) ColorUtils.parseColor(coverInfo.colorTitleDark) else ColorUtils.parseColor(coverInfo.colorTitle))
-                                ?: 0xFFFFFFFF.toInt(),
+                            pickTextColor(coverInfo.colors.title, coverInfo.colors.titleDark, preferDark, 0xFFFFFFFF.toInt()),
                         ),
                     maxLines = 1,
                 )
@@ -88,8 +87,7 @@ fun CoverInfoCompose(
                     fontSize = 14.sp,
                     color =
                         Color(
-                            (if (preferDark) ColorUtils.parseColor(coverInfo.colorContentDark) else ColorUtils.parseColor(coverInfo.colorContent))
-                                ?: 0xFFDDDDDD.toInt(),
+                            pickTextColor(coverInfo.colors.content, coverInfo.colors.contentDark, preferDark, 0xFFDDDDDD.toInt()),
                         ),
                     maxLines = 1,
                     modifier = Modifier.padding(top = 2.dp),
@@ -101,8 +99,7 @@ fun CoverInfoCompose(
                     fontSize = 14.sp,
                     color =
                         Color(
-                            (if (preferDark) ColorUtils.parseColor(coverInfo.colorSubContentDark) else ColorUtils.parseColor(coverInfo.colorSubContent))
-                                ?: 0xFFDDDDDD.toInt(),
+                            pickTextColor(coverInfo.colors.subContent, coverInfo.colors.subContentDark, preferDark, 0xFFDDDDDD.toInt()),
                         ),
                     maxLines = 1,
                     modifier = Modifier.padding(top = 2.dp),

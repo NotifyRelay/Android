@@ -9,6 +9,7 @@ import github.xzynine.superislandui.model.templates.BaseInfo
 import github.xzynine.superislandui.model.templates.HighlightInfo
 import github.xzynine.superislandui.model.templates.IconTextInfo
 import github.xzynine.superislandui.model.templates.PicInfo
+import github.xzynine.superislandui.model.templates.putTo
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -97,6 +98,7 @@ fun BaseInfo.toJson(): JsonObject =
         putOpt("colorSpecialTitle", colorSpecialTitle)
         putOpt("colorSpecialTitleDark", colorSpecialTitleDark)
         putOpt("colorSpecialBg", colorSpecialBg)
+        putOpt("colorSpecialBgDark", colorSpecialBgDark)
         putOpt("colorContent", colorContent)
         putOpt("colorContentDark", colorContentDark)
         putOpt("colorSubContent", colorSubContent)
@@ -114,12 +116,7 @@ fun HighlightInfo.toJson(): JsonObject =
         putOpt("picFunctionDark", picFunctionDark)
         putOpt("subContent", subContent)
         putOpt("type", type)
-        putOpt("colorTitle", colorTitle)
-        putOpt("colorTitleDark", colorTitleDark)
-        putOpt("colorContent", colorContent)
-        putOpt("colorContentDark", colorContentDark)
-        putOpt("colorSubContent", colorSubContent)
-        putOpt("colorSubContentDark", colorSubContentDark)
+        colors.putTo(this)
         putOpt("bigImageLeft", bigImageLeft)
         putOpt("bigImageRight", bigImageRight)
         if (iconOnly) put("iconOnly", true)
@@ -150,8 +147,5 @@ fun IconTextInfo.toJson(): JsonObject =
         putOpt("title", title)
         putOpt("content", content)
         putOpt("subContent", subContent)
-        putOpt("colorTitle", colorTitle)
-        putOpt("colorTitleDark", colorTitleDark)
-        putOpt("colorContent", colorContent)
-        putOpt("colorContentDark", colorContentDark)
+        colors.putTo(this)
     }
