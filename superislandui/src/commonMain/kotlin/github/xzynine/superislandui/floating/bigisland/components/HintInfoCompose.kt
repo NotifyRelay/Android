@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.ActionInfoButton
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.rememberTimerText
 import github.xzynine.superislandui.floating.common.resolveIconUrl
@@ -63,7 +64,7 @@ fun HintInfoCompose(
                     Text(
                         text = rememberTimerText(timer),
                         color = colorOf(hintInfo.colorTitle, hintInfo.colorTitleDark, 0xFFFFFFFF.toInt()),
-                        fontSize = 16.sp,
+                        fontSize = IslandMetrics.BODY_FONT,
                         maxLines = 1,
                     )
                 } ?: HtmlText(hintInfo.title, colorOf(hintInfo.colorTitle, hintInfo.colorTitleDark, 0xFFFFFFFF.toInt()), 16.sp)
@@ -91,7 +92,7 @@ fun HintInfoCompose(
                         Text(
                             text = label,
                             color = colorOf(hintInfo.colorContent, hintInfo.colorContentDark, 0xFFFFFFFF.toInt()),
-                            fontSize = 13.sp,
+                            fontSize = IslandMetrics.BODY_FONT,
                             maxLines = 1,
                         )
                     }
@@ -116,7 +117,7 @@ fun HintInfoCompose(
 
         // 圆头图文按钮
         hintInfo.actionInfo?.let { action ->
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
             ActionInfoButton(action = action, picMap = picMap)
         }
     }

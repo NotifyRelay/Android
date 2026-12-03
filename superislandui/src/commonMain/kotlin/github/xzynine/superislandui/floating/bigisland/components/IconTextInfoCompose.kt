@@ -14,7 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.resolveIconUrl
 import github.xzynine.superislandui.model.templates.IconTextInfo
@@ -75,7 +75,7 @@ fun IconTextInfoCompose(
             iconTextInfo.title?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 20.sp,
+                    fontSize = IslandMetrics.TITLE_FONT,
                     fontWeight = FontWeight.Medium,
                     color =
                         Color(
@@ -116,7 +116,7 @@ private fun ContentText(
     text?.let {
         Text(
             text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-            fontSize = 14.sp,
+            fontSize = IslandMetrics.BODY_FONT,
             color = color,
             maxLines = 1,
             modifier = modifier,

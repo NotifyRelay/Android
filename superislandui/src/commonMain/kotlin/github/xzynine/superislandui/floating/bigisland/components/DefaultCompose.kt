@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
@@ -26,7 +26,7 @@ fun DefaultCompose(modifier: Modifier = Modifier) {
     Text(
         text = "未支持的模板",
         color = Color.White,
-        fontSize = 14.sp,
+        fontSize = IslandMetrics.BODY_FONT,
         modifier = modifier.padding(16.dp),
     )
 }
@@ -68,14 +68,14 @@ fun DefaultCompose(
             Text(
                 text = title ?: "(无标题)",
                 color = Color.White,
-                fontSize = 14.sp,
+                fontSize = IslandMetrics.BODY_FONT,
                 modifier = Modifier.padding(bottom = 4.dp),
                 maxLines = 1,
             )
             Text(
                 text = content ?: "(无内容)",
                 color = Color(0xFFDDDDDD),
-                fontSize = 12.sp,
+                fontSize = IslandMetrics.CAPTION_FONT,
                 maxLines = 2,
             )
         }

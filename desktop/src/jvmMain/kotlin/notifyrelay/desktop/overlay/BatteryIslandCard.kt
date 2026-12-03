@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -22,9 +21,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.common.AutoScrollText
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.SUPER_ISLAND_CARD_CORNER_RADIUS
 import github.xzynine.superislandui.floating.common.SuperIslandExpandableCard
 import github.xzynine.superislandui.floating.common.superIslandCardColor
@@ -41,36 +42,23 @@ import kotlin.time.Duration.Companion.milliseconds
 /** 电池汇总岛展开后的自动收起时长。 */
 private val BATTERY_EXPAND_MS = ReplicaTiming.EXPANDED_DURATION_MS
 
-/** 展开态的卡片最大宽度：等于状态行去掉左右内边距后的可用宽度。 */
-private val BATTERY_CARD_MAX_WIDTH = 404.dp
+/** 设备条目之间的横向间距：按基准比例推导。 */
+private val BATTERY_ITEM_GAP = IslandMetrics.BUTTON_SIZE * IslandMetrics.BUTTON_GAP_RATIO
 
-/** 折叠胶囊的最大宽度。 */
-private val BATTERY_CAPSULE_MAX_WIDTH = 320.dp
+/** 展开态内容宽度上限：随内容收缩，不撑满整行。 */
+private val BATTERY_EXPANDED_MAX_WIDTH = IslandMetrics.BASE_UNIT * 4.2f
 
-/** 设备条目之间的横向间距。 */
-private val BATTERY_ITEM_GAP = 14.dp
+/** 展开态上下内边距。 */
+private val BATTERY_CONTENT_PADDING_V = IslandMetrics.BASE_UNIT * 0.06f
 
-/** 展开态内边距。 */
-private val BATTERY_EXPANDED_PADDING_H = 12.dp
-private val BATTERY_EXPANDED_PADDING_V = 10.dp
+/** 收起态上下内边距：与胶囊高度成比例。 */
+private val BATTERY_CAPSULE_PADDING_V = IslandMetrics.BASE_UNIT * 0.09f
 
-/** 折叠态内边距。 */
-private val BATTERY_CAPSULE_PADDING_H = 12.dp
-private val BATTERY_CAPSULE_PADDING_V = 6.dp
+/** 收起态宽度上限。 */
+private val BATTERY_CAPSULE_MAX_WIDTH = IslandMetrics.BASE_UNIT * 3.2f
 
-/** 电量图标字号：展开态更大。 */
-private const val BATTERY_EXPANDED_GLYPH_SP = 20f
-private const val BATTERY_CAPSULE_GLYPH_SP = 15f
-
-/** 设备名最大宽度：长名以省略号截断。 */
-private val BATTERY_NAME_MAX_WIDTH = 132.dp
-
-/** 收起态设备名宽度上限：超出后由滚动组件滚动显示。 */
-private val BATTERY_CAPSULE_NAME_WIDTH = 96.dp
-
-/** 收起态滚动文本的滚动速度与端点停留时长。 */
-private const val BATTERY_SCROLL_SPEED = 60f
-private const val BATTERY_SCROLL_END_PAUSE_MS = 800
+/** 电量图标相对字号的放大倍数：字形比文本高，需相应放大才与文本等高。 */
+private const val GLYPH_SCALE = 1.35f
 
 /** 汇总岛在可交互区域集合中的键。 */
 private const val BATTERY_REGION_KEY = "battery-island"
@@ -83,9 +71,7 @@ private const val BATTERY_REGION_KEY = "battery-island"
  * 与颜色表达，不再单列文本。
  * 电量、充电状态或在线状态变化时展开 [BATTERY_EXPAND_MS]，无可用设备时不绘制。
  *
- * 本卡片与时间、键盘、余额同处状态行，宽度取自身内容而不撑满整行。
- *
- * 设备集合由 [DesktopOverlaySettings.batteryEnabled] 与隐藏离线开关决定。
+ * 尺寸与字号全部由 [IslandMetrics] 推导，跟随卡片基准缩放，不再写死宽高。
  *
  * @param interactiveEnabled 开启时点击胶囊可手动展开
  * @param interactiveRegions 可交互区域集合，供原生层切换点击穿透
@@ -106,7 +92,6 @@ internal fun BatteryIslandCard(
     // 电量、充电状态或在线状态变化均视为一次更新：重新展开并重置计时
     val batteryKey =
         devices.joinToString("|") { it.deviceId + ":" + it.batteryPercent + ":" + it.statusRaw + ":" + it.online }
-    // 电量变化自动展开一次；点击胶囊手动展开同样走这里，点击展开态则收起
     var expanded by remember { mutableStateOf(false) }
     var expandGeneration by remember { mutableLongStateOf(0L) }
     LaunchedEffect(batteryKey, expandGeneration) {
@@ -135,17 +120,18 @@ internal fun BatteryIslandCard(
         modifier = regionModifier,
         expandedCornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
         expandedContent = {
+            // 展开态宽度随内容收缩到上限内：撑满整行会让两侧留白显得过大
             Row(
                 modifier =
                     Modifier
-                        .widthIn(max = BATTERY_CARD_MAX_WIDTH)
+                        .widthIn(max = BATTERY_EXPANDED_MAX_WIDTH)
                         .then(
                             if (interactiveEnabled) {
                                 Modifier.clickable { expanded = false }
                             } else {
                                 Modifier
                             },
-                        ).padding(horizontal = BATTERY_EXPANDED_PADDING_H, vertical = BATTERY_EXPANDED_PADDING_V),
+                        ).padding(vertical = BATTERY_CONTENT_PADDING_V),
                 horizontalArrangement = Arrangement.spacedBy(BATTERY_ITEM_GAP),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -155,22 +141,19 @@ internal fun BatteryIslandCard(
             }
         },
         collapsedContent = {
+            // 收起态补上下内边距：没有它胶囊会被内容压到最矮；宽度给上限，多设备时不无限拉长
             Box(
-                Modifier.then(
-                    if (interactiveEnabled) {
-                        Modifier.clickable {
-                            expandGeneration++
-                        }
-                    } else {
-                        Modifier
-                    },
-                ),
+                Modifier
+                    .widthIn(max = BATTERY_CAPSULE_MAX_WIDTH)
+                    .then(
+                        if (interactiveEnabled) {
+                            Modifier.clickable { expandGeneration++ }
+                        } else {
+                            Modifier
+                        },
+                    ).padding(vertical = BATTERY_CAPSULE_PADDING_V),
             ) {
                 Row(
-                    modifier =
-                        Modifier
-                            .widthIn(max = BATTERY_CAPSULE_MAX_WIDTH)
-                            .padding(horizontal = BATTERY_CAPSULE_PADDING_H, vertical = BATTERY_CAPSULE_PADDING_V),
                     horizontalArrangement = Arrangement.spacedBy(BATTERY_ITEM_GAP),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -183,35 +166,34 @@ internal fun BatteryIslandCard(
     )
 }
 
-/** 展开态设备条目：设备名在上，电量图标 + 百分比与充电状态在下。 */
+/** 展开态设备条目：设备名在上，电量图标 + 百分比在下。 */
 @Composable
 private fun ExpandedBatteryDeviceItem(device: BatteryDevice) {
     Column(
         horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(IslandMetrics.BODY_FONT.value.dp * 0.15f),
     ) {
         Text(
             text = device.deviceName,
             color = Color(0xCCFFFFFF),
-            fontSize = 11.sp,
+            fontSize = IslandMetrics.CAPTION_FONT,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = BATTERY_NAME_MAX_WIDTH),
         )
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(IslandMetrics.BODY_FONT.value.dp * 0.3f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = batterySummaryGlyph(device),
                 color = batterySummaryColor(device),
-                fontSize = BATTERY_EXPANDED_GLYPH_SP.sp,
+                fontSize = glyphFontSize(IslandMetrics.BODY_FONT),
                 fontFamily = deviceIconFontFamily(),
             )
             Text(
                 text = batteryPercentLabel(device),
                 color = Color.White,
-                fontSize = 13.sp,
+                fontSize = IslandMetrics.BODY_FONT,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
@@ -222,32 +204,37 @@ private fun ExpandedBatteryDeviceItem(device: BatteryDevice) {
 /**
  * 折叠态设备条目：设备名与电量图标外显，不显示具体电量值。
  *
- * 设备名超过 [BATTERY_CAPSULE_NAME_WIDTH] 时滚动显示，与媒体卡收起胶囊同一处理方式。
+ * 设备名在分配到的宽度内滚动显示，不再固定宽度。
  */
 @Composable
 private fun CollapsedBatteryDeviceItem(device: BatteryDevice) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(IslandMetrics.BODY_FONT.value.dp * 0.3f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = batterySummaryGlyph(device),
             color = batterySummaryColor(device),
-            fontSize = BATTERY_CAPSULE_GLYPH_SP.sp,
+            fontSize = glyphFontSize(IslandMetrics.BODY_FONT),
             fontFamily = deviceIconFontFamily(),
         )
-        Box(Modifier.width(BATTERY_CAPSULE_NAME_WIDTH)) {
-            AutoScrollText(
-                text = device.deviceName,
-                style = TextStyle(fontSize = 12.sp),
-                color = Color(0xE6FFFFFF),
-                baseSpeedPxPerSec = BATTERY_SCROLL_SPEED,
-                pauseMillis = 0,
-                endPauseMillis = BATTERY_SCROLL_END_PAUSE_MS,
-            )
-        }
+        AutoScrollText(
+            text = device.deviceName,
+            style = TextStyle(fontSize = IslandMetrics.BODY_FONT),
+            color = Color(0xE6FFFFFF),
+            baseSpeedPxPerSec = 60f,
+            pauseMillis = 0,
+            endPauseMillis = 800,
+            maxWidth =
+                with(androidx.compose.ui.platform.LocalDensity.current) {
+                    (IslandMetrics.BASE_UNIT * 1.2f).toPx()
+                }.toInt(),
+        )
     }
 }
+
+/** 电量字形字号：字形本身比文本高，放大后才与文本等高。 */
+private fun glyphFontSize(textSize: TextUnit): TextUnit = (textSize.value * GLYPH_SCALE).sp
 
 /**
  * 汇总岛当前要显示的设备。

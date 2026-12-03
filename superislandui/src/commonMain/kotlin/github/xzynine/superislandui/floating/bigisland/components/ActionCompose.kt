@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,9 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CircularProgressCompose
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.resolveIconUrl
 import github.xzynine.superislandui.model.components.ActionInfo
@@ -31,32 +33,34 @@ import top.yukonga.miuix.kmp.basic.Text
  *
  * 形状由「有无图标」决定而不是只看 type：模板里圆形按钮的圆就是图标本身，
  * 只有文字时是圆角矩形胶囊。圆形按钮与进度按钮可占 1-3 个并排在右侧。
+ *
+ * 尺寸不写死：按钮等分所在行的可用宽度，高度取分到的宽度并受上限约束，
+ * 字号由高度推导。这样三个按钮并排也不会超出卡片被裁掉。
  */
 @Composable
 fun ActionCompose(
     actions: List<ActionInfo>,
     picMap: Map<String, String>? = null,
 ) {
-    Row(
-        // 按钮组总在所在行的右端：卡片右侧是操作区，左侧留给内容
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        actions.forEachIndexed { index, action ->
-            if (index > 0) {
-                Box(Modifier.padding(start = ACTION_GAP))
-            }
-            when {
-                // 空按钮（无图标、无文字）不占位：否则只剩一个圆形底色，看着像识别图形
-                action.actionIcon.isNullOrBlank() && action.actionTitle.isNullOrBlank() -> Unit
-                // 进度按钮与文字按钮固定按 type 渲染
-                action.type == 1 -> ProgressAction(action)
-                action.type == 2 -> TextAction(action)
-                // 普通按钮：有图标才是圆形按钮，只有文字同样落成圆角矩形胶囊。
-                // 媒体通知的按钮常常只带 actionTitle，此时画圆会把文字挤成一团
-                action.actionIcon.isNullOrBlank() -> TextAction(action)
-                else -> CircleAction(action, picMap)
+    // 空按钮不参与排布，否则会白占一份宽度
+    val visible = actions.filter { !it.actionIcon.isNullOrBlank() || !it.actionTitle.isNullOrBlank() }
+    if (visible.isEmpty()) return
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val slot = (maxWidth - ACTION_GAP * (visible.size - 1)) / visible.size
+        val buttonSize = slot.coerceAtMost(ACTION_MAX_SIZE)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ACTION_GAP, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            visible.forEach { action ->
+                when {
+                    action.type == 1 -> ProgressAction(action, buttonSize)
+                    action.type == 2 -> TextAction(action, buttonSize)
+                    action.actionIcon.isNullOrBlank() -> TextAction(action, buttonSize)
+                    else -> CircleAction(action, picMap, buttonSize)
+                }
             }
         }
     }
@@ -67,6 +71,7 @@ fun ActionCompose(
 private fun CircleAction(
     action: ActionInfo,
     picMap: Map<String, String>?,
+    size: Dp,
 ) {
     val bg =
         Color(
@@ -79,7 +84,7 @@ private fun CircleAction(
     Box(
         modifier =
             Modifier
-                .size(ACTION_SIZE)
+                .size(size)
                 .clip(CircleShape)
                 .background(bg),
         contentAlignment = Alignment.Center,
@@ -89,7 +94,7 @@ private fun CircleAction(
             Image(
                 painter = painter,
                 contentDescription = null,
-                modifier = Modifier.size(ACTION_SIZE).clip(CircleShape),
+                modifier = Modifier.size(size).clip(CircleShape),
                 contentScale = ContentScale.Crop,
             )
         } else {
@@ -97,7 +102,7 @@ private fun CircleAction(
                 Text(
                     text = it,
                     color = Color(ColorUtils.parseColor(action.actionTitleColor) ?: 0xFFFFFFFF.toInt()),
-                    fontSize = 13.sp,
+                    fontSize = (size.value * IslandMetrics.BUTTON_TEXT_RATIO).sp,
                     maxLines = 1,
                 )
             }
@@ -107,7 +112,10 @@ private fun CircleAction(
 
 /** 进度按钮：圆形进度环内放图标。 */
 @Composable
-private fun ProgressAction(action: ActionInfo) {
+private fun ProgressAction(
+    action: ActionInfo,
+    size: Dp,
+) {
     val bg =
         Color(
             ColorUtils.parseColor(action.actionBgColor)
@@ -119,7 +127,7 @@ private fun ProgressAction(action: ActionInfo) {
     Box(
         modifier =
             Modifier
-                .size(ACTION_SIZE)
+                .size(size)
                 .clip(CircleShape)
                 .background(bg),
         contentAlignment = Alignment.Center,
@@ -129,8 +137,8 @@ private fun ProgressAction(action: ActionInfo) {
                 progress = progress.progress,
                 colorReach = reach,
                 colorUnReach = reach.copy(alpha = 0.25f),
-                strokeWidth = 3.dp,
-                size = ACTION_SIZE,
+                strokeWidth = size * IslandMetrics.PROGRESS_STROKE_RATIO,
+                size = size,
                 isCCW = progress.isCCW == true,
             )
         }
@@ -138,49 +146,45 @@ private fun ProgressAction(action: ActionInfo) {
 }
 
 /**
- * 文字按钮：圆角矩形，只有一个，不与其它按钮并用。
+ * 文字按钮：圆角矩形胶囊，宽度随文案伸缩、高度与圆形按钮一致。
  *
- * 模板 p047 里文字按钮是右侧的圆角矩形，高度与圆形按钮一致、宽度随文案伸缩，
- * 圆角取高度的一半形成胶囊端，而不是正圆。
+ * 圆角取高度的一半，两端呈半圆但整体不是正圆。文字过长时按可用宽度压缩字号，
+ * 不靠固定内边距把按钮撑到卡片外。
  */
 @Composable
-private fun TextAction(action: ActionInfo) {
+private fun TextAction(
+    action: ActionInfo,
+    size: Dp,
+) {
     val bg =
         Color(
             ColorUtils.parseColor(action.actionBgColor)
                 ?: ColorUtils.parseColor(action.actionBgColorDark)
                 ?: 0xFF3482FF.toInt(),
         )
-    action.actionTitle?.let {
+    action.actionTitle?.let { title ->
         Box(
             modifier =
                 Modifier
-                    .height(ACTION_SIZE)
-                    // 圆角取高度的一半：两端呈半圆，整体是圆角矩形而非正圆
-                    .clip(RoundedCornerShape(ACTION_SIZE / 2))
+                    .height(size)
+                    .clip(RoundedCornerShape(size / 2))
                     .background(bg)
-                    .padding(horizontal = TEXT_ACTION_HORIZONTAL_PADDING),
+                    .padding(horizontal = size * IslandMetrics.BUTTON_PADDING_RATIO),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = it,
+                text = title,
                 color = Color(ColorUtils.parseColor(action.actionTitleColor) ?: 0xFFFFFFFF.toInt()),
-                fontSize = 17.sp,
+                fontSize = (size.value * IslandMetrics.BUTTON_TEXT_RATIO).sp,
                 maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
     }
 }
 
-/** 文字按钮左右内边距。 */
-private val TEXT_ACTION_HORIZONTAL_PADDING = 24.dp
+/** 按钮等分宽度后的尺寸上限：取基准推导值。 */
+private val ACTION_MAX_SIZE = IslandMetrics.BUTTON_SIZE
 
-/** 圆形按钮边长。 */
-private val ACTION_SIZE = 56.dp
-
-/**
- * 按钮之间的间距。
- *
- * 模板没有给出该数值，取卡片内容留白的一半，使按钮组内部的疏密小于内容与边框的距离。
- */
-private val ACTION_GAP = 12.dp
+/** 按钮之间的间距：按基准比例。 */
+private val ACTION_GAP = IslandMetrics.BUTTON_SIZE * IslandMetrics.BUTTON_GAP_RATIO

@@ -20,8 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.model.templates.BaseInfo
 import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.SuperIslandImageUtils
@@ -107,7 +107,7 @@ private fun MainTextRow(
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = pick(baseInfo.colorTitle, baseInfo.colorTitleDark, 0xFFFFFFFF.toInt()),
-                fontSize = 20.sp,
+                fontSize = IslandMetrics.TITLE_FONT,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -116,14 +116,14 @@ private fun MainTextRow(
         }
 
         if (baseInfo.showDivider == true && baseInfo.title != null && (baseInfo.subTitle != null || baseInfo.extraTitle != null || baseInfo.specialTitle != null)) {
-            VerticalDivider(fontSize = 20.sp)
+            VerticalDivider(fontSize = IslandMetrics.TITLE_FONT)
         }
 
         baseInfo.subTitle?.let {
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = pick(baseInfo.colorSubTitle, baseInfo.colorSubTitleDark, 0xFFFFFFFF.toInt()),
-                fontSize = 20.sp,
+                fontSize = IslandMetrics.TITLE_FONT,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -133,12 +133,12 @@ private fun MainTextRow(
 
         baseInfo.extraTitle?.let {
             if (baseInfo.subTitle != null) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
             }
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = pick(baseInfo.colorExtraTitle, baseInfo.colorExtraTitleDark, 0xFFFFFFFF.toInt()),
-                fontSize = 14.sp,
+                fontSize = IslandMetrics.BODY_FONT,
                 fontWeight = FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -148,12 +148,12 @@ private fun MainTextRow(
 
         baseInfo.specialTitle?.let {
             if (baseInfo.extraTitle != null || baseInfo.subTitle != null) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
             }
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = pick(baseInfo.colorSpecialTitle, baseInfo.colorSpecialTitleDark, 0xFFFFFFFF.toInt()),
-                fontSize = 12.sp,
+                fontSize = IslandMetrics.CAPTION_FONT,
                 fontWeight = FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -178,14 +178,14 @@ private fun MainTextRow(
  */
 @Composable
 private fun VerticalDivider(fontSize: TextUnit) {
-    Spacer(modifier = Modifier.width(8.dp))
+    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
     Text(
         text = "|",
         color = Color(0x66FFFFFF),
         fontSize = fontSize,
         modifier = Modifier.wrapContentWidth(),
     )
-    Spacer(modifier = Modifier.width(8.dp))
+    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
 }
 
 @Composable
@@ -206,7 +206,7 @@ private fun SecondaryTextRow(
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = pick(baseInfo.colorContent, baseInfo.colorContentDark, 0xFFDDDDDD.toInt()),
-                fontSize = 14.sp,
+                fontSize = IslandMetrics.BODY_FONT,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.wrapContentWidth(),
@@ -216,15 +216,15 @@ private fun SecondaryTextRow(
         baseInfo.subContent?.let {
             if (baseInfo.content != null) {
                 if (baseInfo.showContentDivider == true) {
-                    VerticalDivider(fontSize = 14.sp)
+                    VerticalDivider(fontSize = IslandMetrics.BODY_FONT)
                 } else {
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
                 }
             }
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = pick(baseInfo.colorSubContent, baseInfo.colorSubContentDark, 0xFFDDDDDD.toInt()),
-                fontSize = 14.sp,
+                fontSize = IslandMetrics.BODY_FONT,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.wrapContentWidth(),
@@ -233,12 +233,12 @@ private fun SecondaryTextRow(
 
         baseInfo.picFunction?.let {
             if (baseInfo.content != null || baseInfo.subContent != null) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
             }
             CommonImageCompose(
                 picKey = resolveFunctionIcon(baseInfo.picFunction, baseInfo.picFunctionDark, preferDark),
                 picMap = picMap,
-                size = 24.dp,
+                size = IslandMetrics.ICON_SIZE,
                 isFocusIcon = false,
                 contentDescription = null,
             )
@@ -249,5 +249,5 @@ private fun SecondaryTextRow(
 /** 主要文本行与次要文本行之间的行距；两行之间不放分割线，间隔符号只出现在行内。 */
 @Composable
 private fun RowGap() {
-    Spacer(modifier = Modifier.height(4.dp))
+    Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.042f))
 }

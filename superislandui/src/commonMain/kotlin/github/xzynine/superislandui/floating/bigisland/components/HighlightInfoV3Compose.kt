@@ -17,8 +17,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.ActionInfoButton
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.model.templates.HighlightInfoV3
 import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.SuperIslandImageUtils
@@ -61,7 +61,7 @@ fun HighlightInfoV3Compose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
                     color = primaryColor,
-                    fontSize = 17.sp,
+                    fontSize = IslandMetrics.BODY_FONT,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                 )
@@ -71,7 +71,7 @@ fun HighlightInfoV3Compose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
                     color = secondaryColor,
-                    fontSize = 14.sp,
+                    fontSize = IslandMetrics.BODY_FONT,
                     style =
                         if (highlightInfoV3.showSecondaryLine) {
                             TextStyle(textDecoration = TextDecoration.LineThrough)
@@ -97,7 +97,7 @@ fun HighlightInfoV3Compose(
                 Text(
                     text = label,
                     color = labelTextColor,
-                    fontSize = 12.sp,
+                    fontSize = IslandMetrics.CAPTION_FONT,
                     maxLines = 1,
                     modifier =
                         Modifier
@@ -111,7 +111,7 @@ fun HighlightInfoV3Compose(
 
         // 右侧圆头图文按钮
         highlightInfoV3.actionInfo?.let { action ->
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
             ActionInfoButton(action = action, picMap = picMap)
         }
     }

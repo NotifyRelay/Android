@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.model.components.TextButton
 import notifyrelay.base.util.ColorUtils
 import top.yukonga.miuix.kmp.basic.Text
@@ -50,7 +50,7 @@ fun TextButtonCompose(textButton: TextButton) {
                     Text(
                         text = title,
                         color = Color(ColorUtils.parseColor(action.actionTitleColor) ?: 0xFFFFFFFF.toInt()),
-                        fontSize = 17.sp,
+                        fontSize = IslandMetrics.BODY_FONT,
                     )
                 }
             }

@@ -14,7 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.resolveIconUrl
 import github.xzynine.superislandui.model.templates.CoverInfo
@@ -72,7 +72,7 @@ fun CoverInfoCompose(
             coverInfo.title?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 20.sp,
+                    fontSize = IslandMetrics.TITLE_FONT,
                     fontWeight = FontWeight.Medium,
                     color =
                         Color(
@@ -84,7 +84,7 @@ fun CoverInfoCompose(
             coverInfo.content?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 14.sp,
+                    fontSize = IslandMetrics.BODY_FONT,
                     color =
                         Color(
                             pickTextColor(coverInfo.colors.content, coverInfo.colors.contentDark, preferDark, 0xFFDDDDDD.toInt()),
@@ -96,7 +96,7 @@ fun CoverInfoCompose(
             coverInfo.subContent?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 14.sp,
+                    fontSize = IslandMetrics.BODY_FONT,
                     color =
                         Color(
                             pickTextColor(coverInfo.colors.subContent, coverInfo.colors.subContentDark, preferDark, 0xFFDDDDDD.toInt()),

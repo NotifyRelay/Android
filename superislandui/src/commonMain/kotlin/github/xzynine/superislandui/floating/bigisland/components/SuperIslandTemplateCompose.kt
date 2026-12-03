@@ -20,8 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.SuperIslandComposeRoot
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.model.components.MediaProgress
@@ -178,7 +178,7 @@ private fun FallbackCompose(
             CommonImageCompose(
                 picKey = null,
                 picMap = picMap,
-                size = 24.dp,
+                size = IslandMetrics.ICON_SIZE,
                 isFocusIcon = true,
                 contentDescription = null,
             )
@@ -188,7 +188,7 @@ private fun FallbackCompose(
                     Text(
                         text = title,
                         color = Color.White,
-                        fontSize = 16.sp,
+                        fontSize = IslandMetrics.BODY_FONT,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
@@ -197,7 +197,7 @@ private fun FallbackCompose(
                     Text(
                         text = content,
                         color = Color(0xFFDDDDDD),
-                        fontSize = 14.sp,
+                        fontSize = IslandMetrics.CAPTION_FONT,
                     )
                 }
             }
@@ -306,7 +306,7 @@ private fun TemplateCompose(
                     }
                 }
                 if (hasPicInfo && hasPrimaryContent) {
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
                     PicInfoGraphic(picInfo = paramV2.picInfo, picMap = picMap)
                 }
             }
@@ -314,14 +314,14 @@ private fun TemplateCompose(
 
         if (hasButton) {
             if (hasPrimaryContent || hasPicInfo) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.062f))
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(1.dp)
                         .background(Color(0x33FFFFFF)),
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.021f))
             }
             when {
                 paramV2.highlightInfoV3 != null -> HighlightInfoV3Compose(paramV2.highlightInfoV3, picMap)

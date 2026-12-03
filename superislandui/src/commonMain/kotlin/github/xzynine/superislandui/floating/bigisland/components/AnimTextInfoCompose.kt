@@ -15,8 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.common.LocalSuperIslandReceivedAtMs
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.formatTimerInfo
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.resolveIconUrl
@@ -118,7 +118,7 @@ fun AnimTextInfoCompose(
                 val isTimeLike = text.matches(Regex("[0-9: ]{2,}"))
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 30.sp,
+                    fontSize = IslandMetrics.TITLE_FONT,
                     fontWeight = FontWeight.Light,
                     color = Color(majorColor),
                     maxLines = 1,
@@ -138,7 +138,7 @@ fun AnimTextInfoCompose(
             secondaryText?.let { text ->
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = 15.sp,
+                    fontSize = IslandMetrics.BODY_FONT,
                     color = Color(secondaryColor),
                     maxLines = 1,
                 )

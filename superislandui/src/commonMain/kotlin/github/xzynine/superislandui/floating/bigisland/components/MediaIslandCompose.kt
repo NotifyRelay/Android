@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,11 +26,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.common.AutoFitText
 import github.xzynine.superislandui.common.AutoScrollText
 import github.xzynine.superislandui.currentTimeMillis
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.model.components.ActionInfo
 import github.xzynine.superislandui.model.components.MediaSessionData
@@ -40,12 +43,6 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** 封面边长：模板建议不小于 224px，卡内按 72dp 显示。 */
 private const val COVER_SIZE = 72
-
-/** 圆形控制按钮边长。 */
-private val CONTROL_SIZE = 56.dp
-
-/** 暂停/播放按钮的图标字号。 */
-private val CONTROL_ICON_SIZE = 22.sp
 
 /**
  * 媒体大岛。
@@ -129,14 +126,14 @@ private fun ExpandedMediaIsland(
                     ) {
                         Text(
                             text = "\u266A",
-                            fontSize = 32.sp,
+                            fontSize = IslandMetrics.TITLE_FONT * 1.6f,
                             color = Color(0xFF888888.toInt()),
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -149,7 +146,7 @@ private fun ExpandedMediaIsland(
                     pauseMillis = 0,
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.042f))
 
                 AutoFitText(
                     text = mediaSession.text.ifBlank { "未知" },
@@ -158,13 +155,13 @@ private fun ExpandedMediaIsland(
                     minTextSize = 10f,
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.042f))
 
                 Text(
                     text = "来自: ${mediaSession.deviceName}",
                     style = MiuixTheme.textStyles.body2,
                     color = Color(0xFFDDDDDD.toInt()),
-                    fontSize = 11.sp,
+                    fontSize = IslandMetrics.CAPTION_FONT,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -175,7 +172,7 @@ private fun ExpandedMediaIsland(
         val progressNow = rememberMediaProgressClock(mediaSession, progressNowMs)
         val progressFraction = mediaSession.progressFractionAt(progressNow)
         if (progressFraction != null) {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.104f))
             MediaProgressRow(
                 fraction = progressFraction,
                 positionMs = mediaSession.positionAt(progressNow) ?: 0L,
@@ -188,24 +185,30 @@ private fun ExpandedMediaIsland(
         if (!showControls && !hasPayloadActions) return@Column
 
         // 控件行与卡片底边之间留出余量：按钮压到圆角上会被裁掉一角
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.167f))
 
         if (hasPayloadActions) {
             // 载荷给了按钮就按载荷渲染，不再叠加内置控制键；ActionCompose 自身贴右
             ActionCompose(actions, picMap)
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ControlButton(label = "上一首", onClick = onPrevious)
-                ControlButton(
-                    label = if (mediaSession.isPlaying) "暂停" else "播放",
-                    onClick = onPlayPause,
-                    emphasized = true,
-                )
-                ControlButton(label = "下一首", onClick = onNext)
+            // 三个控制键等分可用宽度，高度与字号随分到的宽度推导，不写死尺寸
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val buttonSize =
+                    ((maxWidth - CONTROL_GAP * 2) / 3).coerceAtMost(CONTROL_MAX_SIZE)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(CONTROL_GAP, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ControlButton(label = "上一首", size = buttonSize, onClick = onPrevious)
+                    ControlButton(
+                        label = if (mediaSession.isPlaying) "暂停" else "播放",
+                        size = buttonSize,
+                        onClick = onPlayPause,
+                        emphasized = true,
+                    )
+                    ControlButton(label = "下一首", size = buttonSize, onClick = onNext)
+                }
             }
         }
     }
@@ -224,30 +227,41 @@ private fun ExpandedMediaIsland(
 @Composable
 private fun ControlButton(
     label: String,
+    size: Dp,
     onClick: () -> Unit,
     emphasized: Boolean = false,
 ) {
     Box(
         modifier =
             Modifier
-                .height(CONTROL_SIZE)
-                .clip(RoundedCornerShape(CONTROL_SIZE / 2))
+                .height(size)
+                .clip(RoundedCornerShape(size / 2))
                 .background(if (emphasized) CONTROL_PRIMARY else CONTROL_NEUTRAL)
                 .clickable { onClick() }
-                .padding(horizontal = CONTROL_HORIZONTAL_PADDING),
+                .padding(horizontal = size * CONTROL_PADDING_RATIO),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             color = Color.White,
-            fontSize = CONTROL_ICON_SIZE,
+            fontSize = (size.value * CONTROL_TEXT_RATIO).sp,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** 控制按钮左右内边距。 */
-private val CONTROL_HORIZONTAL_PADDING = 22.dp
+/** 控制键等分宽度后的尺寸上限。 */
+private val CONTROL_MAX_SIZE = 44.dp
+
+/** 控制键之间的间距。 */
+private val CONTROL_GAP = 8.dp
+
+/** 控制键字号相对高度的比例。 */
+private const val CONTROL_TEXT_RATIO = 0.36f
+
+/** 控制键左右内边距相对高度的比例。 */
+private const val CONTROL_PADDING_RATIO = 0.45f
 
 /** 主操作按钮底色。 */
 private val CONTROL_PRIMARY = Color(0xFF3A3A3C)
@@ -321,7 +335,7 @@ private fun MediaProgressRow(
                         .background(PROGRESS_COLOR),
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.042f))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

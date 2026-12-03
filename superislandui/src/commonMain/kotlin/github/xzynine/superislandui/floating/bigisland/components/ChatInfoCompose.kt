@@ -17,8 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CircularProgressCompose
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.rememberTimerText
 import github.xzynine.superislandui.model.core.ParamV2
@@ -97,7 +97,7 @@ fun ChatInfoCompose(
         val progressInfo = actionWithProgress?.progressInfo ?: paramV2.progressInfo
 
         if (progressInfo != null) {
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
 
             val progressColor = ColorUtils.parseColor(progressInfo.colorProgress) ?: 0xFF3482FF.toInt()
             val trackColor =
@@ -109,7 +109,7 @@ fun ChatInfoCompose(
                 colorReach = Color(progressColor),
                 colorUnReach = Color(trackColor),
                 strokeWidth = 3.5.dp,
-                size = 48.dp,
+                size = IslandMetrics.ICON_SIZE * 2f,
                 isCCW = progressInfo.isCCW == true,
             )
         }
@@ -129,7 +129,7 @@ fun ChatInfoCompose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
                     color = Color(ColorUtils.parseColor(chatInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
-                    fontSize = 24.sp,
+                    fontSize = IslandMetrics.TITLE_FONT,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     modifier = Modifier.padding(start = CHAT_TEXT_GAP),
@@ -140,7 +140,7 @@ fun ChatInfoCompose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                     color = Color(ColorUtils.parseColor(chatInfo.colorContent) ?: 0xFFDDDDDD.toInt()),
-                    fontSize = 15.sp,
+                    fontSize = IslandMetrics.BODY_FONT,
                     maxLines = 1,
                     modifier = Modifier.padding(start = CHAT_TEXT_GAP),
                 )

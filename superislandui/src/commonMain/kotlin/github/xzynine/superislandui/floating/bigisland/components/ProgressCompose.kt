@@ -18,16 +18,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.model.components.ProgressInfo
 import notifyrelay.base.util.ColorUtils
 import kotlin.math.max
 
-private const val BAR_HEIGHT_DP = 8
-private const val CONTAINER_HEIGHT_DP = 48
-private const val FORWARD_SIZE_DP = 40
-private const val NODE_SIZE_DP = 32
+/** 进度条高度：按基准比例的细条。 */
+private val BAR_HEIGHT = IslandMetrics.BASE_UNIT * 0.083f
+
+/** 进度区容器高度：容纳前进图形。 */
+private val CONTAINER_HEIGHT = IslandMetrics.BASE_UNIT * 0.5f
+
+/** 前进图形边长。 */
+private val FORWARD_SIZE = IslandMetrics.ICON_SIZE * 1.7f
+
+/** 中间节点与目标点边长。 */
+private val NODE_SIZE = IslandMetrics.ICON_SIZE * 1.35f
 private const val MIDDLE_POSITION_RATIO = 0.5f // 中间节点位置（相对进度条）
 
 /**
@@ -60,15 +67,15 @@ fun ProgressCompose(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(BAR_HEIGHT_DP.dp)
-                    .background(trackColor, RoundedCornerShape(BAR_HEIGHT_DP.dp / 2)),
+                    .height(BAR_HEIGHT)
+                    .background(trackColor, RoundedCornerShape(BAR_HEIGHT / 2)),
         ) {
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth(fraction = ratio)
                         .fillMaxHeight()
-                        .background(progressColor, RoundedCornerShape(BAR_HEIGHT_DP.dp / 2)),
+                        .background(progressColor, RoundedCornerShape(BAR_HEIGHT / 2)),
             )
         }
         return
@@ -89,7 +96,7 @@ fun ProgressCompose(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(CONTAINER_HEIGHT_DP.dp)
+                .height(CONTAINER_HEIGHT)
                 .onSizeChanged { containerWidth = it.width.toFloat() },
     ) {
         // 进度条轨道
@@ -97,24 +104,24 @@ fun ProgressCompose(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(BAR_HEIGHT_DP.dp)
+                    .height(BAR_HEIGHT)
                     .align(Alignment.BottomCenter)
-                    .background(trackColor, RoundedCornerShape(BAR_HEIGHT_DP.dp / 2)),
+                    .background(trackColor, RoundedCornerShape(BAR_HEIGHT / 2)),
         )
         // 已完成进度
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth(fraction = ratio)
-                    .height(BAR_HEIGHT_DP.dp)
+                    .height(BAR_HEIGHT)
                     .align(Alignment.BottomStart)
-                    .background(progressColor, RoundedCornerShape(BAR_HEIGHT_DP.dp / 2)),
+                    .background(progressColor, RoundedCornerShape(BAR_HEIGHT / 2)),
         )
 
         // 前进图形：位于当前进度位置
         val forwardKey = progressInfo.picForward
         if (!forwardKey.isNullOrEmpty() && progressValue in 1..99) {
-            val forwardSize = FORWARD_SIZE_DP.dp
+            val forwardSize = FORWARD_SIZE
             val safeContainerWidth = max(containerWidth, 1f)
             val forwardSizePx = with(density) { forwardSize.toPx() }
             val halfPx = forwardSizePx / 2f
@@ -146,7 +153,7 @@ fun ProgressCompose(
                 progressInfo.picMiddleUnselected ?: progressInfo.picMiddle
             }
         if (!middleKey.isNullOrEmpty()) {
-            val middleSize = NODE_SIZE_DP.dp
+            val middleSize = NODE_SIZE
             val leftDp =
                 with(density) {
                     (containerWidth * MIDDLE_POSITION_RATIO - middleSize.toPx() / 2f).coerceAtLeast(0f).toDp()
@@ -176,7 +183,7 @@ fun ProgressCompose(
                 progressInfo.picEndUnselected ?: progressInfo.picEnd
             }
         if (!endKey.isNullOrEmpty()) {
-            val endSize = NODE_SIZE_DP.dp
+            val endSize = NODE_SIZE
             Box(
                 modifier =
                     Modifier

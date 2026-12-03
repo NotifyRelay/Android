@@ -9,8 +9,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.model.templates.PicInfo
 import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.SuperIslandImageUtils
@@ -37,10 +37,10 @@ fun PicInfoCompose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                     color = Color(ColorUtils.parseColor(picInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
-                    fontSize = 24.sp,
+                    fontSize = IslandMetrics.TITLE_FONT,
                     maxLines = 1,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
             }
             CommonImageCompose(
                 picKey = picInfo.pic,
@@ -62,11 +62,11 @@ fun PicInfoCompose(
             contentDescription = null,
         )
         picInfo.title?.let {
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = Color(ColorUtils.parseColor(picInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
-                fontSize = 20.sp,
+                fontSize = IslandMetrics.TITLE_FONT,
                 maxLines = 1,
             )
         }

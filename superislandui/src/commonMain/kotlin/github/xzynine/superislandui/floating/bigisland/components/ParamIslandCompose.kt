@@ -14,9 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CircularProgressCompose
 import github.xzynine.superislandui.floating.common.CommonImageCompose
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.model.components.ActionInfo
 import github.xzynine.superislandui.model.core.ParamIsland
 import notifyrelay.base.util.ColorUtils
@@ -127,7 +127,7 @@ fun ParamIslandCompose(
                         Text(
                             text = smallArea.primaryText,
                             color = Color.White,
-                            fontSize = 14.sp,
+                            fontSize = IslandMetrics.BODY_FONT,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                         )
@@ -135,7 +135,7 @@ fun ParamIslandCompose(
                             Text(
                                 text = it,
                                 color = Color.Gray,
-                                fontSize = 12.sp,
+                                fontSize = IslandMetrics.CAPTION_FONT,
                                 maxLines = 1,
                                 modifier = Modifier.padding(top = 2.dp),
                             )
@@ -158,9 +158,9 @@ fun ParamIslandCompose(
                         CommonImageCompose(
                             picKey = bigArea.leftImage,
                             picMap = picMap,
-                            size = 40.dp,
+                            size = IslandMetrics.ICON_SIZE * 1.7f,
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
                     }
 
                     Column(modifier = Modifier.weight(1f)) {
@@ -168,7 +168,7 @@ fun ParamIslandCompose(
                             Text(
                                 text = it,
                                 color = Color.White,
-                                fontSize = 14.sp,
+                                fontSize = IslandMetrics.BODY_FONT,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -177,7 +177,7 @@ fun ParamIslandCompose(
                             Text(
                                 text = it,
                                 color = Color.Gray,
-                                fontSize = 12.sp,
+                                fontSize = IslandMetrics.CAPTION_FONT,
                                 modifier = Modifier.padding(top = 2.dp),
                             )
                         }
@@ -189,7 +189,7 @@ fun ParamIslandCompose(
                                 ?: ActionInfo(actionTitle = "复制")
                         val code = bigArea.verificationCode ?: bigArea.primaryText
                         if (!code.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
                             TextButton(
                                 text = copyAction.actionTitle ?: "复制",
                                 onClick = { onCopyVerificationCode(code) },
@@ -198,11 +198,11 @@ fun ParamIslandCompose(
                     }
 
                     if (!bigArea.rightImage.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
                         CommonImageCompose(
                             picKey = bigArea.rightImage,
                             picMap = picMap,
-                            size = 40.dp,
+                            size = IslandMetrics.ICON_SIZE * 1.7f,
                         )
                     }
                 }

@@ -15,8 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import github.xzynine.superislandui.floating.common.CommonImageCompose
+import github.xzynine.superislandui.floating.common.IslandMetrics
 import github.xzynine.superislandui.floating.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.floating.common.rememberTimerText
 import github.xzynine.superislandui.model.components.TimerInfo
@@ -61,7 +61,7 @@ fun HighlightInfoCompose(
                 Text(
                     text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                     color = Color(primaryColor),
-                    fontSize = 30.sp,
+                    fontSize = IslandMetrics.TITLE_FONT,
                     fontWeight = FontWeight.Light,
                     modifier = Modifier.padding(end = 8.dp),
                 )
@@ -84,18 +84,18 @@ fun HighlightInfoCompose(
                                 0xFFDDDDDD.toInt(),
                             ),
                         ),
-                    fontSize = 15.sp,
+                    fontSize = IslandMetrics.BODY_FONT,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
 
         // 功能图标（picFunction）：与辅助文本之间留间隔，模板中两者不相贴
         if (hasIcon) {
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
             CommonImageCompose(
                 picKey = iconKey,
                 picMap = picMap,
-                size = 32.dp,
+                size = IslandMetrics.ICON_SIZE * 1.35f,
                 isFocusIcon = false,
                 contentDescription = null,
             )
@@ -116,7 +116,7 @@ fun HighlightInfoCompose(
                                 0xFF9EA3FF.toInt(),
                             ),
                         ),
-                    fontSize = 15.sp,
+                    fontSize = IslandMetrics.BODY_FONT,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -126,7 +126,7 @@ fun HighlightInfoCompose(
             val leftImageUrl = highlightInfo.bigImageLeft?.let { picMap?.get(it) }
             val rightImageUrl = highlightInfo.bigImageRight?.let { picMap?.get(it) }
             if (leftImageUrl != null || rightImageUrl != null) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
                 leftImageUrl?.let { rememberSuperIslandImagePainter(it) }?.let {
                     BigAreaImage(it)
                 }
@@ -143,7 +143,7 @@ private fun BigAreaImage(
     painter: Painter,
     showLeftMargin: Boolean = false,
 ) {
-    val size = 44.dp
+    val size = IslandMetrics.BUTTON_SIZE
     val modifier = if (showLeftMargin) Modifier.padding(start = 6.dp) else Modifier
 
     Image(
@@ -160,7 +160,7 @@ private fun TimerText(
 ) {
     Text(
         text = rememberTimerText(timerInfo),
-        fontSize = 30.sp,
+        fontSize = IslandMetrics.TITLE_FONT,
         fontWeight = FontWeight.Light,
         color = Color(colorInt),
         modifier = Modifier.padding(end = 8.dp),
