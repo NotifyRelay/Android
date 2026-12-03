@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import notifyrelay.base.util.ColorUtils
 import notifyrelay.overlay.api.BalanceSnapshot
 import notifyrelay.overlay.api.KeyboardSource
 import notifyrelay.overlay.api.KeyboardStateSnapshot
@@ -203,7 +204,7 @@ private fun OutlinedText(
     fontSizePx: Float,
     modifier: Modifier = Modifier,
 ) {
-    val color = parseColor(style.colorHex)
+    val color = ColorUtils.parseColor(style.colorHex)?.let { Color(it) } ?: Color.White
     val scale = style.scale.coerceIn(0.5f, 4f)
     val textStyle =
         TextStyle(
@@ -220,16 +221,5 @@ private fun OutlinedText(
             )
         }
         Text(text = text, color = color, style = textStyle)
-    }
-}
-
-/** 解析 `#RRGGBB` 或 `#AARRGGBB`；非法值回落白色。 */
-private fun parseColor(hex: String): Color {
-    val cleaned = hex.removePrefix("#")
-    val value = cleaned.toLongOrNull(16) ?: return Color.White
-    return when (cleaned.length) {
-        6 -> Color(0xFF000000L or value)
-        8 -> Color(value)
-        else -> Color.White
     }
 }

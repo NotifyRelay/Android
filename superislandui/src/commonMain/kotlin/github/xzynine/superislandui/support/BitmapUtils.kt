@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import notifyrelay.base.log.Logger
+import notifyrelay.base.util.ColorUtils
 import notifyrelay.base.util.measureTime
 import kotlin.text.iterator
 
@@ -282,26 +283,11 @@ object BitmapUtils {
         label: String,
     ): Int {
         if (text != null) {
-            val parsed = parseColorOrNull(text)
+            val parsed = ColorUtils.parseColor(text)
             if (parsed != null) return parsed
             Logger.w(TAG, "解析$label 颜色失败: $text")
         }
-        return parseColorOrNull(defaultText) ?: fallbackArgb
-    }
-
-    /** 解析颜色文本（`#RRGGBB` / `#AARRGGBB`）；失败返回 null。 */
-    private fun parseColorOrNull(text: String): Int? {
-        val trimmed = text.trim()
-        if (!trimmed.startsWith("#")) return null
-        val hex = trimmed.substring(1)
-        val value =
-            when (hex.length) {
-                6 -> "FF" + hex
-                8 -> hex
-                3 -> "FF" + hex.map { "" + it + it }.joinToString("")
-                else -> return null
-            }
-        return runCatching { value.toLong(16).toInt() }.getOrNull()
+        return ColorUtils.parseColor(defaultText) ?: fallbackArgb
     }
 
     private fun getOrCreateBitmap(
