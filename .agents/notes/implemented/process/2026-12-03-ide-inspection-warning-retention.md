@@ -10,7 +10,11 @@ Android Studio 检查面板与 `ide_diagnostics` 覆盖全仓 Kotlin 源码，�
 
 保留项集中在四处结构性约束。JNA 结构体字段决定 `SYSTEM_POWER_STATUS` 与 `GUID` 的 Win32 内存布局，Kotlin 侧不读的字段仍须声明，删除会让 Win32 调用读到错位数据。`Notification.mSmallIcon` 没有公开 setter，清除小图标只能经反射。`/sdcard` 是外部存储根的旧设备别名，与 `Environment.getExternalStorageDirectory()` 并列出现在候选根列表中。单例持有 `Application` 上下文是既定归属方式，Android Lint 的 `StaticFieldLeak` 对此仍会报告。
 
-三处保持现状，清理不改动。`data` 模块的 `AndroidLegacyStoragePort` 未注册到 `LegacyStoragePortRegistry`，旧数据迁移链路因此不执行。`ProtocolSender.sendEncrypted` 的 `timeoutMs` 形参没有调用方读取，核心调用的阻塞由 `CoreWatchdog` 的全局上限兜底。`ListenerForegroundController` 的唤醒锁无超时、通知内启动广播接收器与静态上下文字段三条属有意设计，取舍写在类内注释。
+`ListenerForegroundController` 的唤醒锁无超时、通知内启动广播接收器与静态上下文字段三条属有意设计，取舍写在类内注释，不改代码。
+
+`ProtocolSender.sendEncrypted` 不设逐次超时：入队是同步调用，不存在可超时的等待，消息投递由 Rust 队列的重试策略负责，核心调用阻塞由 `CoreWatchdog` 的全局上限兜底。
+
+旧存储迁移经 `LegacyStoragePortRegistry` 注入平台实现，Android 侧在 `DataLayerAndroid.initialize` 中于建库之前注册 `AndroidLegacyStoragePort`。注入必须先于数据库首次创建，否则建库回调启动的迁移协程读不到旧文件与已安装应用。
 
 ## Alternatives considered
 
@@ -24,4 +28,4 @@ Android Studio 检查面板与 `ide_diagnostics` 覆盖全仓 Kotlin 源码，�
 
 保留项有了归属记录，后续清理不必重查，也不会把结构性字段当成死代码删除。
 
-代价是三处待决策项继续以告警形式存在：旧数据迁移链路的存废需要产品判断，`timeoutMs` 形参的取舍取决于是否补实现，前者未定时迁移相关代码不能删。
+代价是这类告警会持续出现在检查面板里，新成员需读本文才能判断哪些可删。
