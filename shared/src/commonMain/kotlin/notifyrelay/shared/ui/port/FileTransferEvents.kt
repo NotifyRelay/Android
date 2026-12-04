@@ -77,6 +77,24 @@ object FileTransferEvents {
         )
     }
 
+    /** 通知正文：先写方向与对端，再写状态。 */
+    fun describe(
+        item: TransferItem,
+        completedSuffix: String = "",
+    ): String {
+        val peer =
+            when (item.direction) {
+                TransferDirection.OUTBOUND -> "发送给 " + item.peerName
+                TransferDirection.INBOUND -> "接收自 " + item.peerName
+            }
+        return when (item.state) {
+            TransferState.PENDING -> peer + " 等待确认"
+            TransferState.RUNNING -> peer + " 传输中"
+            TransferState.COMPLETED -> peer + " 已完成" + completedSuffix
+            TransferState.FAILED -> peer + " 失败：" + (item.errorCode ?: "未知")
+        }
+    }
+
     /** 分享来源类型到 core 的 kind 字段。 */
     fun coreKindOf(kind: ShareKind): String =
         when (kind) {
