@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.scrcpy.model.ScrcpyOptions
 import notifyrelay.domain.feature.scrcpy.model.ScrcpyPresets
-import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.MiuixSpinnerOption
 import notifyrelay.shared.ui.common.MiuixSpinnerPreference
@@ -37,9 +36,9 @@ import notifyrelay.shared.ui.common.theme.UiSpacing
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.port.LocalScrcpySessionPort
 import notifyrelay.shared.ui.port.LocalToastPort
-import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
 import notifyrelay.shared.ui.screen.ScrcpySessionHolder
 import notifyrelay.shared.ui.screen.ScrcpySettingsHost
+import notifyrelay.shared.ui.screen.rememberScrcpyDeviceSettings
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -88,9 +87,9 @@ fun ScrcpyAdvancedPage() {
     val focusManager = LocalFocusManager.current
 
     ScrcpySettingsHost(title = "高级参数", onBack = { navigator.pop() }) { settingsPort ->
-        val selectedDevice by GlobalSelectedDeviceHolder.current()
-        val deviceUuid = selectedDevice?.uuid
-        var settings by remember(deviceUuid, settingsPort) { mutableStateOf(settingsPort.load(deviceUuid)) }
+        val deviceSettings = rememberScrcpyDeviceSettings(settingsPort)
+        val deviceUuid = deviceSettings.deviceUuid
+        val settings = deviceSettings.settings
         val sessionStarted = ScrcpySessionHolder.running
 
         var videoEncoderOptions by remember { mutableStateOf(emptyList<String>()) }
@@ -99,10 +98,7 @@ fun ScrcpyAdvancedPage() {
         var videoEncoderTypeMap by remember { mutableStateOf(emptyMap<String, String>()) }
         var audioEncoderTypeMap by remember { mutableStateOf(emptyMap<String, String>()) }
 
-        fun update(next: ScrcpySettings) {
-            settings = next
-            settingsPort.save(deviceUuid, next)
-        }
+        val update = deviceSettings.update
 
         val cameraIdState = rememberAppTextFieldState(settings.cameraId) { update(settings.copy(cameraId = it)) }
         val cameraSizeCustomState = rememberAppTextFieldState(settings.cameraSizeCustom) { update(settings.copy(cameraSizeCustom = it)) }
