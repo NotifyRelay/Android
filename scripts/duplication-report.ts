@@ -225,6 +225,35 @@ export function isTestSourcePath(path: string): boolean {
   return /(^|\/)tests?\//i.test(path) || /tests?\.(rs|kt|ts)$/i.test(path) || /(^|\/)(androidTest|jvmTest|commonTest)\//i.test(path)
 }
 
+/**
+ * 判断某个源码行是否落在 Rust 的内联测试模块内。
+ *
+ * Rust 的测试常与实现同文件，靠 `#[cfg(test)] mod tests` 分隔；只看路径会把整份
+ * 文件误判成生产代码，使测试函数之间因共享构造而相似的片段进入生产层。
+ * 从行往前找最近的 `mod tests` 与其 `cfg(test)` 属性即可判定所在模块。
+ *
+ * @param lines - 源码行。
+ * @param line - 1 基行号。
+ * @returns 该行位于内联测试模块内时为 true。
+ */
+function isInsideRustTestModule(
+    lines: readonly string[],
+    line: number,
+): boolean {
+    for (let i = Math.min(line, lines.length) - 1; i >= 0; i--) {
+        const text = (lines[i] ?? '').trim()
+        if (!/^mod\s+tests?\b/.test(text)) continue
+        // 往上跳过属性与空行，确认这个 mod 由 cfg(test) 标注。
+        for (let j = i - 1; j >= 0; j--) {
+            const above = (lines[j] ?? '').trim()
+            if (above === '' || above.startsWith('//')) continue
+            return above === '#[cfg(test)]'
+        }
+        return false
+    }
+    return false
+}
+
 /** 判断两侧是否是同一份源码的 androidMain 与 jvmMain 实现。 */
 function isPlatformMirror(a: string, b: string): boolean {
   const platform = /\.(android|jvm)\.(kt|ts)$/
@@ -333,7 +362,11 @@ export function mergeIntoBlocks(clones: readonly Clone[]): Block[] {
         clones: item.clones,
         importOnly,
         submodule: isSubmodulePath(item.fileA) || isSubmodulePath(item.fileB),
-        test: isTestSourcePath(item.fileA) || isTestSourcePath(item.fileB),
+        test:
+          isTestSourcePath(item.fileA) ||
+          isTestSourcePath(item.fileB) ||
+          isInsideRustTestModule(sourceText(item.fileA).split(/\r?\n/), linesA[0]) &&
+          isInsideRustTestModule(sourceText(item.fileB).split(/\r?\n/), linesB[0]),
         mirror: isPlatformMirror(item.fileA, item.fileB),
         firstLine: text.slice(0, 4).join(' ').slice(0, 100),
         declarationA: declarationAt(item.fileA, linesA[0]),
@@ -456,9 +489,28 @@ export function layerOfClone(clone: Clone): string {
     b,
     importOnly: isImportOnlyClone(clone),
     submodule: isSubmodulePath(a) || isSubmodulePath(b),
-    test: isTestSourcePath(a) || isTestSourcePath(b),
+    test: isTestSourcePath(a) || isTestSourcePath(b) || isCloneInsideRustTestModule(clone),
     mirror: isPlatformMirror(a, b),
   })
+}
+
+/**
+ * 判断一条克隆是否整体落在 Rust 的内联测试模块内。
+ *
+ * 两侧都在测试模块内才算：一侧是测试、另一侧是实现时，重复仍可能意味着测试与
+ * 生产逻辑共享了同一段构造，需要人工看。
+ *
+ * @param clone - 一段克隆。
+ * @returns 两侧都在 `#[cfg(test)] mod tests` 内时为 true。
+ */
+function isCloneInsideRustTestModule(clone: Clone): boolean {
+  if (clone.format !== 'rust') return false
+  const side = (part: Clone['duplicationA']): boolean => {
+    const path = relative(root, part.sourceId).split('\\').join('/')
+    const lines = sourceText(path).split(/\r?\n/)
+    return isInsideRustTestModule(lines, part.start.line)
+  }
+  return side(clone.duplicationA) && side(clone.duplicationB)
 }
 
 /**
