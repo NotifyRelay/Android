@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.notification.superisland.data
+package com.xzyht.notifyrelay.feature.notification.superisland.formatter
 
 import android.app.Notification
 import android.app.PendingIntent

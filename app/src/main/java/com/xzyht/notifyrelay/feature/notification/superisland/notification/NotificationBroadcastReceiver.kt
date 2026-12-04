@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.notification.superisland.receiver
+package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
 import android.content.BroadcastReceiver
 import android.content.Context

@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import com.xzyht.notifyrelay.feature.notification.superisland.data.SuperIslandStructuredDataHelper
+import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
 
 class MediaProjectionForegroundService : Service() {
     private var foregroundStarted = false

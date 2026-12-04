@@ -1,7 +1,9 @@
-package com.xzyht.notifyrelay.feature.media
+package com.xzyht.notifyrelay.feature.media.session
 
 import android.content.Context
 import android.os.Handler
+import com.xzyht.notifyrelay.feature.media.sample.MediaStateApplier
+import com.xzyht.notifyrelay.feature.media.sample.toMediaProgress
 import github.xzynine.superislandui.model.component.MediaSessionData
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.device.model.DeviceInfo

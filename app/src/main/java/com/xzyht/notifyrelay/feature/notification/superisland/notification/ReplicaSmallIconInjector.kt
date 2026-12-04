@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.createBitmap
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
-import com.xzyht.notifyrelay.feature.notification.superisland.data.SuperIslandStructuredDataHelper
+import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
 import github.xzynine.superislandui.parse.AComponent
 import github.xzynine.superislandui.parse.BComponent
 import github.xzynine.superislandui.parse.BSameWidthDigitInfo

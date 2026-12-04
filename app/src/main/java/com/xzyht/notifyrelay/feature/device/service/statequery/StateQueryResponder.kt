@@ -2,7 +2,7 @@ package com.xzyht.notifyrelay.feature.device.service.statequery
 
 import android.content.Context
 import android.graphics.Bitmap
-import com.xzyht.notifyrelay.feature.media.PlaybackStatePosition
+import com.xzyht.notifyrelay.feature.media.sample.PlaybackStatePosition
 import com.xzyht.notifyrelay.feature.media.service.MediaSessionMonitorService
 import com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService
 import com.xzyht.notifyrelay.nativecore.NativeCore

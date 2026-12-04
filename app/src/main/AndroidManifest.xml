@@ -132,7 +132,7 @@
 
         <!-- 超级岛通知广播接收器，用于处理通知删除事件 -->
         <receiver
-            android:name=".feature.notification.superisland.receiver.NotificationBroadcastReceiver"
+            android:name=".feature.notification.superisland.notification.NotificationBroadcastReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.xzyht.notifyrelay.ACTION_CLOSE_NOTIFICATION" />

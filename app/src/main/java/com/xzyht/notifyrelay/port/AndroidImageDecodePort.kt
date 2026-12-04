@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import com.xzyht.notifyrelay.feature.notification.superisland.image.SuperIslandImageStore
+import com.xzyht.notifyrelay.feature.notification.superisland.cache.SuperIslandImageStore
 import com.xzyht.notifyrelay.ui.pages.superisland.SuperIslandImageCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

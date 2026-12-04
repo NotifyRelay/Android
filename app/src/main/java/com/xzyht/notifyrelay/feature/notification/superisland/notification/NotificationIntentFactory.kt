@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.notification.superisland.intent
+package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingWindowManager
-import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator
-import com.xzyht.notifyrelay.feature.notification.superisland.receiver.NotificationBroadcastReceiver
 import notifyrelay.domain.feature.notification.superisland.contract.SuperIslandActions
 
 /**

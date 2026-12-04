@@ -2,9 +2,9 @@ package com.xzyht.notifyrelay.port
 
 import android.content.Context
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
-import com.xzyht.notifyrelay.feature.media.MediaControlUtil
-import com.xzyht.notifyrelay.feature.media.RemoteMediaSessionManager
-import com.xzyht.notifyrelay.feature.media.toSnapshot
+import com.xzyht.notifyrelay.feature.media.sample.toSnapshot
+import com.xzyht.notifyrelay.feature.media.session.MediaControlUtil
+import com.xzyht.notifyrelay.feature.media.session.RemoteMediaSessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +14,7 @@ import notifyrelay.domain.feature.media.MediaControlPort
 import notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import notifyrelay.domain.feature.media.MediaSessionSnapshot
 
-/** 以 [com.xzyht.notifyrelay.feature.media.RemoteMediaSessionManager] 与 [com.xzyht.notifyrelay.feature.media.MediaControlUtil] 实现 [MediaControlPort]。 */
+/** 以 [RemoteMediaSessionManager] 与 [MediaControlUtil] 实现 [MediaControlPort]。 */
 class AndroidMediaControlPort(
     private val context: Context,
 ) : MediaControlPort {

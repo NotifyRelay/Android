@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.media
+package com.xzyht.notifyrelay.feature.media.sample
 
 /**
  * 媒体采样去重键。

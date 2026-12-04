@@ -7,8 +7,8 @@ import com.xzyht.notifyrelay.feature.appslist.sync.IconSyncManager
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardProcessor
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
 import com.xzyht.notifyrelay.feature.device.service.audio.AudioRelayController
-import com.xzyht.notifyrelay.feature.media.MediaControlUtil
-import com.xzyht.notifyrelay.feature.media.RemoteMediaSessionManager
+import com.xzyht.notifyrelay.feature.media.session.MediaControlUtil
+import com.xzyht.notifyrelay.feature.media.session.RemoteMediaSessionManager
 import com.xzyht.notifyrelay.nativecore.device.service.callback.DataMessagePort
 import com.xzyht.notifyrelay.nativecore.device.service.callback.DeviceCallbackHost
 import com.xzyht.notifyrelay.sync.notification.NotificationProcessor

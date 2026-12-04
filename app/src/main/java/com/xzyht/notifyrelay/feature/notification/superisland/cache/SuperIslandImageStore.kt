@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.notification.superisland.image
+package com.xzyht.notifyrelay.feature.notification.superisland.cache
 
 import android.content.Context
 import android.database.sqlite.SQLiteException
@@ -19,6 +19,7 @@ import notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.data.database.repository.DatabaseRepository
 import java.io.File
+import kotlin.collections.iterator
 
 /**
  * 超级岛图片去重存储（数据库绑定）。

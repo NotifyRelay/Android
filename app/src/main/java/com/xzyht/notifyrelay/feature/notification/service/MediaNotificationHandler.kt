@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 import android.media.session.PlaybackState
 import android.service.notification.StatusBarNotification
 import android.util.Base64
-import com.xzyht.notifyrelay.feature.media.PlaybackStatePosition
+import com.xzyht.notifyrelay.feature.media.sample.PlaybackStatePosition
 import com.xzyht.notifyrelay.feature.media.service.MediaSessionMonitorService
 import com.xzyht.notifyrelay.feature.notification.superisland.media.MediaCapsulePresenter
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager

@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.media
+package com.xzyht.notifyrelay.feature.media.sample
 
 import android.media.session.PlaybackState
 import android.os.SystemClock

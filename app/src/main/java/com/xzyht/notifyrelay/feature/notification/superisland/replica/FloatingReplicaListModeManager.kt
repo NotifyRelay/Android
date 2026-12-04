@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.notification.superisland.list
+package com.xzyht.notifyrelay.feature.notification.superisland.replica
 
 import android.app.NotificationManager
 import android.content.Context
@@ -7,8 +7,6 @@ import com.xzyht.notifyrelay.feature.notification.service.ListenerForegroundCont
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingWindowManager
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
 import com.xzyht.notifyrelay.feature.notification.superisland.pipeline.SuperIslandDisplayPipeline
-import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
-import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

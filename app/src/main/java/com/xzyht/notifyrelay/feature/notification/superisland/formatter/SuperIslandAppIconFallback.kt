@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.notification.superisland.data
+package com.xzyht.notifyrelay.feature.notification.superisland.formatter
 
 import github.xzynine.superislandui.support.toOrgJsonString
 import kotlinx.serialization.json.Json

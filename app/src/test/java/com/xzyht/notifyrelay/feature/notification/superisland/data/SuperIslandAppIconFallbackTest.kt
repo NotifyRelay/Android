@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.data
 
+import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandAppIconFallback
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject

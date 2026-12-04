@@ -1,4 +1,4 @@
-package com.xzyht.notifyrelay.feature.media
+package com.xzyht.notifyrelay.feature.media.session
 
 import android.media.session.PlaybackState
 import com.xzyht.notifyrelay.feature.media.service.MediaSessionMonitorService

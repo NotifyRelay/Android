@@ -1,8 +1,11 @@
-package com.xzyht.notifyrelay.feature.media
+package com.xzyht.notifyrelay.feature.media.session
 
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import com.xzyht.notifyrelay.feature.media.sample.MediaStateApplier
+import com.xzyht.notifyrelay.feature.media.sample.toMediaProgress
+import com.xzyht.notifyrelay.feature.media.sample.toSnapshot
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
 import com.xzyht.notifyrelay.nativecore.NativeCore
