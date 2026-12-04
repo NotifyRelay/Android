@@ -1,14 +1,19 @@
 package notifyrelay.overlay.api
 
-/** 键盘状态快照：按下的虚拟键码集合 + 三个切换键的锁定状态。 */
+/**
+ * 键盘状态快照：按下的物理键位集合 + 三个切换键的锁定状态。
+ *
+ * 键位标识为物理键位名（如 `A`、`Digit1`、`ShiftLeft`），与键盘布局无关；
+ * 未识别的键以 `unknown:<码>` 形式给出。
+ */
 data class KeyboardStateSnapshot(
-    /** 当前按下的虚拟键码。 */
-    val pressedKeys: List<Int> = emptyList(),
-    /** Caps Lock（0x14）是否锁定。 */
+    /** 当前按下的键位标识。 */
+    val pressedKeys: List<String> = emptyList(),
+    /** Caps Lock 是否锁定。 */
     val capsLockToggled: Boolean = false,
-    /** Num Lock（0x90）是否锁定。 */
+    /** Num Lock 是否锁定。 */
     val numLockToggled: Boolean = false,
-    /** Scroll Lock（0x91）是否锁定。 */
+    /** Scroll Lock 是否锁定。 */
     val scrollLockToggled: Boolean = false,
 ) {
     companion object {
@@ -29,9 +34,9 @@ data class KeyMapping(
     /** 规则名，设置页展示。 */
     val name: String,
     /** 触发的源键集合（全部按下即命中）。 */
-    val sourceKeys: List<Int>,
-    /** 映射到的目标键码。 */
-    val targetKey: Int,
+    val sourceKeys: List<String>,
+    /** 映射到的目标键。 */
+    val targetKey: String,
     /** 自定义显示文案；为空时用目标键名。 */
     val displayText: String = "",
     /** 是否启用。 */
@@ -41,7 +46,7 @@ data class KeyMapping(
 /**
  * 键盘监控数据源。
  *
- * 实现侧经 `SetWindowsHookEx(WH_KEYBOARD_LL)` 安装全局低级键盘钩子；
+ * 实现侧经全局低级键盘钩子（`SetWindowsHookEx(WH_KEYBOARD_LL)`）采集按键；
  * 钩子回调运行在安装钩子的线程，实现须避免在回调内做重活。
  */
 interface KeyboardSource {
@@ -73,62 +78,54 @@ interface KeyboardSource {
     fun observeMappingHint(listener: (String) -> Unit): AutoCloseable
 
     companion object {
-        /** 虚拟键码到展示名的映射；未知键返回十六进制形式。 */
-        fun keyName(vkCode: Int): String =
-            when (vkCode) {
-                0x08 -> "Backspace"
-                0x09 -> "Tab"
-                0x0D -> "Enter"
-                0x10 -> "Shift"
-                0x11 -> "Ctrl"
-                0x12 -> "Alt"
-                0x13 -> "Pause"
-                0x14 -> "Caps"
-                0x1B -> "Esc"
-                0x20 -> "Space"
-                0x21 -> "PgUp"
-                0x22 -> "PgDn"
-                0x23 -> "End"
-                0x24 -> "Home"
-                0x25 -> "←"
-                0x26 -> "↑"
-                0x27 -> "→"
-                0x28 -> "↓"
-                0x2C -> "PrtSc"
-                0x2D -> "Insert"
-                0x2E -> "Delete"
-                0x5B -> "LWin"
-                0x5C -> "RWin"
-                0x5D -> "Menu"
-                0x90 -> "NumLk"
-                0x91 -> "ScrLk"
-                in 0x30..0x39 -> vkCode.toChar().toString()
-                in 0x41..0x5A -> vkCode.toChar().toString()
-                in 0x60..0x69 -> "Num" + (vkCode - 0x60)
-                0x6A -> "Num*"
-                0x6B -> "Num+"
-                0x6D -> "Num-"
-                0x6E -> "Num."
-                0x6F -> "Num/"
-                in 0x70..0x87 -> "F" + (vkCode - 0x6F)
-                0xA0 -> "LShift"
-                0xA1 -> "RShift"
-                0xA2 -> "LCtrl"
-                0xA3 -> "RCtrl"
-                0xA4 -> "LAlt"
-                0xA5 -> "RAlt"
-                0xBA -> ";"
-                0xBB -> "="
-                0xBC -> ","
-                0xBD -> "-"
-                0xBE -> "."
-                0xBF -> "/"
-                0xC0 -> "`"
-                0xDB -> "["
-                0xDC -> "\\"
-                0xDD -> "]"
-                0xDE -> "'"
-                else -> "0x" + vkCode.toString(16).uppercase()
+        /** 物理键位标识到展示名的映射；未知键返回其标识本身。 */
+        fun keyName(key: String): String =
+            when (key) {
+                "Enter" -> "Enter"
+                "Space" -> "Space"
+                "Backspace" -> "Backspace"
+                "Tab" -> "Tab"
+                "Escape" -> "Esc"
+                "CapsLock" -> "Caps"
+                "ShiftLeft", "ShiftRight" -> "Shift"
+                "ControlLeft", "ControlRight" -> "Ctrl"
+                "AltLeft", "AltRight" -> "Alt"
+                "MetaLeft", "MetaRight" -> "Win"
+                "Menu" -> "Menu"
+                "PrintScreen" -> "PrtSc"
+                "Insert" -> "Insert"
+                "Delete" -> "Delete"
+                "NumLock" -> "NumLk"
+                "ScrollLock" -> "ScrLk"
+                "PageUp" -> "PgUp"
+                "PageDown" -> "PgDn"
+                "Home" -> "Home"
+                "End" -> "End"
+                "ArrowUp" -> "↑"
+                "ArrowDown" -> "↓"
+                "ArrowLeft" -> "←"
+                "ArrowRight" -> "→"
+                "Backtick" -> "`"
+                "Semicolon" -> ";"
+                "Equal" -> "="
+                "Comma" -> ","
+                "Minus" -> "-"
+                "Period" -> "."
+                "Slash" -> "/"
+                "BracketLeft" -> "["
+                "Backslash" -> "\\"
+                "BracketRight" -> "]"
+                "Quote" -> "'"
+                else ->
+                    when {
+                        key.length == 1 && key[0].isLetter() -> key
+                        key.startsWith("Digit") && key.length == 6 -> key.substring(5)
+                        key.startsWith("F") &&
+                            key.length in 2..3 &&
+                            key.substring(1).all { it.isDigit() } -> key
+                        key.startsWith("Numpad") -> "Num" + key.substring(6)
+                        else -> key
+                    }
             }
     }
 }

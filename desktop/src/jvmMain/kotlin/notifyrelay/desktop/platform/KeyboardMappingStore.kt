@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import notifyrelay.base.log.Logger
@@ -49,13 +48,13 @@ internal object KeyboardMappingStore {
                 val obj = element as? JsonObject ?: return@mapNotNull null
                 val sourceKeys =
                     (obj["sourceKeys"] as? JsonArray)
-                        ?.mapNotNull { runCatching { it.jsonPrimitive.int }.getOrNull() }
+                        ?.mapNotNull { runCatching { it.jsonPrimitive.content }.getOrNull() }
                         .orEmpty()
                 KeyMapping(
                     id = obj.stringOrEmpty("id"),
                     name = obj.stringOrEmpty("name"),
                     sourceKeys = sourceKeys,
-                    targetKey = runCatching { obj["targetKey"]?.jsonPrimitive?.int }.getOrNull() ?: 0,
+                    targetKey = obj.stringOrEmpty("targetKey"),
                     displayText = obj.stringOrEmpty("displayText"),
                     enabled = obj["enabled"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: true,
                 )

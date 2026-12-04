@@ -470,13 +470,14 @@ private fun KeyMappingPreferences(features: DesktopOverlayFeatures?) {
                     source.observeKeyboard { snapshot ->
                         val keys = snapshot.pressedKeys.toSet()
                         if (keys.isNotEmpty()) {
+                            val sorted = keys.sorted()
                             val updated =
                                 mappings +
                                     KeyMapping(
                                         id = "mapping_" + System.currentTimeMillis(),
-                                        name = keys.sorted().joinToString("+") { KeyboardSource.keyName(it) },
-                                        sourceKeys = keys.sorted(),
-                                        targetKey = keys.sorted().last(),
+                                        name = sorted.joinToString("+") { KeyboardSource.keyName(it) },
+                                        sourceKeys = sorted,
+                                        targetKey = sorted.last(),
                                     )
                             mappings = updated
                             source.setMappings(updated)

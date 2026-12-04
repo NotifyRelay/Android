@@ -248,28 +248,28 @@ internal object WinBridgeNative {
     // ===== 键盘钩子 =====
 
     /**
-     * 启动全局低级键盘钩子。
+     * 启动全局键盘监听。
      *
-     * 原生侧的钩子回调只入队，事件在原生侧的独立交付线程上送达本回调，
+     * 原生侧的事件回调只入队，事件在原生侧的独立交付线程上送达本回调，
      * 系统输入路径上不经过平台线程。
      *
-     * @param onKey 按键事件回调（按下与抬起）
+     * @param onKey 按键事件回调（按下与抬起），参数为物理键位标识
      * @return 是否成功启动
      */
-    fun startKeyboardHook(onKey: (vkCode: Int, isDown: Boolean) -> Unit): Boolean {
+    fun startKeyboardHook(onKey: (key: String, isDown: Boolean) -> Unit): Boolean {
         val lib = bridge ?: return false
         return runCatching {
             lib.startKeyboardHook(
                 object : KeyEventSink {
                     override fun onKey(
-                        vkCode: UInt,
+                        key: String,
                         isDown: Boolean,
                     ) {
-                        onKey(vkCode.toInt(), isDown)
+                        onKey(key, isDown)
                     }
                 },
             )
-        }.onFailure { Logger.w(TAG, "启动键盘钩子失败", it) }
+        }.onFailure { Logger.w(TAG, "启动键盘监听失败", it) }
             .isSuccess
     }
 
@@ -283,22 +283,22 @@ internal object WinBridgeNative {
     /**
      * 取按键的当前锁定状态（切换键）。
      *
-     * @param vkCode 虚拟键码
+     * @param key 物理键位标识
      * @return 该键是否处于锁定状态
      */
-    fun isKeyToggled(vkCode: Int): Boolean {
+    fun isKeyToggled(key: String): Boolean {
         val lib = bridge ?: return false
-        return runCatching { lib.isKeyToggled(vkCode.toUInt()) }.getOrDefault(false)
+        return runCatching { lib.isKeyToggled(key) }.getOrDefault(false)
     }
 
     /**
      * 取按键的当前物理按下状态（全局异步真值）。
      *
-     * @param vkCode 虚拟键码
+     * @param key 物理键位标识
      * @return 该键当前是否被按下
      */
-    fun isKeyAsyncDown(vkCode: Int): Boolean {
+    fun isKeyAsyncDown(key: String): Boolean {
         val lib = bridge ?: return false
-        return runCatching { lib.isKeyAsyncDown(vkCode.toUInt()) }.getOrDefault(false)
+        return runCatching { lib.isKeyAsyncDown(key) }.getOrDefault(false)
     }
 }

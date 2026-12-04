@@ -8,4 +8,4 @@
 | `ClockConfig.kt` | `ClockConfig`、`ClockSource` | 时间浮窗配置与数据源契约；实现侧纯 JVM（`java.time`），不使用 JNA |
 | `Balance.kt` | `BalanceHistoryItem`、`BalanceSnapshot`、`BalanceSource` | 余额数据源契约：快照与历史查询、启停轮询、立即查询、清空历史、订阅变更 |
 | `Battery.kt` | `BatteryDevice`、`BatterySource` | 电池设备快照与枚举数据源契约（可用性、快照、启停、立即刷新、设备名覆盖、订阅） |
-| `Keyboard.kt` | `KeyboardStateSnapshot`、`KeyMapping`、`KeyboardSource` | 键盘状态与映射规则，以及键盘数据源契约（安装/卸载钩子、映射读写、状态与提示订阅）；`KeyboardSource.keyName` 提供虚拟键码到展示名的映射 |
+| `Keyboard.kt` | `KeyboardStateSnapshot`、`KeyMapping`、`KeyboardSource` | 键盘状态与映射规则，以及键盘数据源契约（安装/卸载监听、映射读写、状态与提示订阅）；键标识为物理键位名（`A`、`Digit1`、`ShiftLeft`），`KeyboardSource.keyName` 给出展示名 |

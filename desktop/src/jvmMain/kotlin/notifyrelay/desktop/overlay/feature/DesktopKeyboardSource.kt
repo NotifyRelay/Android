@@ -18,9 +18,8 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * 键盘监控数据源。
  *
- * 全局低级键盘钩子由子模块 `desktop/winbridge` 安装：钩子回调只把事件入队，
- * 事件在原生侧的独立交付线程上送达本类，故系统输入路径不经过平台线程，
- * 应用卡顿不会拖慢系统键盘输入。
+ * 全局键盘监听由子模块 `desktop/winbridge` 安装：事件在原生侧的独立交付线程上
+ * 送达本类，故系统输入路径不经过平台线程，应用卡顿不会拖慢系统键盘输入。
  *
  * 平台侧只持有状态与映射判定：按键状态、切换键锁定状态与映射命中提示。
  */
@@ -34,21 +33,21 @@ class DesktopKeyboardSource(
         /** 修饰键自愈轮询间隔（毫秒）。 */
         const val MODIFIER_POLL_MS = 50L
 
-        /** 切换键虚拟键码：Caps Lock / Num Lock / Scroll Lock。 */
-        val TOGGLE_KEYS = intArrayOf(0x14, 0x90, 0x91)
+        /** 切换键的键位标识：Caps Lock / Num Lock / Scroll Lock。 */
+        val TOGGLE_KEYS = listOf("CapsLock", "NumLock", "ScrollLock")
 
-        /** 修饰键虚拟键码：Shift / Ctrl / Alt；钩子漏掉边沿时按实时状态补偿。 */
-        val MODIFIER_KEYS = intArrayOf(0x10, 0x11, 0x12)
+        /** 修饰键的键位标识：Shift / Ctrl / Alt；事件漏掉边沿时按实时状态补偿。 */
+        val MODIFIER_KEYS = listOf("ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight")
     }
 
-    /** 按键状态：虚拟键码 → 是否按下。 */
-    private val keyStates = ConcurrentHashMap<Int, Boolean>()
+    /** 按键状态：键位标识 → 是否按下。 */
+    private val keyStates = ConcurrentHashMap<String, Boolean>()
 
-    /** 切换键状态：虚拟键码 → 是否锁定。 */
-    private val toggleStates = ConcurrentHashMap<Int, Boolean>()
+    /** 切换键状态：键位标识 → 是否锁定。 */
+    private val toggleStates = ConcurrentHashMap<String, Boolean>()
 
     /** 映射命中状态：映射 id → 已按下的源键集合。 */
-    private val mappingStates = ConcurrentHashMap<String, MutableSet<Int>>()
+    private val mappingStates = ConcurrentHashMap<String, MutableSet<String>>()
 
     /** 已触发的映射 id，避免长按期间重复提示。 */
     private val triggeredMappings = ConcurrentHashMap.newKeySet<String>()
@@ -74,20 +73,20 @@ class DesktopKeyboardSource(
     override fun state(): KeyboardStateSnapshot {
         val pressed =
             buildList {
-                // 修饰键以全局异步真值为准：钩子漏掉按下/抬起边沿时也能在下次快照自愈
-                MODIFIER_KEYS.forEach { vk ->
-                    val down = WinBridgeNative.isKeyAsyncDown(vk) || (keyStates[vk] == true)
-                    if (down) add(vk)
+                // 修饰键以全局异步真值为准：事件漏掉按下/抬起边沿时也能在下次快照自愈
+                MODIFIER_KEYS.forEach { key ->
+                    val down = WinBridgeNative.isKeyAsyncDown(key) || (keyStates[key] == true)
+                    if (down) add(key)
                 }
-                keyStates.forEach { (vk, down) ->
-                    if (down && vk !in MODIFIER_KEYS) add(vk)
+                keyStates.forEach { (key, down) ->
+                    if (down && key !in MODIFIER_KEYS) add(key)
                 }
             }.distinct()
         return KeyboardStateSnapshot(
             pressedKeys = pressed,
-            capsLockToggled = toggleStates[0x14] ?: false,
-            numLockToggled = toggleStates[0x90] ?: false,
-            scrollLockToggled = toggleStates[0x91] ?: false,
+            capsLockToggled = toggleStates["CapsLock"] ?: false,
+            numLockToggled = toggleStates["NumLock"] ?: false,
+            scrollLockToggled = toggleStates["ScrollLock"] ?: false,
         )
     }
 
@@ -99,31 +98,31 @@ class DesktopKeyboardSource(
         Logger.d(TAG, "映射规则已更新，共 " + mappings.count { it.enabled } + " 条启用")
     }
 
-    /** 安装钩子；已安装时幂等。 */
+    /** 安装监听；已安装时幂等。 */
     override fun install() {
         if (!available) {
-            Logger.w(TAG, "原生库不可用，跳过键盘钩子安装")
+            Logger.w(TAG, "原生库不可用，跳过键盘监听安装")
             return
         }
         if (!running.compareAndSet(false, true)) return
 
         // 安装前先读取切换键初始锁定状态，避免首次提示前状态为空
-        TOGGLE_KEYS.forEach { vk ->
-            toggleStates[vk] = WinBridgeNative.isKeyToggled(vk)
+        TOGGLE_KEYS.forEach { key ->
+            toggleStates[key] = WinBridgeNative.isKeyToggled(key)
         }
 
         val started =
-            WinBridgeNative.startKeyboardHook { vkCode, isDown ->
-                onKeyEvent(vkCode, isDown)
+            WinBridgeNative.startKeyboardHook { key, isDown ->
+                onKeyEvent(key, isDown)
             }
         if (!started) {
-            Logger.w(TAG, "键盘钩子安装失败")
+            Logger.w(TAG, "键盘监听启动失败")
             running.set(false)
             return
         }
-        Logger.i(TAG, "键盘钩子已安装")
+        Logger.i(TAG, "键盘监听已启动")
 
-        // 修饰键自愈轮询：钩子漏掉抬起边沿时，靠全局异步真值在下次轮询清除
+        // 修饰键自愈轮询：事件漏掉抬起边沿时，靠全局异步真值在下次轮询清除
         scope.launch {
             while (running.get()) {
                 delay(MODIFIER_POLL_MS.milliseconds)
@@ -132,17 +131,17 @@ class DesktopKeyboardSource(
         }
     }
 
-    /** 卸载钩子；未安装时幂等。 */
+    /** 卸载监听；未安装时幂等。 */
     override fun uninstall() {
         if (!running.compareAndSet(true, false)) return
         WinBridgeNative.stopKeyboardHook()
         keyStates.clear()
         mappingStates.clear()
         triggeredMappings.clear()
-        Logger.i(TAG, "键盘钩子已卸载")
+        Logger.i(TAG, "键盘监听已停止")
     }
 
-    /** 按当前开关安装或卸载钩子；由调用方在开关或叠加层总开关变化时触发。 */
+    /** 按当前开关安装或卸载；由调用方在开关或叠加层总开关变化时触发。 */
     override fun syncState() {
         if (enabledProvider()) install() else uninstall()
     }
@@ -164,23 +163,23 @@ class DesktopKeyboardSource(
      * 运行在原生侧的交付线程上，不在系统输入路径上。
      */
     private fun onKeyEvent(
-        vkCode: Int,
+        key: String,
         isDown: Boolean,
     ) {
-        keyStates[vkCode] = isDown
+        keyStates[key] = isDown
 
         // 切换键（Caps/Num/Scroll Lock）在按下时翻转锁定状态；初值仅在安装时读取，
         // 不翻转则状态永远停留在安装时刻
-        if (isDown && vkCode in TOGGLE_KEYS) {
-            toggleStates[vkCode] = !(toggleStates[vkCode] ?: false)
+        if (isDown && key in TOGGLE_KEYS) {
+            toggleStates[key] = !(toggleStates[key] ?: false)
         }
 
         // 映射判定：源键全部按下时提示一次，任一起抬起后复位
         val mappings = mappingsProvider()
         mappings.forEach { mapping ->
             if (!mapping.enabled || mapping.sourceKeys.isEmpty()) return@forEach
-            val pressed = mappingStates.getOrPut(mapping.id) { ConcurrentHashMap.newKeySet<Int>() }
-            if (isDown) pressed.add(vkCode) else pressed.remove(vkCode)
+            val pressed = mappingStates.getOrPut(mapping.id) { ConcurrentHashMap.newKeySet<String>() }
+            if (isDown) pressed.add(key) else pressed.remove(key)
 
             val hit = pressed.containsAll(mapping.sourceKeys)
             if (hit && triggeredMappings.add(mapping.id)) {
