@@ -1,5 +1,6 @@
 package notifyrelay.shared.ui.common.filetype
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -64,15 +65,15 @@ import notifyrelay.shared.generated.resources.file_type_zig
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.theme.LocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 文件类型图标。
  *
  * 代码语言类型用带专属配色的矢量资源（`composeResources/drawable/file_type_*.xml`）；
- * 传统类别（图片、文档、表格、音视频等）用 [FileTypeGlyphData] 的路径在运行时构建单色矢量，
- * 颜色跟随主题前景色。表现与 `@deepseek-ai/dsh-client-ui-primitives` 的 `FileTypeIcon` 一致。
+ * 传统类别（图片、文档、表格、音视频等）用 [FileTypeGlyphData] 的路径在运行时构建矢量，
+ * 底形按类别取专属配色，折角与标记取白色。两类图标自带配色，用 [Image] 保留源色；
+ * 单色字形资源（三维模型）走 [Icon]，按内容色着色。表现与
+ * `@deepseek-ai/dsh-client-ui-primitives` 的 `FileTypeIcon` 一致。
  *
  * @param path 文件路径或文件名；两种路径分隔符都认。
  * @param modifier 外层修饰符。
@@ -106,11 +107,10 @@ fun FileTypeIcon(
     val colored = CODE_ICON_RESOURCES[type]
     val monochrome = MONOCHROME_ICON_RESOURCES[type]
     if (colored != null) {
-        Icon(
+        Image(
             painter = painterResource(colored),
             contentDescription = null,
             modifier = modifier.size(iconSize),
-            tint = Color.Unspecified,
         )
     } else if (monochrome != null) {
         Icon(
@@ -120,7 +120,7 @@ fun FileTypeIcon(
         )
     } else {
         val vector = traditionalVector(type)
-        Icon(
+        Image(
             imageVector = vector,
             contentDescription = null,
             modifier = modifier.size(iconSize),
@@ -131,10 +131,9 @@ fun FileTypeIcon(
 /** 传统类别在运行时构建的矢量：底形 + 折角 + 类别标记，颜色取主题。 */
 @Composable
 private fun traditionalVector(type: String): ImageVector {
-    val foreground = LocalContentColor.current
-    val muted = MiuixTheme.colorScheme.onSurfaceSecondary
+    val foreground = CATEGORY_COLORS[type] ?: CATEGORY_COLORS.getValue(FileTypeResolver.OTHER)
     val glyph = FileTypeGlyphData.GLYPHS[type] ?: FileTypeGlyphData.GLYPHS.getValue(FileTypeResolver.OTHER)
-    return remember(type, foreground, muted) { buildTraditionalVector(glyph, foreground, muted) }
+    return remember(type, foreground) { buildTraditionalVector(glyph, foreground, GLYPH_ON_COLOR) }
 }
 
 /** 28×28 视口的传统字形。 */
@@ -165,8 +164,30 @@ private fun buildTraditionalVector(
             }
         }.build()
 
-/** 折角在底形上的不透明度，与原实现的 `fillOpacity=".7"` 一致。 */
+/** 标记与折角使用的前景色，与上游白色文档图形一致。 */
+private val GLYPH_ON_COLOR: Color = Color.White
+
+/** 折角在底形上的不透明度，与上游 `fillOpacity=".7"` 一致。 */
 private const val FOLD_ALPHA = 0.7f
+
+/**
+ * 传统类别的专属配色，取自上游 `FileTypeIcon.module.css` 的类别色板。
+ * 颜色属于内容而非主题装饰，因此不随 Miuix 主题变化。
+ */
+private val CATEGORY_COLORS: Map<String, Color> =
+    mapOf(
+        "code" to Color(0xFF4D6BFF),
+        "excel" to Color(0xFF30A46C),
+        "folder" to Color(0xFFFFB224),
+        "html" to Color(0xFF4D6BFF),
+        "image" to Color(0xFF8B76F6),
+        "markdown" to Color(0xFF4D6BFF),
+        "other" to Color(0xFF8C93B0),
+        "pdf" to Color(0xFFE5484D),
+        "ppt" to Color(0xFFFFA02A),
+        "video" to Color(0xFF8B76F6),
+        "word" to Color(0xFF6E8DFF),
+    )
 
 /**
  * 单色字形资源。
