@@ -14,9 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import notifyrelay.shared.ui.common.AppDropdownPreference
-import notifyrelay.shared.ui.common.GlassAppearance
-import notifyrelay.shared.ui.common.GlassTier
+import notifyrelay.shared.ui.common.glass.AppDropdownPreference
+import notifyrelay.shared.ui.common.glass.GlassAppearance
+import notifyrelay.shared.ui.common.glass.GlassTier
 import notifyrelay.shared.ui.port.LocalGlassRenderPort
 import notifyrelay.shared.ui.port.LocalPreferencePort
 import notifyrelay.shared.ui.port.LocalThemePort

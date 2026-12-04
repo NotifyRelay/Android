@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import notifyrelay.base.util.SuperIslandImageUtils
-import notifyrelay.base.util.TimestampFormatter
+import notifyrelay.base.util.image.SuperIslandImageUtils
+import notifyrelay.base.util.time.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import notifyrelay.shared.ui.pages.DeleteButton

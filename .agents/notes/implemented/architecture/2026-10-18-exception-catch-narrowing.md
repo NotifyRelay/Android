@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-异常捕获收窄到实际可恢复的具体类型，未预期缺陷记录后按边界暴露。下游兜底清单与协程处理器放置要求见[模块结构](../../../../Docs/模块结构.md#exception-handling)。
+异常捕获收窄到实际可恢复的具体类型，未预期缺陷记录后按边界暴露。下游兜底清单与协程处理器放置要求见[模块结构](../../../../Docs/机制/模块结构.md#exception-handling)。
 
 ## Alternatives considered
 

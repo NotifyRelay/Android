@@ -8,8 +8,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
-import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.data.config.ScrcpySettingsStore
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 

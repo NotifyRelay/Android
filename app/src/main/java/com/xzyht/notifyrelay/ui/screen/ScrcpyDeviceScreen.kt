@@ -5,9 +5,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import com.xzyht.notifyrelay.feature.scrcpy.AndroidScrcpySessionPort
-import com.xzyht.notifyrelay.feature.scrcpy.AndroidScrcpySettingsPort
 import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity
+import com.xzyht.notifyrelay.port.AndroidScrcpySessionPort
+import com.xzyht.notifyrelay.port.AndroidScrcpySettingsPort
 import notifyrelay.domain.feature.device.model.SelectedDeviceInfo
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyDevicePage
 import notifyrelay.shared.ui.port.LocalScrcpySessionPort

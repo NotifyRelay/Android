@@ -6,16 +6,16 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
-import com.xzyht.notifyrelay.feature.audio.AudioRelayPlayer
-import com.xzyht.notifyrelay.feature.audio.service.AudioRelayForegroundService
+import com.xzyht.notifyrelay.feature.media.audio.AudioRelayForegroundService
+import com.xzyht.notifyrelay.feature.media.audio.AudioRelayPlayer
 import com.xzyht.notifyrelay.feature.media.service.MediaProjectionForegroundService
 import com.xzyht.notifyrelay.nativecore.NativeCore
 import io.github.miuzarte.scrcpyforandroid.services.AudioForwardingService
 import notifyrelay.base.util.ToastUtils
 import notifyrelay.data.Storage
-import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.AudioRelayControlPort
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 
 /**
  * 音频中继（投送/接收）的完整生命周期控制。

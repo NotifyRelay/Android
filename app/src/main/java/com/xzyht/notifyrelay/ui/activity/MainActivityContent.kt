@@ -10,14 +10,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.xzyht.notifyrelay.sync.MessageSender
 import com.xzyht.notifyrelay.ui.common.SetupSystemBars
+import com.xzyht.notifyrelay.ui.devtools.NotificationFieldDumpPage
 import com.xzyht.notifyrelay.ui.pages.UIAbout
 import com.xzyht.notifyrelay.ui.screen.ScrcpyAdvancedScreen
 import com.xzyht.notifyrelay.ui.screen.ScrcpyDeviceScreen
 import com.xzyht.notifyrelay.ui.screen.SettingsScrcpyScreen
 import com.xzyht.notifyrelay.ui.screen.SettingsScrcpyVirtualButtonsScreen
+import notifyrelay.base.util.IntentUtils
 import notifyrelay.base.util.ThemeSettingsManager
-import notifyrelay.shared.ui.common.NotifyRelayTheme
+import notifyrelay.shared.ui.common.ScrollableTopAppBarPage
+import notifyrelay.shared.ui.common.theme.NotifyRelayTheme
+import notifyrelay.shared.ui.dialog.ShareTargetDialogHost
 import notifyrelay.shared.ui.navigation.AppNavDisplay
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.navigation.Navigator
@@ -79,7 +84,7 @@ internal fun MainActivityContent(navigator: Navigator) {
         CompositionLocalProvider(
             LocalNavigator provides navigator,
         ) {
-            notifyrelay.shared.ui.dialog.ShareTargetDialogHost(
+            ShareTargetDialogHost(
                 queryPort = devicePortsViewModel().queryPort(),
             )
             AppNavDisplay(navigator = navigator) {
@@ -92,7 +97,7 @@ internal fun MainActivityContent(navigator: Navigator) {
                                 UIChatTest(
                                     deviceManager = chatPort,
                                     onSendMessage = { input ->
-                                        com.xzyht.notifyrelay.sync.MessageSender.sendChatMessage(
+                                        MessageSender.sendChatMessage(
                                             context,
                                             input,
                                             chatPort,
@@ -117,23 +122,22 @@ internal fun MainActivityContent(navigator: Navigator) {
                     // 通知字段转储为 Android 专有页面：经本地状态在开发者选项内切换显示
                     var showDumpPage by remember { mutableStateOf(false) }
                     if (showDumpPage) {
-                        notifyrelay.shared.ui.common.ScrollableTopAppBarPage(
+                        ScrollableTopAppBarPage(
                             title = "通知字段转储",
                             onBack = { showDumpPage = false },
                         ) {
-                            com.xzyht.notifyrelay.ui.devtools
-                                .NotificationFieldDumpPage()
+                            NotificationFieldDumpPage()
                         }
                     } else {
                         SettingsDeveloperModeScreen {
                             DeveloperModeScreen(
                                 onOpenGuideBranch = { branch ->
                                     val intent =
-                                        notifyrelay.base.util.IntentUtils
+                                        IntentUtils
                                             .createIntent(context, GuideActivity::class.java)
                                     intent.putExtra("fromInternal", true)
                                     intent.putExtra("forceBranch", branch)
-                                    notifyrelay.base.util.IntentUtils
+                                    IntentUtils
                                         .startActivity(context, intent, true)
                                 },
                                 onOpenDumpPage = { showDumpPage = true },

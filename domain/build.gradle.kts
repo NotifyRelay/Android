@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
@@ -31,6 +32,9 @@ kotlin {
 
             // Paging 公共端（历史列表分页源返回类型）
             implementation(libs.androidx.paging.common)
+
+            // ScrcpySettings 等配置模型带 @SerialName 持久化键名，与存储实现分离但需要序列化注解
+            api(libs.kotlinx.serialization.json)
 
             // ImageBitmap（应用图标类型）
             implementation(libs.compose.multiplatform.ui)

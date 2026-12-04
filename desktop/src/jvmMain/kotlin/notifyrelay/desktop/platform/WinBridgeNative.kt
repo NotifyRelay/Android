@@ -55,6 +55,41 @@ internal object WinBridgeNative {
     }
 
     /**
+     * 发送一条系统 Toast 提示。
+     *
+     * 原生库不可用或系统拒绝时返回 false，调用方据此决定是否走兜底提示。
+     */
+    fun showNotification(
+        title: String,
+        text: String,
+    ): Boolean {
+        val lib = bridge ?: return false
+        return runCatching { lib.showNotification(title, text) }
+            .onFailure { Logger.w(TAG, "发送系统通知失败: " + it.message) }
+            .getOrDefault(false)
+    }
+
+    /**
+     * 发送或更新一条带进度的传输通知。
+     *
+     * tag 相同的通知由系统覆盖，不产生多条；原生库不可用或系统拒绝时返回 false。
+     */
+    fun showTransferNotification(
+        tag: String,
+        title: String,
+        text: String,
+        progress: Double?,
+        indeterminate: Boolean,
+        valueString: String,
+    ): Boolean {
+        val lib = bridge ?: return false
+        return runCatching {
+            lib.showTransferNotification(tag, title, text, progress, indeterminate, valueString)
+        }.onFailure { Logger.w(TAG, "发送传输通知失败: " + it.message) }
+            .getOrDefault(false)
+    }
+
+    /**
      * 启动系统声音采集。
      *
      * @param sink 每帧 16 位小端交错 PCM 的接收者

@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,11 +33,11 @@ import github.xzynine.superislandui.ui.common.SuperIslandExpandableCard
 import github.xzynine.superislandui.ui.common.superIslandCardColor
 import github.xzynine.superislandui.ui.smallisland.collapsedCapsuleColor
 import kotlinx.coroutines.delay
-import notifyrelay.base.util.BatteryIconConverter
+import notifyrelay.base.util.image.BatteryIconConverter
 import notifyrelay.desktop.platform.DesktopOverlaySettings
 import notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
 import notifyrelay.overlay.api.BatteryDevice
-import notifyrelay.shared.ui.common.deviceIconFontFamily
+import notifyrelay.shared.ui.common.theme.deviceIconFontFamily
 import top.yukonga.miuix.kmp.basic.Text
 import kotlin.time.Duration.Companion.milliseconds
 

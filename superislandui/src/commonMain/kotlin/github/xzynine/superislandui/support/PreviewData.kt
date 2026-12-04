@@ -18,7 +18,7 @@ import github.xzynine.superislandui.model.template.IconTextAnimIcon
 import github.xzynine.superislandui.model.template.IconTextInfo
 import github.xzynine.superislandui.model.template.PicInfo
 import github.xzynine.superislandui.model.template.TextColors
-import notifyrelay.base.util.nowMillis
+import notifyrelay.base.util.time.nowMillis
 
 object PreviewData {
     val samplePicMap =

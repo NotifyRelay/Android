@@ -4,10 +4,14 @@ import com.xzyht.notifyrelay.core.ffi.FileMeta
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferClient
 import com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListener
 import notifyrelay.base.log.Logger
+import notifyrelay.desktop.overlay.DesktopNotificationPresenter
+import notifyrelay.shared.ui.common.bytesToReadable
 import notifyrelay.shared.ui.port.FileTransferEvents
 import notifyrelay.shared.ui.port.ShareFile
 import notifyrelay.shared.ui.port.ShareKind
 import notifyrelay.shared.ui.port.SharedFileSharePort
+import notifyrelay.shared.ui.port.TransferItem
+import notifyrelay.shared.ui.port.TransferState
 import java.io.File
 
 /**
@@ -110,16 +114,27 @@ class DesktopFileSharePort :
         event: String,
         data: String,
     ) {
-        // 缺 xid 的失败进不了传输列表：至少提示一次，否则接收静默结束
+        // 缺 xid 的失败进不了传输列表：以通知提示一次，否则接收静默结束
         FileTransferEvents.unaddressedError(deviceUuid, event, data)?.let { failure ->
             Logger.w(TAG, "文件通道失败: " + failure.errorCode + " peer=" + failure.peer)
-            DesktopToastHost.show(
-                "文件接收失败：" + FileTransferEvents.errorTextOf(failure.errorCode),
-                DesktopToastHost.Duration.LONG,
+            DesktopNotificationPresenter.publish(
+                title = "文件传输失败",
+                text = "接收自 " + failure.peer + " 失败：" + FileTransferEvents.errorTextOf(failure.errorCode),
             )
             return
         }
-        FileTransferEvents.parse(deviceUuid, event, data)?.let(::upsertTransfer)
+        val parsed = FileTransferEvents.parse(deviceUuid, event, data) ?: return
+        val item = upsertTransfer(parsed)
+        // 与安卓 FileTransferService 同口径：每条事件更新同一条通知，进行中带进度条
+        val (progress, indeterminate, valueString) = progressOf(item)
+        DesktopNotificationPresenter.publishTransfer(
+            xid = item.xid,
+            title = item.fileName.ifEmpty { "文件传输" },
+            text = FileTransferEvents.describe(item),
+            progress = progress,
+            indeterminate = indeterminate,
+            valueString = valueString,
+        )
     }
 }
 
@@ -134,6 +149,20 @@ internal fun localFileOf(raw: String): File? {
     if (text.isEmpty()) return null
     if (!text.startsWith("file:", ignoreCase = true)) return File(text)
     return runCatching { File(java.net.URI(text)) }.getOrNull()
+}
+
+/**
+ * 进度三元组：(0..1 的进度、是否不确定、进度条右侧文案)。
+ *
+ * 等待确认时没有字节进度，用不确定进度；已完成的进度固定为 1；
+ * 失败按已传字节与总量的比例显示。
+ */
+internal fun progressOf(item: TransferItem): Triple<Double?, Boolean, String> {
+    if (item.state == TransferState.PENDING) return Triple(null, true, "等待确认")
+    if (item.state == TransferState.COMPLETED) return Triple(1.0, false, bytesToReadable(item.total))
+    if (item.total <= 0) return Triple(null, true, bytesToReadable(item.done))
+    val value = (item.done.toDouble() / item.total.toDouble()).coerceIn(0.0, 1.0)
+    return Triple(value, false, bytesToReadable(item.done) + " / " + bytesToReadable(item.total))
 }
 
 /** 分享项转为 core 的文件清单条目。 */

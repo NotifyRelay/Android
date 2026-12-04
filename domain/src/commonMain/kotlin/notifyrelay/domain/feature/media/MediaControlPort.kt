@@ -1,7 +1,7 @@
 package notifyrelay.domain.feature.media
 
 import kotlinx.coroutines.flow.StateFlow
-import notifyrelay.base.util.PlaybackProgress
+import notifyrelay.base.util.time.PlaybackProgress
 import notifyrelay.domain.feature.device.model.DeviceInfo
 
 /** 媒体会话信息（平台无关视图）。 */

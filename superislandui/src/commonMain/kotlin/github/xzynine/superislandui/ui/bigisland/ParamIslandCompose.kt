@@ -19,7 +19,7 @@ import github.xzynine.superislandui.model.core.ParamIsland
 import github.xzynine.superislandui.ui.common.CircularProgressCompose
 import github.xzynine.superislandui.ui.common.CommonImageCompose
 import github.xzynine.superislandui.ui.common.IslandMetrics
-import notifyrelay.base.util.ColorUtils
+import notifyrelay.base.util.text.ColorUtils
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 

@@ -16,10 +16,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import notifyrelay.base.util.TimestampFormatter
+import notifyrelay.base.util.time.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
-import notifyrelay.shared.ui.common.FileTypeIcon
-import notifyrelay.shared.ui.common.FileTypeResolver
+import notifyrelay.shared.ui.common.filetype.FileTypeIcon
+import notifyrelay.shared.ui.common.filetype.FileTypeResolver
 import notifyrelay.shared.ui.viewmodel.RemoteFilterViewModel
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults

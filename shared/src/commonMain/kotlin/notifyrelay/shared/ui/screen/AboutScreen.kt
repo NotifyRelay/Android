@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import notifyrelay.data.Storage
-import notifyrelay.shared.ui.common.rememberAppTextFieldState
+import notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
 import notifyrelay.shared.ui.port.LocalToastPort
 import notifyrelay.shared.ui.update.UpdatePlatform
 import notifyrelay.shared.ui.update.includePrereleaseEnabled

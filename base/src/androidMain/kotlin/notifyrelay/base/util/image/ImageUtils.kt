@@ -17,9 +17,9 @@ import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.ColorUtils
-import notifyrelay.base.util.DataUrlUtils
-import notifyrelay.base.util.TextUtils
+import notifyrelay.base.util.text.ColorUtils
+import notifyrelay.base.util.text.DataUrlUtils
+import notifyrelay.base.util.text.TextUtils
 import java.io.ByteArrayOutputStream
 
 /**

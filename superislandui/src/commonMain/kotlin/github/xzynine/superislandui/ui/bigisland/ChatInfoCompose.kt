@@ -19,8 +19,8 @@ import github.xzynine.superislandui.model.core.ParamV2
 import github.xzynine.superislandui.ui.common.IslandMetrics
 import github.xzynine.superislandui.ui.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.ui.common.rememberTimerText
-import notifyrelay.base.util.ColorUtils
-import notifyrelay.base.util.SuperIslandImageUtils
+import notifyrelay.base.util.image.SuperIslandImageUtils
+import notifyrelay.base.util.text.ColorUtils
 import top.yukonga.miuix.kmp.basic.Text
 
 /** 头像边长：与右侧进度按钮共用同一图位尺寸。 */

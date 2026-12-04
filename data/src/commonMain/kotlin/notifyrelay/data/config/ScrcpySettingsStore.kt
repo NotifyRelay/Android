@@ -2,6 +2,7 @@ package notifyrelay.data.config
 
 import kotlinx.serialization.json.Json
 import notifyrelay.data.Storage
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 
 /**
  * scrcpy 配置读写。
@@ -81,6 +82,8 @@ object ScrcpySettingsStore {
     /** 解析存储文本；空文本或解析失败时返回默认配置。 */
     fun decode(raw: String): ScrcpySettings {
         if (raw.isBlank()) return ScrcpySettings()
-        return runCatching { json.decodeFromString(ScrcpySettings.serializer(), raw) }.getOrDefault(ScrcpySettings())
+        return runCatching { json.decodeFromString(ScrcpySettings.serializer(), raw) }.getOrDefault(
+            ScrcpySettings(),
+        )
     }
 }

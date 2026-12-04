@@ -208,7 +208,7 @@ JVM 作为管道服务端必须自行构造放行应用容器的 DACL，沿用�
 | 点击派发 | 新增 `SceneClickRouter` | 按 `key` 派发到通知动作、媒体控制、超级岛展开 |
 | 区域收集 | [InteractiveRegions.kt](../../../../desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/InteractiveRegions.kt) | 现有机制直接复用 |
 
-JVM 侧不改动既有呈现规则与时序，也不改动 [DesktopOverlayStore.kt](../../../../desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/DesktopOverlayStore.kt) 的数据归属。叠加层当前契约见[桌面端](../../../../Docs/桌面端.md#overlay)，列内层次与时序见[叠加层模块页](../../../../Docs/模块/desktop/叠加层.md)。
+JVM 侧不改动既有呈现规则与时序，也不改动 [DesktopOverlayStore.kt](../../../../desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/DesktopOverlayStore.kt) 的数据归属。叠加层当前契约见[桌面端](../../../../Docs/机制/桌面端.md#overlay)，列内层次与时序见[叠加层模块页](../../../../Docs/模块/desktop/叠加层.md)。
 
 ### 保留
 

@@ -16,6 +16,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import notifyrelay.base.log.Logger
+import notifyrelay.base.util.text.VersionUtils
 
 /**
  * 权限辅助工具类

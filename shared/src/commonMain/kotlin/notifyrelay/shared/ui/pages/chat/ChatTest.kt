@@ -25,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.device.service.contract.DeviceChatPort
 import notifyrelay.domain.feature.notification.chat.ChatMemory
-import notifyrelay.shared.ui.common.rememberAppTextFieldState
+import notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
 import notifyrelay.shared.ui.port.LocalClipboardPort
 import notifyrelay.shared.ui.port.LocalToastPort
 import top.yukonga.miuix.kmp.basic.Button

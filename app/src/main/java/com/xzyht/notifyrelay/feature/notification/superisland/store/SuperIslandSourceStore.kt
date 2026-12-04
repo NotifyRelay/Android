@@ -7,7 +7,7 @@ import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingE
 import github.xzynine.superislandui.support.DiffSystem
 import kotlinx.coroutines.Job
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.sha256
+import notifyrelay.base.util.text.sha256
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong

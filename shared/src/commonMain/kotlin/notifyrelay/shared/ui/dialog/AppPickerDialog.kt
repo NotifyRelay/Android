@@ -29,9 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
-import notifyrelay.shared.ui.common.AppBottomSheet
-import notifyrelay.shared.ui.common.FileTypeIcon
-import notifyrelay.shared.ui.common.FileTypeResolver
+import notifyrelay.shared.ui.common.filetype.FileTypeIcon
+import notifyrelay.shared.ui.common.filetype.FileTypeResolver
+import notifyrelay.shared.ui.common.glass.AppBottomSheet
 import notifyrelay.shared.ui.viewmodel.AppPickerViewModel
 import notifyrelay.shared.ui.viewmodel.appPickerViewModel
 import top.yukonga.miuix.kmp.basic.HorizontalDivider

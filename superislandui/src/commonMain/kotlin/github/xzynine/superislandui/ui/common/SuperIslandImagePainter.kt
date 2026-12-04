@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalInspectionMode
-import notifyrelay.base.util.DataUrlUtils
+import notifyrelay.base.util.text.DataUrlUtils
 import kotlin.io.encoding.Base64
 
 /**

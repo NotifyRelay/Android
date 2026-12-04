@@ -1,6 +1,8 @@
 package notifyrelay.data.config
 
 import notifyrelay.data.Storage
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyPreferenceKeys
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 
 /**
  * 旧版逐键配置的读取与迁移。
@@ -21,7 +23,11 @@ internal object ScrcpyLegacySettings {
         return ScrcpySettings(
             videoCodec = string(ScrcpyPreferenceKeys.VIDEO_CODEC, d.videoCodec),
             videoEncoder = string(ScrcpyPreferenceKeys.VIDEO_ENCODER, d.videoEncoder),
-            videoCodecOptions = string(ScrcpyPreferenceKeys.VIDEO_CODEC_OPTION, d.videoCodecOptions),
+            videoCodecOptions =
+                string(
+                    ScrcpyPreferenceKeys.VIDEO_CODEC_OPTION,
+                    d.videoCodecOptions,
+                ),
             videoBitrate = string(ScrcpyPreferenceKeys.VIDEO_BIT_RATE_INPUT, d.videoBitrate),
             maxSize = string(ScrcpyPreferenceKeys.MAX_SIZE_INPUT, d.maxSize),
             maxFps = string(ScrcpyPreferenceKeys.MAX_FPS_INPUT, d.maxFps),
@@ -39,14 +45,30 @@ internal object ScrcpyLegacySettings {
             audioEnabled = bool(ScrcpyPreferenceKeys.AUDIO_ENABLED, d.audioEnabled),
             audioCodec = string(ScrcpyPreferenceKeys.AUDIO_CODEC, d.audioCodec),
             audioEncoder = string(ScrcpyPreferenceKeys.AUDIO_ENCODER, d.audioEncoder),
-            audioCodecOptions = string(ScrcpyPreferenceKeys.AUDIO_CODEC_OPTION, d.audioCodecOptions),
+            audioCodecOptions =
+                string(
+                    ScrcpyPreferenceKeys.AUDIO_CODEC_OPTION,
+                    d.audioCodecOptions,
+                ),
             audioBitrate = string(ScrcpyPreferenceKeys.AUDIO_BIT_RATE_INPUT, d.audioBitrate),
             audioBuffer = string(ScrcpyPreferenceKeys.AUDIO_BUFFER, d.audioBuffer),
-            audioOutputBuffer = string(ScrcpyPreferenceKeys.AUDIO_OUTPUT_BUFFER, d.audioOutputBuffer),
+            audioOutputBuffer =
+                string(
+                    ScrcpyPreferenceKeys.AUDIO_OUTPUT_BUFFER,
+                    d.audioOutputBuffer,
+                ),
             audioSource = string(ScrcpyPreferenceKeys.AUDIO_SOURCE_PRESET, d.audioSource),
-            audioSourceCustom = string(ScrcpyPreferenceKeys.AUDIO_SOURCE_CUSTOM, d.audioSourceCustom),
+            audioSourceCustom =
+                string(
+                    ScrcpyPreferenceKeys.AUDIO_SOURCE_CUSTOM,
+                    d.audioSourceCustom,
+                ),
             audioDup = bool(ScrcpyPreferenceKeys.AUDIO_DUP, d.audioDup),
-            audioPlaybackDisabled = bool(ScrcpyPreferenceKeys.NO_AUDIO_PLAYBACK, d.audioPlaybackDisabled),
+            audioPlaybackDisabled =
+                bool(
+                    ScrcpyPreferenceKeys.NO_AUDIO_PLAYBACK,
+                    d.audioPlaybackDisabled,
+                ),
             requireAudio = bool(ScrcpyPreferenceKeys.REQUIRE_AUDIO, d.requireAudio),
             forwardMicrophone = bool(ScrcpyPreferenceKeys.FORWARD_MICROPHONE, d.forwardMicrophone),
             screenOff = bool(ScrcpyPreferenceKeys.TURN_SCREEN_OFF, d.screenOff),
@@ -61,21 +83,53 @@ internal object ScrcpyLegacySettings {
             newDisplayWidth = string(ScrcpyPreferenceKeys.NEW_DISPLAY_WIDTH, d.newDisplayWidth),
             newDisplayHeight = string(ScrcpyPreferenceKeys.NEW_DISPLAY_HEIGHT, d.newDisplayHeight),
             newDisplayDpi = string(ScrcpyPreferenceKeys.NEW_DISPLAY_DPI, d.newDisplayDpi),
-            virtualDisplayEnabled = bool(ScrcpyPreferenceKeys.VIRTUAL_DISPLAY_ENABLED, d.virtualDisplayEnabled),
-            customServerUri = string(ScrcpyPreferenceKeys.CUSTOM_SERVER_URI, "").takeIf { it.isNotBlank() },
+            virtualDisplayEnabled =
+                bool(
+                    ScrcpyPreferenceKeys.VIRTUAL_DISPLAY_ENABLED,
+                    d.virtualDisplayEnabled,
+                ),
+            customServerUri =
+                string(
+                    ScrcpyPreferenceKeys.CUSTOM_SERVER_URI,
+                    "",
+                ).takeIf { it.isNotBlank() },
             serverRemotePath = string(ScrcpyPreferenceKeys.SERVER_REMOTE_PATH, d.serverRemotePath),
             lowLatency = bool(ScrcpyPreferenceKeys.LOW_LATENCY, d.lowLatency),
             adbPairingAutoDiscoverOnDialogOpen =
-                bool(ScrcpyPreferenceKeys.ADB_PAIRING_AUTO_DISCOVER_ON_DIALOG_OPEN, d.adbPairingAutoDiscoverOnDialogOpen),
+                bool(
+                    ScrcpyPreferenceKeys.ADB_PAIRING_AUTO_DISCOVER_ON_DIALOG_OPEN,
+                    d.adbPairingAutoDiscoverOnDialogOpen,
+                ),
             adbAutoReconnectPairedDevice =
-                bool(ScrcpyPreferenceKeys.ADB_AUTO_RECONNECT_PAIRED_DEVICE, d.adbAutoReconnectPairedDevice),
-            adbMdnsLanDiscoveryEnabled = bool(ScrcpyPreferenceKeys.ADB_MDNS_LAN_DISCOVERY, d.adbMdnsLanDiscoveryEnabled),
-            fullscreenDebugInfoEnabled = bool(ScrcpyPreferenceKeys.FULLSCREEN_DEBUG_INFO, d.fullscreenDebugInfoEnabled),
+                bool(
+                    ScrcpyPreferenceKeys.ADB_AUTO_RECONNECT_PAIRED_DEVICE,
+                    d.adbAutoReconnectPairedDevice,
+                ),
+            adbMdnsLanDiscoveryEnabled =
+                bool(
+                    ScrcpyPreferenceKeys.ADB_MDNS_LAN_DISCOVERY,
+                    d.adbMdnsLanDiscoveryEnabled,
+                ),
+            fullscreenDebugInfoEnabled =
+                bool(
+                    ScrcpyPreferenceKeys.FULLSCREEN_DEBUG_INFO,
+                    d.fullscreenDebugInfoEnabled,
+                ),
             showFullscreenVirtualButtons =
-                bool(ScrcpyPreferenceKeys.SHOW_FULLSCREEN_VIRTUAL_BUTTONS, d.showFullscreenVirtualButtons),
+                bool(
+                    ScrcpyPreferenceKeys.SHOW_FULLSCREEN_VIRTUAL_BUTTONS,
+                    d.showFullscreenVirtualButtons,
+                ),
             keepScreenOnWhenStreamingEnabled =
-                bool(ScrcpyPreferenceKeys.KEEP_SCREEN_ON_WHEN_STREAMING, d.keepScreenOnWhenStreamingEnabled),
-            virtualButtonsLayout = string(ScrcpyPreferenceKeys.VIRTUAL_BUTTONS_LAYOUT, d.virtualButtonsLayout),
+                bool(
+                    ScrcpyPreferenceKeys.KEEP_SCREEN_ON_WHEN_STREAMING,
+                    d.keepScreenOnWhenStreamingEnabled,
+                ),
+            virtualButtonsLayout =
+                string(
+                    ScrcpyPreferenceKeys.VIRTUAL_BUTTONS_LAYOUT,
+                    d.virtualButtonsLayout,
+                ),
         )
     }
 

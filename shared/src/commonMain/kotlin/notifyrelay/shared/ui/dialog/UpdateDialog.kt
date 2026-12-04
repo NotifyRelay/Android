@@ -19,8 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import github.xzynine.checkupdata.model.ReleaseInfo
-import notifyrelay.shared.ui.common.AppCard
 import notifyrelay.shared.ui.common.NotifyRelayDialog
+import notifyrelay.shared.ui.common.glass.AppCard
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -126,7 +127,7 @@ fun UpdateDialog(
                         cornerRadius = 8.dp,
                         insideMargin = PaddingValues(12.dp),
                         colors =
-                            top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
+                            CardDefaults.defaultColors(
                                 color = if (isLatestUpdate) colorScheme.primaryContainer else colorScheme.surface,
                                 contentColor = if (isLatestUpdate) colorScheme.onPrimaryContainer else colorScheme.onSurface,
                             ),

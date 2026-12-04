@@ -10,7 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.device.model.DeviceInfo
-import notifyrelay.shared.ui.common.AppBottomSheet
+import notifyrelay.shared.ui.common.glass.AppBottomSheet
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme

@@ -25,11 +25,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
-import notifyrelay.base.util.TimestampFormatter
+import notifyrelay.base.util.time.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.GroupedNotifications
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
-import notifyrelay.shared.ui.common.FileTypeIcon
-import notifyrelay.shared.ui.common.FileTypeResolver
+import notifyrelay.shared.ui.common.filetype.FileTypeIcon
+import notifyrelay.shared.ui.common.filetype.FileTypeResolver
 import notifyrelay.shared.ui.screen.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox

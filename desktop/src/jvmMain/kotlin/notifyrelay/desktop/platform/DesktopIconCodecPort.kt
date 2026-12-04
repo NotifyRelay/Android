@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.xzyht.notifyrelay.nativecore.device.appsync.IconCodecPort
-import notifyrelay.base.util.decodeImageBitmap
+import notifyrelay.base.util.image.decodeImageBitmap
 
 /**
  * 图标编解码端口（桌面）。

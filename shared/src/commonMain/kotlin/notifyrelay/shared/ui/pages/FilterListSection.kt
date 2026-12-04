@@ -23,10 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import notifyrelay.shared.ui.common.AppBottomSheet
-import notifyrelay.shared.ui.common.FileTypeIcon
-import notifyrelay.shared.ui.common.FileTypeResolver
-import notifyrelay.shared.ui.common.rememberAppTextFieldState
+import notifyrelay.shared.ui.common.filetype.FileTypeIcon
+import notifyrelay.shared.ui.common.filetype.FileTypeResolver
+import notifyrelay.shared.ui.common.glass.AppBottomSheet
+import notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
 import notifyrelay.shared.ui.dialog.AppPickerDialog
 import notifyrelay.shared.ui.viewmodel.AppIconViewModel
 import notifyrelay.shared.ui.viewmodel.appIconViewModel

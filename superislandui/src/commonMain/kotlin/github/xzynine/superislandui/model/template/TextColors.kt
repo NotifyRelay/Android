@@ -4,7 +4,7 @@ import github.xzynine.superislandui.support.optNonEmptyString
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
-import notifyrelay.base.util.ColorUtils
+import notifyrelay.base.util.text.ColorUtils
 
 /**
  * 模板组件的深浅两套文字配色。

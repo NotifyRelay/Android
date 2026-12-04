@@ -11,7 +11,7 @@ import github.xzynine.superislandui.parse.BSameWidthDigitInfo
 import github.xzynine.superislandui.parse.aPicKey
 import github.xzynine.superislandui.parse.bPicKey
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.TimerClock
+import notifyrelay.base.util.time.TimerClock
 
 /**
  * 非媒体类型复刻通知构建。

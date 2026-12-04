@@ -24,7 +24,7 @@ Status: implemented
 
 FTP 通道整体由文件通道取代：`DATA_FTP` 映射、`FtpMessage` 模型、`derive_ftp_credentials`、安卓的 `FtpServerManager` 与 Apache FtpServer 依赖一并删除。
 
-剪贴板同步的防循环与 2 MiB 阈值判定见 [桌面端剪贴板回灌与回包解码](../bug-fix/2026-11-03-desktop-clipboard-echo-guard.md)：该记录描述的阈值行为在本变更下由文件通道承接，判定位置与口径未变。
+剪贴板同步的防循环与 2 MiB 阈值判定见 [桌面端剪贴板回灌与目标列表序列化](../bug-fix/2026-11-03-desktop-clipboard-echo-and-targets.md)：该记录描述的阈值行为在本变更下由文件通道承接，判定位置与口径未变。
 
 ## Alternatives considered
 

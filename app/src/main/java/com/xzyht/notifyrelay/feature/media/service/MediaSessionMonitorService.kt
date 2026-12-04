@@ -10,12 +10,12 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
-import com.xzyht.notifyrelay.feature.media.MediaSampleKey
-import com.xzyht.notifyrelay.feature.media.PlaybackStatePosition
 import com.xzyht.notifyrelay.feature.media.lyric.LyricResolver
+import com.xzyht.notifyrelay.feature.media.sample.MediaSampleKey
+import com.xzyht.notifyrelay.feature.media.sample.PlaybackStatePosition
 import com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.PlaybackDriftGuard
+import notifyrelay.base.util.time.PlaybackDriftGuard
 
 class MediaSessionMonitorService(
     private val service: NotificationListenerService,

@@ -36,7 +36,7 @@ import github.xzynine.superislandui.ui.common.parseColorSafe
 import github.xzynine.superislandui.ui.common.rememberSuperIslandImagePainter
 import github.xzynine.superislandui.ui.common.resolveIconUrl
 import kotlinx.coroutines.delay
-import notifyrelay.base.util.DataUrlUtils
+import notifyrelay.base.util.text.DataUrlUtils
 import kotlin.time.Duration.Companion.milliseconds
 
 /**

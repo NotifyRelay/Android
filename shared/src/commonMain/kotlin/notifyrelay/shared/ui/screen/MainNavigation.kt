@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import notifyrelay.shared.ui.common.AppGlass
-import notifyrelay.shared.ui.common.material
-import notifyrelay.shared.ui.common.surfaceAlphaMultiplier
+import notifyrelay.shared.ui.common.glass.AppGlass
+import notifyrelay.shared.ui.common.glass.material
+import notifyrelay.shared.ui.common.glass.surfaceAlphaMultiplier
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail

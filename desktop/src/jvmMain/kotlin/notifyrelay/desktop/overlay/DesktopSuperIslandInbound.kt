@@ -61,7 +61,17 @@ internal object DesktopSuperIslandInbound {
                 parsed.paramV2Raw?.let { parseParamV2(it)?.business }
             }.getOrNull()
 
-        appendHistory(deviceUuid, rawPkg, mappedPkg, parsed, payload)
+        // 身份字段缺失的全量只用于展示：它来自旧版发送端的差异包，
+        // 据此写历史会留下缺包名的「未知应用」条目，等 FULL 重发后再入库。
+        val partialState =
+            runCatching {
+                (json.parseToJsonElement(payload) as? JsonObject)?.booleanField("partialState") ?: false
+            }.getOrDefault(false)
+        if (partialState) {
+            Logger.i(TAG, "状态不完整（缺身份字段），跳过写入历史: sourceKey=" + parsed.sourceKey)
+        } else {
+            appendHistory(deviceUuid, rawPkg, mappedPkg, parsed, payload)
+        }
 
         val deviceName = DataLayerDesktop.findOnlineDevice(deviceUuid)?.displayName ?: deviceUuid
         DesktopOverlayStore.putSuperIsland(
@@ -110,4 +120,7 @@ internal object DesktopSuperIslandInbound {
 
     /** 读取 JSON 字符串字段。 */
     private fun JsonObject.stringField(field: String): String? = (this[field] as? JsonPrimitive)?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+
+    /** 读取 JSON 布尔字段；缺失或非布尔时为 false。 */
+    private fun JsonObject.booleanField(field: String): Boolean = (this[field] as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: false
 }

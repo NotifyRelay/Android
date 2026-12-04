@@ -1,4 +1,7 @@
 {
   "version": 1,
-  "files": {}
+  "files": {
+    "architecture/2026-12-04-shared-dependency-visibility.md": "sha256:77859ce5f6d7bed4fd3c2442d39f5b13b381a502447d74376e6c2eff173ebd2e",
+    "bug-fix/2026-11-03-desktop-clipboard-echo-guard.md": "sha256:fe33a754d7eec8dfc3232385b8483a497cc87d5940043f686f8fe9da39a1a891"
+  }
 }

@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-commonMain 承载全部业务逻辑，平台差异经 `expect`/`actual` 或端口接口下移。模块目标、已上移组件与三条硬约束见 [KMP 与 Rust 绑定](../../../../Docs/KMP与绑定.md)。
+commonMain 承载全部业务逻辑，平台差异经 `expect`/`actual` 或端口接口下移。模块目标、已上移组件与三条硬约束见 [KMP 与 Rust 绑定](../../../../Docs/工程/KMP与绑定.md)。
 
 ## Alternatives considered
 

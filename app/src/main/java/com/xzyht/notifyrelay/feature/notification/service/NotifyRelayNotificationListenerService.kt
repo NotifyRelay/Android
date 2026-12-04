@@ -9,12 +9,13 @@ import android.net.NetworkCapabilities
 import android.os.IBinder
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import com.xzyht.notifyrelay.feature.device.model.NotificationRepository
-import com.xzyht.notifyrelay.feature.device.model.NotificationTextReader
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.feature.media.service.MediaSessionMonitorService
 import com.xzyht.notifyrelay.feature.notification.filter.BackendLocalFilter
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
+import com.xzyht.notifyrelay.feature.notification.superisland.store.LocalSuperIslandTracker
+import com.xzyht.notifyrelay.notification.NotificationRepository
+import com.xzyht.notifyrelay.notification.NotificationTextReader
 import com.xzyht.notifyrelay.sync.MessageSender
 import com.xzyht.notifyrelay.ui.activity.GuideActivity
 import github.xzynine.superislandui.common.SuperIslandManager
@@ -34,7 +35,6 @@ import notifyrelay.base.util.AppListHelper
 import notifyrelay.base.util.PermissionHelper
 import notifyrelay.data.Storage
 import notifyrelay.domain.feature.device.service.contract.DeviceDiscoveryPort
-import notifyrelay.shared.feature.notification.superisland.tracker.LocalSuperIslandTracker
 import kotlin.time.Duration.Companion.milliseconds
 
 class NotifyRelayNotificationListenerService : NotificationListenerService() {

@@ -1,7 +1,7 @@
 package notifyrelay.shared.ui.port
 
 import androidx.compose.runtime.staticCompositionLocalOf
-import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 
 /**
  * scrcpy 配置读写端口。

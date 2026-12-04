@@ -9,10 +9,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.text.HtmlCompat
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
-import com.xzyht.notifyrelay.feature.notification.superisland.data.SuperIslandStructuredDataHelper
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.FormattedSuperIslandData
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
-import com.xzyht.notifyrelay.feature.notification.superisland.intent.NotificationIntentFactory
+import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
 import github.xzynine.superislandui.model.core.ParamV2
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.notification.superisland.notification.SuperIslandNotificationIds

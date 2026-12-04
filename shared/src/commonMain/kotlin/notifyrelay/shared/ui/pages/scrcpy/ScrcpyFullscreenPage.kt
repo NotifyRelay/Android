@@ -21,10 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import notifyrelay.data.config.ScrcpySettings
-import notifyrelay.data.config.VirtualButtonAction
-import notifyrelay.data.config.VirtualButtonLayout
-import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
+import notifyrelay.domain.feature.scrcpy.model.VirtualButtonAction
+import notifyrelay.domain.feature.scrcpy.model.VirtualButtonLayout
+import notifyrelay.shared.ui.common.theme.UiSpacing
 import notifyrelay.shared.ui.port.LocalScrcpyDisplayPort
 import notifyrelay.shared.ui.port.LocalScrcpyFullscreenSessionPort
 import notifyrelay.shared.ui.port.ScrcpyFullscreenState

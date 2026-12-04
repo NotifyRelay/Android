@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.ui.activity
 
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -11,8 +12,8 @@ import androidx.compose.runtime.setValue
 import com.xzyht.notifyrelay.ui.common.SetupSystemBars
 import com.xzyht.notifyrelay.ui.devtools.NotificationFieldDumpPage
 import notifyrelay.base.util.IntentUtils
-import notifyrelay.shared.ui.common.NotifyRelayTheme
 import notifyrelay.shared.ui.common.ScrollableTopAppBarPage
+import notifyrelay.shared.ui.common.theme.NotifyRelayTheme
 import notifyrelay.shared.ui.screen.DeveloperModeScreen
 
 /**
@@ -41,7 +42,7 @@ class DeveloperModeActivity : AppCompatActivity() {
                 // 页内切换：主设置页 ↔ 通知字段转储页（不新增 Activity 与 Manifest 条目）
                 var showNotificationDump by remember { mutableStateOf(false) }
                 // 系统返回键：在转储页时先回到开发者选项主页面，而不是直接退出 Activity
-                androidx.activity.compose.BackHandler(enabled = showNotificationDump) {
+                BackHandler(enabled = showNotificationDump) {
                     showNotificationDump = false
                 }
                 // 使用标准 TopAppBar 页面容器（内容区 colorScheme.background）

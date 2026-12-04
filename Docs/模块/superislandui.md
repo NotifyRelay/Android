@@ -11,14 +11,14 @@
 | `model/core` | `param_v2` 根结构与岛属性：`ParamV2`、`ParamIsland`、`BgInfo` |
 | `model/template` | 焦点模板：`BaseInfo`、`ChatInfo`、`HighlightInfo`、`HintInfo`、`PicInfo` 等，配色统一为 `TextColors` |
 | `model/component` | 通用组件：`ActionInfo`、`ProgressInfo`、`MultiProgressInfo`、`TimerInfo`、媒体会话 |
-| `parse` | 摘要态 A/B 区解析：`AParser`、`BParser` 与 `AComponent`/`BComponent`/`BigIslandArea` |
+| `parse` | 摘要态 A/B 区解析：`AParser`、`BParser` 与 `AComponent`、`BComponent`、`BigIslandArea` |
 | `build` | 反向构建：把模型写回 `param_v2`（`SuperIslandParamBuilder`、各 `*Spec`、序列化器） |
 | `support` | 跨层支撑：JSON 兼容、摘要解析、位图与文本工具、`DiffSystem`、预览数据 |
 | `ui/common` | 两态共用的绘制原语：`SuperIslandComposeRoot`、`SuperIslandExpandableCard`、`IslandMetrics`、图片加载 |
 | `ui/bigisland` | 展开态组件与总装 `SuperIslandTemplateCompose` |
 | `ui/smallisland` | 摘要态 `ACompose`/`BCompose` 与折叠胶囊 |
 
-`IslandMetrics` 是全部尺寸与字号的唯一来源：改 `BASE_UNIT` 即整体缩放，各组件不再各自写数值。
+`IslandMetrics` 是共用比例、圆角与基准字号的唯一来源：改 `BASE_UNIT` 即按比例缩放这些派生值。组件仍各自写局部字面量尺寸（头像边长、兜底图边长、识别图形尺寸等），它们不随 `BASE_UNIT` 缩放。
 
 ## 渲染口径
 
@@ -28,4 +28,4 @@
 
 ## 验证
 
-`IslandMetrics` 的比例与 `TextColors` 的序列化有单元测试；渲染效果用 `:desktop` 的 `SuperIslandPreviewTool` 导入真实载荷出对照图，命令见[超级岛](../超级岛.md#verification)。
+本模块没有测试源集，`IslandMetrics` 的比例与 `TextColors` 的序列化由消费方的界面回归覆盖。渲染效果用 `:desktop` 的 `SuperIslandPreviewTool` 导入真实载荷出对照图，命令见[超级岛](../机制/超级岛.md#verification)。

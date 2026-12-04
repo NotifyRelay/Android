@@ -6,8 +6,8 @@ import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Icon
 import com.xzyht.notifyrelay.nativecore.device.service.state.OnlineDeviceRecord
-import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.domain.feature.device.model.DeviceTypePolicy
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 
 /**
  * 设备快捷方式。

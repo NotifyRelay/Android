@@ -1,17 +1,15 @@
 package notifyrelay.data
 
-import androidx.room.Room
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import notifyrelay.data.database.AppDatabase
 import notifyrelay.data.database.AppDatabaseMigrations
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.data.database.migration.execSQL
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -28,7 +26,7 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun picMapRoundTripsThroughBindingTable() =
         runBlocking {
-            val database = newDatabase()
+            val database = newInMemoryDatabase()
             val repository = DatabaseRepository(database)
             repository.saveSuperIslandHistory(historyEntry(id = 1, picMap = mapOf("miui.focus.pic_cover" to "data:image/png;base64,AAA")))
 
@@ -44,7 +42,7 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun identicalImageIsStoredOnce() =
         runBlocking {
-            val database = newDatabase()
+            val database = newInMemoryDatabase()
             val repository = DatabaseRepository(database)
             val same = "data:image/png;base64,SHARED"
 
@@ -61,7 +59,7 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun savingWithoutImagesClearsPreviousBindings() =
         runBlocking {
-            val database = newDatabase()
+            val database = newInMemoryDatabase()
             val repository = DatabaseRepository(database)
 
             repository.saveSuperIslandHistory(historyEntry(id = 1, picMap = mapOf("a" to "data:image/png;base64,OLD")))
@@ -110,7 +108,7 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun imageIsReclaimedWhenNoHistoryReferencesIt() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             val shared = "data:image/png;base64,SHARED-ONLY"
 
             repository.saveSuperIslandHistory(singleImageHistory(id = 1, imageKey = "a", data = shared))
@@ -133,7 +131,7 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun truncationReclaimsOrphanedImages() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             repository.saveSuperIslandHistory(singleImageHistory(id = 1, imageKey = "a", data = "data:image/png;base64,ONE"))
             repository.saveSuperIslandHistory(singleImageHistory(id = 2, imageKey = "b", data = "data:image/png;base64,TWO"))
             assertEquals(2, repository.getSuperIslandImageRowCount())
@@ -151,7 +149,7 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun groupEntriesAndDetailResolveImageReferences() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             val imageData = "data:image/png;base64,GROUP"
             repository.saveSuperIslandHistory(
                 SuperIslandHistoryEntity(
@@ -231,7 +229,7 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun groupHeaderEntriesCarryResolvedIconData() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             val icon = "data:image/png;base64,APP-ICON"
             repository.saveSuperIslandHistory(
                 SuperIslandHistoryEntity(
@@ -256,6 +254,50 @@ class SuperIslandHistoryImageBindingTest {
             assertEquals(icon, resolved.getValue("miui.focus.pic_app_icon"))
         }
 
+    /**
+     * 经 append 写入的条目必须保留图片引用。
+     *
+     * append 会先算事件指纹再写库；指纹列不在构造参数里，
+     * copy 之后必须把不落库的 picMap 重新挂回，否则写入的图片映射为空。
+     */
+    @Test
+    fun appendKeepsImageBindings() =
+        runBlocking {
+            val repository = DatabaseRepository(newInMemoryDatabase())
+            DatabaseRepository.initialize(repository)
+            val icon = "data:image/png;base64,APPENDING"
+            val done = java.util.concurrent.CompletableFuture<Void>()
+
+            SuperIslandHistoryStore.append(
+                SuperIslandHistoryEntry(
+                    id = 1,
+                    content =
+                        SuperIslandHistoryContent(
+                            originalPackage = "com.example",
+                            mappedPackage = "com.example",
+                            featureId = "f-append",
+                            title = "append",
+                        ),
+                    picMap = mapOf("miui.focus.pic_app_icon" to icon),
+                ),
+            ) { done.complete(null) }
+            done.get(10, java.util.concurrent.TimeUnit.SECONDS)
+
+            // 详情读取与分组头部两条路径都必须能反查回图片原文
+            val detail = repository.getSuperIslandHistoryById(1)
+            assertNotNull(detail)
+            val detailResolved = SuperIslandHistoryStore.resolvePicMap(detail.picMap) { id -> repository.resolveSuperIslandImageById(id) }
+            assertEquals(icon, detailResolved.getValue("miui.focus.pic_app_icon"))
+
+            val headerPicMap =
+                repository
+                    .getSuperIslandHistoryPreviews(perGroupLimit = 3)
+                    .single()
+                    .entity.picMap
+            val headerResolved = SuperIslandHistoryStore.resolvePicMap(headerPicMap) { id -> repository.resolveSuperIslandImageById(id) }
+            assertEquals(icon, headerResolved.getValue("miui.focus.pic_app_icon"))
+        }
+
     /** 构造一条只带一张图片的历史。 */
     private fun singleImageHistory(
         id: Long,
@@ -273,15 +315,6 @@ class SuperIslandHistoryImageBindingTest {
                 ),
         ).apply { picMap = mapOf(imageKey to data) }
 
-    /** 当前 schema 的内存库。 */
-    private fun newDatabase(): AppDatabase =
-        Room
-            .inMemoryDatabaseBuilder<AppDatabase>()
-            .setDriver(BundledSQLiteDriver())
-            .addMigrations(*AppDatabaseMigrations.ALL)
-            .setQueryCoroutineContext(Dispatchers.Unconfined)
-            .build()
-
     /** 构造一条最小可用的历史条目。 */
     private fun historyEntry(
         id: Long,
@@ -295,11 +328,6 @@ class SuperIslandHistoryImageBindingTest {
                     featureId = "feature-$id",
                 ),
         ).apply { this.picMap = picMap }
-
-    /** 执行一条无返回值的 SQL。 */
-    private fun SQLiteConnection.exec(sql: String) {
-        prepare(sql).use { it.step() }
-    }
 
     /** 取首行首列的整数。 */
     private fun SQLiteConnection.scalarLong(sql: String): Long =

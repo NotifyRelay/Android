@@ -2,12 +2,12 @@ package com.xzyht.notifyrelay.sync.notification
 
 import android.content.Context
 import com.xzyht.notifyrelay.feature.appslist.sync.IconSyncManager
-import com.xzyht.notifyrelay.feature.device.model.NotificationRepository
-import com.xzyht.notifyrelay.feature.device.repository.remoteNotificationFilter
-import com.xzyht.notifyrelay.feature.device.repository.replicateNotification
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
 import com.xzyht.notifyrelay.feature.notification.filter.BackendRemoteFilter
 import com.xzyht.notifyrelay.nativecore.device.appsync.InboundNotificationProcessor
+import com.xzyht.notifyrelay.notification.NotificationRepository
+import com.xzyht.notifyrelay.notification.remoteNotificationFilter
+import com.xzyht.notifyrelay.notification.replicateNotification
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

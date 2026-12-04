@@ -12,10 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import notifyrelay.shared.ui.common.AppGlass
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
-import notifyrelay.shared.ui.common.material
-import notifyrelay.shared.ui.common.surfaceAlphaMultiplier
+import notifyrelay.shared.ui.common.glass.AppGlass
+import notifyrelay.shared.ui.common.glass.material
+import notifyrelay.shared.ui.common.glass.surfaceAlphaMultiplier
 import notifyrelay.shared.ui.screen.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.FloatingToolbar

@@ -2,10 +2,10 @@ package com.xzyht.notifyrelay.feature.notification.superisland.pipeline
 
 import android.content.Context
 import android.os.Build
+import com.xzyht.notifyrelay.feature.notification.superisland.cache.SuperIslandImageStore
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.FormattedSuperIslandData
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
-import com.xzyht.notifyrelay.feature.notification.superisland.image.SuperIslandImageStore
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaWindowManager

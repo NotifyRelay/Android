@@ -1,5 +1,7 @@
 package com.xzyht.notifyrelay.feature.share
 
+import com.xzyht.notifyrelay.port.AndroidFileSharePort
+
 /**
  * 文件通道端口的进程级持有者。
  *

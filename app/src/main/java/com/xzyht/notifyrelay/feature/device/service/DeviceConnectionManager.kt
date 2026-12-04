@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import android.content.Context
 import com.xzyht.notifyrelay.feature.appslist.sync.AppListSyncManager
 import com.xzyht.notifyrelay.feature.device.service.audio.AudioRelayController
-import com.xzyht.notifyrelay.feature.device.service.callback.AndroidDataMessagePort
 import com.xzyht.notifyrelay.feature.device.service.statequery.StateQueryResponder
 import com.xzyht.notifyrelay.feature.device.service.system.LegacyDeviceMigrator
 import com.xzyht.notifyrelay.feature.device.service.system.SystemStateMonitor
@@ -19,6 +18,7 @@ import com.xzyht.notifyrelay.nativecore.device.service.state.DeviceDirectory
 import com.xzyht.notifyrelay.nativecore.device.service.state.DeviceQuery
 import com.xzyht.notifyrelay.nativecore.device.service.state.DeviceSnapshotStore
 import com.xzyht.notifyrelay.nativecore.device.service.state.PairedDeviceRemover
+import com.xzyht.notifyrelay.port.AndroidDataMessagePort
 import com.xzyht.notifyrelay.sync.ConnectionDiscoveryManager
 import com.xzyht.notifyrelay.sync.ConnectionKeepAlive
 import kotlinx.coroutines.CoroutineScope

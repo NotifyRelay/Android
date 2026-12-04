@@ -2,7 +2,7 @@ package notifyrelay.shared.ui.pages.superisland
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import notifyrelay.base.util.TimestampFormatter
+import notifyrelay.base.util.time.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 
 /**

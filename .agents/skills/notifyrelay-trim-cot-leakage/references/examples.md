@@ -262,7 +262,7 @@ alternatives-considered 体裁是获准的归属地；评审者与轮次不属�
 
 **保留：** "The cap applies to the complete rendered value, wrappers included (issue #1470 owns the follow-up)."
 
-一次无辅助的清理删掉了这句，理由是 issue 引用属于 Agent Note。方向错了：issue 在任何面上都能于 HEAD 解析，且 "#N owns the follow-up" 是 README 中推迟工作的获准归属地。Agent Note 与事故复盘额外获准的是引用*已合并 PR* 作为证据。
+一次无辅助的清理删掉了这句，理由是 issue 引用属于 Agent Note。方向错了：issue 在任何面上都能于 HEAD 解析，且 "#N owns the follow-up" 是 README 中推迟工作的获准归属地。Agent Note 额外获准的是引用*已合并 PR* 作为证据。
 
 <a id="dead-name-drops-are-not-naming-the-owner"></a>
 

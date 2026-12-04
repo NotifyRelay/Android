@@ -10,12 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import notifyrelay.data.config.VirtualButtonAction
-import notifyrelay.data.config.VirtualButtonItem
-import notifyrelay.data.config.VirtualButtonLayout
+import notifyrelay.domain.feature.scrcpy.model.VirtualButtonAction
+import notifyrelay.domain.feature.scrcpy.model.VirtualButtonItem
+import notifyrelay.domain.feature.scrcpy.model.VirtualButtonLayout
 import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.ReorderableList
-import notifyrelay.shared.ui.common.UiSpacing
+import notifyrelay.shared.ui.common.theme.UiSpacing
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
 import notifyrelay.shared.ui.screen.ScrcpySettingsHost

@@ -15,9 +15,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
-import notifyrelay.data.config.ScrcpyDefaults
+import com.xzyht.notifyrelay.port.AndroidScrcpyFullscreenPorts
 import notifyrelay.data.config.ScrcpySettingsStore
-import notifyrelay.shared.ui.common.NotifyRelayTheme
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
+import notifyrelay.shared.ui.common.theme.NotifyRelayTheme
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyFullscreenPage
 import notifyrelay.shared.ui.port.LocalScrcpyDisplayPort
 import notifyrelay.shared.ui.port.LocalScrcpyFullscreenSessionPort
@@ -27,7 +28,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
  * 全屏投屏活动。
  *
  * 只承载窗口：画面、触摸、虚拟按钮与调试浮层由 [ScrcpyFullscreenPage] 渲染，
- * 引擎能力经 [AndroidScrcpyFullscreenPorts] 注入。画中画与任务描述在此处理。
+ * 引擎能力经 [com.xzyht.notifyrelay.port.AndroidScrcpyFullscreenPorts] 注入。画中画与任务描述在此处理。
  */
 class ScrcpyFullscreenActivity : ComponentActivity() {
     private val pipMode = mutableStateOf(false)
@@ -61,7 +62,8 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
         )
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
-        val ports = AndroidScrcpyFullscreenPorts(applicationContext, deviceIp, devicePort, deviceName)
+        val ports =
+            AndroidScrcpyFullscreenPorts(applicationContext, deviceIp, devicePort, deviceName)
         val settings = ScrcpySettingsStore.load(deviceUuid.ifBlank { null })
 
         setContent {

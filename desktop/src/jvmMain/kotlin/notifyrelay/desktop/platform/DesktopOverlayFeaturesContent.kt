@@ -23,8 +23,8 @@ import notifyrelay.desktop.overlay.feature.DesktopOverlayFeatures
 import notifyrelay.overlay.api.BatteryDevice
 import notifyrelay.overlay.api.KeyMapping
 import notifyrelay.overlay.api.KeyboardSource
-import notifyrelay.shared.ui.common.deviceIconFontFamily
-import notifyrelay.shared.ui.common.rememberAppTextFieldState
+import notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
+import notifyrelay.shared.ui.common.theme.deviceIconFontFamily
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton

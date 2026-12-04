@@ -7,7 +7,7 @@ import androidx.sqlite.SQLiteException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import notifyrelay.base.util.sha256
+import notifyrelay.base.util.text.sha256
 import notifyrelay.data.database.AppDatabase
 import notifyrelay.data.database.dao.NotificationRecordPreview
 import notifyrelay.data.database.dao.PackageCount

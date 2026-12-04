@@ -3,7 +3,7 @@ package notifyrelay.desktop.overlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
-import notifyrelay.base.util.sha256
+import notifyrelay.base.util.text.sha256
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest

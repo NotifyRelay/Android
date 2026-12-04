@@ -4,11 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
-import notifyrelay.base.util.decodeImageBitmap
+import notifyrelay.base.util.image.decodeImageBitmap
 import notifyrelay.data.Storage
 import notifyrelay.desktop.DataLayerDesktop
-import notifyrelay.shared.ui.common.AppGlass
-import notifyrelay.shared.ui.common.rememberAppGlassEnabled
+import notifyrelay.shared.ui.common.glass.AppGlass
+import notifyrelay.shared.ui.common.glass.rememberAppGlassEnabled
 import notifyrelay.shared.ui.port.ClipboardPort
 import notifyrelay.shared.ui.port.GlassRenderPortBase
 import notifyrelay.shared.ui.port.IntentLaunchPort

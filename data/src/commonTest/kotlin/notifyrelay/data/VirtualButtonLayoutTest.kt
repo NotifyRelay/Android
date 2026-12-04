@@ -1,8 +1,8 @@
 package notifyrelay.data
 
-import notifyrelay.data.config.ScrcpyDefaults
-import notifyrelay.data.config.VirtualButtonAction
-import notifyrelay.data.config.VirtualButtonLayout
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
+import notifyrelay.domain.feature.scrcpy.model.VirtualButtonAction
+import notifyrelay.domain.feature.scrcpy.model.VirtualButtonLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

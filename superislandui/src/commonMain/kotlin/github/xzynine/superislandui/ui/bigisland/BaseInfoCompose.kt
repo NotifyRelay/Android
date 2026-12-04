@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import github.xzynine.superislandui.model.template.BaseInfo
 import github.xzynine.superislandui.ui.common.CommonImageCompose
 import github.xzynine.superislandui.ui.common.IslandMetrics
-import notifyrelay.base.util.ColorUtils
-import notifyrelay.base.util.SuperIslandImageUtils
+import notifyrelay.base.util.image.SuperIslandImageUtils
+import notifyrelay.base.util.text.ColorUtils
 import top.yukonga.miuix.kmp.basic.Text
 
 /**

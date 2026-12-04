@@ -14,17 +14,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import notifyrelay.data.config.ScrcpyDefaults
-import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.SectionSmallTitle
-import notifyrelay.shared.ui.common.UiSpacing
-import notifyrelay.shared.ui.common.rememberAppTextFieldState
+import notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
+import notifyrelay.shared.ui.common.theme.UiSpacing
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.port.ScrcpySettingsPort
-import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
 import notifyrelay.shared.ui.screen.ScrcpySettingsHost
+import notifyrelay.shared.ui.screen.rememberScrcpyDeviceSettings
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -45,14 +44,9 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 fun ScrcpySettingsPage() {
     val navigator = LocalNavigator.current
     ScrcpySettingsHost(title = "屏幕镜像", onBack = { navigator.pop() }) { settingsPort ->
-        val selectedDevice by GlobalSelectedDeviceHolder.current()
-        val deviceUuid = selectedDevice?.uuid
-        var settings by remember(deviceUuid, settingsPort) { mutableStateOf(settingsPort.load(deviceUuid)) }
-
-        fun update(next: ScrcpySettings) {
-            settings = next
-            settingsPort.save(deviceUuid, next)
-        }
+        val deviceSettings = rememberScrcpyDeviceSettings(settingsPort)
+        val settings = deviceSettings.settings
+        val update = deviceSettings.update
 
         val serverRemotePathState = rememberAppTextFieldState(settings.serverRemotePath) { update(settings.copy(serverRemotePath = it)) }
 

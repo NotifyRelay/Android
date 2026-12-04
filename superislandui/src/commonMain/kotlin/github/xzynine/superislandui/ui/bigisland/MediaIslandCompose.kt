@@ -38,7 +38,7 @@ import github.xzynine.superislandui.support.formatDuration
 import github.xzynine.superislandui.ui.common.IslandMetrics
 import github.xzynine.superislandui.ui.common.rememberSuperIslandImagePainter
 import kotlinx.coroutines.delay
-import notifyrelay.base.util.nowMillis
+import notifyrelay.base.util.time.nowMillis
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.milliseconds
