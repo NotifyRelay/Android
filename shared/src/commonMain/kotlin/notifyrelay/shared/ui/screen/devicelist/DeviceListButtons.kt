@@ -27,12 +27,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import github.xzynine.superislandui.support.AutoScrollText
 import notifyrelay.base.util.image.BatteryIconConverter
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.shared.ui.common.DoubleClickConfirmButton
+import notifyrelay.shared.ui.screen.DevicePanelEntryNameWidth
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -82,6 +88,8 @@ fun DeviceListScreenContent(
     val selectedUuid = selectedDevice?.uuid
     // 组合期读取（不进 remember）：实现方读平台可观察状态时，充电变化可驱动重组
     val localChargingState = LocalDeviceListPort.current?.localChargingState() ?: '0'
+    // 竖屏设备名的可用宽度上限。
+    val portraitNameMaxWidth = DevicePanelEntryNameWidth
     if (isLandscape) {
         Column(
             modifier =
@@ -98,6 +106,7 @@ fun DeviceListScreenContent(
             )
             LocalDeviceEntry(
                 isLandscape = isLandscape,
+                nameMaxWidth = null,
                 selected = selectedUuid == null,
                 onSelect = { onSelectDevice(null) },
                 localBatteryLevel = localBatteryLevel,
@@ -111,6 +120,7 @@ fun DeviceListScreenContent(
                     AuthenticatedDeviceEntry(
                         device = device,
                         isLandscape = isLandscape,
+                        nameMaxWidth = null,
                         selected = selectedUuid == device.uuid,
                         isOnline = deviceStates[device.uuid] == true,
                         onSelect = { onSelectDevice(device) },
@@ -158,6 +168,7 @@ fun DeviceListScreenContent(
                 item {
                     LocalDeviceEntry(
                         isLandscape = isLandscape,
+                        nameMaxWidth = portraitNameMaxWidth,
                         selected = selectedUuid == null,
                         onSelect = { onSelectDevice(null) },
                         localBatteryLevel = localBatteryLevel,
@@ -171,6 +182,7 @@ fun DeviceListScreenContent(
                     AuthenticatedDeviceEntry(
                         device = it,
                         isLandscape = isLandscape,
+                        nameMaxWidth = portraitNameMaxWidth,
                         selected = selectedUuid == it.uuid,
                         isOnline = deviceStates[it.uuid] == true,
                         onSelect = { onSelectDevice(it) },
@@ -229,6 +241,7 @@ fun DiscoverySwitch(
 @Composable
 private fun LocalDeviceEntry(
     isLandscape: Boolean,
+    nameMaxWidth: Dp?,
     selected: Boolean,
     onSelect: () -> Unit,
     localBatteryLevel: Int,
@@ -244,6 +257,7 @@ private fun LocalDeviceEntry(
         chargingState = localChargingState,
         isOnline = true,
         isLandscape = isLandscape,
+        nameMaxWidth = nameMaxWidth,
         colorScheme = colorScheme,
         textStyles = textStyles,
     )
@@ -261,6 +275,7 @@ private fun LocalDeviceEntry(
 private fun AuthenticatedDeviceEntry(
     device: DeviceInfo,
     isLandscape: Boolean,
+    nameMaxWidth: Dp?,
     selected: Boolean,
     isOnline: Boolean,
     onSelect: () -> Unit,
@@ -276,6 +291,7 @@ private fun AuthenticatedDeviceEntry(
         chargingState = device.chargingStatus,
         isOnline = isOnline,
         isLandscape = isLandscape,
+        nameMaxWidth = nameMaxWidth,
         onDelete = onDelete,
         colorScheme = colorScheme,
         textStyles = textStyles,
@@ -294,6 +310,7 @@ private fun AuthenticatedDeviceEntry(
  * @param chargingState 充电状态字符：'1' 充电 / '0' 未充电 / '*' 未知
  * @param isOnline 设备是否在线；离线时按钮右上角显示灰点并省略电量图标
  * @param isLandscape 横屏占满整行，竖屏按内容宽度
+ * @param nameMaxWidth 设备名的可用宽度上限；null 表示不额外限宽
  * @param onDelete 选中时显示的删除动作；null 时按钮只有选中态
  */
 @Composable
@@ -305,6 +322,7 @@ fun DeviceButton(
     chargingState: Char,
     isOnline: Boolean,
     isLandscape: Boolean,
+    nameMaxWidth: Dp? = null,
     onDelete: (() -> Unit)? = null,
     colorScheme: Colors,
     textStyles: TextStyles,
@@ -356,27 +374,33 @@ fun DeviceButton(
                             ButtonDefaults.buttonColors()
                         },
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        if (isOnline) {
-                            Text(
-                                text = batteryIcon,
-                                fontFamily = port?.iconFontFamily(),
-                                fontSize = 16.sp,
-                                color = port?.localBatteryColor(level.intValue, isCharging) ?: batteryColor,
-                                modifier = Modifier.padding(end = 8.dp),
-                            )
+                    // 电量图标与设备名合成同一段富文本：图标是字体字符，与正文一起测量、一起滚动。
+                    // 宽度上限由容器约束，测量给出不受约束影响的固有宽度。
+                    val nameText = device?.displayName ?: LocalDeviceDisplayName
+                    val nameColor = if (selected) colorScheme.onPrimary else colorScheme.primary
+                    val iconFamily = port?.iconFontFamily()
+                    val iconColor = port?.localBatteryColor(level.intValue, isCharging) ?: batteryColor
+                    val content =
+                        buildAnnotatedString {
+                            if (isOnline) {
+                                withStyle(
+                                    SpanStyle(
+                                        fontFamily = iconFamily,
+                                        fontSize = 16.sp,
+                                        color = iconColor,
+                                    ),
+                                ) {
+                                    append(batteryIcon)
+                                    append(" ")
+                                }
+                            }
+                            append(nameText)
                         }
-                        Text(
-                            text = device?.displayName ?: LocalDeviceDisplayName,
-                            style =
-                                textStyles.body2.copy(
-                                    color = if (selected) colorScheme.onPrimary else colorScheme.primary,
-                                ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                    Box(modifier = Modifier.widthIn(max = nameMaxWidth ?: Dp.Unspecified)) {
+                        AutoScrollText(
+                            text = content,
+                            style = textStyles.body2.copy(color = nameColor),
+                            color = nameColor,
                         )
                     }
                 }

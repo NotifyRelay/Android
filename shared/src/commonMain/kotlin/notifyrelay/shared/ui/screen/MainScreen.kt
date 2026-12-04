@@ -76,6 +76,8 @@ fun MainScreen(
     // 本机电量在组合期内读取，平台侧电量变化可驱动入口按钮重组
     val deviceListPort = LocalDeviceListPort.current
     val localBatteryLevel = deviceListPort?.localBatteryLevel() ?: 100
+    // 竖屏收起态入口的设备名宽度上限：按钮宽度有限，超出部分在可用宽度内滚动。
+    val entryNameMaxWidth = DevicePanelEntryNameWidth
     val localChargingState = deviceListPort?.localChargingState() ?: '0'
     // 设备在线状态与设备列表同一来源；收起态入口只在设备在线时显示电量图标
     val deviceMap by devicePortsViewModel().queryPort().devices.collectAsState(initial = emptyMap())
@@ -257,6 +259,7 @@ fun MainScreen(
                                                             // 本机入口恒在线；选中设备沿用设备列表的在线状态
                                                             isOnline = current?.let { deviceStates[it.uuid] == true } ?: true,
                                                             isLandscape = false,
+                                                            nameMaxWidth = entryNameMaxWidth,
                                                             colorScheme = colorScheme,
                                                             textStyles = MiuixTheme.textStyles,
                                                         )

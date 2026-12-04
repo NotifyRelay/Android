@@ -30,8 +30,16 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
 
-/** 竖屏收起态设备入口按钮的最大宽度；设备名过长时在此宽度内省略，页签行保持可见。 */
-internal val DevicePanelEntryMaxWidth = 96.dp
+/**
+ * 竖屏设备名的可用宽度上限，约两个汉字（body2 为 14sp）。
+ *
+ * 竖屏设备名按内容宽排版，过长会把按钮撑开、挤走相邻控件；超出此宽度后
+ * 设备名在可用宽度内循环滚动。
+ */
+internal val DevicePanelEntryNameWidth = 28.dp
+
+/** 竖屏收起态设备入口按钮的最大宽度；页签行保持可见，设备名在该宽度内滚动。 */
+internal val DevicePanelEntryMaxWidth = 64.dp
 
 /** 侧面弹出面板的宽度。 */
 internal val DevicePanelBodyWidth = 220.dp

@@ -94,6 +94,41 @@ fun AutoScrollText(
     maxWidth: Int? = null,
     endPauseMillis: Int = 300,
 ) {
+    AutoScrollText(
+        text = AnnotatedString(text),
+        style = style,
+        color = color,
+        baseSpeedPxPerSec = baseSpeedPxPerSec,
+        pauseMillis = pauseMillis,
+        maxWidth = maxWidth,
+        endPauseMillis = endPauseMillis,
+    )
+}
+
+/**
+ * 自动滚动文本组件：内容为带样式片段的富文本。
+ *
+ * 宽度由测量器按富文本给出，不受父容器约束影响：图标等片段与正文合成同一段文本，
+ * 整体滚动时相对位置保持不变。
+ *
+ * @param text 要显示的富文本内容
+ * @param style 文本样式
+ * @param color 文本颜色；富文本片段自带的颜色优先
+ * @param baseSpeedPxPerSec 基础滚动速度，单位为像素/秒
+ * @param pauseMillis 滚动开始前和滚动结束后的暂停时间，单位为毫秒
+ * @param maxWidth 最大宽度限制，超过此宽度才会滚动，默认使用父容器宽度
+ * @param endPauseMillis 滚动到达终点后的停留时间，单位为毫秒
+ */
+@Composable
+fun AutoScrollText(
+    text: AnnotatedString,
+    style: TextStyle,
+    color: Color,
+    baseSpeedPxPerSec: Float = 100f,
+    pauseMillis: Int = 0,
+    maxWidth: Int? = null,
+    endPauseMillis: Int = 300,
+) {
     // 预览模式下禁用动画，直接显示静态文本
     if (LocalInspectionMode.current) {
         Text(
@@ -110,7 +145,8 @@ fun AutoScrollText(
     val offset = remember { Animatable(0f) }
     val textMeasurer = rememberTextMeasurer()
 
-    val measured = textMeasurer.measure(AnnotatedString(text), style = style, maxLines = 1, softWrap = false)
+    // 固有宽度由测量器给出：与实际排版同源，且不受父容器约束影响，滚动距离才与内容宽一致。
+    val measured = textMeasurer.measure(text, style = style, maxLines = 1, softWrap = false)
     val intrinsicWidth = measured.size.width
 
     val actualMaxWidth = maxWidth ?: parentWidth

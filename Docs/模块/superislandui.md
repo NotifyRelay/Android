@@ -13,7 +13,7 @@
 | `model/component` | 通用组件：`ActionInfo`、`ProgressInfo`、`MultiProgressInfo`、`TimerInfo`、媒体会话 |
 | `parse` | 摘要态 A/B 区解析：`AParser`、`BParser` 与 `AComponent`、`BComponent`、`BigIslandArea` |
 | `build` | 反向构建：把模型写回 `param_v2`（`SuperIslandParamBuilder`、各 `*Spec`、序列化器） |
-| `support` | 跨层支撑：JSON 兼容、摘要解析、位图与文本工具、`DiffSystem`、预览数据 |
+| `support` | 跨层支撑：JSON 兼容、摘要解析、位图与文本工具（`AutoScrollText` 文本滚动，含富文本与纯文本两个重载）、`DiffSystem`、预览数据 |
 | `ui/common` | 两态共用的绘制原语：`SuperIslandComposeRoot`、`SuperIslandExpandableCard`、`IslandMetrics`、图片加载 |
 | `ui/bigisland` | 展开态组件与总装 `SuperIslandTemplateCompose` |
 | `ui/smallisland` | 摘要态 `ACompose`/`BCompose` 与折叠胶囊 |
