@@ -17,9 +17,20 @@ export interface ArchiveManifest {
   files: Readonly<Record<string, string>>
 }
 
-/** 以与仓库 Git 对象格式无关的方式哈希一个归档产物。 */
+/**
+ * 以与仓库 Git 对象格式无关的方式哈希一个归档产物。
+ *
+ * 行尾先归一化为 LF：仓库按 LF 存储文本，而检出时 `.gitattributes` 会把 `.md` 转成
+ * CRLF。直接哈希磁盘字节会让同一份内容在不同平台上得到不同哈希，清单随之失配。
+ */
 function archiveContentHash(content: Buffer): string {
-  return `sha256:${createHash('sha256').update(content).digest('hex')}`
+  return `sha256:${createHash('sha256').update(normalizeLineEndings(content)).digest('hex')}`
+}
+
+/** 把 CRLF 与 CR 归一化为 LF；非文本内容原样返回。 */
+function normalizeLineEndings(content: Buffer): Buffer {
+  if (!content.includes(0x0d)) return content
+  return Buffer.from(content.toString('binary').split('\r\n').join('\n').split('\r').join('\n'), 'binary')
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
