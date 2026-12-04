@@ -17,7 +17,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
-import notifyrelay.desktop.platform.BatteryLevel
 import notifyrelay.desktop.platform.DesktopAdbDeviceResolver
 import notifyrelay.desktop.platform.DesktopAdbService
 import notifyrelay.desktop.platform.DesktopScrcpyLauncher
@@ -231,7 +230,7 @@ class DesktopDeviceManager(
 
     override fun sendAccept(deviceType: String) {
         if (!NativeCore.isReady()) return
-        NativeCore.sendAccept(localUuid, localPublicKey, NativeCore.getLocalIp().ifEmpty { "0.0.0.0" }, BatteryLevel.signedPercent(), deviceType)
+        NativeCore.sendAccept(localUuid, localPublicKey, NativeCore.getLocalIp().ifEmpty { "0.0.0.0" }, PowerStatusMonitor.signedPercent(), deviceType)
     }
 
     override fun sendReject() {
@@ -332,7 +331,7 @@ class DesktopDeviceManager(
             return
         }
         // core 以符号区分充电/放电：正=充电、负=放电
-        val battery = BatteryLevel.signedPercent()
+        val battery = PowerStatusMonitor.signedPercent()
         // 文件通道目录与内存预算随 start_core 一次性注入
         val downloadDir =
             notifyrelay.desktop.platform.DesktopFileSharePort

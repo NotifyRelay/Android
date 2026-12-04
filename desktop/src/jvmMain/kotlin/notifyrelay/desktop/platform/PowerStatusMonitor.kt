@@ -2,41 +2,32 @@ package notifyrelay.desktop.platform
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
-import com.sun.jna.Callback
-import com.sun.jna.Library
-import com.sun.jna.Native
-import com.sun.jna.Pointer
-import com.sun.jna.Structure
-import com.sun.jna.ptr.PointerByReference
 import notifyrelay.base.log.Logger
 
-/** 本机电源状态快照：电量百分比（0-100）与是否充电。 */
+/**
+ * 本机电源状态快照：电量百分比（0-100）与是否充电。
+ */
 internal data class PowerSnapshot(
     val percent: Int,
     val charging: Boolean,
 )
 
 /**
- * 电源状态变化监听。
+ * 桌面端电源状态读取与监听。
  *
- * 与 Windows 端 `SystemInfoService.BatteryChanged` 同源：经 powrprof 的
- * `PowerSettingRegisterNotification` 以 `DEVICE_NOTIFY_CALLBACK` 注册回调
- * （电池剩余电量与交流电来源两个设置），系统在电量或电源变化时回调本进程，
- * 无需轮询也无需窗口句柄。
+ * 数据来自子模块 `desktop/winbridge`：读取经 kernel32 的 `GetSystemPowerStatus`，
+ * 变化监听经 powrprof 的 `PowerSettingRegisterNotification`（电池余量与交流电来源两项）。
  *
- * 回调里重读一次 `GetSystemPowerStatus`（与 Windows 端 `OnBatteryChanged` 一致），
- * 再刷新 [snapshot] 并通知 [listener]。
+ * 监听回调在原生侧的独立交付线程上触发，平台侧只做快照刷新与通知。
+ * 原生库不可用时读数回落默认值（电量 100、未充电），与 Windows 端各分支的默认值一致。
  */
 internal object PowerStatusMonitor {
     private const val TAG = "DesktopPower"
 
-    /** 注册时按回调方式接收（DEVICE_NOTIFY_CALLBACK）。 */
-    private const val DEVICE_NOTIFY_CALLBACK = 2
+    /** 取不到电量时的回落值。 */
+    private const val FALLBACK_PERCENT = 100
 
-    /** Windows ERROR_SUCCESS。 */
-    private const val ERROR_SUCCESS = 0
-
-    private val snapshotState = mutableStateOf(PowerSnapshot(BatteryLevel.percent(), BatteryLevel.isCharging()))
+    private val snapshotState = mutableStateOf(readSnapshot())
 
     /** 当前电源状态（Compose 可观察，变化时驱动重组）。 */
     val snapshot: State<PowerSnapshot> = snapshotState
@@ -45,144 +36,74 @@ internal object PowerStatusMonitor {
     @Volatile
     private var listener: ((PowerSnapshot) -> Unit)? = null
 
-    /** 保持回调与参数结构强引用，防止被 GC 回收导致系统侧悬空。 */
-    private var callbackRef: DeviceNotifyCallback? = null
-    private var parametersRef: DeviceNotifySubscribeParameters? = null
-    private val registrationHandles = mutableListOf<Pointer>()
+    /** 监听是否已注册。 */
+    @Volatile
+    private var watching = false
 
-    private val powrProf: PowrProf? by lazy {
-        if (!isWindows()) {
-            return@lazy null
-        }
-        runCatching { Native.load("powrprof", PowrProf::class.java) }
-            .onFailure { Logger.w(TAG, "加载 powrprof 失败，电源状态不监听变化", it) }
-            .getOrNull()
+    /**
+     * 电量百分比（0-100，无符号；供界面展示）。
+     */
+    fun percent(): Int = snapshotState.value.percent
+
+    /**
+     * 是否处于充电状态。
+     */
+    fun isCharging(): Boolean = snapshotState.value.charging
+
+    /**
+     * 带符号电量：正=充电、负=放电（core 的 `battery`/[isCharging] 以符号区分，见 device_registry）。
+     *
+     * 上报 core 的启动参数、周期广播、配对应答与心跳调度器参数一律用本方法。
+     */
+    fun signedPercent(): Int {
+        val level = snapshotState.value
+        return if (level.charging) level.percent else -level.percent
     }
 
     /**
      * 注册电源状态变化监听；重复调用无副作用。
      *
-     * @param onChanged 状态变化回调（在系统回调线程执行）
+     * @param onChanged 状态变化回调（在原生侧的交付线程上执行）
      */
     @Synchronized
     fun start(onChanged: (PowerSnapshot) -> Unit) {
         listener = onChanged
-        if (registrationHandles.isNotEmpty()) return
-        val library = powrProf ?: return
-        val callback =
-            object : DeviceNotifyCallback {
-                override fun invoke(
-                    context: Pointer?,
-                    type: Int,
-                    setting: Pointer?,
-                ): Int {
-                    refresh()
-                    return ERROR_SUCCESS
-                }
+        if (watching) return
+        watching =
+            WinBridgeNative.startPowerWatch { next ->
+                refresh(next)
             }
-        val parameters = DeviceNotifySubscribeParameters()
-        parameters.setCallback(callback)
-        callbackRef = callback
-        parametersRef = parameters
-
-        for (guid in MONITORED_SETTINGS) {
-            val handle = PointerByReference()
-            val code = library.PowerSettingRegisterNotification(guid, DEVICE_NOTIFY_CALLBACK, parameters.pointer, handle)
-            if (code == ERROR_SUCCESS) {
-                handle.value?.let { registrationHandles.add(it) }
-            } else {
-                Logger.w(TAG, "电源设置注册失败: code=" + code)
-            }
-        }
-        if (registrationHandles.isEmpty()) {
+        if (!watching) {
             Logger.w(TAG, "电源状态监听注册失败，界面仅在重组时刷新")
         } else {
-            Logger.i(TAG, "电源状态监听已注册: " + registrationHandles.size + " 项")
+            Logger.i(TAG, "电源状态监听已注册")
         }
     }
 
-    /** 重读一次电源状态并触发通知。 */
-    fun refresh() {
-        val next = PowerSnapshot(BatteryLevel.percent(), BatteryLevel.isCharging())
-        if (next == snapshotState.value) return
-        snapshotState.value = next
-        runCatching { listener?.invoke(next) }
-            .onFailure { Logger.w(TAG, "电源状态回调失败", it) }
-    }
-
-    private fun isWindows(): Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
-
-    /** 需要监听的电源设置：电池百分比与交流电来源。 */
-    private val MONITORED_SETTINGS =
-        listOf(
-            // GUID_BATTERY_PERCENTAGE_REMAINING
-            Guid(0xA7AD8041.toInt(), 0xB45A.toShort(), 0x4CAE.toShort(), byteArrayOf(0x87.toByte(), 0xA3.toByte(), 0xEE.toByte(), 0xCB.toByte(), 0xB4.toByte(), 0x68, 0xA9.toByte(), 0xE1.toByte())),
-            // GUID_ACDC_POWER_SOURCE
-            Guid(0x5D3E9A59, 0xE9D5.toShort(), 0x4B00.toShort(), byteArrayOf(0xA6.toByte(), 0xBD.toByte(), 0xFF.toByte(), 0x34.toByte(), 0xFF.toByte(), 0x51, 0x65, 0x48)),
-        )
-
-    /** powrprof 的电源设置通知接口。 */
-    internal interface PowrProf : Library {
-        fun PowerSettingRegisterNotification(
-            settingGuid: Guid,
-            flags: Int,
-            recipient: Pointer,
-            registrationHandle: PointerByReference,
-        ): Int
-
-        fun PowerSettingUnregisterNotification(registrationHandle: Pointer): Int
-    }
-
-    /** 系统的电源设置变化回调。 */
-    internal interface DeviceNotifyCallback : Callback {
-        fun invoke(
-            context: Pointer?,
-            type: Int,
-            setting: Pointer?,
-        ): Int
-    }
-
-    /** DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS；字段布局与 Win32 一致。 */
-    @Structure.FieldOrder("callback", "context")
-    internal class DeviceNotifySubscribeParameters : Structure() {
-        @JvmField
-        var callback: DeviceNotifyCallback? = null
-
-        @JvmField
-        var context: Pointer? = null
-
-        /** 写入回调函数指针并刷新内存布局。 */
-        fun setCallback(value: DeviceNotifyCallback) {
-            callback = value
-            write()
-        }
-    }
-
-    /** 注销全部电源设置监听；重复调用无副作用。 */
+    /** 注销电源状态监听；重复调用无副作用。 */
     @Synchronized
     fun stop() {
-        val library = powrProf ?: return
-        for (handle in registrationHandles) {
-            runCatching { library.PowerSettingUnregisterNotification(handle) }
-                .onFailure { Logger.w(TAG, "电源设置注销失败", it) }
-        }
-        registrationHandles.clear()
-        callbackRef = null
-        parametersRef = null
         listener = null
+        if (!watching) return
+        watching = false
+        WinBridgeNative.stopPowerWatch()
     }
 
     /**
-     * Win32 GUID；字段布局与规范一致（data1 4 字节 / data2、data3 各 2 字节 / data4 8 字节）。
+     * 刷新快照并通知监听者。
      *
-     * 四个字段由 JNA 按 [Structure.FieldOrder] 反射读写，Kotlin 侧不直接引用，
-     * 因此保持为公开的 @JvmField 构造属性。
+     * @param next 新读数；为空时按当前快照重读
      */
-    @Structure.FieldOrder("data1", "data2", "data3", "data4")
-    internal class Guid(
-        @JvmField var data1: Int,
-        @JvmField var data2: Short,
-        @JvmField var data3: Short,
-        @JvmField var data4: ByteArray,
-    ) : Structure()
+    private fun refresh(next: PowerSnapshot? = null) {
+        val resolved = next ?: readSnapshot()
+        if (resolved == snapshotState.value) return
+        snapshotState.value = resolved
+        runCatching { listener?.invoke(resolved) }
+            .onFailure { Logger.w(TAG, "电源状态回调失败", it) }
+    }
+
+    /** 读一次电源状态；原生库不可用或读取失败时回落默认值。 */
+    private fun readSnapshot(): PowerSnapshot =
+        WinBridgeNative.powerStatus()
+            ?: PowerSnapshot(percent = FALLBACK_PERCENT, charging = false)
 }

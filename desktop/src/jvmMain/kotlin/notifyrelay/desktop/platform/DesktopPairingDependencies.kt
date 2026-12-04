@@ -12,7 +12,7 @@ import notifyrelay.shared.feature.device.pairing.PairingDependencies
  *
  * 与 Android 侧 `ProvidePairingDependencies` 同构：核心能力走 [NativePairingCorePort]，
  * 握手等待器由设备管理器注入（与 core 回调侧的 `handshakeWaiters` 为同一实例），
- * 电量取 [BatteryLevel.signedPercent]（正=充电、负=放电），平台标识为 `pc`。
+ * 电量取 [PowerStatusMonitor.signedPercent]（正=充电、负=放电），平台标识为 `pc`。
  */
 @Composable
 fun ProvideDesktopPairingDependencies(
@@ -23,7 +23,7 @@ fun ProvideDesktopPairingDependencies(
         PairingDependencies(
             core = NativePairingCorePort,
             handshakePort = handshakeWaiter,
-            batteryProvider = { BatteryLevel.signedPercent() },
+            batteryProvider = { PowerStatusMonitor.signedPercent() },
             platform = PLATFORM,
         )
     CompositionLocalProvider(LocalPairingDependencies provides deps, content = content)

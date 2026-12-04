@@ -2,17 +2,20 @@ package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
 import notifyrelay.winbridge.ffi.AudioFormat
+import notifyrelay.winbridge.ffi.KeyEventSink
 import notifyrelay.winbridge.ffi.LocalNotification
 import notifyrelay.winbridge.ffi.LogSink
+import notifyrelay.winbridge.ffi.MediaKey
 import notifyrelay.winbridge.ffi.MediaSnapshot
 import notifyrelay.winbridge.ffi.PcmSink
+import notifyrelay.winbridge.ffi.PowerStatusSink
 import notifyrelay.winbridge.ffi.WinBridge
 
 /**
  * Windows 原生能力门面。
  *
  * 经 UniFFI 生成的 [WinBridge] 绑定访问子模块 `desktop/winbridge` 的动态库，
- * 提供系统媒体会话、本机通知、系统声音采集与共享目标激活。
+ * 提供系统媒体会话与控制、本机通知、系统声音采集、电源状态、会话锁屏与键盘钩子。
  *
  * 原生库不可用时 [available] 为 false，各方法返回空结果，不抛异常；
  * 单次调用的失败只记日志，不向上传播——调用方按「本轮无数据」处理。
@@ -164,5 +167,138 @@ internal object WinBridgeNative {
             4 -> Logger.i(TAG, message)
             else -> Logger.d(TAG, message)
         }
+    }
+
+    // ===== 电源状态 =====
+
+    /**
+     * 读取当前电源状态。
+     *
+     * @return 电量百分比与充电状态；库不可用或读取失败时为 null
+     */
+    fun powerStatus(): PowerSnapshot? {
+        val lib = bridge ?: return null
+        return runCatching { lib.powerStatus() }
+            .onFailure { Logger.w(TAG, "读取电源状态失败", it) }
+            .getOrNull()
+            ?.let { PowerSnapshot(percent = it.percent.toInt(), charging = it.charging) }
+    }
+
+    /**
+     * 启动电源状态监听。
+     *
+     * 回调在原生侧的独立交付线程上触发，不占用平台线程。
+     *
+     * @param onChanged 状态变化回调
+     * @return 是否成功启动
+     */
+    fun startPowerWatch(onChanged: (PowerSnapshot) -> Unit): Boolean {
+        val lib = bridge ?: return false
+        return runCatching {
+            lib.startPowerWatch(
+                object : PowerStatusSink {
+                    override fun onChange(
+                        percent: UByte,
+                        charging: Boolean,
+                    ) {
+                        onChanged(PowerSnapshot(percent = percent.toInt(), charging = charging))
+                    }
+                },
+            )
+        }.onFailure { Logger.w(TAG, "启动电源状态监听失败", it) }
+            .isSuccess
+    }
+
+    /** 停止电源状态监听。 */
+    fun stopPowerWatch() {
+        val lib = bridge ?: return
+        runCatching { lib.stopPowerWatch() }
+            .onFailure { Logger.w(TAG, "停止电源状态监听失败", it) }
+    }
+
+    // ===== 会话锁屏 =====
+
+    /**
+     * 会话是否已锁屏。
+     *
+     * 库不可用时按未锁屏处理：不把未知当锁屏。
+     */
+    fun isSessionLocked(): Boolean {
+        val lib = bridge ?: return false
+        return runCatching { lib.isSessionLocked() }.getOrDefault(false)
+    }
+
+    // ===== 媒体控制 =====
+
+    /**
+     * 下发一条媒体控制指令。
+     *
+     * 原生侧优先对当前会话调用其控制接口，会话不支持时回退为注入系统媒体键。
+     *
+     * @param action 播放/暂停、上一首或下一首
+     * @return 是否已交给系统
+     */
+    fun sendMediaControl(action: MediaKey): Boolean {
+        val lib = bridge ?: return false
+        return runCatching { lib.sendMediaControl(action) }
+            .onFailure { Logger.w(TAG, "下发媒体控制指令失败", it) }
+            .getOrDefault(false)
+    }
+
+    // ===== 键盘钩子 =====
+
+    /**
+     * 启动全局低级键盘钩子。
+     *
+     * 原生侧的钩子回调只入队，事件在原生侧的独立交付线程上送达本回调，
+     * 系统输入路径上不经过平台线程。
+     *
+     * @param onKey 按键事件回调（按下与抬起）
+     * @return 是否成功启动
+     */
+    fun startKeyboardHook(onKey: (vkCode: Int, isDown: Boolean) -> Unit): Boolean {
+        val lib = bridge ?: return false
+        return runCatching {
+            lib.startKeyboardHook(
+                object : KeyEventSink {
+                    override fun onKey(
+                        vkCode: UInt,
+                        isDown: Boolean,
+                    ) {
+                        onKey(vkCode.toInt(), isDown)
+                    }
+                },
+            )
+        }.onFailure { Logger.w(TAG, "启动键盘钩子失败", it) }
+            .isSuccess
+    }
+
+    /** 停止键盘钩子。 */
+    fun stopKeyboardHook() {
+        val lib = bridge ?: return
+        runCatching { lib.stopKeyboardHook() }
+            .onFailure { Logger.w(TAG, "停止键盘钩子失败", it) }
+    }
+
+    /**
+     * 取按键的当前锁定状态（切换键）。
+     *
+     * @param vkCode 虚拟键码
+     * @return 该键是否处于锁定状态
+     */
+    fun isKeyToggled(vkCode: Int): Boolean {
+        val lib = bridge ?: return false
+        return runCatching { lib.isKeyToggled(vkCode.toUInt()) }.getOrDefault(false)
+    }
+
+    /**
+     * 取按键的当前物理按下状态（全局异步真值）。
+     *
+     * @param vkCode 虚拟键码
+     * @return 该键当前是否被按下
+     */
+    fun isKeyAsyncDown(vkCode: Int): Boolean {
+        val lib = bridge ?: return false
+        return runCatching { lib.isKeyAsyncDown(vkCode.toUInt()) }.getOrDefault(false)
     }
 }
