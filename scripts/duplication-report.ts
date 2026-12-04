@@ -201,7 +201,9 @@ function isImportOnlyRange(file: string, span: ByteRange, fragment: string): boo
 /**
  * 判断一组源码行去掉空行与注释后，是否只剩下 import、use 与 package 声明。
  *
- * 空行与注释不计入：它们是分组与说明，不改变这段代码的性质。
+ * 空行与注释不计入：它们是分组与说明，不改变这段代码的性质。注解同样不计入：
+ * jscpd 的字节区间常把声明前的 `@Composable` 之类一并圈进来，注解不是语句，
+ * 把它算作逻辑行会把纯 import 重叠误判成逻辑重复。
  *
  * @param lines - 源码行，可含空行与注释。
  * @returns 至少有一行声明，且每一行都是声明时为 true。
@@ -209,7 +211,7 @@ function isImportOnlyRange(file: string, span: ByteRange, fragment: string): boo
 function isDeclarationsOnly(lines: readonly string[]): boolean {
   const payload = lines
     .map(line => line.trim())
-    .filter(line => line !== '' && !/^(\/\/|\/\*|\*|#(?!include))/.test(line))
+    .filter(line => line !== '' && !/^(\/\/|\/\*|\*|#(?!include)|@)/.test(line))
   return payload.length > 0 && payload.every(line => /^(import |use |package |#include |extern crate |mod )/.test(line))
 }
 

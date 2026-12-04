@@ -2,9 +2,9 @@
 
 本文是 `pnpm run verify-duplication` 扫描结果的完整列表，由 `pnpm run verify-duplication:report` 生成；重扫会整体重写，不要手工编辑。门禁口径、基线规则与调高基线的做法见 `Docs/构建与验证.md` 的「重复代码门禁」。
 
-扫描参数 `minLines: 5`、`minTokens: 50`，语料为 `git ls-files` 列出的 Kotlin、Rust 与 TypeScript 源码。jscpd 会把同一处重复按滑动窗口拆成多条克隆，下表按「文件对 + 字节区间重叠」合并为独立重复点，因此条目数少于门禁报出的 277 条克隆。
+扫描参数 `minLines: 5`、`minTokens: 50`，语料为 `git ls-files` 列出的 Kotlin、Rust 与 TypeScript 源码。jscpd 会把同一处重复按滑动窗口拆成多条克隆，下表按「文件对 + 字节区间重叠」合并为独立重复点，因此条目数少于门禁报出的 278 条克隆。
 
-**共 271 个重复点，合计 3841 行。**「行数」取两侧中较长的一侧；位置为 1 基行号区间，按字节偏移换算。
+**共 272 个重复点，合计 3848 行。**「行数」取两侧中较长的一侧；位置为 1 基行号区间，按字节偏移换算。
 
 ## 优先级总览
 
@@ -12,13 +12,13 @@
 
 | 优先级 | 类别 | 重复点 | 行数 | 处理归属 |
 |---|---|---|---|---|
-| P3 | 主仓 import 与包声明块 | 152 | 1288 | 本仓 |
+| P3 | 主仓 import 与包声明块 | 153 | 1295 | 本仓 |
 | P4 | 子模块生产代码 | 85 | 1860 | 子模块仓库 |
 | P6 | 子模块测试代码 | 34 | 693 | 子模块仓库 |
 
 ## P3 主仓 import 与包声明块
 
-两侧重合的是 import 与包声明，多来自同一套框架的固定引入；改写价值低于其余类别，已接受为基线。共 152 个重复点、1288 行。
+两侧重合的是 import 与包声明，多来自同一套框架的固定引入；改写价值低于其余类别，已接受为基线。共 153 个重复点、1295 行。
 
 | # | 行数 | 一侧 | 另一侧 | 简述 |
 |---|---|---|---|---|
@@ -113,67 +113,68 @@
 | 89 | 7 | `nativecore/src/commonMain/kotlin/com/xzyht/notifyrelay/nativecore/device/appsync/AppListSyncManagerCore.kt` :1-7 | `nativecore/src/commonMain/kotlin/com/xzyht/notifyrelay/nativecore/device/appsync/IconSyncManagerCore.kt` :1-7 | 相同的 import 与包声明组 |
 | 90 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/common/SuperSlide.kt` :3-9 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyPairingDialog.kt` :3-9 | 相同的 import 与包声明组 |
 | 91 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/ShareTargetDialog.kt` :3-9 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/HintInfoCompose.kt` :6-11 | 相同的 import 与包声明组 |
-| 92 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/guide/GuideCompletePage.kt` :7-13 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/AppsGridStates.kt` :8-14 | 相同的 import 与包声明组 |
-| 93 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/guide/GuideComponents.kt` :28-34 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt` :13-19 | 相同的 import 与包声明组 |
-| 94 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/chat/ChatTest.kt` :4-10 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/TabbedScreen.kt` :4-10 | 相同的 import 与包声明组 |
-| 95 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/ClipboardSyncPage.kt` :10-16 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeviceListScreen.kt` :5-11 | 相同的 import 与包声明组 |
-| 96 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/ClipboardSyncPage.kt` :12-18 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyAdvancedPage.kt` :14-20 | 相同的 import 与包声明组 |
-| 97 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/FilterListSection.kt` :12-18 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/AboutScreen.kt` :8-14 | 相同的 import 与包声明组 |
-| 98 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/SuperIslandHistoryScreen.kt` :9-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/SettingsScreen.kt` :12-18 | 相同的 import 与包声明组 |
-| 99 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/MusicControlPage.kt` :16-22 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/SuperIslandHistoryScreen.kt` :8-14 | 相同的 import 与包声明组 |
-| 100 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/LocalAppsContent.kt` :5-11 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/RemoteAppsContent.kt` :7-13 | 相同的 import 与包声明组 |
-| 101 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyPairingDialog.kt` :12-18 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeviceListScreen.kt` :7-13 | 相同的 import 与包声明组 |
-| 102 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpySettingsPage.kt` :9-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandTestPage.kt` :10-16 | 相同的 import 与包声明组 |
-| 103 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/VirtualButtonBar.kt` :10-16 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandTestPage.kt` :10-16 | 相同的 import 与包声明组 |
-| 104 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandTestPage.kt` :11-17 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/SettingsScreen.kt` :12-18 | 相同的 import 与包声明组 |
-| 105 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIAppearance.kt` :4-10 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandTestPage.kt` :6-12 | 相同的 import 与包声明组 |
-| 106 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIAppearance.kt` :11-17 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeveloperModeScreen.kt` :8-14 | 相同的 import 与包声明组 |
-| 107 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UILocalFilter.kt` :9-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeviceForwardScreen.kt` :6-12 | 相同的 import 与包声明组 |
-| 108 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIRemoteFilter.kt` :17-23 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BCompose.kt` :10-16 | 相同的 import 与包声明组 |
-| 109 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeveloperModeScreen.kt` :7-13 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/support/SuperIslandTextComponents.kt` :11-17 | 相同的 import 与包声明组 |
-| 110 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/SettingsScreen.kt` :10-16 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BCompose.kt` :8-14 | 相同的 import 与包声明组 |
-| 111 | 7 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ActionCompose.kt` :14-20 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BigIslandCollapsedCompose.kt` :10-16 | 相同的 import 与包声明组 |
-| 112 | 7 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/HintInfoCompose.kt` :14-20 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BigIslandCollapsedCompose.kt` :10-16 | 相同的 import 与包声明组 |
-| 113 | 7 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/TextButtonCompose.kt` :10-16 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/ActionInfoButton.kt` :11-17 | 相同的 import 与包声明组 |
-| 114 | 6 | `app/src/main/java/com/xzyht/notifyrelay/port/AndroidUiPorts.kt` :33-38 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopUiPorts.kt` :13-18 | 相同的 import 与包声明组 |
-| 115 | 6 | `app/src/main/java/com/xzyht/notifyrelay/port/AndroidUiPorts.kt` :47-52 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopUiPorts.kt` :25-30 | 相同的 import 与包声明组 |
-| 116 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/NotificationCards.kt` :3-8 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :3-8 | 相同的 import 与包声明组 |
-| 117 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/NotificationCards.kt` :10-15 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :15-20 | 相同的 import 与包声明组 |
-| 118 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/NotificationCards.kt` :4-9 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/guide/GuideWelcomePage.kt` :6-11 | 相同的 import 与包声明组 |
-| 119 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/NotificationCards.kt` :17-22 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/SuperIslandTemplateCompose.kt` :15-20 | 相同的 import 与包声明组 |
-| 120 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopOverlayFeaturesContent.kt` :3-8 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyPairingDialog.kt` :3-8 | 相同的 import 与包声明组 |
-| 121 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopOverlayFeaturesContent.kt` :7-12 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/AboutScreen.kt` :7-12 | 相同的 import 与包声明组 |
-| 122 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/common/glass/AppGlassTextField.kt` :3-8 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/PairingCodeInputField.kt` :15-20 | 相同的 import 与包声明组 |
-| 123 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/ShareTargetDialog.kt` :7-12 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/NotificationListBlock.kt` :9-14 | 相同的 import 与包声明组 |
-| 124 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/ShareTargetDialog.kt` :10-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIRemoteFilter.kt` :10-15 | 相同的 import 与包声明组 |
-| 125 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/FileTransferHistoryScreen.kt` :10-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandHistoryCards.kt` :25-30 | 相同的 import 与包声明组 |
-| 126 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/NotificationListBlock.kt` :6-11 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :10-15 | 相同的 import 与包声明组 |
-| 127 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/SuperIslandHistoryScreen.kt` :3-8 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/LogStorageSection.kt` :4-9 | 相同的 import 与包声明组 |
-| 128 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/SwipeToDeleteContainer.kt` :4-9 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandHistoryCards.kt` :6-11 | 相同的 import 与包声明组 |
-| 129 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/MusicControlPage.kt` :3-8 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyFullscreenPage.kt` :3-8 | 相同的 import 与包声明组 |
-| 130 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/MusicControlPage.kt` :8-13 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/AboutScreen.kt` :4-9 | 相同的 import 与包声明组 |
-| 131 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/AppGridCell.kt` :17-22 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandHistoryImages.kt` :16-21 | 相同的 import 与包声明组 |
-| 132 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyAdvancedPage.kt` :12-17 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpySettingsPage.kt` :8-13 | 相同的 import 与包声明组 |
-| 133 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt` :4-9 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/CommonCompose.kt` :8-13 | 相同的 import 与包声明组 |
-| 134 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt` :6-11 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/SuperIslandTemplateCompose.kt` :7-12 | 相同的 import 与包声明组 |
-| 135 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt` :8-13 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :13-18 | 相同的 import 与包声明组 |
-| 136 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyFullscreenPage.kt` :6-11 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/TabbedScreen.kt` :5-10 | 相同的 import 与包声明组 |
-| 137 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIAppearance.kt` :12-17 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/SettingsScreen.kt` :13-18 | 相同的 import 与包声明组 |
-| 138 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UILocalFilter.kt` :4-9 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/chat/ChatTest.kt` :6-11 | 相同的 import 与包声明组 |
-| 139 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/devicelist/DeviceListButtons.kt` :5-10 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/CommonCompose.kt` :7-12 | 相同的 import 与包声明组 |
-| 140 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ActionCompose.kt` :8-13 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MultiProgressCompose.kt` :6-11 | 相同的 import 与包声明组 |
-| 141 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ActionCompose.kt` :13-18 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MultiProgressCompose.kt` :12-17 | 相同的 import 与包声明组 |
-| 142 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ActionCompose.kt` :16-21 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/SuperIslandTemplateCompose.kt` :16-21 | 相同的 import 与包声明组 |
-| 143 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/BaseInfoCompose.kt` :13-18 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BigIslandCollapsedCompose.kt` :9-14 | 相同的 import 与包声明组 |
-| 144 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/BaseInfoCompose.kt` :14-19 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MultiProgressCompose.kt` :13-18 | 相同的 import 与包声明组 |
-| 145 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/BaseInfoCompose.kt` :15-20 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ParamIslandCompose.kt` :11-16 | 相同的 import 与包声明组 |
-| 146 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ChatInfoCompose.kt` :5-10 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/DefaultCompose.kt` :4-9 | 相同的 import 与包声明组 |
-| 147 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/HintInfoCompose.kt` :11-16 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :15-20 | 相同的 import 与包声明组 |
-| 148 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MultiProgressCompose.kt` :14-19 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/PicInfoCompose.kt` :6-11 | 相同的 import 与包声明组 |
-| 149 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ParamIslandCompose.kt` :3-8 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/SuperIslandTemplateCompose.kt` :5-10 | 相同的 import 与包声明组 |
-| 150 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ParamIslandCompose.kt` :5-10 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/CommonCompose.kt` :10-15 | 相同的 import 与包声明组 |
-| 151 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ParamIslandCompose.kt` :10-15 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/PicInfoCompose.kt` :5-10 | 相同的 import 与包声明组 |
-| 152 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/ActionInfoButton.kt` :10-15 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BigIslandCollapsedCompose.kt` :10-15 | 相同的 import 与包声明组 |
+| 92 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/UpdateDialog.kt` :24-30 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandHistoryCards.kt` :55-60 | 相同的 import 与包声明组 |
+| 93 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/guide/GuideCompletePage.kt` :7-13 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/AppsGridStates.kt` :8-14 | 相同的 import 与包声明组 |
+| 94 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/guide/GuideComponents.kt` :28-34 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt` :13-19 | 相同的 import 与包声明组 |
+| 95 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/chat/ChatTest.kt` :4-10 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/TabbedScreen.kt` :4-10 | 相同的 import 与包声明组 |
+| 96 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/ClipboardSyncPage.kt` :10-16 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeviceListScreen.kt` :5-11 | 相同的 import 与包声明组 |
+| 97 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/ClipboardSyncPage.kt` :12-18 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyAdvancedPage.kt` :14-20 | 相同的 import 与包声明组 |
+| 98 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/FilterListSection.kt` :12-18 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/AboutScreen.kt` :8-14 | 相同的 import 与包声明组 |
+| 99 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/SuperIslandHistoryScreen.kt` :9-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/SettingsScreen.kt` :12-18 | 相同的 import 与包声明组 |
+| 100 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/MusicControlPage.kt` :16-22 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/SuperIslandHistoryScreen.kt` :8-14 | 相同的 import 与包声明组 |
+| 101 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/LocalAppsContent.kt` :5-11 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/RemoteAppsContent.kt` :7-13 | 相同的 import 与包声明组 |
+| 102 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyPairingDialog.kt` :12-18 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeviceListScreen.kt` :7-13 | 相同的 import 与包声明组 |
+| 103 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpySettingsPage.kt` :9-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandTestPage.kt` :10-16 | 相同的 import 与包声明组 |
+| 104 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/VirtualButtonBar.kt` :10-16 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandTestPage.kt` :10-16 | 相同的 import 与包声明组 |
+| 105 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandTestPage.kt` :11-17 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/SettingsScreen.kt` :12-18 | 相同的 import 与包声明组 |
+| 106 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIAppearance.kt` :4-10 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandTestPage.kt` :6-12 | 相同的 import 与包声明组 |
+| 107 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIAppearance.kt` :11-17 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeveloperModeScreen.kt` :8-14 | 相同的 import 与包声明组 |
+| 108 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UILocalFilter.kt` :9-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeviceForwardScreen.kt` :6-12 | 相同的 import 与包声明组 |
+| 109 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIRemoteFilter.kt` :17-23 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BCompose.kt` :10-16 | 相同的 import 与包声明组 |
+| 110 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/DeveloperModeScreen.kt` :7-13 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/support/SuperIslandTextComponents.kt` :11-17 | 相同的 import 与包声明组 |
+| 111 | 7 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/SettingsScreen.kt` :10-16 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BCompose.kt` :8-14 | 相同的 import 与包声明组 |
+| 112 | 7 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ActionCompose.kt` :14-20 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BigIslandCollapsedCompose.kt` :10-16 | 相同的 import 与包声明组 |
+| 113 | 7 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/HintInfoCompose.kt` :14-20 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BigIslandCollapsedCompose.kt` :10-16 | 相同的 import 与包声明组 |
+| 114 | 7 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/TextButtonCompose.kt` :10-16 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/ActionInfoButton.kt` :11-17 | 相同的 import 与包声明组 |
+| 115 | 6 | `app/src/main/java/com/xzyht/notifyrelay/port/AndroidUiPorts.kt` :33-38 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopUiPorts.kt` :13-18 | 相同的 import 与包声明组 |
+| 116 | 6 | `app/src/main/java/com/xzyht/notifyrelay/port/AndroidUiPorts.kt` :47-52 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopUiPorts.kt` :25-30 | 相同的 import 与包声明组 |
+| 117 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/NotificationCards.kt` :3-8 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :3-8 | 相同的 import 与包声明组 |
+| 118 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/NotificationCards.kt` :10-15 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :15-20 | 相同的 import 与包声明组 |
+| 119 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/NotificationCards.kt` :4-9 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/guide/GuideWelcomePage.kt` :6-11 | 相同的 import 与包声明组 |
+| 120 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/NotificationCards.kt` :17-22 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/SuperIslandTemplateCompose.kt` :15-20 | 相同的 import 与包声明组 |
+| 121 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopOverlayFeaturesContent.kt` :3-8 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyPairingDialog.kt` :3-8 | 相同的 import 与包声明组 |
+| 122 | 6 | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/platform/DesktopOverlayFeaturesContent.kt` :7-12 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/AboutScreen.kt` :7-12 | 相同的 import 与包声明组 |
+| 123 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/common/glass/AppGlassTextField.kt` :3-8 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/PairingCodeInputField.kt` :15-20 | 相同的 import 与包声明组 |
+| 124 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/ShareTargetDialog.kt` :7-12 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/NotificationListBlock.kt` :9-14 | 相同的 import 与包声明组 |
+| 125 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/dialog/ShareTargetDialog.kt` :10-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIRemoteFilter.kt` :10-15 | 相同的 import 与包声明组 |
+| 126 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/FileTransferHistoryScreen.kt` :10-15 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandHistoryCards.kt` :25-30 | 相同的 import 与包声明组 |
+| 127 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/NotificationListBlock.kt` :6-11 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :10-15 | 相同的 import 与包声明组 |
+| 128 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/SuperIslandHistoryScreen.kt` :3-8 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/LogStorageSection.kt` :4-9 | 相同的 import 与包声明组 |
+| 129 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/history/SwipeToDeleteContainer.kt` :4-9 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandHistoryCards.kt` :6-11 | 相同的 import 与包声明组 |
+| 130 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/MusicControlPage.kt` :3-8 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyFullscreenPage.kt` :3-8 | 相同的 import 与包声明组 |
+| 131 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/MusicControlPage.kt` :8-13 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/AboutScreen.kt` :4-9 | 相同的 import 与包声明组 |
+| 132 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/remoteapps/AppGridCell.kt` :17-22 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/superisland/SuperIslandHistoryImages.kt` :16-21 | 相同的 import 与包声明组 |
+| 133 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyAdvancedPage.kt` :12-17 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpySettingsPage.kt` :8-13 | 相同的 import 与包声明组 |
+| 134 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt` :4-9 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/CommonCompose.kt` :8-13 | 相同的 import 与包声明组 |
+| 135 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt` :6-11 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/SuperIslandTemplateCompose.kt` :7-12 | 相同的 import 与包声明组 |
+| 136 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt` :8-13 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :13-18 | 相同的 import 与包声明组 |
+| 137 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/scrcpy/ScrcpyFullscreenPage.kt` :6-11 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/TabbedScreen.kt` :5-10 | 相同的 import 与包声明组 |
+| 138 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UIAppearance.kt` :12-17 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/SettingsScreen.kt` :13-18 | 相同的 import 与包声明组 |
+| 139 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/UILocalFilter.kt` :4-9 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/pages/chat/ChatTest.kt` :6-11 | 相同的 import 与包声明组 |
+| 140 | 6 | `shared/src/commonMain/kotlin/notifyrelay/shared/ui/screen/devicelist/DeviceListButtons.kt` :5-10 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/CommonCompose.kt` :7-12 | 相同的 import 与包声明组 |
+| 141 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ActionCompose.kt` :8-13 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MultiProgressCompose.kt` :6-11 | 相同的 import 与包声明组 |
+| 142 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ActionCompose.kt` :13-18 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MultiProgressCompose.kt` :12-17 | 相同的 import 与包声明组 |
+| 143 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ActionCompose.kt` :16-21 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/SuperIslandTemplateCompose.kt` :16-21 | 相同的 import 与包声明组 |
+| 144 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/BaseInfoCompose.kt` :13-18 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BigIslandCollapsedCompose.kt` :9-14 | 相同的 import 与包声明组 |
+| 145 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/BaseInfoCompose.kt` :14-19 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MultiProgressCompose.kt` :13-18 | 相同的 import 与包声明组 |
+| 146 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/BaseInfoCompose.kt` :15-20 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ParamIslandCompose.kt` :11-16 | 相同的 import 与包声明组 |
+| 147 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ChatInfoCompose.kt` :5-10 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/DefaultCompose.kt` :4-9 | 相同的 import 与包声明组 |
+| 148 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/HintInfoCompose.kt` :11-16 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MediaIslandCompose.kt` :15-20 | 相同的 import 与包声明组 |
+| 149 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/MultiProgressCompose.kt` :14-19 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/PicInfoCompose.kt` :6-11 | 相同的 import 与包声明组 |
+| 150 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ParamIslandCompose.kt` :3-8 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/SuperIslandTemplateCompose.kt` :5-10 | 相同的 import 与包声明组 |
+| 151 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ParamIslandCompose.kt` :5-10 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/CommonCompose.kt` :10-15 | 相同的 import 与包声明组 |
+| 152 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/ParamIslandCompose.kt` :10-15 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/bigisland/PicInfoCompose.kt` :5-10 | 相同的 import 与包声明组 |
+| 153 | 6 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/common/ActionInfoButton.kt` :10-15 | `superislandui/src/commonMain/kotlin/github/xzynine/superislandui/ui/smallisland/BigIslandCollapsedCompose.kt` :10-15 | 相同的 import 与包声明组 |
 
 ## P4 子模块生产代码
 
