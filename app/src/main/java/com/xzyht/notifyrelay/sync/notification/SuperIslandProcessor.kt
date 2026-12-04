@@ -346,8 +346,19 @@ object SuperIslandProcessor {
                 Logger.w("超级岛", "显示超级岛通知失败: ${e.message}")
             }
 
+            // 身份字段缺失的全量只用于展示：它来自旧版发送端的差异包，
+            // 据此写历史会留下缺包名的「未知应用」条目，等 FULL 重发后再入库。
+            val partialState =
+                try {
+                    json.optBoolean("partialState", false)
+                } catch (_: Exception) {
+                    false
+                }
+
             // 检查是否为测试数据，如果是则跳过保存到历史记录
-            if (!pkg.startsWith("test_")) {
+            if (partialState) {
+                Logger.i("超级岛", "状态不完整（缺身份字段），跳过写入历史: sourceKey=$sourceKey")
+            } else if (!pkg.startsWith("test_")) {
                 val historyEntry =
                     SuperIslandHistoryEntry(
                         id = System.currentTimeMillis(),

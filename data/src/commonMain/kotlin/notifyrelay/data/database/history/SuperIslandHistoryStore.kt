@@ -135,7 +135,9 @@ object SuperIslandHistoryStore {
                         text = entity.text,
                         paramV2Raw = entity.paramV2Raw,
                     )
-                val stored = entity.copy(contentFingerprint = fingerprint)
+                // picMap 是 @Ignore 的类体属性，不在 data class 构造参数里，copy 不携带它；
+                // 必须显式挂回，否则写入的图片映射为空，历史条目的图片与自带应用图标全部丢失。
+                val stored = entity.copy(contentFingerprint = fingerprint).apply { picMap = entity.picMap }
                 val existingId = repository.findSuperIslandHistoryIdByFingerprint(fingerprint)
                 if (existingId != null && existingId != stored.id) {
                     repository.replaceSuperIslandHistory(existingId, stored)

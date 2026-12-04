@@ -73,9 +73,7 @@ commonMain 的 `device/` 子包承载跨平台编排，Android 与桌面共用�
 
 发送端首次推送发 FULL（全量），其后只发 delta（`changes` 里只含变化的字段）。接收端按「缺失即沿用上次全量」合并，因此**差量的字段集就是一次推送能更新的全部范围**。
 
-这条约束意味着新增需要同步的字段时，`diff_island`（发送）与 `merge_island`（接收）必须成对修改：只改接收端会等不到该字段下发，只改发送端会被接收端丢弃，两种都是静默失败——症状为「该字段永远停在首次 FULL 的值」而非报错。展示字段（`title` / `text` / `param_v2_raw` / `coverUrl` / `isPlaying`）与进度三元组（`timerWhen` / `timerTotal` / `timerSystemCurrent`）都在其列。
-
-接收端会丢弃过期与乱序包（按 `ts`），结束包不参与丢弃。无基线时向对端请求重发 FULL。
+这条约束意味着新增需要同步的字段时，`diff_island`（发送）与 `merge_island`（接收）必须成对修改：只改一侧都是静默失败，症状为「该字段永远停在首次 FULL 的值」而非报错。展示字段、进度三元组与身份字段（`IDENTITY_FIELDS`）都在其列——身份字段还要覆盖接收端中途接入、只有 delta 的情况。接收端丢弃过期与乱序包（按 `ts`），结束包不参与丢弃；无基线时请求重发 FULL。合并结果缺 `packageName` 时带 `missing_identity`（只来自旧版 sender 的 delta）：全量照常下发，wire 追加 `partialState: true`，平台跳过写历史。
 
 入站归一（`parse_superisland_inbound`）把**空白与缺失视为同义**：`title`、`text`、`paramV2Raw` 与 `pics` 的每项值都按 `trim().is_empty()` 判空，无值时输出 `null` 或省略该项。下游按「非空白才展示」，若这里保留空白串，预置的兜底文本与图标就会被占位而无法生效。读取侧必须同口径（桌面端 `parsePics` 判 `isNullOrBlank`），否则判据在传递中丢失。
 

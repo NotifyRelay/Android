@@ -9,6 +9,7 @@ import notifyrelay.data.database.history.SuperIslandHistoryStore
 import notifyrelay.data.database.migration.execSQL
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
+import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -251,6 +252,50 @@ class SuperIslandHistoryImageBindingTest {
                 ) { id -> repository.resolveSuperIslandImageById(id) }
 
             assertEquals(icon, resolved.getValue("miui.focus.pic_app_icon"))
+        }
+
+    /**
+     * 经 append 写入的条目必须保留图片引用。
+     *
+     * append 会先算事件指纹再写库；指纹列不在构造参数里，
+     * copy 之后必须把不落库的 picMap 重新挂回，否则写入的图片映射为空。
+     */
+    @Test
+    fun appendKeepsImageBindings() =
+        runBlocking {
+            val repository = DatabaseRepository(newInMemoryDatabase())
+            DatabaseRepository.initialize(repository)
+            val icon = "data:image/png;base64,APPENDING"
+            val done = java.util.concurrent.CompletableFuture<Void>()
+
+            SuperIslandHistoryStore.append(
+                SuperIslandHistoryEntry(
+                    id = 1,
+                    content =
+                        SuperIslandHistoryContent(
+                            originalPackage = "com.example",
+                            mappedPackage = "com.example",
+                            featureId = "f-append",
+                            title = "append",
+                        ),
+                    picMap = mapOf("miui.focus.pic_app_icon" to icon),
+                ),
+            ) { done.complete(null) }
+            done.get(10, java.util.concurrent.TimeUnit.SECONDS)
+
+            // 详情读取与分组头部两条路径都必须能反查回图片原文
+            val detail = repository.getSuperIslandHistoryById(1)
+            assertNotNull(detail)
+            val detailResolved = SuperIslandHistoryStore.resolvePicMap(detail.picMap) { id -> repository.resolveSuperIslandImageById(id) }
+            assertEquals(icon, detailResolved.getValue("miui.focus.pic_app_icon"))
+
+            val headerPicMap =
+                repository
+                    .getSuperIslandHistoryPreviews(perGroupLimit = 3)
+                    .single()
+                    .entity.picMap
+            val headerResolved = SuperIslandHistoryStore.resolvePicMap(headerPicMap) { id -> repository.resolveSuperIslandImageById(id) }
+            assertEquals(icon, headerResolved.getValue("miui.focus.pic_app_icon"))
         }
 
     /** 构造一条只带一张图片的历史。 */
