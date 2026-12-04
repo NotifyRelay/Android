@@ -10,7 +10,7 @@ Status: implemented
 
 新增 `pnpm run verify-package-layering`，纳入 `verify-all`。门禁做两类判定：入口包（当前为 `:app` 的 `port`）内只允许 `Android*` 与 `Provide*` 命名的文件，其余文件属于特性逻辑；源码目录的最后一段必须等于 `package` 声明，覆盖 `:app`、`:base`、`:data`、`:domain`、`:shared`、`:superislandui` 六个模块。
 
-规则正家是[模块结构](../../../../Docs/模块结构.md#package-layout)，失败提示由 `gate-hint` 指向该处。门禁以两处故意违规自证：`port` 包内放入 `SomeFeatureLogic.kt` 触发第一条，包声明写成 `com.xzyht.notifyrelay.wrongplace` 触发第二条，删除后恢复通过。
+规则正家是[模块结构](../../../../Docs/机制/模块结构.md#package-layout)，失败提示由 `gate-hint` 指向该处。门禁以两处故意违规自证：`port` 包内放入 `SomeFeatureLogic.kt` 触发第一条，包声明写成 `com.xzyht.notifyrelay.wrongplace` 触发第二条，删除后恢复通过。
 
 ## Alternatives considered
 

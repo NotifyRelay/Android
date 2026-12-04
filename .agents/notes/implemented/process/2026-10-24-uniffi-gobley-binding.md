@@ -8,7 +8,7 @@ Kotlin 侧的手写 JNA 绑定有 75 个 `nrc_` 声明、482 行，与 Rust 导�
 
 ## Decision
 
-用 UniFFI 加 Gobley 生成 Kotlin 绑定，整体替换手写 JNA；`api` 层作为 `ffi` 的薄委托，不做重写式迁移。版本对齐、配置结构、源集注册与任务输入要求见 [KMP 与 Rust 绑定](../../../../Docs/KMP与绑定.md)。
+用 UniFFI 加 Gobley 生成 Kotlin 绑定，整体替换手写 JNA；`api` 层作为 `ffi` 的薄委托，不做重写式迁移。版本对齐、配置结构、源集注册与任务输入要求见 [KMP 与 Rust 绑定](../../../../Docs/工程/KMP与绑定.md)。
 
 ## Alternatives considered
 

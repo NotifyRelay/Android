@@ -4,7 +4,7 @@ KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目�
 
 | 源包 | 内容 |
 |---|---|
-| `ui/navigation` | `Navigator`、`Route`、`HistoryTabs`、`rememberNavigator` |
+| `ui/navigation` | `Navigator`、`Route`、`HistoryTabRequest`（`LocalHistoryTabRequest`）、`rememberNavigator` |
 | `ui/screen` | `MainScreen`、`DeviceListScreen`、`HistoryScreen`、`DeviceForwardScreen`、`SettingsScreen` 及其 Port |
 | `ui/pages`、`ui/dialog`、`ui/guide`、`ui/common` | 各功能页、对话框与其余公共组件；`SuperIslandHistory*`、`FileTransferHistoryScreen`、`ChatTest`、`DeveloperModeScreen` 为公共页面，平台专属动作经槽位注入 |
 | `ui/common/glass` | 玻璃分流层：`AppGlass` 门面、`GlassAppearance`、各 `App*` 玻璃组件与 `AppGlassHost`；见[子页](shared/玻璃分流层.md) |
@@ -20,4 +20,4 @@ KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目�
 
 依赖可见性：`:data` 与 `:superislandui` 都用 `implementation`——公开签名里只出现 `:domain` 与 `:base` 的类型。scrcpy 配置模型已上提到 `:domain`，理由见[归属记录](../../.agents/notes/implemented/architecture/2026-12-04-scrcpy-config-model-promotion.md)。
 
-资源位于 `composeResources/`：`app_icon.svg` 为两端共用的矢量图标（桌面端按尺寸栅格化），`ic_screen_mirroring.xml` 为屏幕镜像图标（`feature/scrcpy` 的 `SharedScrcpyIcon` 提供画笔与矢量字节），`file_type_*.xml` 为 48 种代码语言的文件图标，`font/segsmdl2.ttf` 供 `BatteryIconConverter` 的私有区字符。文件类型由 `ui/common/filetype` 的 `FileTypeIcon` 统一渲染，映射与字形见 `FileTypeTables`、`FileTypeResolver`、`FileTypeGlyphData`（源自 `@deepseek-ai/dsh-client-ui-primitives`，许可在根 `LICENSE`）。
+资源位于 `composeResources/`：`app_icon.svg` 为两端共用的矢量图标（桌面端按尺寸栅格化），`ic_screen_mirroring.xml` 为屏幕镜像图标（`feature/scrcpy` 的 `SharedScrcpyIcon` 提供画笔与矢量字节），`file_type_*.xml` 为 50 个文件类型图标（48 种代码语言，另加 `apk` 与三维模型两类），`font/segsmdl2.ttf` 供 `BatteryIconConverter` 的私有区字符。文件类型由 `ui/common/filetype` 的 `FileTypeIcon` 统一渲染，映射与字形见 `FileTypeTables`、`FileTypeResolver`、`FileTypeGlyphData`（源自 `@deepseek-ai/dsh-client-ui-primitives`，许可在根 `LICENSE`）。

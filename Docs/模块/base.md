@@ -8,7 +8,7 @@
 
 | 包 | 职责 |
 |---|---|
-| `notifyrelay.base.log` | `Logger` 统一日志出口；`LogFileStore` 负责分片落盘与保留，`LogExport` 导出归档 |
+| `notifyrelay.base.log` | `Logger` 统一日志出口；`LogFileStore` 负责分片落盘与保留，`LogExport` 的 `zipLogShards` 导出归档 |
 | `notifyrelay.base.util.time` | `Clock`、`TimerClock`、`TimestampFormatter`、`TimeZone` 时间基准，`MeasureTime` 耗时度量，`PlaybackProgress` / `PlaybackPosition` / `PlaybackDriftGuard` 播放进度推算 |
 | `notifyrelay.base.util.image` | `ImageDecoding` 解码入口，`BatteryIconConverter` 电量字形与颜色，`SuperIslandImageUtils` 超级岛图片处理 |
 | `notifyrelay.base.util.text` | `TextUtils` 文本转义，`ColorUtils` 颜色解析（唯一来源），`DataUrlUtils` data URL 编解码，`DigestUtils` 摘要，`VersionUtils` 版本比较 |

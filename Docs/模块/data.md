@@ -1,6 +1,6 @@
 # `:data`
 
-KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、纯配置模型在 `data/src/commonMain/`；Room 打开与迁移（`AppDatabaseFactory`）、旧存储迁移（`MigrationHelper`、`PersistenceManager`、`DeviceInfoManager`）在 `data/src/androidMain/`。
+KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、纯配置模型在 `data/src/commonMain/`；Room 打开与迁移（`AppDatabaseFactory`）在 `data/src/androidMain/`；旧存储迁移（`MigrationHelper`、`PersistenceManager`、`DeviceInfoManager`）在 `commonMain`。
 
 存储统一入口为 `notifyrelay.data.Storage`（无 `Context`）；Android 启动时由 `NotifyRelayApplication` 经 `DataLayerAndroid.initialize(context)` 注入仓库，此后各平台共用同一套存储逻辑。
 
@@ -12,12 +12,11 @@ KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、
 | `StringSetJsonCodec.kt`（commonMain） | `object StringSetJsonCodec` | `Set<String>` 的 JSON 数组编解码 |
 | `Blocking.kt` / `Blocking.android.kt` | 顶层 `expect/actual fun runBlockingCommon` | 公共端阻塞执行入口（Android actual = `runBlocking`） |
 | `DataLayerAndroid.kt`（androidMain） | `object DataLayerAndroid` | Android 侧初始化与仓库构造 |
-| `FilterConfigDefaults.kt` | `object FilterConfigDefaults` | 过滤规则默认常量 |
-| `config/DeviceInfoManager.kt` | `object DeviceInfoManager` | `generateDeviceInfoFile(context)` |
+| `config/DeviceInfoManager.kt` | `object DeviceInfoManager` | `generateDeviceInfoFile(deviceUuid)` |
 | `config/ScrcpySettingsStore.kt` | `object ScrcpySettingsStore` | 配置的 JSON 文档读写与旧逐键配置迁移；配置结构与默认值在 `:domain` 的 `feature/scrcpy/model` |
 | `config/ScrcpyLegacySettings.kt` | `internal object ScrcpyLegacySettings` | 旧逐键配置的回读，仅供首次迁移使用 |
 | `model/ScrcpyModels.kt` | `ConnectionTarget`, `OnlineDeviceInfo`, `SelectedDeviceInfo` | 数据模型 |
-| `database/AppDatabase.kt`（commonMain） | `abstract class AppDatabase : RoomDatabase` | `@Database(15 实体, version = 17, exportSchema = false)`，每个实体各配一个 DAO 访问器 |
+| `database/AppDatabase.kt`（commonMain） | `abstract class AppDatabase : RoomDatabase` | `@Database(15 实体, version = 17, exportSchema = false)`，配 9 个 DAO 访问器 |
 | `database/AppDatabaseFactory.kt`（androidMain） | `object AppDatabaseFactory` | `getDatabase(context)`：构建 Builder、逐版本迁移与旧存储迁移 |
 | `dao/AppConfigDao.kt` | `interface AppConfigDao` | 键值配置读写 |
 | `dao/AppDao.kt` | `interface AppDao` | 应用表查询（含 Flow）、图标回写与过期清理 |
@@ -38,4 +37,4 @@ KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、
 | `repository/MirrorFilterRepository.kt` | `object MirrorFilterRepository` | 镜像过滤条目的默认集与增删改 |
 | `database/paging/GroupedPagingSource.kt` | `abstract class GroupedPagingSource<T>` + `GroupPreview` | 两个历史页共用的分组分页骨架；同目录 `SuperIslandHistoryPagingSource` 是其超级岛实现 |
 | `database/history/SuperIslandContentFingerprint.kt` | `object SuperIslandContentFingerprint` | 历史事件身份：`of(...)` 算指纹，`normalize` 替换易变字段；解析失败按原文 |
-| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` + `SuperIslandHistoryStoreEntry` | 历史写入与详情：`append(entry, onComplete)`（同一事件只留一条，时刻取最近）、`loadEntryDetail(id)`、`loadGroupEntries`、`clearAll()` |
+| `database/history/SuperIslandHistoryStore.kt` | `object SuperIslandHistoryStore` | 历史写入与详情：`append(entry, onComplete)`（同一事件只留一条，时刻取最近）、`loadEntryDetail(id)`、`loadGroupEntries`、`clearAll()` |

@@ -33,7 +33,7 @@ description: 审计或修复读起来像泄漏的推理记录的散文时使用�
 无辅助的引用清理在两个方向上都会失败：既删掉了持久引用，也留下了已死引用。以下保留规则按字面执行；[示例](references/examples.md)逐条校准：
 
 - **Issue 引用** —— `#1470`、`TODO(name):`、"issue #N owns the follow-up" 在 HEAD 上可解析；在任何面上都保留，包括 README。不要把它们挪进 Agent Note。
-- **Agent Note 与事故复盘中的已合并 PR 与 issue 引用** —— 按[文档标准](../../../Docs/AGENTS.md)的变更故事路由，这是获准的证据。
+- **Agent Note 中的已合并 PR 与 issue 引用** —— 按[文档标准](../../../Docs/AGENTS.md)的变更故事路由，这是获准的证据。
 - **抑制说明** —— `oxlint-disable … -- reason`、覆盖率忽略原因、空 catch 的说明都是必需的散文；修正错误的理由，绝不删除它。
 - **现在时反事实回归钉** —— "without X, Y happens"、"a naive X would…"。
 - **实测边界** —— "(measured: 512 nests ≈ 0.15s)" 用于校准某个常量；证据词 "measured" 是承重的。

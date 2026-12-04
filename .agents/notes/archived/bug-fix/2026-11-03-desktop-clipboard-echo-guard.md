@@ -1,6 +1,7 @@
 # Agent Note: 桌面端剪贴板回灌与回包解码
 
 Status: implemented
+Archived: 2026-12-04
 
 ## Problem
 
@@ -10,7 +11,7 @@ Status: implemented
 
 判定全部留在 Rust core，平台不持有任何同步状态——与 Windows `ClipboardService`、Android `ClipboardSyncManager` 同形。平台只做两件事：回包按 JSON 语法解码（`decodeResultField`），以及把内容归一到 `LF` 后写回剪贴板、采集时再归一一遍；平台原有的 `lastSignature` 内容哈希删除。安卓端写回形态同时收口：图片从 data URL 文本改为内容 URI（`FileProvider` + `cacheDir/clipboard/`），因为 Fcitx5 的广播只在剪贴板条目文本非空时发出，文本形态会让收到的图片被当作文本转发回对端，粘贴时也只能得到 Base64 串。
 
-Rust 侧扩展防循环：`normalize_content` 把收发两侧的换行统一为 `LF`，使平台回读值与接收登记值逐字相等；判定按归一化后的内容比较、不再要求类型一致，图片另按类型与 1000ms 窗口兜底。去掉类型条件是因为安卓把接收到的图片以 `data:image/png;base64,` 前缀的文本写回剪贴板（`normalize_content` 会去掉前缀），经 Fcitx5 广播回来时类型已是 `text` 而登记类型是 `image`，限定类型会漏判并让 Base64 文本落进对端剪贴板。改在 core 而不是各平台，是因为两处缺口都在共享机制里：Windows 宿主用 `JsonDocument` 解码虽正确，但接收侧同样不做换行归一、图片同样经重编码，它和桌面端踩的是同一条；一个 core 的修复同时覆盖所有带监听器的宿主。当前契约见[桌面端](../../../../Docs/桌面端.md)。
+Rust 侧扩展防循环：`normalize_content` 把收发两侧的换行统一为 `LF`，使平台回读值与接收登记值逐字相等；判定按归一化后的内容比较、不再要求类型一致，图片另按类型与 1000ms 窗口兜底。去掉类型条件是因为安卓把接收到的图片以 `data:image/png;base64,` 前缀的文本写回剪贴板（`normalize_content` 会去掉前缀），经 Fcitx5 广播回来时类型已是 `text` 而登记类型是 `image`，限定类型会漏判并让 Base64 文本落进对端剪贴板。改在 core 而不是各平台，是因为两处缺口都在共享机制里：Windows 宿主用 `JsonDocument` 解码虽正确，但接收侧同样不做换行归一、图片同样经重编码，它和桌面端踩的是同一条；一个 core 的修复同时覆盖所有带监听器的宿主。当前契约见[桌面端](../../../../Docs/机制/桌面端.md)。
 
 ## Alternatives considered
 
