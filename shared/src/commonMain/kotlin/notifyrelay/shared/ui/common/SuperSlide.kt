@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import notifyrelay.shared.ui.common.glass.AppDialog
 import notifyrelay.shared.ui.common.theme.UiSpacing
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Slider
@@ -27,7 +28,6 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 带滑杆与手动输入弹窗的数值偏好。
@@ -127,7 +127,7 @@ fun SuperSlide(
             }
         }
         val activeInputRange = inputValueRange ?: valueRange
-        WindowDialog(
+        AppDialog(
             show = true,
             title = inputTitle,
             onDismissRequest = {

@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.ui.activity
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -44,6 +45,8 @@ import notifyrelay.shared.ui.screen.SettingsRemoteFilterScreen
 import notifyrelay.shared.ui.screen.SettingsScreen
 import notifyrelay.shared.ui.viewmodel.devicePortsViewModel
 import notifyrelay.shared.ui.viewmodel.remoteFilterViewModel
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * `MainActivity` 的 Compose 内容根：主题（含跟随系统/手动切换）与 Miuix 导航图。
@@ -84,78 +87,85 @@ internal fun MainActivityContent(navigator: Navigator) {
         CompositionLocalProvider(
             LocalNavigator provides navigator,
         ) {
-            ShareTargetDialogHost(
-                queryPort = devicePortsViewModel().queryPort(),
-            )
-            AppNavDisplay(navigator = navigator) {
-                entry<Route.Main> {
-                    MainScreen(
-                        navigator = navigator,
-                        deviceListContent = { args -> DeviceListTabContent(args) },
-                        historyContent = {
-                            HistoryTabContent(navigator) {
-                                UIChatTest(
-                                    deviceManager = chatPort,
-                                    onSendMessage = { input ->
-                                        MessageSender.sendChatMessage(
-                                            context,
-                                            input,
-                                            chatPort,
-                                        )
+            // overlay 系弹窗依赖 Scaffold 提供的 popup host：分享目标选择弹窗
+            // 需在 Scaffold 内承载，否则弹窗内容不渲染。
+            Scaffold(
+                containerColor = MiuixTheme.colorScheme.background,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            ) {
+                ShareTargetDialogHost(
+                    queryPort = devicePortsViewModel().queryPort(),
+                )
+                AppNavDisplay(navigator = navigator) {
+                    entry<Route.Main> {
+                        MainScreen(
+                            navigator = navigator,
+                            deviceListContent = { args -> DeviceListTabContent(args) },
+                            historyContent = {
+                                HistoryTabContent(navigator) {
+                                    UIChatTest(
+                                        deviceManager = chatPort,
+                                        onSendMessage = { input ->
+                                            MessageSender.sendChatMessage(
+                                                context,
+                                                input,
+                                                chatPort,
+                                            )
+                                        },
+                                    )
+                                }
+                            },
+                            forwardContent = { DeviceForwardScreen(filterViewModel = filterViewModel, clipboardSync = { ClipboardSyncPage() }, musicControl = { MusicControlPage() }, scrcpyScreen = { deviceInfo, _ -> ScrcpyDeviceScreen(deviceInfo) }) },
+                            settingsContent = { SettingsScreen() },
+                        )
+                    }
+                    entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen() }
+                    entry<Route.SettingsRemoteFilter> {
+                        SettingsRemoteFilterScreen()
+                    }
+                    entry<Route.SettingsLocalFilter> {
+                        SettingsLocalFilterScreen()
+                    }
+                    superIslandRoutes(navigator)
+                    entry<Route.SettingsDeveloperMode> {
+                        // 通知字段转储为 Android 专有页面：经本地状态在开发者选项内切换显示
+                        var showDumpPage by remember { mutableStateOf(false) }
+                        if (showDumpPage) {
+                            ScrollableTopAppBarPage(
+                                title = "通知字段转储",
+                                onBack = { showDumpPage = false },
+                            ) {
+                                NotificationFieldDumpPage()
+                            }
+                        } else {
+                            SettingsDeveloperModeScreen {
+                                DeveloperModeScreen(
+                                    onOpenGuideBranch = { branch ->
+                                        val intent =
+                                            IntentUtils
+                                                .createIntent(context, GuideActivity::class.java)
+                                        intent.putExtra("fromInternal", true)
+                                        intent.putExtra("forceBranch", branch)
+                                        IntentUtils
+                                            .startActivity(context, intent, true)
                                     },
+                                    onOpenDumpPage = { showDumpPage = true },
                                 )
                             }
-                        },
-                        forwardContent = { DeviceForwardScreen(filterViewModel = filterViewModel, clipboardSync = { ClipboardSyncPage() }, musicControl = { MusicControlPage() }, scrcpyScreen = { deviceInfo, _ -> ScrcpyDeviceScreen(deviceInfo) }) },
-                        settingsContent = { SettingsScreen() },
-                    )
-                }
-                entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen() }
-                entry<Route.SettingsRemoteFilter> {
-                    SettingsRemoteFilterScreen()
-                }
-                entry<Route.SettingsLocalFilter> {
-                    SettingsLocalFilterScreen()
-                }
-                superIslandRoutes(navigator)
-                entry<Route.SettingsDeveloperMode> {
-                    // 通知字段转储为 Android 专有页面：经本地状态在开发者选项内切换显示
-                    var showDumpPage by remember { mutableStateOf(false) }
-                    if (showDumpPage) {
-                        ScrollableTopAppBarPage(
-                            title = "通知字段转储",
-                            onBack = { showDumpPage = false },
-                        ) {
-                            NotificationFieldDumpPage()
-                        }
-                    } else {
-                        SettingsDeveloperModeScreen {
-                            DeveloperModeScreen(
-                                onOpenGuideBranch = { branch ->
-                                    val intent =
-                                        IntentUtils
-                                            .createIntent(context, GuideActivity::class.java)
-                                    intent.putExtra("fromInternal", true)
-                                    intent.putExtra("forceBranch", branch)
-                                    IntentUtils
-                                        .startActivity(context, intent, true)
-                                },
-                                onOpenDumpPage = { showDumpPage = true },
-                            )
                         }
                     }
-                }
-                entry<Route.SettingsScrcpy> {
-                    SettingsScrcpyScreen()
-                }
-                entry<Route.SettingsScrcpyVirtualButtons> {
-                    SettingsScrcpyVirtualButtonsScreen()
-                }
-                entry<Route.SettingsAbout> {
-                    SettingsAboutScreen { UIAbout() }
-                }
-                entry<Route.SettingsAppearance> {
-                    SettingsAppearanceScreen()
+                    entry<Route.SettingsScrcpy> {
+                        SettingsScrcpyScreen()
+                    }
+                    entry<Route.SettingsScrcpyVirtualButtons> {
+                        SettingsScrcpyVirtualButtonsScreen()
+                    }
+                    entry<Route.SettingsAbout> {
+                        SettingsAboutScreen { UIAbout() }
+                    }
+                    entry<Route.SettingsAppearance> {
+                        SettingsAppearanceScreen()
+                    }
                 }
             }
         }

@@ -5,7 +5,7 @@ import androidx.compose.ui.Modifier
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.preference.WindowSpinnerPreference
+import top.yukonga.miuix.kmp.preference.OverlaySpinnerPreference
 
 /** 下拉选项：图标、标题与副标题。 */
 data class MiuixSpinnerOption(
@@ -30,7 +30,7 @@ fun MiuixSpinnerPreference(
     enabled: Boolean = true,
     onSelectedIndexChange: ((Int) -> Unit)? = null,
 ) {
-    WindowSpinnerPreference(
+    OverlaySpinnerPreference(
         title = title,
         items = options.map { DropdownItem(text = it.title.orEmpty(), icon = it.icon, summary = it.summary) },
         selectedIndex = selectedIndex,

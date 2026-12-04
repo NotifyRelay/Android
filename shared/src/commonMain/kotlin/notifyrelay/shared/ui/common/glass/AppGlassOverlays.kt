@@ -10,14 +10,15 @@ import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.layout.DialogDefaults
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 
 /**
  * 弹窗。
  *
  * 玻璃开关开启时用 [GlassDialog]，读取页面采样源并排除弹窗遮罩与 popup host；
- * 关闭时用普通 [WindowDialog]。调用需在 Scaffold 内，使玻璃弹窗有 popup host 承载。
+ * 关闭时用普通 [OverlayDialog]。两者都属 overlay 系，依赖 Scaffold 提供的 popup host
+ * 承载：调用必须位于 Scaffold 内，否则弹窗内容不渲染。
  *
  * @param show 是否显示。
  * @param title 标题；null 表示不显示。
@@ -29,7 +30,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 fun AppDialog(
     show: Boolean,
     title: String?,
-    summary: String?,
+    summary: String? = null,
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -45,7 +46,7 @@ fun AppDialog(
             content = { content() },
         )
     } else {
-        WindowDialog(
+        OverlayDialog(
             show = show,
             modifier = Modifier,
             title = title,
@@ -69,7 +70,8 @@ fun AppDialog(
  * 底部抽屉。
  *
  * 玻璃开关开启时用 [GlassBottomSheet]，读取页面采样源并排除抽屉遮罩与 popup host；
- * 关闭时用普通 [WindowBottomSheet]。
+ * 关闭时用普通 [OverlayBottomSheet]。两者都属 overlay 系，依赖 Scaffold 提供的 popup host
+ * 承载：调用必须位于 Scaffold 内，否则抽屉内容不渲染。
  *
  * @param show 是否显示。
  * @param title 标题；null 表示不显示。
@@ -103,7 +105,7 @@ fun AppBottomSheet(
             content = content,
         )
     } else {
-        WindowBottomSheet(
+        OverlayBottomSheet(
             show = show,
             modifier = Modifier,
             title = title,

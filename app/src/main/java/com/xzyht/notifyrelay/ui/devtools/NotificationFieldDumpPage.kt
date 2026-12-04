@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import notifyrelay.base.util.ToastUtils
 import notifyrelay.data.Storage
+import notifyrelay.shared.ui.common.glass.AppDropdownPreference
 import notifyrelay.shared.ui.pages.history.LocalNotificationActionPort
 import notifyrelay.shared.ui.pages.history.NotificationCard
 import top.yukonga.miuix.kmp.basic.Button
@@ -33,7 +34,6 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -117,7 +117,7 @@ fun NotificationFieldDumpPage() {
                     .fillMaxSize()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            WindowDropdownPreference(
+            AppDropdownPreference(
                 title = "长按行为",
                 summary = LONG_PRESS_ACTIONS[longPressActionIndex].summary,
                 items = LONG_PRESS_ACTIONS.map { it.label },

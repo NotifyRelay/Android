@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,6 +44,7 @@ import notifyrelay.shared.ui.port.ScrcpySessionPort
 import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
 import notifyrelay.shared.ui.screen.ScrcpySessionHolder
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -247,139 +249,147 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
     // 本机与 PC 没有可作为投屏目标的显示端，只展示已连接的 adb 设备
     val readonlyTargetsOnly = currentDevice == null || deviceType == "pc"
 
-    AppPageLazyColumn(contentPadding = PaddingValues(0.dp), scrollBehavior = null) {
-        if (readonlyTargetsOnly) {
-            item { SectionSmallTitle("已连接的 ADB 设备") }
-            if (connectedTargets.isEmpty()) {
-                item {
-                    Text(
-                        text = "当前没有已连接的 ADB 设备",
-                        modifier = Modifier.padding(horizontal = UiSpacing.PageHorizontal),
-                    )
-                }
-            } else {
-                connectedTargets.forEach { target ->
+    // overlay 系弹窗（配对、滑杆输入）依赖 Scaffold 提供的 popup host：本页此前没有
+    // Scaffold，玻璃形态下弹窗内容无处承载。
+    Scaffold(containerColor = MiuixTheme.colorScheme.background) { paddingValues ->
+        AppPageLazyColumn(
+            contentPadding = PaddingValues(0.dp),
+            scrollBehavior = null,
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
+        ) {
+            if (readonlyTargetsOnly) {
+                item { SectionSmallTitle("已连接的 ADB 设备") }
+                if (connectedTargets.isEmpty()) {
                     item {
-                        Card {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(UiSpacing.CardContent),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Spacer(
-                                    Modifier
-                                        .size(8.dp)
-                                        .background(MiuixTheme.colorScheme.primary, CircleShape),
-                                )
-                                Spacer(Modifier.width(UiSpacing.CardContent))
-                                Column {
-                                    Text(target.label, fontWeight = FontWeight.Medium)
-                                    Text(
-                                        target.endpoint.host + ":" + target.endpoint.port,
-                                        fontSize = 13.sp,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        Text(
+                            text = "当前没有已连接的 ADB 设备",
+                            modifier = Modifier.padding(horizontal = UiSpacing.PageHorizontal),
+                        )
+                    }
+                } else {
+                    connectedTargets.forEach { target ->
+                        item {
+                            Card {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(UiSpacing.CardContent),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Spacer(
+                                        Modifier
+                                            .size(8.dp)
+                                            .background(MiuixTheme.colorScheme.primary, CircleShape),
                                     )
+                                    Spacer(Modifier.width(UiSpacing.CardContent))
+                                    Column {
+                                        Text(target.label, fontWeight = FontWeight.Medium)
+                                        Text(
+                                            target.endpoint.host + ":" + target.endpoint.port,
+                                            fontSize = 13.sp,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                item { Spacer(Modifier.height(UiSpacing.BottomContent)) }
+                return@AppPageLazyColumn
             }
-            item { Spacer(Modifier.height(UiSpacing.BottomContent)) }
-            return@AppPageLazyColumn
-        }
 
-        item {
-            ScrcpyStatusCard(
-                statusLine = statusLine,
-                adbConnected = adbConnected,
-                snapshot = snapshot,
-                connectedDeviceLabel = connectedDeviceLabel,
-                selectedDevice = currentDevice,
-            )
-        }
-
-        // 走到这里已排除本机与 PC（见上方 readonlyTargetsOnly 的提前返回），currentDevice 必然非空
-        // 「断开」只对当前已连上的那台设备显示，其余设备给「连接」
-        val isConnectedTarget = adbConnected && statusLine == currentDevice.ip + ":" + endpoint?.port
-        item {
-            ScrcpyDeviceTile(
-                device = currentDevice,
-                connected = isConnectedTarget,
-                actionText = if (isConnectedTarget) "断开" else "连接",
-                actionEnabled = !busy && !adbConnecting,
-                actionInProgress = adbConnecting,
-                onContentClick = { toast.short("点击连接按钮可连接设备") },
-                onAction = {
-                    if (isConnectedTarget) {
-                        disconnect()
-                    } else {
-                        endpoint?.let { connect(it) }
-                    }
-                },
-                onLongClick = {
-                    val current = endpoint
-                    if (current != null) {
-                        val ok = sessionPort.createPinnedShortcut(current, currentDevice.displayName)
-                        log(if (ok) "已创建桌面快捷方式" else "创建快捷方式失败")
-                        toast.short(if (ok) "已创建快捷方式" else "创建快捷方式失败")
-                    }
-                },
-            )
-        }
-        if (!adbConnected) {
             item {
-                SectionSmallTitle("无线配对")
-                Card {
-                    ArrowPreference(
-                        title = "使用配对码配对设备",
-                        summary = "使用六位数的配对码配对新设备",
-                        enabled = !busy,
-                        onClick = { showPairDialog = true },
+                ScrcpyStatusCard(
+                    statusLine = statusLine,
+                    adbConnected = adbConnected,
+                    snapshot = snapshot,
+                    connectedDeviceLabel = connectedDeviceLabel,
+                    selectedDevice = currentDevice,
+                )
+            }
+
+            // 走到这里已排除本机与 PC（见上方 readonlyTargetsOnly 的提前返回），currentDevice 必然非空
+            // 「断开」只对当前已连上的那台设备显示，其余设备给「连接」
+            val isConnectedTarget = adbConnected && statusLine == currentDevice.ip + ":" + endpoint?.port
+            item {
+                ScrcpyDeviceTile(
+                    device = currentDevice,
+                    connected = isConnectedTarget,
+                    actionText = if (isConnectedTarget) "断开" else "连接",
+                    actionEnabled = !busy && !adbConnecting,
+                    actionInProgress = adbConnecting,
+                    onContentClick = { toast.short("点击连接按钮可连接设备") },
+                    onAction = {
+                        if (isConnectedTarget) {
+                            disconnect()
+                        } else {
+                            endpoint?.let { connect(it) }
+                        }
+                    },
+                    onLongClick = {
+                        val current = endpoint
+                        if (current != null) {
+                            val ok = sessionPort.createPinnedShortcut(current, currentDevice.displayName)
+                            log(if (ok) "已创建桌面快捷方式" else "创建快捷方式失败")
+                            toast.short(if (ok) "已创建快捷方式" else "创建快捷方式失败")
+                        }
+                    },
+                )
+            }
+            if (!adbConnected) {
+                item {
+                    SectionSmallTitle("无线配对")
+                    Card {
+                        ArrowPreference(
+                            title = "使用配对码配对设备",
+                            summary = "使用六位数的配对码配对新设备",
+                            enabled = !busy,
+                            onClick = { showPairDialog = true },
+                        )
+                    }
+                }
+            }
+
+            if (adbConnected) {
+                item {
+                    ScrcpyConfigPanel(
+                        settings = settings,
+                        onSettingsChange = { update(it) },
+                        audioSupported = audioSupported,
+                        busy = busy,
+                        sessionStarted = sessionStarted,
+                        onOpenAdvanced = { navigator.push(Route.ScrcpyAdvanced) },
+                        hasFullscreen = sessionPort.hasFullscreen(),
+                        onStartSession = { startSession() },
+                        onOpenFullscreen = {
+                            // 全屏控制页自带会话，启动与停止由它负责
+                            endpoint?.let { current ->
+                                sessionPort.openFullscreen(current, currentDevice.displayName, settings)
+                            }
+                        },
+                        onStop = { stopSession() },
                     )
                 }
             }
-        }
 
-        if (adbConnected) {
-            item {
-                ScrcpyConfigPanel(
-                    settings = settings,
-                    onSettingsChange = { update(it) },
-                    audioSupported = audioSupported,
-                    busy = busy,
-                    sessionStarted = sessionStarted,
-                    onOpenAdvanced = { navigator.push(Route.ScrcpyAdvanced) },
-                    hasFullscreen = sessionPort.hasFullscreen(),
-                    onStartSession = { startSession() },
-                    onOpenFullscreen = {
-                        // 全屏控制页自带会话，启动与停止由它负责
-                        endpoint?.let { current ->
-                            sessionPort.openFullscreen(current, currentDevice.displayName, settings)
-                        }
-                    },
-                    onStop = { stopSession() },
-                )
+            if (eventLog.isNotEmpty()) {
+                item { ScrcpyLogsPanel(eventLog) }
             }
+
+            item { Spacer(Modifier.height(UiSpacing.BottomContent)) }
         }
 
-        if (eventLog.isNotEmpty()) {
-            item { ScrcpyLogsPanel(eventLog) }
+        if (showPairDialog) {
+            ScrcpyPairingDialog(
+                show = true,
+                enabled = !busy,
+                autoDiscover = settings.adbPairingAutoDiscoverOnDialogOpen,
+                onDiscover = { sessionPort.discoverPairingPort(settings.adbMdnsLanDiscoveryEnabled)?.let { it.host to it.port } },
+                onDismissRequest = { showPairDialog = false },
+                onConfirm = { host, port, code ->
+                    showPairDialog = false
+                    pair(host, port, code)
+                },
+            )
         }
-
-        item { Spacer(Modifier.height(UiSpacing.BottomContent)) }
-    }
-
-    if (showPairDialog) {
-        ScrcpyPairingDialog(
-            show = true,
-            enabled = !busy,
-            autoDiscover = settings.adbPairingAutoDiscoverOnDialogOpen,
-            onDiscover = { sessionPort.discoverPairingPort(settings.adbMdnsLanDiscoveryEnabled)?.let { it.host to it.port } },
-            onDismissRequest = { showPairDialog = false },
-            onConfirm = { host, port, code ->
-                showPairDialog = false
-                pair(host, port, code)
-            },
-        )
     }
 }

@@ -19,7 +19,6 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 
 /** 日志级别偏好键。 */
 private const val KEY_LOG_LEVEL = "log_level"
@@ -76,8 +75,9 @@ fun DeveloperModeScreen(
         )
 
         if (onOpenGuideBranch != null) {
-            WindowDropdownPreference(
+            AppDropdownPreference(
                 title = "调试引导页",
+                selectedIndex = -1,
                 summary = "选择分支进入引导页调试多分支显示",
                 entry =
                     DropdownEntry(

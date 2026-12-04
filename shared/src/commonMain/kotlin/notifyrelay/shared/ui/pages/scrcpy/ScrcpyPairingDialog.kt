@@ -18,13 +18,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.launch
+import notifyrelay.shared.ui.common.glass.AppDialog
 import notifyrelay.shared.ui.common.glass.appDigitInputTransformation
 import notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
 import notifyrelay.shared.ui.common.theme.UiSpacing
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 无线调试配对弹窗。
@@ -79,7 +79,7 @@ fun ScrcpyPairingDialog(
         discovering = false
     }
 
-    WindowDialog(
+    AppDialog(
         show = show,
         title = "使用配对码配对设备",
         summary = "使用六位数的配对码配对新设备",

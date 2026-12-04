@@ -6,6 +6,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +20,8 @@ import notifyrelay.base.util.PermissionHelper
 import notifyrelay.base.util.ThemeSettingsManager
 import notifyrelay.data.Storage
 import notifyrelay.shared.ui.common.theme.NotifyRelayTheme
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class GuideActivity : ComponentActivity() {
     private val permissionRequester =
@@ -97,29 +100,36 @@ class GuideActivity : ComponentActivity() {
 
             NotifyRelayTheme(darkTheme = isDarkTheme) {
                 SetupSystemBars(isDarkTheme)
-                GuideScreen(
-                    permissionRequester = permissionRequester,
-                    themeBaseIndex = themeBaseIndex,
-                    reauth = debugReauth,
-                    needConsent = debugNeedConsent,
-                    onThemeChanged = { newIndex ->
-                        ThemeSettingsManager.setThemeBaseIndex(appContext, newIndex)
-                        themeBaseIndex = newIndex
-                    },
-                    onContinue = {
-                        // 首次启动后标记为已启动
-                        Storage.putBoolean("isFirstLaunch", false, Storage.PrefsType.GENERAL)
-                        // 记录当前已声明的权限集合，作为「已同意」基线，供后续版本更新比对新增权限。
-                        Storage.putStringSet(
-                            "agreedManifestPermissions",
-                            declaredPermissions,
-                            Storage.PrefsType.GENERAL,
-                        )
+                // overlay 系弹窗与抽屉依赖 Scaffold 提供的 popup host：引导页的筛选器
+                // 选择抽屉需在 Scaffold 内承载，否则抽屉内容不渲染。
+                Scaffold(
+                    containerColor = MiuixTheme.colorScheme.background,
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                ) {
+                    GuideScreen(
+                        permissionRequester = permissionRequester,
+                        themeBaseIndex = themeBaseIndex,
+                        reauth = debugReauth,
+                        needConsent = debugNeedConsent,
+                        onThemeChanged = { newIndex ->
+                            ThemeSettingsManager.setThemeBaseIndex(appContext, newIndex)
+                            themeBaseIndex = newIndex
+                        },
+                        onContinue = {
+                            // 首次启动后标记为已启动
+                            Storage.putBoolean("isFirstLaunch", false, Storage.PrefsType.GENERAL)
+                            // 记录当前已声明的权限集合，作为「已同意」基线，供后续版本更新比对新增权限。
+                            Storage.putStringSet(
+                                "agreedManifestPermissions",
+                                declaredPermissions,
+                                Storage.PrefsType.GENERAL,
+                            )
 
-                        startActivity(Intent(this@GuideActivity, MainActivity::class.java))
-                        finish()
-                    },
-                )
+                            startActivity(Intent(this@GuideActivity, MainActivity::class.java))
+                            finish()
+                        },
+                    )
+                }
             }
         }
     }
