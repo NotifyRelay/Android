@@ -1,4 +1,4 @@
-package notifyrelay.data.config
+package notifyrelay.domain.feature.scrcpy.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 /**
  * scrcpy 配置。
  *
- * 两端共用一份 JSON 文档与一组存储键，见 [ScrcpySettingsStore]。字段语义按平台无关描述；
+ * 两端共用一份 JSON 文档与一组存储键，读写在 `:data` 的 `ScrcpySettingsStore`。字段语义按平台无关描述；
  * 平台专属项（可执行文件路径、内置 adb）不属于本结构。
  *
  * 键名改为下划线命名，与旧版逐键键名一致，迁移只在首次读取时执行一次。

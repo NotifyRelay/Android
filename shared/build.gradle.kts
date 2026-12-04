@@ -53,10 +53,10 @@ kotlin {
             api(project(":base"))
             // 领域模型与契约
             api(project(":domain"))
-            // 数据层仓储与配置模型。用 api 而非 implementation：ScrcpySettings 等类型直接出现在
-            // ui/port 的接口签名里，消费方（:app / :desktop）必须能解析这些类型，否则端口契约
-            // 无法实现。这是 :shared 已知的层次泄漏，收敛方式见 Docs/模块结构.md。
-            api(project(":data"))
+            // 数据层仓储与存储实现。用 implementation：:shared 只在方法体内部使用 :data 类型
+            // （StoredFileTransferHistoryPort 的 Entity 转换、SuperIslandSettings 的仓储调用），
+            // 公开签名里不再出现 :data 类型，消费方无需解析它们。
+            implementation(project(":data"))
             // viewModel() 在公共源集可用（KMP 构件）
             implementation(libs.androidx.lifecycle.viewmodel.compose.kmp)
             // UpdateDialog 依赖的 ReleaseInfo 数据模型（KMP 库）

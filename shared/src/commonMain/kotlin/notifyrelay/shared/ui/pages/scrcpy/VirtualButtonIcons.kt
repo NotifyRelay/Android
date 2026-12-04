@@ -1,7 +1,7 @@
 package notifyrelay.shared.ui.pages.scrcpy
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import notifyrelay.data.config.VirtualButtonAction
+import notifyrelay.domain.feature.scrcpy.model.VirtualButtonAction
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.GridView

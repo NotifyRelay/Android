@@ -1,4 +1,4 @@
-package notifyrelay.data.config
+package notifyrelay.domain.feature.scrcpy.model
 
 /**
  * 投屏虚拟按钮。

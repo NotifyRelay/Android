@@ -13,9 +13,9 @@ import com.xzyht.notifyrelay.nativecore.NativeCore
 import io.github.miuzarte.scrcpyforandroid.services.AudioForwardingService
 import notifyrelay.base.util.ToastUtils
 import notifyrelay.data.Storage
-import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.AudioRelayControlPort
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 
 /**
  * 音频中继（投送/接收）的完整生命周期控制。

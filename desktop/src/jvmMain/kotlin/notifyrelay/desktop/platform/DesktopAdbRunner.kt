@@ -1,7 +1,7 @@
 package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
-import notifyrelay.data.config.ScrcpyDefaults
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 import java.io.File
 import java.util.concurrent.TimeUnit
 

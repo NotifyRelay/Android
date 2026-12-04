@@ -14,14 +14,8 @@ KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、
 | `DataLayerAndroid.kt`（androidMain） | `object DataLayerAndroid` | Android 侧初始化与仓库构造 |
 | `FilterConfigDefaults.kt` | `object FilterConfigDefaults` | 过滤规则默认常量 |
 | `config/DeviceInfoManager.kt` | `object DeviceInfoManager` | `generateDeviceInfoFile(context)` |
-| `config/ScrcpySettings.kt` | `data class ScrcpySettings`、`enum ScrcpyDevicePreference` | 两端共用的 scrcpy 配置结构（`@Serializable`，字段即存储键） |
-| `config/ScrcpySettingsStore.kt` | `object ScrcpySettingsStore` | 配置的 JSON 文档读写与旧逐键配置迁移 |
+| `config/ScrcpySettingsStore.kt` | `object ScrcpySettingsStore` | 配置的 JSON 文档读写与旧逐键配置迁移；配置结构与默认值在 `:domain` 的 `feature/scrcpy/model` |
 | `config/ScrcpyLegacySettings.kt` | `internal object ScrcpyLegacySettings` | 旧逐键配置的回读，仅供首次迁移使用 |
-| `config/ScrcpyOptions.kt` | `object ScrcpyOptions` | 编解码器候选表、命令行参数生成、裁剪与虚拟显示参数拼装 |
-| `config/VirtualButtonLayout.kt` | `enum VirtualButtonAction`、`data class VirtualButtonItem`、`object VirtualButtonLayout` | 虚拟按钮标识与布局编解码 |
-| `config/ScrcpyDefaults.kt` | `object ScrcpyDefaults` | Scrcpy 配置项默认值 |
-| `config/ScrcpyPreferenceKeys.kt` | `object ScrcpyPreferenceKeys` | Scrcpy 偏好键常量（旧逐键与工具路径键） |
-| `config/ScrcpyPresets.kt` | `object ScrcpyPresets` | Scrcpy 预设档位 |
 | `model/ScrcpyModels.kt` | `ConnectionTarget`, `OnlineDeviceInfo`, `SelectedDeviceInfo` | 数据模型 |
 | `database/AppDatabase.kt`（commonMain） | `abstract class AppDatabase : RoomDatabase` | `@Database(15 实体, version = 17, exportSchema = false)`，每个实体各配一个 DAO 访问器 |
 | `database/AppDatabaseFactory.kt`（androidMain） | `object AppDatabaseFactory` | `getDatabase(context)`：构建 Builder、逐版本迁移与旧存储迁移 |

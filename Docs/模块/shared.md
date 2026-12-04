@@ -18,6 +18,6 @@ KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目�
 
 判定口径：不含 `android.*`、`java.*`、`Context`、`org.json`；允许依赖 `:data` 的仓储门面（Room 与序列化细节不暴露给 UI）。
 
-依赖可见性：`:data` 用 `api`（其配置类型进了 `ui/port` 接口签名），`:superislandui` 用 `implementation`。理由与收敛条件见[归属记录](../../.agents/notes/implemented/architecture/2026-12-04-shared-dependency-visibility.md)。
+依赖可见性：`:data` 与 `:superislandui` 都用 `implementation`——公开签名里只出现 `:domain` 与 `:base` 的类型。scrcpy 配置模型已上提到 `:domain`，理由见[归属记录](../../.agents/notes/implemented/architecture/2026-12-04-scrcpy-config-model-promotion.md)。
 
 资源位于 `composeResources/`：`app_icon.svg` 为两端共用的矢量图标（桌面端按尺寸栅格化），`ic_screen_mirroring.xml` 为屏幕镜像图标（`feature/scrcpy` 的 `SharedScrcpyIcon` 提供画笔与矢量字节），`file_type_*.xml` 为 48 种代码语言的文件图标，`font/segsmdl2.ttf` 供 `BatteryIconConverter` 的私有区字符。文件类型由 `ui/common/filetype` 的 `FileTypeIcon` 统一渲染，映射与字形见 `FileTypeTables`、`FileTypeResolver`、`FileTypeGlyphData`（源自 `@deepseek-ai/dsh-client-ui-primitives`，许可在根 `LICENSE`）。

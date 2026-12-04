@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.port
 
-import notifyrelay.data.config.ScrcpySettings
 import notifyrelay.data.config.ScrcpySettingsStore
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import notifyrelay.shared.ui.port.ScrcpySettingsPort
 
 /**

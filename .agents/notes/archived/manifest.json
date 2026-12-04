@@ -1,4 +1,6 @@
 {
   "version": 1,
-  "files": {}
+  "files": {
+    "architecture/2026-12-04-shared-dependency-visibility.md": "sha256:77859ce5f6d7bed4fd3c2442d39f5b13b381a502447d74376e6c2eff173ebd2e"
+  }
 }

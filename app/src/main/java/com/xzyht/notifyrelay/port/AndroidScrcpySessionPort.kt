@@ -12,8 +12,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import notifyrelay.base.log.Logger
-import notifyrelay.data.config.ScrcpyDefaults
-import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import notifyrelay.shared.ui.port.ScrcpyConnectedTarget
 import notifyrelay.shared.ui.port.ScrcpyDeviceCapabilities
 import notifyrelay.shared.ui.port.ScrcpyEncoderLists

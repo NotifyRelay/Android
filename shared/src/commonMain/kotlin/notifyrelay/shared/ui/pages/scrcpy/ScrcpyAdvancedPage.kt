@@ -24,9 +24,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import notifyrelay.data.config.ScrcpyOptions
-import notifyrelay.data.config.ScrcpyPresets
-import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyOptions
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyPresets
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.MiuixSpinnerOption
 import notifyrelay.shared.ui.common.MiuixSpinnerPreference

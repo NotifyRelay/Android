@@ -1,10 +1,10 @@
-package notifyrelay.data.config
+package notifyrelay.domain.feature.scrcpy.model
 
 /**
  * scrcpy 偏好键。
  *
- * 键名两端共用：写入 [notifyrelay.data.Storage.PrefsType.SCRCPY] 时由存储层统一加 `scrcpy_` 前缀。
- * 按设备保存的键另有 `scrcpy_unlock_<deviceUuid>_` 前缀，见 [ScrcpySettingsStore]。
+ * 键名两端共用：写入 scrcpy 偏好分区时由存储层统一加 `scrcpy_` 前缀。
+ * 按设备保存的键另有 `scrcpy_unlock_<deviceUuid>_` 前缀，读写在 `:data` 的 `ScrcpySettingsStore`。
  */
 object ScrcpyPreferenceKeys {
     const val NATIVE_ADB_KEY_PREFS_NAME = "nativecore_adb_rsa"

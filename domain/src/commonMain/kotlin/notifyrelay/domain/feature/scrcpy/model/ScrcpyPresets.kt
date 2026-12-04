@@ -1,4 +1,4 @@
-package notifyrelay.data.config
+package notifyrelay.domain.feature.scrcpy.model
 
 /** scrcpy 参数预设档位。 */
 object ScrcpyPresets {

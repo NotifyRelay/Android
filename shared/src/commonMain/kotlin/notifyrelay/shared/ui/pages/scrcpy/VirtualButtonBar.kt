@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
-import notifyrelay.data.config.VirtualButtonAction
+import notifyrelay.domain.feature.scrcpy.model.VirtualButtonAction
 import notifyrelay.shared.ui.common.MiuixSpinnerItem
 import notifyrelay.shared.ui.common.MiuixSpinnerOption
 import notifyrelay.shared.ui.common.glass.AppGlass

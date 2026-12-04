@@ -1,6 +1,7 @@
 # Agent Note: 共享界面的跨层依赖可见性
 
 Status: implemented
+Archived: 2026-12-04
 
 ## Problem
 

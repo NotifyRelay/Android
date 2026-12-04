@@ -1,7 +1,7 @@
 package notifyrelay.data
 
-import notifyrelay.data.config.ScrcpyOptions
-import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyOptions
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

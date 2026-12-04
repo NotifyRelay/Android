@@ -1,4 +1,4 @@
-package notifyrelay.data.config
+package notifyrelay.domain.feature.scrcpy.model
 
 /**
  * scrcpy 配置项默认值。

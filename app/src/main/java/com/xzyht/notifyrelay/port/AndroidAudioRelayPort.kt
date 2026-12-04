@@ -5,10 +5,10 @@ import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingl
 import io.github.miuzarte.scrcpyforandroid.services.AudioForwardingService
 import notifyrelay.base.log.Logger
 import notifyrelay.data.Storage
-import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.media.AudioOperationResult
 import notifyrelay.domain.feature.media.AudioRelayPort
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 
 /** 以现有设备端口与 scrcpy 服务实现 [AudioRelayPort]。 */
 class AndroidAudioRelayPort(

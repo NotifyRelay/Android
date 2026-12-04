@@ -1,4 +1,4 @@
-package notifyrelay.data.config
+package notifyrelay.domain.feature.scrcpy.model
 
 /** scrcpy 的固定选项表与命令行生成。 */
 object ScrcpyOptions {

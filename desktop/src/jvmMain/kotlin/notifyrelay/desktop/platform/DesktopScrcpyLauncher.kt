@@ -2,10 +2,10 @@ package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
 import notifyrelay.data.Storage
-import notifyrelay.data.config.ScrcpyOptions
-import notifyrelay.data.config.ScrcpyPreferenceKeys
-import notifyrelay.data.config.ScrcpySettings
 import notifyrelay.data.config.ScrcpySettingsStore
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyOptions
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyPreferenceKeys
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 

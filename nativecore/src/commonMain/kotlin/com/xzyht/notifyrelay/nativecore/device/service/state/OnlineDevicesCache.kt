@@ -3,10 +3,10 @@ package com.xzyht.notifyrelay.nativecore.device.service.state
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import notifyrelay.data.Storage
-import notifyrelay.data.config.ScrcpyPreferenceKeys
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.model.DeviceSnapshot
 import notifyrelay.domain.feature.device.model.DeviceTypePolicy
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyPreferenceKeys
 
 /** 在线设备的持久化记录（供 scrcpy 等外部能力读取）。 */
 @Serializable

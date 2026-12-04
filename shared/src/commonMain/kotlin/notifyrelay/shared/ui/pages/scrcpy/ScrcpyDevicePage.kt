@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import notifyrelay.data.config.ScrcpyDefaults
-import notifyrelay.data.config.ScrcpySettings
 import notifyrelay.domain.feature.device.model.SelectedDeviceInfo
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import notifyrelay.shared.ui.common.AppPageLazyColumn
 import notifyrelay.shared.ui.common.SectionSmallTitle
 import notifyrelay.shared.ui.common.theme.UiSpacing

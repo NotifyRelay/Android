@@ -3,8 +3,8 @@ package notifyrelay.desktop.platform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
-import notifyrelay.data.config.ScrcpySettings
 import notifyrelay.data.config.ScrcpySettingsStore
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import notifyrelay.shared.ui.port.ScrcpyConnectedTarget
 import notifyrelay.shared.ui.port.ScrcpyDeviceCapabilities
 import notifyrelay.shared.ui.port.ScrcpyEncoderLists

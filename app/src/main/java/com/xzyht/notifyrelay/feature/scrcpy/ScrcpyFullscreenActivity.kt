@@ -16,8 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import com.xzyht.notifyrelay.port.AndroidScrcpyFullscreenPorts
-import notifyrelay.data.config.ScrcpyDefaults
 import notifyrelay.data.config.ScrcpySettingsStore
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 import notifyrelay.shared.ui.common.theme.NotifyRelayTheme
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyFullscreenPage
 import notifyrelay.shared.ui.port.LocalScrcpyDisplayPort

@@ -1,8 +1,8 @@
 package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
-import notifyrelay.data.config.ScrcpyDefaults
-import notifyrelay.data.config.ScrcpyDevicePreference
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyDevicePreference
 import java.util.concurrent.ConcurrentHashMap
 
 /**
