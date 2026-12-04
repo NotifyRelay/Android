@@ -1,7 +1,6 @@
 package notifyrelay.shared.ui.screen
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -30,11 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import notifyrelay.shared.ui.common.glass.AppGlass
@@ -74,8 +69,8 @@ fun MainScreen(
         deviceListContent(args.copy(isLandscape = true))
     }
 
-    // 竖屏设备栏默认收起，点击内容区收起
-    var devicePanelExpanded by remember { mutableStateOf(false) }
+    // 竖屏设备栏默认收起：展开为浮在内容之上的侧面弹出面板，由面板自身处理收起
+    val devicePanelExpanded = remember { mutableStateOf(false) }
     val contentInteraction = remember { MutableInteractionSource() }
     val selectedDevice by GlobalSelectedDeviceHolder.current()
     // 本机电量在组合期内读取，平台侧电量变化可驱动入口按钮重组
@@ -126,10 +121,6 @@ fun MainScreen(
     }
 
     val layoutDirection = LocalLayoutDirection.current
-
-    // 内容区在 Scaffold 内边距之下的高度，展开态设备栏与之等高
-    var contentAreaHeight by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
 
     AppGlassHost {
         val barBackdrop = AppGlass.LocalBackdrop.current
@@ -189,13 +180,6 @@ fun MainScreen(
                         top = paddingValues.calculateTopPadding(),
                         end = paddingValues.calculateEndPadding(layoutDirection),
                     )
-                // 竖屏设备栏宽度：展开走向外生长的弹簧，收起用更短的弹簧。
-                // 宽度到零后面板离开组合，不留下占位的空栏。
-                val panelWidth by animateDpAsState(
-                    targetValue = if (devicePanelExpanded && !isLandscape) DevicePanelBodyWidth else 0.dp,
-                    animationSpec = if (devicePanelExpanded) GlassMotion.barExpand<Dp>() else GlassMotion.barCollapse<Dp>(),
-                    label = "DevicePanelWidth",
-                )
 
                 Box(
                     modifier =
@@ -209,8 +193,7 @@ fun MainScreen(
                                 Modifier
                                     .fillMaxSize()
                                     .background(colorScheme.background)
-                                    .padding(contentPadding)
-                                    .onSizeChanged { contentAreaHeight = with(density) { it.height.toDp() } },
+                                    .padding(contentPadding),
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 Row(
@@ -254,7 +237,7 @@ fun MainScreen(
                                                         Modifier.clickable(
                                                             interactionSource = contentInteraction,
                                                             indication = null,
-                                                        ) { devicePanelExpanded = false }
+                                                        ) { devicePanelExpanded.value = false }
                                                     },
                                                 ),
                                     ) {
@@ -268,7 +251,7 @@ fun MainScreen(
                                                         DeviceButton(
                                                             device = current,
                                                             selected = true,
-                                                            onClick = { devicePanelExpanded = true },
+                                                            onClick = { devicePanelExpanded.value = true },
                                                             batteryLevel = current?.batteryLevel ?: localBatteryLevel,
                                                             chargingState = current?.chargingStatus ?: localChargingState,
                                                             // 本机入口恒在线；选中设备沿用设备列表的在线状态
@@ -292,14 +275,14 @@ fun MainScreen(
                                     }
                                 }
 
-                                // 竖屏展开面板覆盖在内容区左侧，宽度生长；收起后整块离开组合
-                                if (panelWidth > 0.dp) {
-                                    DevicePanel(
-                                        width = panelWidth,
-                                        height = contentAreaHeight,
-                                    ) {
-                                        DeviceListScreen(deviceListState, content = portraitDeviceListContent)
-                                    }
+                                // 竖屏展开的设备列表：浮在内容之上的侧面弹出面板，
+                                // 点击面板外区域或按返回键收起。
+                                SidePanel(
+                                    visible = devicePanelExpanded,
+                                    width = DevicePanelBodyWidth,
+                                    onDismissRequest = { devicePanelExpanded.value = false },
+                                ) {
+                                    DeviceListScreen(deviceListState, content = portraitDeviceListContent)
                                 }
                             }
                         }
