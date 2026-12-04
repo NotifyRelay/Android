@@ -1,11 +1,8 @@
 package notifyrelay.data
 
-import androidx.room.Room
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import notifyrelay.data.database.AppDatabase
 import notifyrelay.data.database.AppDatabaseMigrations
 import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.data.database.entity.SuperIslandHistoryEntity
@@ -27,7 +24,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun notificationPreviewsCarryPackageTotalAndRowIndex() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             repository.saveNotifications(
                 listOf(
                     record(key = "a1", packageName = "com.a", time = 100),
@@ -52,7 +49,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun notificationGroupPageReturnsWholeGroupInTimeOrder() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             repository.saveNotifications(
                 listOf(
                     record(key = "a1", packageName = "com.a", time = 100),
@@ -69,7 +66,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun superIslandGroupKeyPrefersMappedPackageAndFallsBackToUnknown() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             repository.saveSuperIslandHistory(history(id = 1, originalPackage = "com.raw", mappedPackage = "com.mapped"))
             repository.saveSuperIslandHistory(history(id = 2, originalPackage = "com.raw2", mappedPackage = null))
             repository.saveSuperIslandHistory(history(id = 3, originalPackage = null, mappedPackage = null))
@@ -85,7 +82,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun superIslandGroupPageMatchesGroupKey() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             repository.saveSuperIslandHistory(history(id = 10, originalPackage = "com.raw", mappedPackage = "com.mapped"))
             repository.saveSuperIslandHistory(history(id = 11, originalPackage = "com.mapped", mappedPackage = null))
             repository.saveSuperIslandHistory(history(id = 12, originalPackage = "com.other", mappedPackage = "com.other"))
@@ -99,7 +96,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun superIslandDeleteByGroupRemovesOnlyThatGroup() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             repository.saveSuperIslandHistory(history(id = 20, originalPackage = "com.keep", mappedPackage = null))
             repository.saveSuperIslandHistory(history(id = 21, originalPackage = null, mappedPackage = null))
 
@@ -112,7 +109,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun notificationPreviewsKeepHeadPerPackageWithoutDuplicatingTotals() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             repository.saveNotifications(
                 (1..5).map { index -> record(key = "a$index", packageName = "com.a", time = index.toLong()) } +
                     (1..2).map { index -> record(key = "b$index", packageName = "com.b", time = 10L + index) },
@@ -145,7 +142,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun sameEventReusesExistingHistoryRow() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             val original =
                 history(id = 1_000, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
                     .let { it.copy(contentFingerprint = fingerprintOf(it)) }
@@ -161,7 +158,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun eventIdentityDistinguishesTitleTextAndFeatureId() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             val base = history(id = 1, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
             val baseFingerprint = fingerprintOf(base)
             repository.saveSuperIslandHistory(base.copy(contentFingerprint = baseFingerprint))
@@ -176,7 +173,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun repeatedSameEventKeepsSingleRow() =
         runBlocking {
-            val repository = DatabaseRepository(newDatabase())
+            val repository = DatabaseRepository(newInMemoryDatabase())
             val base = history(id = 1_000, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
             val fingerprint = fingerprintOf(base)
 
@@ -246,15 +243,6 @@ class HistoryGroupedQueryTest {
         }
     }
 
-    /** 当前 schema 的内存库。 */
-    private fun newDatabase(): AppDatabase =
-        Room
-            .inMemoryDatabaseBuilder<AppDatabase>()
-            .setDriver(BundledSQLiteDriver())
-            .addMigrations(*AppDatabaseMigrations.ALL)
-            .setQueryCoroutineContext(Dispatchers.Unconfined)
-            .build()
-
     private fun record(
         key: String,
         packageName: String,
@@ -307,13 +295,6 @@ class HistoryGroupedQueryTest {
             text = entity.text,
             paramV2Raw = entity.paramV2Raw,
         )
-
-    /** 取首行首列的整数。 */
-    private fun SQLiteConnection.scalar(sql: String): Long =
-        prepare(sql).use {
-            it.step()
-            it.getLong(0)
-        }
 
     private companion object {
         /** 本机设备键。 */
