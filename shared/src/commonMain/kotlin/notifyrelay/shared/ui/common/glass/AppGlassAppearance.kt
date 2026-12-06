@@ -3,8 +3,8 @@ package notifyrelay.shared.ui.common.glass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import notifyrelay.shared.ui.port.LocalPreferencePort
-import notifyrelay.shared.ui.port.PreferencePort
+import notifyrelay.shared.platform.port.system.LocalPreferencePort
+import notifyrelay.shared.platform.port.system.PreferencePort
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdge
 import top.yukonga.miuix.kmp.material.GlassMaterial

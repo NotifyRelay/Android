@@ -1,6 +1,7 @@
 package notifyrelay.desktop.overlay.feature
 
 import notifyrelay.base.log.Logger
+import notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import notifyrelay.overlay.api.BatteryDevice
 import notifyrelay.overlay.api.KeyMapping
 import notifyrelay.overlay.api.KeyboardStateSnapshot
@@ -61,10 +62,10 @@ class DesktopOverlayFeatures : Closeable {
     /** 开关变化后重新同步各数据源的启停状态。 */
     fun syncSwitches() {
         if (!started) return
-        balance.syncSwitch(notifyrelay.desktop.platform.DesktopOverlaySettings.balanceEnabled)
-        battery.syncSwitch(notifyrelay.desktop.platform.DesktopOverlaySettings.batteryEnabled)
-        keyboard.syncSwitch(notifyrelay.desktop.platform.DesktopOverlaySettings.keyboardEnabled)
-        clock.syncSwitch(notifyrelay.desktop.platform.DesktopOverlaySettings.clockEnabled)
+        balance.syncSwitch(DesktopOverlaySettings.balanceEnabled)
+        battery.syncSwitch(DesktopOverlaySettings.batteryEnabled)
+        keyboard.syncSwitch(DesktopOverlaySettings.keyboardEnabled)
+        clock.syncSwitch(DesktopOverlaySettings.clockEnabled)
     }
 
     /** 时间显示格式变更后同步刷新节奏。 */
@@ -89,7 +90,7 @@ class DesktopOverlayFeatures : Closeable {
 
     /** 覆写映射规则并即时生效。 */
     fun setMappings(mappings: List<KeyMapping>) {
-        notifyrelay.desktop.platform.DesktopOverlaySettings.keyboardMappings = mappings
+        DesktopOverlaySettings.keyboardMappings = mappings
         keyboard.source.setMappings(mappings)
     }
 

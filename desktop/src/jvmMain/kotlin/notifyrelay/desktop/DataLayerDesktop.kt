@@ -10,18 +10,21 @@ import notifyrelay.data.database.AppDatabaseJvmFactory
 import notifyrelay.data.database.repository.DatabaseRepository
 import notifyrelay.data.filter.LocalFilterRepository
 import notifyrelay.data.filter.RemoteFilterRepository
-import notifyrelay.desktop.platform.DesktopAppIconPort
 import notifyrelay.desktop.platform.DesktopAudioRelayPort
 import notifyrelay.desktop.platform.DesktopFormFactorPort
-import notifyrelay.desktop.platform.DesktopHistoryPort
-import notifyrelay.desktop.platform.DesktopIconCodecPort
 import notifyrelay.desktop.platform.DesktopInstalledPackagesPort
-import notifyrelay.desktop.platform.DesktopLocalAppsPort
-import notifyrelay.desktop.platform.DesktopMediaControlPort
-import notifyrelay.desktop.platform.DesktopPinnedAppsPort
-import notifyrelay.desktop.platform.DesktopRemoteAppsPort
 import notifyrelay.desktop.platform.DesktopSuperIslandConfigPort
-import notifyrelay.desktop.platform.DesktopSuperIslandHistoryPort
+import notifyrelay.desktop.platform.appslist.DesktopAppIconPort
+import notifyrelay.desktop.platform.appslist.DesktopIconCodecPort
+import notifyrelay.desktop.platform.appslist.DesktopLocalAppsPort
+import notifyrelay.desktop.platform.appslist.DesktopPinnedAppsPort
+import notifyrelay.desktop.platform.appslist.DesktopRemoteAppsPort
+import notifyrelay.desktop.platform.clipboard.DesktopClipboardSyncPort
+import notifyrelay.desktop.platform.file.DesktopFileSharePort
+import notifyrelay.desktop.platform.media.DesktopMediaControlPort
+import notifyrelay.desktop.platform.media.DesktopSystemMediaControl
+import notifyrelay.desktop.platform.notification.DesktopHistoryPort
+import notifyrelay.desktop.platform.superisland.DesktopSuperIslandHistoryPort
 import notifyrelay.domain.feature.appslist.InstalledPackagesPortRegistry
 import notifyrelay.domain.feature.appslist.RemoteAppsPortRegistry
 import notifyrelay.domain.feature.media.AudioRelayPortRegistry
@@ -37,8 +40,8 @@ import notifyrelay.domain.platform.FormFactorPortRegistry
 import notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import notifyrelay.shared.feature.appslist.PinnedAppsPortRegistry
-import notifyrelay.shared.ui.common.DebugFlags
-import notifyrelay.shared.ui.screen.loadLogLevel
+import notifyrelay.shared.ui.common.runtime.DebugFlags
+import notifyrelay.shared.ui.pages.about.loadLogLevel
 import java.io.File
 
 /**
@@ -76,12 +79,12 @@ object DataLayerDesktop {
 
     /** 剪贴板同步端口实例，由入口启动与释放。 */
     @Volatile
-    var clipboardSync: notifyrelay.desktop.platform.DesktopClipboardSyncPort? = null
+    var clipboardSync: DesktopClipboardSyncPort? = null
         private set
 
     /** 文件通道端口实例，由入口创建并登记为 core 事件监听。 */
     @Volatile
-    var fileShare: notifyrelay.desktop.platform.DesktopFileSharePort? = null
+    var fileShare: DesktopFileSharePort? = null
         private set
 
     /** 叠加层数据观察作用域（媒体会话等）。 */
@@ -171,7 +174,7 @@ object DataLayerDesktop {
                 DesktopAudioRelayPort(sendControl = sendMediaControl),
             )
             // 系统媒体中心由入口在 Swing 事件线程上接线（见 Main.kt）
-            notifyrelay.desktop.platform.DesktopSystemMediaControl
+            DesktopSystemMediaControl
                 .setSendControl(sendMediaControl)
             // 媒体状态上报：走 Rust 合并引擎（与 Android 同一条 DATA_MEDIAPLAY 通道），
             // 差异计算、合并与 ACK 由 core 负责，平台只交全量。
@@ -191,7 +194,7 @@ object DataLayerDesktop {
                 )
             MediaControlPortRegistry.install(mediaControl!!)
             // 系统媒体中心按设备取当前会话：中继播放时优先展示对端曲目信息
-            notifyrelay.desktop.platform.DesktopSystemMediaControl.setSessionProvider { uuid ->
+            DesktopSystemMediaControl.setSessionProvider { uuid ->
                 mediaControl?.sessionOf(uuid)
             }
             // 媒体会话 → 叠加层状态：由叠加层窗口直接渲染，不经位图与进程转换
@@ -208,7 +211,7 @@ object DataLayerDesktop {
                                 .putMedia(deviceUuid, snapshot)
                         }
                         // 中继播放时同步源设备会话到系统媒体中心
-                        notifyrelay.desktop.platform.DesktopSystemMediaControl
+                        DesktopSystemMediaControl
                             .onSessions(sessions)
                     }
                 }
@@ -216,12 +219,12 @@ object DataLayerDesktop {
 
             // 剪贴板同步：收发判定在 Rust core，平台只做系统剪贴板读写
             clipboardSync =
-                notifyrelay.desktop.platform.DesktopClipboardSyncPort(
+                DesktopClipboardSyncPort(
                     { onlineDevices() },
                 )
 
             // 文件通道：窗口拖放、文件选择器与共享目标都经它登记批次，事件同时镜像到传输列表
-            fileShare = notifyrelay.desktop.platform.DesktopFileSharePort()
+            fileShare = DesktopFileSharePort()
             com.xzyht.notifyrelay.nativecore.device.transfer.FileTransferEventListenerRegistry
                 .install(fileShare!!)
 

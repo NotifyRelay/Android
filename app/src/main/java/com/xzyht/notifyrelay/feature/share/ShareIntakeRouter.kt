@@ -4,16 +4,16 @@ import android.content.Context
 import android.net.Uri
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncManager
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
-import com.xzyht.notifyrelay.port.AndroidFileSharePort
+import com.xzyht.notifyrelay.port.file.AndroidFileSharePort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
-import notifyrelay.shared.ui.port.LocalFileSharePort
-import notifyrelay.shared.ui.port.ShareFile
-import notifyrelay.shared.ui.port.ShareKind
+import notifyrelay.shared.platform.port.file.LocalFileSharePort
+import notifyrelay.shared.platform.port.file.ShareFile
+import notifyrelay.shared.platform.port.file.ShareKind
 import java.io.File
 
 /**

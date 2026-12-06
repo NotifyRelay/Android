@@ -1,6 +1,6 @@
 package notifyrelay.desktop.tool
 
-import notifyrelay.desktop.platform.AppIcon
+import notifyrelay.desktop.platform.appslist.AppIcon
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File

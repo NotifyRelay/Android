@@ -12,7 +12,7 @@ import kotlinx.coroutines.runBlocking
 import notifyrelay.base.log.Logger
 import notifyrelay.data.filter.RemoteFilterRepository
 import notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
-import notifyrelay.shared.ui.common.DebugFlags
+import notifyrelay.shared.ui.common.runtime.DebugFlags
 import org.json.JSONObject
 
 /**

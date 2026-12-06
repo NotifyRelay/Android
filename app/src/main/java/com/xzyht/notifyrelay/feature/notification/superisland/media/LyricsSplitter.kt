@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.media
 
 import android.content.Context
-import github.xzynine.superislandui.support.TextSplitter
+import github.xzynine.superislandui.island.text.TextSplitter
 import notifyrelay.base.util.DeviceUtils
 import notifyrelay.data.Storage
 

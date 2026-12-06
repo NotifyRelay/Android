@@ -6,7 +6,7 @@
 |---|---|---|
 | 根 | `NotifyRelayApplication` | 应用入口：初始化数据层、注册各端口与单例 |
 | `util` | `ApkArchMatcher` / `LogDirectoryOpener` | 依据设备 ABI 匹配更新包；打开日志目录 |
-| `port` | `Android*Port` / `AndroidUiPorts`（`ProvideAndroidUiPorts` 组装）/ `ProvideGuideResources` / `ProvidePairingDependencies` | `:domain` 与 `:shared` 端口契约的安卓实现集中处；特性包只保留自身逻辑与接线 |
+| `port` | 按域分子包存放 `Android*Port`（`clipboard` / `file` / `scrcpy` / `notification` / `superisland` / `media` / `appslist` / `device`）；包根留组装入口 `AndroidUiPorts` / `AndroidPlatformPorts` / `ProvideGuideResources` / `ProvidePairingDependencies` | `:domain` 与 `:shared` 端口契约的安卓实现集中处；特性包只保留自身逻辑与接线 |
 | `provider` | `LogDocumentsProvider` | 经 `DocumentsProvider` 导出日志分片 |
 | `sync` | `ConnectionDiscoveryManager` / `ConnectionKeepAlive` / `HeartbeatProcessor` / `MessageSender` | 局域网发现、保活与重连、心跳、消息发送（`MessageSender` 为门面，`SendGateway` 与 `builder/*` 为具体实现） |
 | `sync/builder` | `ChatMessageBuilder` / `MediaMessageBuilder` / `SuperIslandMessageBuilder` | 三类报文的构造；协议封装的 `ProtocolSender` 在 [`:core`](core.md) 的 `device/` |
@@ -39,4 +39,4 @@
 | `ui/devtools` | `NotificationFieldDumpPage` / `NotificationFieldDumpViewModel` / `NotificationFieldDump` / `NotificationDumpCache` | 通知字段转储页（开发者选项入口）：经反射抓取当前活跃通知的全部字段，卡片外显包名、长按选择复制或分享 JSON；字段数据仅内存留存，导出文件集中在 `externalCacheDir/notification_dump/` 并可一键清理 |
 | `ui/screen` | `ScrcpyDeviceScreen` / `ScrcpyScreens` / `SettingsScrcpyScreen` | 屏幕镜像相关页面在安卓侧的接线 |
 | `ui/pages` | `UIAbout` / `superisland/SuperIslandImageCache` | 关于页的安卓侧覆盖与超级岛历史图片缓存 |
-| `ui/common` | `SystemBars`（`SetupSystemBars`） | 状态栏与导航栏图标的明暗设置；通用页面组件位于 `:shared` 的 `notifyrelay.shared.ui.common` 及其 `glass` / `filetype` / `theme` 子包 |
+| `ui/common` | `SystemBars`（`SetupSystemBars`） | 状态栏与导航栏图标的明暗设置；通用页面组件位于 `:shared` 的 `notifyrelay.shared.ui.common` 下的 `layout` / `preference` / `glass` / `filetype` / `theme` / `format` / `runtime` 子包 |

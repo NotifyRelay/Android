@@ -1,6 +1,7 @@
 package notifyrelay.desktop.platform
 
 import dev.nucleusframework.autolaunch.AutoLaunchResult
+import notifyrelay.desktop.platform.ui.DesktopAutoLaunch
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

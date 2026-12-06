@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import notifyrelay.base.log.Logger
+import notifyrelay.shared.platform.port.file.ShareFile
+import notifyrelay.shared.platform.port.file.ShareKind
 
 /**
  * 超限剪贴板内容的待发送提示。
@@ -29,7 +31,7 @@ object ClipboardOversizeNotifier {
      */
     fun notifyOversize(
         context: Context,
-        kind: notifyrelay.shared.ui.port.ShareKind,
+        kind: ShareKind,
         file: java.io.File,
     ) {
         val port = FileSharePortHolder.port
@@ -40,9 +42,9 @@ object ClipboardOversizeNotifier {
         port.requestShare(
             kind,
             listOf(
-                notifyrelay.shared.ui.port.ShareFile(
+                ShareFile(
                     displayName = file.name,
-                    mimeType = if (kind == notifyrelay.shared.ui.port.ShareKind.CLIPBOARD_IMAGE) "image/png" else "text/plain",
+                    mimeType = if (kind == ShareKind.CLIPBOARD_IMAGE) "image/png" else "text/plain",
                     sourceRef = file.absolutePath,
                     sizeBytes = file.length(),
                 ),

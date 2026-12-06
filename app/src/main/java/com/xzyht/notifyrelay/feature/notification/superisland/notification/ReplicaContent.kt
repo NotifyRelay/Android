@@ -1,6 +1,6 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import github.xzynine.superislandui.model.core.ParamV2
+import github.xzynine.superislandui.island.model.core.ParamV2
 
 /**
  * 一条复刻通知的展示内容。

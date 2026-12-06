@@ -6,7 +6,7 @@ import androidx.collection.LruCache
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
-import github.xzynine.superislandui.model.core.ParamV2
+import github.xzynine.superislandui.island.model.core.ParamV2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

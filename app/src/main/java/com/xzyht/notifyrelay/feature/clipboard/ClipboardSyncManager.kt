@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.image.ImageUtils
 import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
+import notifyrelay.shared.platform.port.file.ShareFile
+import notifyrelay.shared.platform.port.file.ShareKind
 import java.io.File
 
 /**
@@ -392,12 +394,12 @@ object ClipboardSyncManager {
                 }
                 port.requestShare(
                     if (isText) {
-                        notifyrelay.shared.ui.port.ShareKind.CLIPBOARD_TEXT
+                        ShareKind.CLIPBOARD_TEXT
                     } else {
-                        notifyrelay.shared.ui.port.ShareKind.CLIPBOARD_IMAGE
+                        ShareKind.CLIPBOARD_IMAGE
                     },
                     listOf(
-                        notifyrelay.shared.ui.port.ShareFile(
+                        ShareFile(
                             file.name,
                             if (isText) MIME_TEXT else MIME_IMAGE,
                             file.absolutePath,

@@ -1,5 +1,6 @@
 package notifyrelay.desktop.platform
 
+import notifyrelay.desktop.platform.file.localFileOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

@@ -14,7 +14,7 @@ import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.domain.feature.appslist.model.appMatchesQuery
 import notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
-import notifyrelay.shared.ui.viewmodel.AppsState
+import notifyrelay.shared.feature.appslist.viewmodel.AppsState
 
 /**
  * 本机应用网格。

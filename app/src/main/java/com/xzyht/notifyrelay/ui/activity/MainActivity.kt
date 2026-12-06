@@ -26,11 +26,12 @@ import notifyrelay.base.log.Logger
 import notifyrelay.base.util.PermissionHelper
 import notifyrelay.base.util.ToastUtils
 import notifyrelay.data.config.DeviceInfoManager
+import notifyrelay.shared.platform.port.file.FilePickerPort
+import notifyrelay.shared.platform.port.file.LocalFileSharePort
 import notifyrelay.shared.ui.navigation.HistoryTabRequest
 import notifyrelay.shared.ui.navigation.LocalHistoryTabRequest
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.navigation.rememberNavigator
-import notifyrelay.shared.ui.port.LocalFileSharePort
 
 class MainActivity : FragmentActivity() {
     internal val showAutoStartBanner = mutableStateOf(false)
@@ -115,7 +116,7 @@ class MainActivity : FragmentActivity() {
                 }
             val filePicker =
                 androidx.compose.runtime.remember(filePickerLauncher) {
-                    object : notifyrelay.shared.ui.port.FilePickerPort {
+                    object : FilePickerPort {
                         override fun pickFilesToShare() {
                             filePickerLauncher.launch(arrayOf("*/*"))
                         }

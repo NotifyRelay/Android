@@ -12,6 +12,7 @@ import notifyrelay.base.log.Logger
 import notifyrelay.data.database.entity.NotificationRecordEntity
 import notifyrelay.desktop.overlay.DesktopOverlayStore
 import notifyrelay.desktop.overlay.NotificationEntry
+import notifyrelay.desktop.platform.notification.DesktopHistoryPort
 import notifyrelay.domain.feature.notification.chat.ChatMemory
 import notifyrelay.domain.feature.notification.history.NotificationHistoryPortRegistry
 
@@ -74,7 +75,7 @@ internal class DesktopInboundNotificationHandler(
                 requestIconIfMissing(record.packageName, remoteUuid)
             }
 
-            (NotificationHistoryPortRegistry.current as? notifyrelay.desktop.platform.DesktopHistoryPort)?.notifyHistoryChanged()
+            (NotificationHistoryPortRegistry.current as? DesktopHistoryPort)?.notifyHistoryChanged()
         }
     }
 

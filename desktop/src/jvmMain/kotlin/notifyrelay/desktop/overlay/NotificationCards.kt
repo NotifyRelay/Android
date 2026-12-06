@@ -25,8 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import github.xzynine.superislandui.ui.common.SUPER_ISLAND_CARD_CORNER_RADIUS
-import notifyrelay.desktop.platform.DesktopIconCodecPort
+import github.xzynine.superislandui.ui.island.common.SUPER_ISLAND_CARD_CORNER_RADIUS
+import notifyrelay.desktop.platform.appslist.DesktopIconCodecPort
 import top.yukonga.miuix.kmp.basic.Text
 
 /** 卡片展开后自动收起的时长。 */

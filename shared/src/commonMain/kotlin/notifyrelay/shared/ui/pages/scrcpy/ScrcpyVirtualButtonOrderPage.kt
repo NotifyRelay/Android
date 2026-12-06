@@ -13,12 +13,12 @@ import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.scrcpy.model.VirtualButtonAction
 import notifyrelay.domain.feature.scrcpy.model.VirtualButtonItem
 import notifyrelay.domain.feature.scrcpy.model.VirtualButtonLayout
-import notifyrelay.shared.ui.common.AppPageLazyColumn
-import notifyrelay.shared.ui.common.ReorderableList
+import notifyrelay.shared.ui.common.layout.AppPageLazyColumn
+import notifyrelay.shared.ui.common.layout.ReorderableList
 import notifyrelay.shared.ui.common.theme.UiSpacing
 import notifyrelay.shared.ui.navigation.LocalNavigator
-import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
-import notifyrelay.shared.ui.screen.ScrcpySettingsHost
+import notifyrelay.shared.ui.pages.devicelist.GlobalSelectedDeviceHolder
+import notifyrelay.shared.ui.pages.settings.ScrcpySettingsHost
 
 /**
  * 虚拟按钮排序页。

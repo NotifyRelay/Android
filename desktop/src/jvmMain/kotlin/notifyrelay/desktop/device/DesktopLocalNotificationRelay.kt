@@ -9,8 +9,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
-import notifyrelay.desktop.platform.DesktopNotificationCollector
-import notifyrelay.desktop.platform.DesktopSessionLock
+import notifyrelay.desktop.overlay.DesktopOverlayStore
+import notifyrelay.desktop.overlay.NotificationEntry
+import notifyrelay.desktop.platform.device.DesktopSessionLock
+import notifyrelay.desktop.platform.notification.DesktopNotificationCollector
 import notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
 
 /**
@@ -66,8 +68,8 @@ class DesktopLocalNotificationRelay(
                     registerLocalApp(item)
                     val icon = cachedIcon(item)
                     withContext(Dispatchers.Main) {
-                        notifyrelay.desktop.overlay.DesktopOverlayStore.addNotification(
-                            notifyrelay.desktop.overlay.NotificationEntry(
+                        DesktopOverlayStore.addNotification(
+                            NotificationEntry(
                                 id = item.id.hashCode().toLong(),
                                 appName = item.appName,
                                 title = item.title,

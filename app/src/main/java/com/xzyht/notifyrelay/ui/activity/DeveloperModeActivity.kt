@@ -12,9 +12,9 @@ import androidx.compose.runtime.setValue
 import com.xzyht.notifyrelay.ui.common.SetupSystemBars
 import com.xzyht.notifyrelay.ui.devtools.NotificationFieldDumpPage
 import notifyrelay.base.util.IntentUtils
-import notifyrelay.shared.ui.common.ScrollableTopAppBarPage
+import notifyrelay.shared.ui.common.layout.ScrollableTopAppBarPage
 import notifyrelay.shared.ui.common.theme.NotifyRelayTheme
-import notifyrelay.shared.ui.screen.DeveloperModeScreen
+import notifyrelay.shared.ui.pages.about.DeveloperModeScreen
 
 /**
  * 开发者选项页（Android 入口）。

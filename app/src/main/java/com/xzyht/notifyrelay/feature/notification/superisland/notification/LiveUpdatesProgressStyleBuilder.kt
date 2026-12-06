@@ -6,9 +6,9 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.toColorInt
-import github.xzynine.superislandui.model.component.MultiProgressInfo
-import github.xzynine.superislandui.model.component.ProgressInfo
-import github.xzynine.superislandui.model.core.ParamV2
+import github.xzynine.superislandui.island.model.component.MultiProgressInfo
+import github.xzynine.superislandui.island.model.component.ProgressInfo
+import github.xzynine.superislandui.island.model.core.ParamV2
 import notifyrelay.base.log.Logger
 
 /**

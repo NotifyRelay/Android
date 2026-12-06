@@ -3,7 +3,7 @@ package com.xzyht.notifyrelay.feature.notification.superisland.cache
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesIconLoader
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.ReplicaIconCache
 import com.xzyht.notifyrelay.ui.pages.superisland.SuperIslandImageCache
-import github.xzynine.superislandui.support.BitmapUtils
+import github.xzynine.superislandui.island.render.BitmapUtils
 import notifyrelay.base.log.Logger
 
 /**

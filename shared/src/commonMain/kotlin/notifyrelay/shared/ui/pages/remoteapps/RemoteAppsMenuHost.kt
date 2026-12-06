@@ -10,9 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import notifyrelay.domain.feature.appslist.model.RemoteAppInfo
+import notifyrelay.shared.feature.appslist.viewmodel.RemoteAppsViewModel
 import notifyrelay.shared.ui.common.glass.AppDialog
 import notifyrelay.shared.ui.common.glass.AppDialogButton
-import notifyrelay.shared.ui.viewmodel.RemoteAppsViewModel
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 
 /**

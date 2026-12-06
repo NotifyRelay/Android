@@ -22,9 +22,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
-import notifyrelay.shared.ui.port.LocalImageDecodePort
-import notifyrelay.shared.ui.viewmodel.AppIconViewModel
-import notifyrelay.shared.ui.viewmodel.appIconViewModel
+import notifyrelay.shared.feature.appslist.viewmodel.AppIconViewModel
+import notifyrelay.shared.feature.appslist.viewmodel.appIconViewModel
+import notifyrelay.shared.platform.port.system.LocalImageDecodePort
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 

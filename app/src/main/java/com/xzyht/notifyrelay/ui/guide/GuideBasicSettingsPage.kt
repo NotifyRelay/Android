@@ -16,10 +16,10 @@ import com.xzyht.notifyrelay.ui.screen.SettingsScrcpyScreen
 import notifyrelay.shared.ui.guide.GuidePageFooter
 import notifyrelay.shared.ui.guide.GuidePageHeader
 import notifyrelay.shared.ui.guide.GuideSectionLabel
-import notifyrelay.shared.ui.pages.UIAppearance
-import notifyrelay.shared.ui.pages.UILocalFilter
-import notifyrelay.shared.ui.pages.UIRemoteFilter
-import notifyrelay.shared.ui.pages.UISuperIslandSettings
+import notifyrelay.shared.ui.pages.clipboard.UILocalFilter
+import notifyrelay.shared.ui.pages.clipboard.UIRemoteFilter
+import notifyrelay.shared.ui.pages.settings.UIAppearance
+import notifyrelay.shared.ui.pages.superisland.UISuperIslandSettings
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.preference.ArrowPreference

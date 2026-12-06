@@ -1,7 +1,7 @@
 package notifyrelay.desktop.overlay.feature
 
 import notifyrelay.desktop.overlay.DesktopOverlayStore
-import notifyrelay.desktop.platform.DesktopOverlaySettings
+import notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 
 /**
  * 设备电池扩展点：封装 [DesktopBatterySource] 的生命周期与数据订阅。

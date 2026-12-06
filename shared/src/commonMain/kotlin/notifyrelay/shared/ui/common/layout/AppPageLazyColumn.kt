@@ -1,0 +1,77 @@
+package notifyrelay.shared.ui.common.layout
+
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.Dp
+import notifyrelay.shared.ui.common.theme.UiSpacing
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+
+/**
+ * 页面级惰性列表。
+ *
+ * 统一页面内边距、条目间距、点击清焦点与 Miuix 越界回弹；外层容器传入的
+ * [contentPadding]（Scaffold 的顶栏、底栏内边距）叠加在列表外侧。
+ *
+ * @param contentPadding 外层容器内边距
+ * @param scrollBehavior 顶栏滚动联动；null 表示不联动
+ * @param modifier 列表修饰符
+ * @param state 列表滚动状态
+ * @param itemSpacing 条目间距
+ * @param horizontalPadding 列表左右内边距
+ * @param verticalPadding 列表上下内边距
+ * @param clearFocusOnTap 点击列表时是否收起输入法
+ * @param content 条目内容
+ */
+@Composable
+fun AppPageLazyColumn(
+    contentPadding: PaddingValues,
+    scrollBehavior: ScrollBehavior?,
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    itemSpacing: Dp = UiSpacing.PageItem,
+    horizontalPadding: Dp = UiSpacing.PageHorizontal,
+    verticalPadding: Dp = UiSpacing.PageVertical,
+    clearFocusOnTap: Boolean = true,
+    content: LazyListScope.() -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val focusClearModifier =
+        if (clearFocusOnTap) {
+            Modifier.pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
+        } else {
+            Modifier
+        }
+    val nestedScrollModifier =
+        if (scrollBehavior != null) {
+            Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+        } else {
+            Modifier
+        }
+
+    LazyColumn(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .then(focusClearModifier)
+                .overScrollVertical()
+                .then(nestedScrollModifier)
+                .padding(contentPadding),
+        state = state,
+        contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = verticalPadding),
+        verticalArrangement = Arrangement.spacedBy(itemSpacing),
+        content = content,
+    )
+}

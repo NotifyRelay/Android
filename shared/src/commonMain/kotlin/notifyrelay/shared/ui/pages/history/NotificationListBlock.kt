@@ -30,7 +30,7 @@ import notifyrelay.domain.feature.notification.history.GroupedNotifications
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import notifyrelay.shared.ui.common.filetype.FileTypeResolver
-import notifyrelay.shared.ui.screen.BottomBarClearance
+import notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Card

@@ -1,6 +1,7 @@
 package notifyrelay.desktop.overlay.feature
 
 import notifyrelay.desktop.overlay.DesktopOverlayStore
+import notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import notifyrelay.overlay.api.OverlayFeature
 import notifyrelay.overlay.api.OverlayFeatureRegistry
 import java.io.Closeable
@@ -13,7 +14,7 @@ import java.io.Closeable
 class DesktopKeyboardFeature(
     val source: DesktopKeyboardSource =
         DesktopKeyboardSource(
-            mappingsProvider = { notifyrelay.desktop.platform.DesktopOverlaySettings.keyboardMappings },
+            mappingsProvider = { DesktopOverlaySettings.keyboardMappings },
             enabledProvider = { keyboardActive() },
         ),
 ) : OverlayFeature,
@@ -64,7 +65,7 @@ class DesktopKeyboardFeature(
 
         /** 键盘项是否处于活动状态：叠加层总开关与键盘项开关同时开启。 */
         fun keyboardActive(): Boolean =
-            notifyrelay.desktop.platform.DesktopOverlaySettings.enabled &&
-                notifyrelay.desktop.platform.DesktopOverlaySettings.keyboardEnabled
+            DesktopOverlaySettings.enabled &&
+                DesktopOverlaySettings.keyboardEnabled
     }
 }

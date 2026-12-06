@@ -10,13 +10,13 @@ import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
 import com.xzyht.notifyrelay.feature.notification.superisland.media.LyricsSplitter
-import github.xzynine.superislandui.parse.bProgress
-import github.xzynine.superislandui.parse.bProgressColorReach
-import github.xzynine.superislandui.parse.bProgressColorUnReach
-import github.xzynine.superislandui.parse.bProgressIsCCW
-import github.xzynine.superislandui.parse.textToRender
-import github.xzynine.superislandui.support.BitmapUtils
-import github.xzynine.superislandui.support.CapsuleScrollManager
+import github.xzynine.superislandui.island.parse.bProgress
+import github.xzynine.superislandui.island.parse.bProgressColorReach
+import github.xzynine.superislandui.island.parse.bProgressColorUnReach
+import github.xzynine.superislandui.island.parse.bProgressIsCCW
+import github.xzynine.superislandui.island.parse.textToRender
+import github.xzynine.superislandui.island.render.BitmapUtils
+import github.xzynine.superislandui.island.text.CapsuleScrollManager
 import notifyrelay.base.log.Logger
 
 /**

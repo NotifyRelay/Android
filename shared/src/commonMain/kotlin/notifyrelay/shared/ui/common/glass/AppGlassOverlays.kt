@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import notifyrelay.shared.ui.common.appDialogMotion
-import notifyrelay.shared.ui.common.appSheetMotion
+import notifyrelay.shared.ui.common.preference.appDialogMotion
+import notifyrelay.shared.ui.common.preference.appSheetMotion
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults

@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import com.sun.jna.Pointer
-import github.xzynine.superislandui.ui.common.LocalSuperIslandImageLoader
+import github.xzynine.superislandui.ui.island.common.LocalSuperIslandImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,7 +21,7 @@ import notifyrelay.base.log.Logger
 import notifyrelay.desktop.overlay.DesktopOverlayStore
 import notifyrelay.desktop.overlay.DesktopSuperIslandImages
 import notifyrelay.desktop.overlay.OverlayContent
-import notifyrelay.desktop.platform.DesktopOverlaySettings
+import notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import java.awt.Rectangle
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds

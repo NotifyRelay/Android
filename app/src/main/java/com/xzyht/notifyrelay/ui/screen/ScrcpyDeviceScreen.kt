@@ -6,13 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity
-import com.xzyht.notifyrelay.port.AndroidScrcpySessionPort
-import com.xzyht.notifyrelay.port.AndroidScrcpySettingsPort
+import com.xzyht.notifyrelay.port.scrcpy.AndroidScrcpySessionPort
+import com.xzyht.notifyrelay.port.scrcpy.AndroidScrcpySettingsPort
 import notifyrelay.domain.feature.device.model.SelectedDeviceInfo
+import notifyrelay.shared.platform.port.scrcpy.LocalScrcpySessionPort
+import notifyrelay.shared.platform.port.scrcpy.LocalScrcpySettingsPort
+import notifyrelay.shared.ui.pages.devicelist.GlobalSelectedDeviceHolder
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyDevicePage
-import notifyrelay.shared.ui.port.LocalScrcpySessionPort
-import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
-import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
 
 /**
  * 屏幕镜像设备页。

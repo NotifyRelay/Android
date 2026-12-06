@@ -12,7 +12,7 @@ import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIsland
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.FormattedSuperIslandData
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
-import github.xzynine.superislandui.model.core.ParamV2
+import github.xzynine.superislandui.island.model.core.ParamV2
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.notification.superisland.notification.SuperIslandNotificationIds
 

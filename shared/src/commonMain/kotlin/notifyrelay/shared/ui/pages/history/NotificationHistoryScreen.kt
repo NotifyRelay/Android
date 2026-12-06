@@ -11,9 +11,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.notification.history.NotificationHistoryPortRegistry
-import notifyrelay.shared.ui.pages.rememberDeleteSwipeWidth
-import notifyrelay.shared.ui.screen.GlobalSelectedDeviceHolder
-import notifyrelay.shared.ui.viewmodel.NotificationHistoryViewModel
+import notifyrelay.shared.feature.notification.viewmodel.NotificationHistoryViewModel
+import notifyrelay.shared.ui.pages.devicelist.GlobalSelectedDeviceHolder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**

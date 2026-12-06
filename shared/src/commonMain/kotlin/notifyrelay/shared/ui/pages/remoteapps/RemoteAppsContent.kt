@@ -17,8 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import notifyrelay.domain.feature.appslist.model.RemoteAppInfo
 import notifyrelay.domain.feature.appslist.model.appMatchesQuery
-import notifyrelay.shared.ui.port.LocalBitmapPort
-import notifyrelay.shared.ui.viewmodel.AppsState
+import notifyrelay.shared.feature.appslist.viewmodel.AppsState
+import notifyrelay.shared.platform.port.system.LocalBitmapPort
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme

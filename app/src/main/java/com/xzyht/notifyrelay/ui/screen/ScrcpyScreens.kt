@@ -3,11 +3,11 @@ package com.xzyht.notifyrelay.ui.screen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import com.xzyht.notifyrelay.port.AndroidScrcpySessionPort
-import com.xzyht.notifyrelay.port.AndroidScrcpySettingsPort
+import com.xzyht.notifyrelay.port.scrcpy.AndroidScrcpySessionPort
+import com.xzyht.notifyrelay.port.scrcpy.AndroidScrcpySettingsPort
+import notifyrelay.shared.platform.port.scrcpy.LocalScrcpySessionPort
+import notifyrelay.shared.platform.port.scrcpy.LocalScrcpySettingsPort
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyAdvancedPage
-import notifyrelay.shared.ui.port.LocalScrcpySessionPort
-import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
 
 /**
  * 投屏高级参数页。

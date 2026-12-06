@@ -6,8 +6,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
-import notifyrelay.desktop.platform.DesktopToastHost
 import notifyrelay.desktop.platform.WinBridgeNative
+import notifyrelay.desktop.platform.window.DesktopToastHost
 
 /**
  * 桌面端本地提示的发布点。

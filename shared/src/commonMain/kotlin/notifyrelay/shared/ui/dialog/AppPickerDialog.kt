@@ -29,11 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.appslist.model.LocalAppInfo
+import notifyrelay.shared.feature.appslist.viewmodel.AppPickerViewModel
+import notifyrelay.shared.feature.appslist.viewmodel.appPickerViewModel
 import notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import notifyrelay.shared.ui.common.filetype.FileTypeResolver
 import notifyrelay.shared.ui.common.glass.AppBottomSheet
-import notifyrelay.shared.ui.viewmodel.AppPickerViewModel
-import notifyrelay.shared.ui.viewmodel.appPickerViewModel
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField

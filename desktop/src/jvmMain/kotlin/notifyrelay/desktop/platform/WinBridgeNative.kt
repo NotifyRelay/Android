@@ -1,6 +1,7 @@
 package notifyrelay.desktop.platform
 
 import notifyrelay.base.log.Logger
+import notifyrelay.desktop.platform.device.PowerSnapshot
 import notifyrelay.winbridge.ffi.AudioFormat
 import notifyrelay.winbridge.ffi.KeyEventSink
 import notifyrelay.winbridge.ffi.LocalNotification

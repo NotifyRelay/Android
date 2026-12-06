@@ -5,20 +5,20 @@ import com.xzyht.notifyrelay.feature.share.ShareClipboardWriter
 import com.xzyht.notifyrelay.nativecore.device.appsync.IconCodecPortRegistry
 import com.xzyht.notifyrelay.nativecore.device.filter.LocalForwardBridge
 import com.xzyht.notifyrelay.nativecore.device.filter.NativeFilterBridge
-import com.xzyht.notifyrelay.port.AndroidAppIconCodecPort
-import com.xzyht.notifyrelay.port.AndroidAppIconPort
 import com.xzyht.notifyrelay.port.AndroidAppLabelPort
-import com.xzyht.notifyrelay.port.AndroidAudioRelayPort
-import com.xzyht.notifyrelay.port.AndroidFileSharePort
 import com.xzyht.notifyrelay.port.AndroidFormFactorPort
 import com.xzyht.notifyrelay.port.AndroidInstalledPackagesPort
-import com.xzyht.notifyrelay.port.AndroidLocalAppsPort
-import com.xzyht.notifyrelay.port.AndroidMediaControlPort
-import com.xzyht.notifyrelay.port.AndroidNotificationHistoryPort
-import com.xzyht.notifyrelay.port.AndroidPinnedAppsPort
-import com.xzyht.notifyrelay.port.AndroidRemoteAppsPort
-import com.xzyht.notifyrelay.port.AndroidSuperIslandConfigPort
-import com.xzyht.notifyrelay.port.AndroidSuperIslandHistoryPort
+import com.xzyht.notifyrelay.port.appslist.AndroidAppIconCodecPort
+import com.xzyht.notifyrelay.port.appslist.AndroidAppIconPort
+import com.xzyht.notifyrelay.port.appslist.AndroidLocalAppsPort
+import com.xzyht.notifyrelay.port.appslist.AndroidPinnedAppsPort
+import com.xzyht.notifyrelay.port.appslist.AndroidRemoteAppsPort
+import com.xzyht.notifyrelay.port.file.AndroidFileSharePort
+import com.xzyht.notifyrelay.port.media.AndroidAudioRelayPort
+import com.xzyht.notifyrelay.port.media.AndroidMediaControlPort
+import com.xzyht.notifyrelay.port.notification.AndroidNotificationHistoryPort
+import com.xzyht.notifyrelay.port.superisland.AndroidSuperIslandConfigPort
+import com.xzyht.notifyrelay.port.superisland.AndroidSuperIslandHistoryPort
 import notifyrelay.base.log.installLoggerFileSink
 import notifyrelay.data.DataLayerAndroid
 import notifyrelay.data.Storage
@@ -40,8 +40,8 @@ import notifyrelay.domain.platform.FormFactorPortRegistry
 import notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import notifyrelay.shared.feature.appslist.PinnedAppsPortRegistry
-import notifyrelay.shared.ui.common.DebugFlags
-import notifyrelay.shared.ui.screen.loadLogLevel
+import notifyrelay.shared.ui.common.runtime.DebugFlags
+import notifyrelay.shared.ui.pages.about.loadLogLevel
 
 /**
  * 应用入口：初始化数据层，并把平台能力实现注册到公共端端口。

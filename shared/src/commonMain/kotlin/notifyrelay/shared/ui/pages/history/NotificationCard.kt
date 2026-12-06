@@ -18,9 +18,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import notifyrelay.base.util.time.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
+import notifyrelay.shared.feature.notification.viewmodel.RemoteFilterViewModel
 import notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import notifyrelay.shared.ui.common.filetype.FileTypeResolver
-import notifyrelay.shared.ui.viewmodel.RemoteFilterViewModel
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text

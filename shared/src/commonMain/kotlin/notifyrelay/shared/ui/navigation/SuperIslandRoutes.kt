@@ -1,9 +1,9 @@
 package notifyrelay.shared.ui.navigation
 
-import notifyrelay.shared.ui.pages.UISuperIslandSettings
+import notifyrelay.shared.ui.pages.settings.SettingsSuperIslandScreen
+import notifyrelay.shared.ui.pages.settings.SettingsSuperIslandTestScreen
 import notifyrelay.shared.ui.pages.superisland.SuperIslandTestPage
-import notifyrelay.shared.ui.screen.SettingsSuperIslandScreen
-import notifyrelay.shared.ui.screen.SettingsSuperIslandTestScreen
+import notifyrelay.shared.ui.pages.superisland.UISuperIslandSettings
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 
 /**

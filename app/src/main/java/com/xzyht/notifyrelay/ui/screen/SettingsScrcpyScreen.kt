@@ -8,10 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
-import com.xzyht.notifyrelay.port.AndroidScrcpySettingsPort
+import com.xzyht.notifyrelay.port.scrcpy.AndroidScrcpySettingsPort
+import notifyrelay.shared.platform.port.scrcpy.LocalScrcpySettingsPort
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpySettingsPage
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyVirtualButtonOrderPage
-import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
 
 /**
  * 屏幕镜像设置子页。

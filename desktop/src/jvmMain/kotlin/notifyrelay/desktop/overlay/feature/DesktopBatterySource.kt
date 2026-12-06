@@ -8,7 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
-import notifyrelay.desktop.platform.DesktopOverlaySettings
+import notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import notifyrelay.overlay.api.BatteryDevice
 import notifyrelay.overlay.api.BatterySource
 import java.util.concurrent.ConcurrentHashMap

@@ -21,11 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
-import notifyrelay.shared.ui.common.NotifyRelayDialog
-import notifyrelay.shared.ui.common.bytesToReadable
+import notifyrelay.shared.platform.port.file.LocalFileSharePort
+import notifyrelay.shared.platform.port.file.ShareFile
+import notifyrelay.shared.ui.common.format.bytesToReadable
 import notifyrelay.shared.ui.common.glass.AppCard
-import notifyrelay.shared.ui.port.LocalFileSharePort
-import notifyrelay.shared.ui.port.ShareFile
+import notifyrelay.shared.ui.common.preference.NotifyRelayDialog
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text

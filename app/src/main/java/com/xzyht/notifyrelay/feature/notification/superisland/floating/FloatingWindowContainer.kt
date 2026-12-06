@@ -16,23 +16,23 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncManager
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
-import github.xzynine.superislandui.model.component.MediaProgress
-import github.xzynine.superislandui.model.core.ParamV2
-import github.xzynine.superislandui.support.LocalSuperIslandReceivedAtMs
-import github.xzynine.superislandui.ui.bigisland.SuperIslandTemplateCompose
-import github.xzynine.superislandui.ui.common.SUPER_ISLAND_CARD_CORNER_RADIUS
-import github.xzynine.superislandui.ui.common.SuperIslandExpandableCard
-import github.xzynine.superislandui.ui.common.parseIslandColor
-import github.xzynine.superislandui.ui.common.superIslandCardColor
-import github.xzynine.superislandui.ui.smallisland.BigIslandCollapsedCompose
-import github.xzynine.superislandui.ui.smallisland.collapsedCapsuleColor
+import github.xzynine.superislandui.island.model.component.MediaProgress
+import github.xzynine.superislandui.island.model.core.ParamV2
+import github.xzynine.superislandui.island.render.LocalSuperIslandReceivedAtMs
+import github.xzynine.superislandui.ui.island.big.SuperIslandTemplateCompose
+import github.xzynine.superislandui.ui.island.common.SUPER_ISLAND_CARD_CORNER_RADIUS
+import github.xzynine.superislandui.ui.island.common.SuperIslandExpandableCard
+import github.xzynine.superislandui.ui.island.common.parseIslandColor
+import github.xzynine.superislandui.ui.island.common.superIslandCardColor
+import github.xzynine.superislandui.ui.island.small.BigIslandCollapsedCompose
+import github.xzynine.superislandui.ui.island.small.collapsedCapsuleColor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.ClipboardUtils
 import notifyrelay.base.util.ToastUtils
-import notifyrelay.shared.ui.viewmodel.MediaControlViewModel
-import notifyrelay.shared.ui.viewmodel.mediaControlViewModel
+import notifyrelay.shared.feature.appslist.viewmodel.mediaControlViewModel
+import notifyrelay.shared.feature.media.viewmodel.MediaControlViewModel
 import org.json.JSONObject
 
 /** bgInfo.type=2：背景图只铺右侧。 */

@@ -15,8 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import notifyrelay.data.Storage
-import notifyrelay.shared.ui.port.LocalSuperIslandDisplayPort
-import notifyrelay.shared.ui.port.LocalToastPort
+import notifyrelay.shared.platform.port.system.LocalSuperIslandDisplayPort
+import notifyrelay.shared.platform.port.system.LocalToastPort
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SwitchPreference

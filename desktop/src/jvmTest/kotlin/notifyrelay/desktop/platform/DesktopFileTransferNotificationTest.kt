@@ -1,8 +1,9 @@
 package notifyrelay.desktop.platform
 
-import notifyrelay.shared.ui.port.ShareKind
-import notifyrelay.shared.ui.port.TransferItem
-import notifyrelay.shared.ui.port.TransferState
+import notifyrelay.desktop.platform.file.progressOf
+import notifyrelay.shared.platform.port.file.ShareKind
+import notifyrelay.shared.platform.port.file.TransferItem
+import notifyrelay.shared.platform.port.file.TransferState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

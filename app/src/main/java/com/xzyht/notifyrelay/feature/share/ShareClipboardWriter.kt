@@ -4,7 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import androidx.core.content.FileProvider
 import notifyrelay.base.log.Logger
-import notifyrelay.shared.ui.port.ShareKind
+import notifyrelay.shared.platform.port.file.ShareKind
 import java.io.File
 
 /**

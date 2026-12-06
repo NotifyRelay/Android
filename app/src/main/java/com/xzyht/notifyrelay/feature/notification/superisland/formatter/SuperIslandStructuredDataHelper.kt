@@ -8,9 +8,9 @@ import android.graphics.drawable.Icon
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
-import github.xzynine.superislandui.build.SuperIslandExtras
-import github.xzynine.superislandui.build.SuperIslandImageSpec
-import github.xzynine.superislandui.build.SuperIslandParamBuilder
+import github.xzynine.superislandui.island.build.SuperIslandExtras
+import github.xzynine.superislandui.island.build.SuperIslandImageSpec
+import github.xzynine.superislandui.island.build.SuperIslandParamBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray

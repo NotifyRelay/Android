@@ -5,11 +5,11 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
-import github.xzynine.superislandui.model.core.ParamV2
-import github.xzynine.superislandui.parse.BComponent
-import github.xzynine.superislandui.parse.BSameWidthDigitInfo
-import github.xzynine.superislandui.parse.aPicKey
-import github.xzynine.superislandui.parse.bPicKey
+import github.xzynine.superislandui.island.model.core.ParamV2
+import github.xzynine.superislandui.island.parse.BComponent
+import github.xzynine.superislandui.island.parse.BSameWidthDigitInfo
+import github.xzynine.superislandui.island.parse.aPicKey
+import github.xzynine.superislandui.island.parse.bPicKey
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.time.TimerClock
 

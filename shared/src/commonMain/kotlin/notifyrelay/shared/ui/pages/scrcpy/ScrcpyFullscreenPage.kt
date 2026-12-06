@@ -24,10 +24,10 @@ import kotlinx.coroutines.launch
 import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import notifyrelay.domain.feature.scrcpy.model.VirtualButtonAction
 import notifyrelay.domain.feature.scrcpy.model.VirtualButtonLayout
+import notifyrelay.shared.platform.port.scrcpy.LocalScrcpyDisplayPort
+import notifyrelay.shared.platform.port.scrcpy.LocalScrcpyFullscreenSessionPort
+import notifyrelay.shared.platform.port.scrcpy.ScrcpyFullscreenState
 import notifyrelay.shared.ui.common.theme.UiSpacing
-import notifyrelay.shared.ui.port.LocalScrcpyDisplayPort
-import notifyrelay.shared.ui.port.LocalScrcpyFullscreenSessionPort
-import notifyrelay.shared.ui.port.ScrcpyFullscreenState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import kotlin.math.roundToInt

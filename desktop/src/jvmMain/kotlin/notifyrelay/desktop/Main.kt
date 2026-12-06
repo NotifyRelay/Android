@@ -29,70 +29,91 @@ import github.xzynine.checkupdata.CheckUpdateManager
 import github.xzynine.checkupdata.download.SystemDownloader
 import github.xzynine.checkupdata.model.ReleaseInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
 import notifyrelay.desktop.device.DesktopDeviceManager
 import notifyrelay.desktop.device.DesktopDevicePortsProvider
 import notifyrelay.desktop.device.DesktopScrcpyScreen
-import notifyrelay.desktop.platform.DesktopAdbService
-import notifyrelay.desktop.platform.DesktopDeveloperContent
-import notifyrelay.desktop.platform.DesktopDeviceListPort
-import notifyrelay.desktop.platform.DesktopMainWindow
-import notifyrelay.desktop.platform.DesktopMsixUpdater
-import notifyrelay.desktop.platform.DesktopNotificationActionPort
-import notifyrelay.desktop.platform.DesktopOverlayBalanceContent
-import notifyrelay.desktop.platform.DesktopOverlayBatteryContent
-import notifyrelay.desktop.platform.DesktopOverlayClockContent
-import notifyrelay.desktop.platform.DesktopOverlayKeyboardContent
-import notifyrelay.desktop.platform.DesktopOverlayNotificationContent
-import notifyrelay.desktop.platform.DesktopOverlaySettingsContent
 import notifyrelay.desktop.platform.DesktopThemePort
-import notifyrelay.desktop.platform.DesktopToastHost
-import notifyrelay.desktop.platform.DesktopWindowController
-import notifyrelay.desktop.platform.DesktopWindowPlacement
 import notifyrelay.desktop.platform.ProvideDesktopExtraPorts
 import notifyrelay.desktop.platform.ProvideDesktopPairingDependencies
 import notifyrelay.desktop.platform.ProvideDesktopUiPorts
+import notifyrelay.desktop.platform.appslist.AppIcon
+import notifyrelay.desktop.platform.device.DesktopDeviceListPort
+import notifyrelay.desktop.platform.file.DesktopFileDropArea
+import notifyrelay.desktop.platform.file.DesktopLogActions
+import notifyrelay.desktop.platform.file.DesktopMsixUpdater
+import notifyrelay.desktop.platform.file.DesktopShareActivation
+import notifyrelay.desktop.platform.media.DesktopSystemMediaControl
+import notifyrelay.desktop.platform.notification.DesktopNotificationActionPort
+import notifyrelay.desktop.platform.scrcpy.DesktopAdbService
+import notifyrelay.desktop.platform.scrcpy.DesktopScrcpyLauncher
+import notifyrelay.desktop.platform.ui.DesktopAboutAutoLaunch
+import notifyrelay.desktop.platform.ui.DesktopAutoLaunch
+import notifyrelay.desktop.platform.ui.DesktopDeveloperContent
+import notifyrelay.desktop.platform.ui.DesktopOverlayBalanceContent
+import notifyrelay.desktop.platform.ui.DesktopOverlayBatteryContent
+import notifyrelay.desktop.platform.ui.DesktopOverlayClockContent
+import notifyrelay.desktop.platform.ui.DesktopOverlayKeyboardContent
+import notifyrelay.desktop.platform.ui.DesktopOverlayNotificationContent
+import notifyrelay.desktop.platform.ui.DesktopOverlaySettings
+import notifyrelay.desktop.platform.ui.DesktopOverlaySettingsContent
+import notifyrelay.desktop.platform.window.DesktopMainWindow
+import notifyrelay.desktop.platform.window.DesktopSingleInstance
+import notifyrelay.desktop.platform.window.DesktopToastHost
+import notifyrelay.desktop.platform.window.DesktopTray
+import notifyrelay.desktop.platform.window.DesktopWindowController
+import notifyrelay.desktop.platform.window.DesktopWindowPlacement
+import notifyrelay.desktop.platform.window.TrayMirrorDevice
+import notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewModel
+import notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
+import notifyrelay.shared.platform.port.file.TransferState
+import notifyrelay.shared.platform.port.system.ThemeBaseIndex
+import notifyrelay.shared.ui.common.runtime.UpdatePlatform
 import notifyrelay.shared.ui.navigation.AppNavDisplay
+import notifyrelay.shared.ui.navigation.HistoryTabRequest
+import notifyrelay.shared.ui.navigation.LocalHistoryTabRequest
 import notifyrelay.shared.ui.navigation.LocalNavigator
 import notifyrelay.shared.ui.navigation.Navigator
 import notifyrelay.shared.ui.navigation.Route
 import notifyrelay.shared.ui.navigation.rememberNavigator
 import notifyrelay.shared.ui.navigation.superIslandRoutes
-import notifyrelay.shared.ui.pages.ClipboardSyncPage
-import notifyrelay.shared.ui.pages.MusicControlPage
+import notifyrelay.shared.ui.pages.about.AboutScreen
+import notifyrelay.shared.ui.pages.about.DeveloperModeScreen
 import notifyrelay.shared.ui.pages.chat.UIChatTest
+import notifyrelay.shared.ui.pages.clipboard.ClipboardSyncPage
+import notifyrelay.shared.ui.pages.devicelist.DeviceForwardScreen
+import notifyrelay.shared.ui.pages.devicelist.DeviceListTabContent
+import notifyrelay.shared.ui.pages.devicelist.HistoryTabContent
+import notifyrelay.shared.ui.pages.devicelist.LocalDeviceListPort
+import notifyrelay.shared.ui.pages.devicelist.MainScreen
 import notifyrelay.shared.ui.pages.history.LocalNotificationActionPort
+import notifyrelay.shared.ui.pages.media.MusicControlPage
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpyAdvancedPage
 import notifyrelay.shared.ui.pages.scrcpy.ScrcpySettingsPage
-import notifyrelay.shared.ui.port.ThemeBaseIndex
-import notifyrelay.shared.ui.screen.DeveloperModeScreen
-import notifyrelay.shared.ui.screen.DeviceForwardScreen
-import notifyrelay.shared.ui.screen.DeviceListTabContent
-import notifyrelay.shared.ui.screen.HistoryTabContent
-import notifyrelay.shared.ui.screen.MainScreen
-import notifyrelay.shared.ui.screen.SettingsAboutScreen
-import notifyrelay.shared.ui.screen.SettingsAppearanceScreen
-import notifyrelay.shared.ui.screen.SettingsDeveloperModeScreen
-import notifyrelay.shared.ui.screen.SettingsLocalFilterScreen
-import notifyrelay.shared.ui.screen.SettingsOverlayBalanceScreen
-import notifyrelay.shared.ui.screen.SettingsOverlayBatteryScreen
-import notifyrelay.shared.ui.screen.SettingsOverlayClockScreen
-import notifyrelay.shared.ui.screen.SettingsOverlayKeyboardScreen
-import notifyrelay.shared.ui.screen.SettingsOverlayNotificationsScreen
-import notifyrelay.shared.ui.screen.SettingsOverlayScreen
-import notifyrelay.shared.ui.screen.SettingsRemoteFilterScreen
-import notifyrelay.shared.ui.screen.SettingsScreen
-import notifyrelay.shared.ui.screen.devicelist.LocalDeviceListPort
-import notifyrelay.shared.ui.update.UpdatePlatform
-import notifyrelay.shared.ui.viewmodel.LocalDevicePortsProvider
-import notifyrelay.shared.ui.viewmodel.remoteFilterViewModel
+import notifyrelay.shared.ui.pages.settings.SettingsAboutScreen
+import notifyrelay.shared.ui.pages.settings.SettingsAppearanceScreen
+import notifyrelay.shared.ui.pages.settings.SettingsDeveloperModeScreen
+import notifyrelay.shared.ui.pages.settings.SettingsLocalFilterScreen
+import notifyrelay.shared.ui.pages.settings.SettingsOverlayBalanceScreen
+import notifyrelay.shared.ui.pages.settings.SettingsOverlayBatteryScreen
+import notifyrelay.shared.ui.pages.settings.SettingsOverlayClockScreen
+import notifyrelay.shared.ui.pages.settings.SettingsOverlayKeyboardScreen
+import notifyrelay.shared.ui.pages.settings.SettingsOverlayNotificationsScreen
+import notifyrelay.shared.ui.pages.settings.SettingsOverlayScreen
+import notifyrelay.shared.ui.pages.settings.SettingsRemoteFilterScreen
+import notifyrelay.shared.ui.pages.settings.SettingsScreen
+import org.jetbrains.skia.Image
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.awt.Frame
+import java.io.ByteArrayOutputStream
+import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -147,12 +168,12 @@ fun main(args: Array<String>) {
 
     // 共享目标激活：入口程序把共享路径作为启动参数转交，先于其它业务取出
     val sharedPaths =
-        notifyrelay.desktop.platform.DesktopShareActivation
+        DesktopShareActivation
             .pathsOf(args)
 
     // 单实例：已有实例在运行时把本次共享路径转交过去并退出，
     // 避免多进程共用同一份数据与端口
-    if (!notifyrelay.desktop.platform.DesktopSingleInstance
+    if (!DesktopSingleInstance
             .acquire(sharedPaths)
     ) {
         Logger
@@ -162,7 +183,7 @@ fun main(args: Array<String>) {
 
     // 开机自启后端在后台预加载（首次加载会 dlopen 原生库，避免阻塞界面）
     Thread({
-        notifyrelay.desktop.platform.DesktopAutoLaunch
+        DesktopAutoLaunch
             .preload()
     }, "desktop-autolaunch")
         .apply {
@@ -192,7 +213,7 @@ fun main(args: Array<String>) {
     // 窗口图标由 :shared 的矢量图标即时栅格化（与 Android 共用同一份资源）
     val iconImages =
         runCatching {
-            notifyrelay.desktop.platform.AppIcon
+            AppIcon
                 .images()
         }.getOrDefault(emptyList())
 
@@ -219,7 +240,7 @@ fun main(args: Array<String>) {
                     DataLayerDesktop.clipboardSync?.stop()
                     DataLayerDesktop.mediaControl?.stop()
                     DataLayerDesktop.localNotificationRelay?.stop()
-                    notifyrelay.desktop.platform.DesktopSystemMediaControl
+                    DesktopSystemMediaControl
                         .stop()
                     exitApplication()
                 }
@@ -227,7 +248,7 @@ fun main(args: Array<String>) {
 
         // 托盘：原生图标与原生右键菜单，左键单击显示主窗口。
         // 镜像设备与设备镜像页共用同一后端启动路径，设备集合取 core 在线设备缓存
-        notifyrelay.desktop.platform.DesktopTray(
+        DesktopTray(
             tooltip = "NotifyRelay",
             onShowWindow = { windowController.showWindow() },
             onExit = { windowController.exit() },
@@ -235,7 +256,7 @@ fun main(args: Array<String>) {
                 deviceManager
                     .mirrorDevices()
                     .map { device ->
-                        notifyrelay.desktop.platform.TrayMirrorDevice(
+                        TrayMirrorDevice(
                             uuid = device.record.uuid,
                             displayName = device.record.displayName,
                             adbConnected = device.adbConnected,
@@ -255,7 +276,7 @@ fun main(args: Array<String>) {
                         DesktopToastHost.Duration.LONG,
                     )
                 } else {
-                    notifyrelay.desktop.platform.DesktopScrcpyLauncher.launch(
+                    DesktopScrcpyLauncher.launch(
                         deviceUuid = record.uuid,
                         deviceName = record.displayName,
                         deviceIp = record.ip,
@@ -292,7 +313,7 @@ fun main(args: Array<String>) {
 
         // 重复启动时的窗口唤起：报文来自监听线程，需投递到事件线程
         LaunchedEffect(windowController) {
-            notifyrelay.desktop.platform.DesktopSingleInstance.onActivate = { paths ->
+            DesktopSingleInstance.onActivate = { paths ->
                 javax.swing.SwingUtilities.invokeLater {
                     windowController.showWindow()
                     // 二次启动可能夹带共享批次：主实例直接登记待发送
@@ -314,7 +335,7 @@ fun main(args: Array<String>) {
         // 叠加层：媒体卡/超级岛/弹幕与扩展点浮窗。
         // 本机不再创建无边框置顶窗口，内容只经矢量场景服务推给 Gamebar 小组件。
         // 总开关关闭时不启动任何相关服务
-        val overlayEnabled = notifyrelay.desktop.platform.DesktopOverlaySettings.enabled
+        val overlayEnabled = DesktopOverlaySettings.enabled
         if (overlayEnabled) {
             // 矢量场景服务：把叠加层内容录成 SVG 推给 Gamebar 小组件。
             // 无客户端订阅时不录制，因此开启本服务本身不产生额外开销
@@ -426,12 +447,12 @@ fun main(args: Array<String>) {
                     var waitedMs = 0
                     while (window.width <= 0 || window.height <= 0) {
                         if (waitedMs >= MAX_WAIT_WINDOW_SIZE_MS) break
-                        kotlinx.coroutines.delay(WINDOW_SIZE_POLL_MS.milliseconds)
+                        delay(WINDOW_SIZE_POLL_MS.milliseconds)
                         waitedMs += WINDOW_SIZE_POLL_MS.toInt()
                     }
                     // 清除可能的最小化标记并显示、前置
                     window.extendedState = window.extendedState and
-                        java.awt.Frame.ICONIFIED
+                        Frame.ICONIFIED
                             .inv()
                     window.isVisible = true
                     window.toFront()
@@ -456,8 +477,7 @@ fun main(args: Array<String>) {
             // 宿主持有的切页请求：MainScreen 与历史页共用同一实例
             val historyTabRequest =
                 remember {
-                    notifyrelay.shared.ui.navigation
-                        .HistoryTabRequest()
+                    HistoryTabRequest()
                 }
             // 桌面端无 Activity，需自行提供 ViewModelStoreOwner 供 viewModel() 使用
             val viewModelStoreOwner =
@@ -474,7 +494,7 @@ fun main(args: Array<String>) {
                     if (count > seen) {
                         seen = count
                         navigator.popUntil { it is Route.Main }
-                        historyTabRequest.request(notifyrelay.shared.ui.navigation.HistoryTabRequest.FILE_TRANSFERS)
+                        historyTabRequest.request(HistoryTabRequest.FILE_TRANSFERS)
                     }
                 }
             }
@@ -496,8 +516,8 @@ fun main(args: Array<String>) {
                 DataLayerDesktop.fileShare?.inboundEvents?.collect { item ->
                     val text =
                         when (item.state) {
-                            notifyrelay.shared.ui.port.TransferState.COMPLETED -> "已接收 " + item.fileName
-                            notifyrelay.shared.ui.port.TransferState.FAILED -> "接收失败 " + item.fileName
+                            TransferState.COMPLETED -> "已接收 " + item.fileName
+                            TransferState.FAILED -> "接收失败 " + item.fileName
                             else -> "正在接收 " + item.fileName
                         }
                     DesktopToastHost.show(
@@ -517,10 +537,10 @@ fun main(args: Array<String>) {
                                 LocalDeviceListPort provides deviceListPort,
                                 LocalDevicePortsProvider provides devicePortsProvider,
                                 LocalNavigator provides navigator,
-                                notifyrelay.shared.ui.navigation.LocalHistoryTabRequest provides historyTabRequest,
+                                LocalHistoryTabRequest provides historyTabRequest,
                             ) {
                                 // 窗口级拖放：拖入文件即进入同一条文件通道待发送批次
-                                notifyrelay.desktop.platform.DesktopFileDropArea(
+                                DesktopFileDropArea(
                                     onFiles = { paths ->
                                         DataLayerDesktop.fileShare?.sharePaths(paths)
                                         windowController.showWindow()
@@ -637,32 +657,31 @@ private fun DesktopRoot(
                         }
                     val iconBitmap =
                         remember {
-                            notifyrelay.desktop.platform.DesktopLogActions
+                            DesktopLogActions
                                 .appIcon()
                                 ?.let {
-                                    org.jetbrains.skia.Image
+                                    Image
                                         .makeFromEncoded(
-                                            java.io
-                                                .ByteArrayOutputStream()
+                                            ByteArrayOutputStream()
                                                 .also { bos ->
-                                                    javax.imageio.ImageIO.write(it, "png", bos)
+                                                    ImageIO.write(it, "png", bos)
                                                 }.toByteArray(),
                                         ).toComposeImageBitmap()
                                 }
                         }
-                    notifyrelay.shared.ui.screen.AboutScreen(
+                    AboutScreen(
                         versionSummary = "版本 " + versionName,
                         appIcon = iconBitmap,
                         updatePlatform = updatePlatform,
                         onOpenDirectory = {
-                            notifyrelay.desktop.platform.DesktopLogActions
+                            DesktopLogActions
                                 .openDirectory()
                         },
                         onExport = {
-                            notifyrelay.desktop.platform.DesktopLogActions
+                            DesktopLogActions
                                 .exportArchive()
                         },
-                        autoLaunchSlot = { notifyrelay.desktop.platform.DesktopAboutAutoLaunch() },
+                        autoLaunchSlot = { DesktopAboutAutoLaunch() },
                         onDownloaded = { result -> installMsix(result.fileName, versionName, onQuit) },
                     )
                 }

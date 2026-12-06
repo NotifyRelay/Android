@@ -1,5 +1,6 @@
 package notifyrelay.desktop.platform
 
+import notifyrelay.desktop.platform.clipboard.Win32Clipboard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

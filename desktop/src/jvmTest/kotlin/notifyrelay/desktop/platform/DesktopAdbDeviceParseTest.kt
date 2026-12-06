@@ -1,5 +1,6 @@
 package notifyrelay.desktop.platform
 
+import notifyrelay.desktop.platform.scrcpy.DesktopAdbRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

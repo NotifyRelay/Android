@@ -10,9 +10,10 @@ import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.ui.activity.MainActivity
-import notifyrelay.shared.ui.port.TransferDirection
-import notifyrelay.shared.ui.port.TransferItem
-import notifyrelay.shared.ui.port.TransferState
+import notifyrelay.shared.platform.port.file.FileTransferEvents
+import notifyrelay.shared.platform.port.file.TransferDirection
+import notifyrelay.shared.platform.port.file.TransferItem
+import notifyrelay.shared.platform.port.file.TransferState
 
 /**
  * 文件通道的前台服务。
@@ -271,7 +272,7 @@ class FileTransferService : Service() {
 
     /** 通知正文：共用文案之外，完成时补上打开目录的提示。 */
     private fun describe(item: TransferItem): String =
-        notifyrelay.shared.ui.port.FileTransferEvents.describe(
+        FileTransferEvents.describe(
             item,
             completedSuffix = "，点击打开所在目录",
         )

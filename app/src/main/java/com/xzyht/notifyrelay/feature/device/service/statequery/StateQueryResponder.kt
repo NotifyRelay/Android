@@ -9,7 +9,7 @@ import com.xzyht.notifyrelay.nativecore.NativeCore
 import com.xzyht.notifyrelay.nativecore.device.service.callback.StateQueryPort
 import com.xzyht.notifyrelay.sync.builder.MediaMessageBuilder
 import com.xzyht.notifyrelay.sync.builder.SuperIslandMessageBuilder
-import github.xzynine.superislandui.common.SuperIslandManager
+import github.xzynine.superislandui.island.build.SuperIslandManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger

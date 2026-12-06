@@ -1,6 +1,6 @@
 # `:superislandui`
 
-小米超级岛载荷的解析、构建与复刻渲染。平台无关代码在 `superislandui/src/commonMain/`，Android 专属代码在 `superislandui/src/androidMain/`（`common/SuperIslandManager.kt` 依赖 `Context` 读通知，`build/SuperIslandExtras.kt` 是 Bundle 门面）。
+小米超级岛载荷的解析、构建与复刻渲染。平台无关代码在 `superislandui/src/commonMain/`，Android 专属代码在 `superislandui/src/androidMain/`（`island/build/SuperIslandManager.kt` 依赖 `Context` 读通知，`island/build/SuperIslandExtras.kt` 是 Bundle 门面）。
 
 ## 层
 
@@ -8,15 +8,17 @@
 
 | 包 | 职责 |
 |---|---|
-| `model/core` | `param_v2` 根结构与岛属性：`ParamV2`、`ParamIsland`、`BgInfo` |
-| `model/template` | 焦点模板：`BaseInfo`、`ChatInfo`、`HighlightInfo`、`HintInfo`、`PicInfo` 等，配色统一为 `TextColors` |
-| `model/component` | 通用组件：`ActionInfo`、`ProgressInfo`、`MultiProgressInfo`、`TimerInfo`、媒体会话 |
-| `parse` | 摘要态 A/B 区解析：`AParser`、`BParser` 与 `AComponent`、`BComponent`、`BigIslandArea` |
-| `build` | 反向构建：把模型写回 `param_v2`（`SuperIslandParamBuilder`、各 `*Spec`、序列化器） |
-| `support` | 跨层支撑：JSON 兼容、摘要解析、位图与文本工具（`AutoScrollText` 文本滚动，含富文本与纯文本两个重载）、`DiffSystem`、预览数据 |
-| `ui/common` | 两态共用的绘制原语：`SuperIslandComposeRoot`、`SuperIslandExpandableCard`、`IslandMetrics`、图片加载 |
-| `ui/bigisland` | 展开态组件与总装 `SuperIslandTemplateCompose` |
-| `ui/smallisland` | 摘要态 `ACompose`/`BCompose` 与折叠胶囊 |
+| `island/model/core` | `param_v2` 根结构与岛属性：`ParamV2`、`ParamIsland`、`BgInfo` |
+| `island/model/template` | 焦点模板：`BaseInfo`、`ChatInfo`、`HighlightInfo`、`HintInfo`、`PicInfo` 等，配色统一为 `TextColors` |
+| `island/model/component` | 通用组件：`ActionInfo`、`ProgressInfo`、`MultiProgressInfo`、`TimerInfo`、媒体会话 |
+| `island/parse` | 摘要态 A/B 区解析：`AParser`、`BParser` 与 `AComponent`、`BComponent`、`BigIslandArea` |
+| `island/build` | 反向构建与 extras 约束：`SuperIslandParamBuilder`、各 `*Spec`、序列化器、`SuperIslandExtrasCore`、Android 门面 `SuperIslandManager` / `SuperIslandExtras` |
+| `island/render` | 绘制原语：`BitmapUtils`、`LocalSuperIslandClock`、`SuperIslandTextComponents` |
+| `island/text` | 文本滚动与拆分：`CapsuleScrollManager`、`TextSplitter`、`DiffSystem` |
+| `island/preview` | 预览数据 `PreviewData` |
+| `ui/island/common` | 两态共用的绘制原语：`ActionInfoButton`、`SuperIslandExpandableCard`、`IslandMetrics`、图片加载 |
+| `ui/island/big` | 展开态组件与总装 `SuperIslandTemplateCompose` |
+| `ui/island/small` | 摘要态 `ACompose`/`BCompose` 与折叠胶囊 |
 
 `IslandMetrics` 是共用比例、圆角与基准字号的唯一来源：改 `BASE_UNIT` 即按比例缩放这些派生值。组件仍各自写局部字面量尺寸（头像边长、兜底图边长、识别图形尺寸等），它们不随 `BASE_UNIT` 缩放。
 

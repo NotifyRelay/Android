@@ -23,8 +23,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.launch
-import notifyrelay.shared.ui.pages.DeleteButton
-import notifyrelay.shared.ui.pages.DragValue
 import kotlin.math.roundToInt
 
 /**

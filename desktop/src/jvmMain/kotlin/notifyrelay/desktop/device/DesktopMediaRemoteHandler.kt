@@ -6,7 +6,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.time.TimerClock
 import notifyrelay.desktop.DataLayerDesktop
-import notifyrelay.desktop.platform.DesktopPcmPlayer
+import notifyrelay.desktop.platform.media.DesktopPcmPlayer
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.media.MediaControlAction
 import notifyrelay.domain.feature.media.MediaMessageReceiveMode

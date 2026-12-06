@@ -6,7 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
-import notifyrelay.shared.ui.port.ShareKind
+import notifyrelay.shared.platform.port.file.ShareKind
 import java.io.File
 
 /**

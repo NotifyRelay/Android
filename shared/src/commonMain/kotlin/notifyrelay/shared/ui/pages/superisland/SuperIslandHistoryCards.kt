@@ -48,9 +48,9 @@ import notifyrelay.base.util.image.SuperIslandImageUtils
 import notifyrelay.base.util.time.TimestampFormatter
 import notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
-import notifyrelay.shared.ui.pages.DeleteButton
-import notifyrelay.shared.ui.pages.DragValue
-import notifyrelay.shared.ui.screen.BottomBarClearance
+import notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
+import notifyrelay.shared.ui.pages.history.DeleteButton
+import notifyrelay.shared.ui.pages.history.DragValue
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text

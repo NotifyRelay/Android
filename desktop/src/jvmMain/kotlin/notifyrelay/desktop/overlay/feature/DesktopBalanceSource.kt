@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import notifyrelay.base.log.Logger
-import notifyrelay.desktop.platform.DesktopOverlaySettings
+import notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import notifyrelay.overlay.api.BalanceHistoryItem
 import notifyrelay.overlay.api.BalanceSnapshot
 import notifyrelay.overlay.api.BalanceSource

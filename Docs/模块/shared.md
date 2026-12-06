@@ -5,18 +5,13 @@ KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目�
 | 源包 | 内容 |
 |---|---|
 | `ui/navigation` | `Navigator`、`Route`、`HistoryTabRequest`（`LocalHistoryTabRequest`）、`rememberNavigator` |
-| `ui/screen` | `MainScreen`、`DeviceListScreen`、`HistoryScreen`、`DeviceForwardScreen`、`SettingsScreen` 及其 Port |
-| `ui/pages`、`ui/dialog`、`ui/guide`、`ui/common` | 各功能页、对话框与其余公共组件；`SuperIslandHistory*`、`FileTransferHistoryScreen`、`ChatTest`、`DeveloperModeScreen` 为公共页面，平台专属动作经槽位注入 |
+| `ui/pages/<域>` | 各功能页按域分包：`devicelist`（`MainScreen`、`DeviceListScreen`、`DeviceForwardScreen` 及其 Port）、`settings`（`SettingsScreen`、`TabbedScreen`、`ScrcpySettingsHost`）、`about`、`history`、`clipboard`、`media`、`appslist`、`remoteapps`、`scrcpy`、`superisland`、`chat` |
+| `ui/dialog`、`ui/guide` | 对话框与引导页 |
+| `ui/common/{layout,preference,glass,filetype,theme,format,runtime}` | 公共组件按职责分包：布局容器、偏好与弹窗封装、玻璃分流层、文件类型图标、主题度量、格式转换、运行时开关 |
 | `ui/common/glass` | 玻璃分流层：`AppGlass` 门面、`GlassAppearance`、各 `App*` 玻璃组件与 `AppGlassHost`；见[子页](shared/玻璃分流层.md) |
-| `ui/common/filetype`、`ui/common/theme` | 文件类型图标与字形映射、主题度量 |
-| `ui/pages/scrcpy` | 屏幕镜像设备页、设置页、高级参数页、虚拟按钮排序页与全屏控制页；画面触摸、配置、会话分别走 `ScrcpyDisplayPort`、`ScrcpySettingsPort`、`ScrcpySessionPort` / `ScrcpyFullscreenSessionPort` |
-| `ui/viewmodel` | 各页面 ViewModel；构造默认值由 `ViewModelFactories.kt` 经端口注册表装配，调用方写 `= xxxViewModel()` |
-| `ui/port` | 端口：`ToastPort`、`ClipboardPort`、`ThemePort`、`GlassRenderPort`、`PreferencePort`、`FileSharePort`、`FileTransferHistoryPort` 与四组 scrcpy 端口等 |
-| `feature/appslist` | `AppIconPort`、`LocalAppsPort`、`PinnedAppsPort` 及其 Registry，`RepositoryRemoteAppsPort`（端口中置顶成员转发到 `RepositoryPinnedAppsPort`），`SharedAppIcon` |
-| `feature/device/pairing` | `PairingViewModel`、`PairingDependencies` |
-| `ui/update` | 检测更新编排 `UpdatePlatform` / `rememberUpdateCheck`；`ui/screen/AboutScreen` 为两端共用的关于页 |
-
-判定口径：不含 `android.*`、`java.*`、`Context`、`org.json`；允许依赖 `:data` 的仓储门面（Room 与序列化细节不暴露给 UI）。
+| `platform/port/{clipboard,file,scrcpy,superisland,system}` | 端口契约按域分包：`ToastPort`、`ClipboardPort`、`ThemePort`、`GlassRenderPort`、`PreferencePort`、`FileSharePort`、`FileTransferHistoryPort` 与四组 scrcpy 端口等 |
+| `feature/<域>` | 业务能力承载：`appslist`（`AppIconPort`、`LocalAppsPort`、`PinnedAppsPort` 及 Registry、`SharedAppIcon`）、`device/pairing`、`scrcpy`、`superisland` |
+| `feature/<域>/viewmodel` | 各页面 ViewModel 按域归位；构造默认值由 `ViewModelFactories.kt` 经端口注册表装配，调用方写 `= xxxViewModel()` |
 
 依赖可见性：`:data` 与 `:superislandui` 都用 `implementation`——公开签名里只出现 `:domain` 与 `:base` 的类型。scrcpy 配置模型已上提到 `:domain`，理由见[归属记录](../../.agents/notes/implemented/architecture/2026-12-04-scrcpy-config-model-promotion.md)。
 

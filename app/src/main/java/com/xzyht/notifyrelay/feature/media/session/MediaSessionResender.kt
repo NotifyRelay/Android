@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Handler
 import com.xzyht.notifyrelay.feature.media.sample.MediaStateApplier
 import com.xzyht.notifyrelay.feature.media.sample.toMediaProgress
-import github.xzynine.superislandui.model.component.MediaSessionData
+import github.xzynine.superislandui.island.model.component.MediaSessionData
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import java.util.concurrent.ConcurrentHashMap

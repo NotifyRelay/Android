@@ -18,7 +18,7 @@ import com.xzyht.notifyrelay.notification.NotificationRepository
 import com.xzyht.notifyrelay.notification.NotificationTextReader
 import com.xzyht.notifyrelay.sync.MessageSender
 import com.xzyht.notifyrelay.ui.activity.GuideActivity
-import github.xzynine.superislandui.common.SuperIslandManager
+import github.xzynine.superislandui.island.build.SuperIslandManager
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

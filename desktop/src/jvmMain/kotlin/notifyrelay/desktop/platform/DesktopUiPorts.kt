@@ -7,33 +7,39 @@ import androidx.compose.ui.graphics.ImageBitmap
 import notifyrelay.base.util.image.decodeImageBitmap
 import notifyrelay.data.Storage
 import notifyrelay.desktop.DataLayerDesktop
+import notifyrelay.desktop.platform.clipboard.Win32Clipboard
+import notifyrelay.desktop.platform.file.DesktopFilePickerPort
+import notifyrelay.desktop.platform.scrcpy.DesktopScrcpySessionPort
+import notifyrelay.desktop.platform.scrcpy.DesktopScrcpySettingsPort
+import notifyrelay.desktop.platform.window.DesktopToastHost
+import notifyrelay.shared.platform.port.clipboard.LocalClipboardSyncPort
+import notifyrelay.shared.platform.port.file.LocalFilePickerPort
+import notifyrelay.shared.platform.port.file.LocalFileSharePort
+import notifyrelay.shared.platform.port.file.LocalFileTransferHistoryPort
+import notifyrelay.shared.platform.port.file.StoredFileTransferHistoryPort
+import notifyrelay.shared.platform.port.scrcpy.LocalScrcpySessionPort
+import notifyrelay.shared.platform.port.scrcpy.LocalScrcpySettingsPort
+import notifyrelay.shared.platform.port.system.BitmapPort
+import notifyrelay.shared.platform.port.system.ClipboardPort
+import notifyrelay.shared.platform.port.system.GlassRenderPortBase
+import notifyrelay.shared.platform.port.system.IntentLaunchPort
+import notifyrelay.shared.platform.port.system.LocalBitmapPort
+import notifyrelay.shared.platform.port.system.LocalClipboardPort
+import notifyrelay.shared.platform.port.system.LocalGlassRenderPort
+import notifyrelay.shared.platform.port.system.LocalIntentLaunchPort
+import notifyrelay.shared.platform.port.system.LocalSystemBarPort
+import notifyrelay.shared.platform.port.system.LocalThemePort
+import notifyrelay.shared.platform.port.system.LocalToastPort
+import notifyrelay.shared.platform.port.system.SystemBarPort
+import notifyrelay.shared.platform.port.system.ThemeBaseIndex
+import notifyrelay.shared.platform.port.system.ThemePort
+import notifyrelay.shared.platform.port.system.ToastPort
 import notifyrelay.shared.ui.common.glass.AppGlass
 import notifyrelay.shared.ui.common.glass.rememberAppGlassEnabled
-import notifyrelay.shared.ui.port.ClipboardPort
-import notifyrelay.shared.ui.port.GlassRenderPortBase
-import notifyrelay.shared.ui.port.IntentLaunchPort
-import notifyrelay.shared.ui.port.LocalBitmapPort
-import notifyrelay.shared.ui.port.LocalClipboardPort
-import notifyrelay.shared.ui.port.LocalClipboardSyncPort
-import notifyrelay.shared.ui.port.LocalFilePickerPort
-import notifyrelay.shared.ui.port.LocalFileSharePort
-import notifyrelay.shared.ui.port.LocalFileTransferHistoryPort
-import notifyrelay.shared.ui.port.LocalGlassRenderPort
-import notifyrelay.shared.ui.port.LocalIntentLaunchPort
-import notifyrelay.shared.ui.port.LocalScrcpySessionPort
-import notifyrelay.shared.ui.port.LocalScrcpySettingsPort
-import notifyrelay.shared.ui.port.LocalSystemBarPort
-import notifyrelay.shared.ui.port.LocalThemePort
-import notifyrelay.shared.ui.port.LocalToastPort
-import notifyrelay.shared.ui.port.StoredFileTransferHistoryPort
-import notifyrelay.shared.ui.port.SystemBarPort
-import notifyrelay.shared.ui.port.ThemeBaseIndex
-import notifyrelay.shared.ui.port.ThemePort
-import notifyrelay.shared.ui.port.ToastPort
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 
-/** 桌面端提示：经主窗口的 Miuix Snackbar 展示（见 [DesktopToastHost]）。 */
+/** 桌面端提示：经主窗口的 Miuix Snackbar 展示（见 [notifyrelay.desktop.platform.window.DesktopToastHost]）。 */
 private object DesktopToastPort : ToastPort {
     override fun short(message: String) {
         DesktopToastHost.show(message, DesktopToastHost.Duration.SHORT)
@@ -44,7 +50,7 @@ private object DesktopToastPort : ToastPort {
     }
 }
 
-/** 桌面端剪贴板：文本经 [Win32Clipboard] 直写，绕开 AWT 的 LF→CRLF 转换。 */
+/** 桌面端剪贴板：文本经 [notifyrelay.desktop.platform.clipboard.Win32Clipboard] 直写，绕开 AWT 的 LF→CRLF 转换。 */
 private object DesktopClipboardPort : ClipboardPort {
     override fun copyText(
         label: String,
@@ -141,7 +147,7 @@ private object DesktopSystemBarPort : SystemBarPort {
  * 解码统一走 [decodeImageBitmap]（公共实现，平台后端为 Skia）；
  * [drawableToBitmap] 在桌面端没有 Drawable 概念：入参为字节数组时按字节解码，其余原样返回。
  */
-private object DesktopBitmapPort : notifyrelay.shared.ui.port.BitmapPort {
+private object DesktopBitmapPort : BitmapPort {
     override fun drawableToBitmap(
         drawable: Any,
         fallbackSize: Int,

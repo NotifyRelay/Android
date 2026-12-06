@@ -26,8 +26,8 @@ import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.service.contract.DevicePairingPort
 import notifyrelay.shared.feature.device.pairing.LocalPairingDependencies
 import notifyrelay.shared.feature.device.pairing.PairingViewModel
+import notifyrelay.shared.platform.port.system.LocalClipboardPort
 import notifyrelay.shared.ui.common.glass.AppDialog
-import notifyrelay.shared.ui.port.LocalClipboardPort
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme

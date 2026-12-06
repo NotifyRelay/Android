@@ -1,7 +1,7 @@
 package notifyrelay.desktop.overlay.feature
 
 import notifyrelay.desktop.overlay.DesktopOverlayStore
-import notifyrelay.desktop.platform.DesktopOverlaySettings
+import notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import notifyrelay.overlay.api.ClockConfig
 
 /**

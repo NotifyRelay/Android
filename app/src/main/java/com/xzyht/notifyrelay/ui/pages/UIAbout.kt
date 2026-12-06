@@ -15,12 +15,14 @@ import github.xzynine.checkupdata.CheckUpdateManager
 import github.xzynine.checkupdata.download.SystemDownloader
 import github.xzynine.checkupdata.model.ReleaseInfo
 import notifyrelay.base.log.LogFileStore
+import notifyrelay.base.log.zipLogShards
 import notifyrelay.base.util.ToastUtils
 import notifyrelay.base.util.image.toBitmapOrDefault
-import notifyrelay.shared.ui.screen.AboutScreen
-import notifyrelay.shared.ui.update.UpdatePlatform
+import notifyrelay.shared.ui.common.runtime.UpdatePlatform
+import notifyrelay.shared.ui.pages.about.AboutScreen
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.io.File
 
 /** 安卓关于页：共用界面，注入版本补充行、应用图标与 APK 下载方式。 */
 @Composable
@@ -70,8 +72,8 @@ fun UIAbout() {
         onExport = {
             runCatching {
                 val info = LogFileStore.storageInfo() ?: return@runCatching
-                val target = java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, "notifyrelay-logs-" + System.currentTimeMillis() + ".zip")
-                if (notifyrelay.base.log.zipLogShards(info.directory, target.absolutePath)) {
+                val target = File(context.getExternalFilesDir(null) ?: context.filesDir, "notifyrelay-logs-" + System.currentTimeMillis() + ".zip")
+                if (zipLogShards(info.directory, target.absolutePath)) {
                     ToastUtils.showShortToast(context, "已导出到 " + target.absolutePath)
                 } else {
                     ToastUtils.showShortToast(context, "没有可导出的日志")

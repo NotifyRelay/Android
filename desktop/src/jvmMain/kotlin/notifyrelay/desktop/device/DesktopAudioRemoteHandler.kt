@@ -5,7 +5,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import notifyrelay.base.log.Logger
 import notifyrelay.desktop.DataLayerDesktop
-import notifyrelay.desktop.platform.DesktopPcmPlayer
+import notifyrelay.desktop.platform.media.DesktopPcmPlayer
+import notifyrelay.desktop.platform.media.DesktopSystemMediaControl
 
 /**
  * 桌面端入站音频转发控制处理。
@@ -95,7 +96,7 @@ internal object DesktopAudioRemoteHandler {
         val sourceDevice =
             DataLayerDesktop.findOnlineDevice(remoteUuid)
                 ?: senderUuid?.let { DataLayerDesktop.findOnlineDevice(it) }
-        notifyrelay.desktop.platform.DesktopSystemMediaControl
+        DesktopSystemMediaControl
             .onRelayStarted(sourceDevice)
         Logger.i(TAG, "已开始接收对端音频")
     }
@@ -103,7 +104,7 @@ internal object DesktopAudioRemoteHandler {
     /** 对端停止推送音频。 */
     fun onAudioStop() {
         // 无论播放器是否已关闭，都要撤回系统媒体中心会话
-        notifyrelay.desktop.platform.DesktopSystemMediaControl
+        DesktopSystemMediaControl
             .onRelayStopped()
         if (!DesktopPcmPlayer.isRunning) return
         runCatching {

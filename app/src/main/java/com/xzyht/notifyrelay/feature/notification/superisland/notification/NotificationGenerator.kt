@@ -6,7 +6,7 @@ import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingWindowManager
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
-import github.xzynine.superislandui.model.core.ParamV2
+import github.xzynine.superislandui.island.model.core.ParamV2
 import kotlinx.coroutines.CancellationException
 import notifyrelay.base.log.Logger
 import notifyrelay.domain.feature.notification.superisland.notification.SuperIslandNotificationIds

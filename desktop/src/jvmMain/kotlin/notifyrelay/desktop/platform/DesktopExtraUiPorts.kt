@@ -17,22 +17,24 @@ import kotlinx.coroutines.withContext
 import notifyrelay.base.log.Logger
 import notifyrelay.base.util.text.DataUrlUtils
 import notifyrelay.data.Storage
+import notifyrelay.desktop.platform.superisland.DesktopSuperIslandDisplayPort
+import notifyrelay.desktop.platform.window.DesktopToastHost
+import notifyrelay.shared.platform.port.system.ImageDecodePort
+import notifyrelay.shared.platform.port.system.LocalImageDecodePort
+import notifyrelay.shared.platform.port.system.LocalPreferencePort
+import notifyrelay.shared.platform.port.system.LocalSuperIslandDisplayPort
+import notifyrelay.shared.platform.port.system.PreferencePort
+import notifyrelay.shared.ui.pages.devicelist.LocalMainScreenPort
+import notifyrelay.shared.ui.pages.devicelist.MainScreenPort
 import notifyrelay.shared.ui.pages.remoteapps.AppLaunchPort
 import notifyrelay.shared.ui.pages.remoteapps.DisplayInfo
 import notifyrelay.shared.ui.pages.remoteapps.DisplayPort
 import notifyrelay.shared.ui.pages.remoteapps.LocalAppLaunchPort
 import notifyrelay.shared.ui.pages.remoteapps.LocalDisplayPort
+import notifyrelay.shared.ui.pages.settings.KEY_DEVELOPER_MODE_ENABLED
+import notifyrelay.shared.ui.pages.settings.LocalSettingsPort
+import notifyrelay.shared.ui.pages.settings.SettingsPort
 import notifyrelay.shared.ui.pages.superisland.SUPER_ISLAND_IMAGE_MAX_DIMENSION
-import notifyrelay.shared.ui.port.ImageDecodePort
-import notifyrelay.shared.ui.port.LocalImageDecodePort
-import notifyrelay.shared.ui.port.LocalPreferencePort
-import notifyrelay.shared.ui.port.LocalSuperIslandDisplayPort
-import notifyrelay.shared.ui.port.PreferencePort
-import notifyrelay.shared.ui.screen.KEY_DEVELOPER_MODE_ENABLED
-import notifyrelay.shared.ui.screen.LocalMainScreenPort
-import notifyrelay.shared.ui.screen.LocalSettingsPort
-import notifyrelay.shared.ui.screen.MainScreenPort
-import notifyrelay.shared.ui.screen.SettingsPort
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.net.URLDecoder
@@ -214,9 +216,6 @@ internal class DesktopMainScreenPort(
 ) : MainScreenPort {
     private val noBanner = mutableStateOf(false)
     private val noMessage = mutableStateOf<String?>(null)
-
-    @Composable
-    override fun isLandscape(): Boolean = isWindowLandscape()
 
     override fun showAutoStartBanner(): State<Boolean> = noBanner
 

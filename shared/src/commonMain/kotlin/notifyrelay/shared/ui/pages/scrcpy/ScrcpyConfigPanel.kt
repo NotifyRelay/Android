@@ -9,10 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import notifyrelay.domain.feature.scrcpy.model.ScrcpyOptions
 import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
-import notifyrelay.shared.ui.common.MiuixSpinnerOption
-import notifyrelay.shared.ui.common.MiuixSpinnerPreference
-import notifyrelay.shared.ui.common.SectionSmallTitle
-import notifyrelay.shared.ui.common.SuperSlide
+import notifyrelay.shared.ui.common.layout.SectionSmallTitle
+import notifyrelay.shared.ui.common.layout.SuperSlide
+import notifyrelay.shared.ui.common.preference.MiuixSpinnerOption
+import notifyrelay.shared.ui.common.preference.MiuixSpinnerPreference
 import notifyrelay.shared.ui.common.theme.UiSpacing
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card

@@ -17,10 +17,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import notifyrelay.base.log.Logger
-import notifyrelay.desktop.platform.DesktopAdbDeviceResolver
-import notifyrelay.desktop.platform.DesktopAdbService
-import notifyrelay.desktop.platform.DesktopScrcpyLauncher
-import notifyrelay.desktop.platform.PowerStatusMonitor
+import notifyrelay.desktop.platform.device.PowerStatusMonitor
+import notifyrelay.desktop.platform.file.DesktopFileSharePort
+import notifyrelay.desktop.platform.scrcpy.DesktopAdbDeviceResolver
+import notifyrelay.desktop.platform.scrcpy.DesktopAdbService
+import notifyrelay.desktop.platform.scrcpy.DesktopScrcpyLauncher
 import notifyrelay.domain.feature.device.model.AuthInfo
 import notifyrelay.domain.feature.device.model.DeviceInfo
 import notifyrelay.domain.feature.device.model.DeviceSnapshot
@@ -334,10 +335,10 @@ class DesktopDeviceManager(
         val battery = PowerStatusMonitor.signedPercent()
         // 文件通道目录与内存预算随 start_core 一次性注入
         val downloadDir =
-            notifyrelay.desktop.platform.DesktopFileSharePort
+            DesktopFileSharePort
                 .downloadDir()
         val cacheDir =
-            notifyrelay.desktop.platform.DesktopFileSharePort
+            DesktopFileSharePort
                 .cacheDir()
         val started =
             NativeCore.startCore(

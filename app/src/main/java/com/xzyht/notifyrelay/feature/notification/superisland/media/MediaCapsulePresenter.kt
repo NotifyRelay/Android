@@ -3,10 +3,10 @@ package com.xzyht.notifyrelay.feature.notification.superisland.media
 import android.content.Context
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
-import github.xzynine.superislandui.build.SuperIslandImageSpec
-import github.xzynine.superislandui.build.SuperIslandParamBuilder
-import github.xzynine.superislandui.model.component.MediaProgress
-import github.xzynine.superislandui.support.toOrgJsonString
+import github.xzynine.superislandui.island.build.SuperIslandImageSpec
+import github.xzynine.superislandui.island.build.SuperIslandParamBuilder
+import github.xzynine.superislandui.island.model.component.MediaProgress
+import github.xzynine.superislandui.island.model.toOrgJsonString
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 

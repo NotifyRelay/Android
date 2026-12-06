@@ -1,7 +1,7 @@
 package notifyrelay.desktop.overlay
 
 import com.xzyht.notifyrelay.nativecore.NativeCore
-import github.xzynine.superislandui.model.core.parseParamV2
+import github.xzynine.superislandui.island.model.core.parseParamV2
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
