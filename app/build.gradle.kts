@@ -60,7 +60,7 @@ tasks
     .configureEach { dependsOn(syncSharedComposeResources) }
 
 android {
-    namespace = "com.xzyht.notifyrelay"
+    namespace = "notifyrelay.app"
     defaultConfig {
         applicationId = "com.xzyht.notifyrelay"
         // 与 :shared 一致：下限来自 miuix-glass 传递依赖的 miuix-blur。

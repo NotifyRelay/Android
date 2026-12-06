@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.feature.share
 
+import notifyrelay.app.feature.share.ShareDecision
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

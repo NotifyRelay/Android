@@ -51,7 +51,7 @@
 }
 
 # Keep DeviceConnectionManager fields accessed via reflection
--keep class com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager {
+-keep class notifyrelay.app.feature.device.service.DeviceConnectionManager {
     private java.util.Map authenticatedDevices;
     private java.util.Map deviceInfoCache;
     private java.util.Set rejectedDevices;
@@ -66,27 +66,15 @@
 }
 
 # Keep data classes used by DeviceConnectionManager
--keep class com.xzyht.notifyrelay.feature.device.service.DeviceInfo { *; }
--keep class com.xzyht.notifyrelay.feature.device.service.AuthInfo { *; }
+-keep class notifyrelay.domain.feature.device.model.DeviceInfo { *; }
+-keep class notifyrelay.domain.feature.device.model.AuthInfo { *; }
 
 # Keep Compose related classes
 -keep class androidx.compose.** { *; }
 -keep class top.yukonga.miuix.kmp.** { *; }
 
-# Keep data classes and their constructors
--keep class com.xzyht.notifyrelay.feature.device.model.** {
-    *;
-}
 
-# Keep utility classes
--keep class com.xzyht.notifyrelay.common.** {
-    *;
-}
 
-# Keep core classes
--keep class com.xzyht.notifyrelay.common.core.** {
-    *;
-}
 
 # Keep enums
 -keep class * extends java.lang.Enum {
@@ -116,7 +104,7 @@
 -keep class kotlinx.coroutines.** { *; }
 
 # Keep BuildConfig
--keep class com.xzyht.notifyrelay.BuildConfig { *; }
+-keep class notifyrelay.app.BuildConfig { *; }
 
 # SLF4J logging framework (used by jmdns)
 -dontwarn org.slf4j.**

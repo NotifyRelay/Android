@@ -33,7 +33,7 @@ interface EntryPackage {
 
 /** 受约束的入口包清单。 */
 const ENTRY_PACKAGES: readonly EntryPackage[] = [
-  { dir: 'app/src/main/java/com/xzyht/notifyrelay/port', entryPattern: /^(Android|Provide)/ },
+  { dir: 'app/src/main/java/notifyrelay/app/port', entryPattern: /^(Android|Provide)/ },
 ]
 
 /**

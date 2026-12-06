@@ -27,7 +27,7 @@ pnpm run test:docs     # 快速文档门禁
 
 ## 仓库关键事实
 
-**双端产物**：`:app` 是 Android 应用（applicationId `com.xzyht.notifyrelay`）；`:desktop` 是 JVM 桌面端，复用 `:shared` 界面与各端口，含自绘窗口、托盘、系统媒体中心与叠加层。两端共用 `:shared`、`:domain`、`:data`、`:base` 与 Rust 核心。
+**双端产物**：`:app` 是 Android 应用（applicationId `com.xzyht.notifyrelay`，namespace `notifyrelay.app`）；`:desktop` 是 JVM 桌面端，复用 `:shared` 界面与各端口，含自绘窗口、托盘、系统媒体中心与叠加层。两端共用 `:shared`、`:domain`、`:data`、`:base` 与 Rust 核心。
 
 **模块**：`:core` 的 Gradle 名与源码目录不同名（`nativecore/`，由 `settings.gradle.kts` 重定向）；`:checkupdata` 与 `:scrcpy` 是 git 子模块，在各自仓库修改。清单、依赖与各模块文件用途见[模块清单](./Docs/模块/README.md)。
 

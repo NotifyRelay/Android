@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay
 
-import com.xzyht.notifyrelay.feature.notification.superisland.media.LyricsSplitter
 import github.xzynine.superislandui.island.text.TextSplitter
+import notifyrelay.app.feature.notification.superisland.media.LyricsSplitter
 import org.junit.Test
 
 class TextSplitterUnitTest {

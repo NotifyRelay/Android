@@ -10,7 +10,8 @@
 |---|---|
 | 项目名（rootProject） | `NotifyRelay` |
 | 仓库根目录 | `Android/`（工作区 `E:\GitHubCode\01Main\NotifyRelay\Android`） |
-| 应用 ID / `:app` namespace | `com.xzyht.notifyrelay` |
+| 应用 ID | `com.xzyht.notifyrelay` |
+| `:app` namespace | `notifyrelay.app` |
 | compileSdk / targetSdk | 37.2（在 `settings.gradle.kts` 统一声明） / 37 |
 | `:app` / `:shared` minSdk | 33（Android 13，miuix-blur 的下限） |
 | `:base` / `:data` / `:superislandui` / `:checkupdata` minSdk | 29（取 `libs.versions.minSdk`） |
@@ -22,7 +23,7 @@
 
 | 模块 | namespace | 说明 | 是否 Git 子模块 |
 |---|---|---|---|
-| `:app` | `com.xzyht.notifyrelay` | 主应用；Android 应用模块，承载 Manifest 组件与各端口实现 | 否 |
+| `:app` | `notifyrelay.app` | 主应用；Android 应用模块，承载 Manifest 组件与各端口实现 | 否 |
 | `:desktop` | — | 桌面端入口；KMP 库（jvm 单目标），复用 `:shared` 界面与各端口 | 否 |
 | `:overlay-api` | `notifyrelay.overlay.api` | 叠加层扩展点契约；KMP 库（jvm 单目标），只放数据模型与能力接口，无实现 | 否 |
 | `:base` | `notifyrelay.base` | 基础设施层；KMP 库（android + jvm 双目标），日志/时间/摘要/文本/颜色工具在 commonMain，平台工具在 androidMain | 否 |
@@ -89,7 +90,7 @@ LSPosed 模块位于平级独立仓库 `NotifyRelay-LSP`（独立 APK，不参�
 
 | 模块 | 包根 |
 |---|---|
-| `:app` | `app/src/main/java/com/xzyht/notifyrelay/` |
+| `:app` | `app/src/main/java/notifyrelay/app/` |
 | `:desktop` | `desktop/src/jvmMain/kotlin/notifyrelay/desktop/` |
 | `:overlay-api` | `overlay-api/src/jvmMain/kotlin/notifyrelay/overlay/api/` |
 | `:base` | commonMain：`base/src/commonMain/kotlin/notifyrelay/base/`；androidMain：`base/src/androidMain/kotlin/notifyrelay/base/`；jvmMain：`base/src/jvmMain/kotlin/notifyrelay/base/` |

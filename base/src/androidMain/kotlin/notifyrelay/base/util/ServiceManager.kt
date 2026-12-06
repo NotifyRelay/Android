@@ -27,7 +27,7 @@ object ServiceManager {
      * 包名变更时此常量必须同步更新。
      */
     private const val NOTIFICATION_LISTENER_SERVICE_CLASS =
-        "com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService"
+        "notifyrelay.app.feature.notification.service.NotifyRelayNotificationListenerService"
 
     /**
      * 启动通知监听服务。
