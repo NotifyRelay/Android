@@ -183,7 +183,7 @@ sequenceDiagram
 
 JVM 侧把叠加层内容从窗口装配中拆出，窗口直接绘制、场景导出走同一次组合：Compose 组合产出布局与文本测量结果，再由场景构建器把绘制命令录制成 SVG，同时收集可点击区域。区域沿用现有的 `trackInteractiveRegion` 收集——区域与 `document` 来自同一次组合，因此坐标必然同源。
 
-场景只在内容变化时推送，动画（收起、展开、进度）由 JVM 侧的既有状态机推进并按变化推送，不设固定帧率。通知卡片与超级岛的行内时序完全取 [NotificationCards.kt](../../../../desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/NotificationCards.kt) 与 [DesktopSuperIslandCard.kt](../../../../desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/DesktopSuperIslandCard.kt) 的现值，不引入第三方口径。
+场景只在内容变化时推送，动画（收起、展开、进度）由 JVM 侧的既有状态机推进并按变化推送，不设固定帧率。通知卡片与超级岛的行内时序完全取 [NotificationCards.kt](../../../../desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/NotificationCards.kt) 与 [DesktopSuperIslandCard.kt](../../../../desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/DesktopSuperIslandCard.kt) 的现值，不引入第三方口径。
 
 文本测量必须在 JVM 侧用 Gamebar 将使用的字体完成，否则 `w`、`h` 与实际绘制不符，换行位置就会偏。这是矢量方案唯一新增的耦合：JVM 需要知道字体族名与可用性，由 `HELLO` 的 `fonts` 字段上报。
 
@@ -201,14 +201,14 @@ JVM 作为管道服务端必须自行构造放行应用容器的 DACL，沿用�
 
 | 改动 | 位置 | 说明 |
 |---|---|---|
-| 抽出组合体 | [DesktopOverlayWindow.kt](../../../../desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/DesktopOverlayWindow.kt) | `OverlayContent` 脱离窗口，窗口绘制与场景导出共用 |
+| 抽出组合体 | [DesktopOverlayWindow.kt](../../../../desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/DesktopOverlayWindow.kt) | `OverlayContent` 脱离窗口，窗口绘制与场景导出共用 |
 | 场景构建 | 新增 `OverlaySceneBuilder` | 绘制命令经 Skiko 的 `SVGCanvas` 落成 SVG，同时补齐稳定 `key` |
 | 字体上报 | 新增 `SceneFonts` | 收集实际使用的字体族与可用性 |
 | 管道服务端 | 新增 `NamedPipeSceneServer` | 会话状态机、心跳、DACL、推送 |
 | 点击派发 | 新增 `SceneClickRouter` | 按 `key` 派发到通知动作、媒体控制、超级岛展开 |
-| 区域收集 | [InteractiveRegions.kt](../../../../desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/InteractiveRegions.kt) | 现有机制直接复用 |
+| 区域收集 | [InteractiveRegions.kt](../../../../desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/InteractiveRegions.kt) | 现有机制直接复用 |
 
-JVM 侧不改动既有呈现规则与时序，也不改动 [DesktopOverlayStore.kt](../../../../desktop/src/jvmMain/kotlin/notifyrelay/desktop/overlay/DesktopOverlayStore.kt) 的数据归属。叠加层当前契约见[桌面端](../../../../Docs/机制/桌面端.md#overlay)，列内层次与时序见[叠加层模块页](../../../../Docs/模块/desktop/叠加层.md)。
+JVM 侧不改动既有呈现规则与时序，也不改动 [DesktopOverlayStore.kt](../../../../desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/DesktopOverlayStore.kt) 的数据归属。叠加层当前契约见[桌面端](../../../../Docs/机制/桌面端.md#overlay)，列内层次与时序见[叠加层模块页](../../../../Docs/模块/desktop/叠加层.md)。
 
 ### 保留
 

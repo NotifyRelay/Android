@@ -8,7 +8,7 @@ kotlin {
     jvm()
 
     android {
-        namespace = "notifyrelay.base"
+        namespace = "com.xzyht.notifyrelay.base"
         minSdk =
             libs.versions.minSdk
                 .get()

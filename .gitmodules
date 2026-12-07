@@ -6,8 +6,8 @@
 	path = scrcpy
 	url = git@github.com:xzy-nine/ScrcpyForAndroid.git
 	branch = library
-[submodule "nativecore/notify-relay-core"]
-	path = nativecore/notify-relay-core
+[submodule "core/notify-relay-core"]
+	path = core/notify-relay-core
 	url = https://github.com/NotifyRelay/core.git
     branch = main
 [submodule "desktop/winbridge"]

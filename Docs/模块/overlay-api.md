@@ -1,6 +1,6 @@
 # `:overlay-api`
 
-叠加层扩展点契约（jvm 单目标），只放数据模型与能力接口，无实现、无平台依赖；由 `:desktop` 实现与消费，渲染侧不反向引用实现类型。包根 `notifyrelay.overlay.api`。新增能力只需实现 `OverlayFeature` 并注册到 `OverlayFeatureRegistry`，不必修改本模块核心结构。
+叠加层扩展点契约（jvm 单目标），只放数据模型与能力接口，无实现、无平台依赖；由 `:desktop` 实现与消费，渲染侧不反向引用实现类型。包根 `com.xzyht.notifyrelay.overlay.api`。新增能力只需实现 `OverlayFeature` 并注册到 `OverlayFeatureRegistry`，不必修改本模块核心结构。
 
 | 文件 | 类/接口 | 职责 |
 |---|---|---|

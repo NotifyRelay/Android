@@ -2,7 +2,7 @@
 
 KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、纯配置模型在 `data/src/commonMain/`；Room 打开与迁移（`AppDatabaseFactory`）在 `data/src/androidMain/`；旧存储迁移（`MigrationHelper`、`PersistenceManager`、`DeviceInfoManager`）在 `commonMain`。
 
-存储统一入口为 `notifyrelay.data.Storage`（无 `Context`）；Android 启动时由 `NotifyRelayApplication` 经 `DataLayerAndroid.initialize(context)` 注入仓库，此后各平台共用同一套存储逻辑。
+存储统一入口为 `com.xzyht.notifyrelay.data.Storage`（无 `Context`）；Android 启动时由 `NotifyRelayApplication` 经 `DataLayerAndroid.initialize(context)` 注入仓库，此后各平台共用同一套存储逻辑。
 
 | 文件 | 类/对象 | 主要公开方法 |
 |---|---|---|

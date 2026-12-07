@@ -28,7 +28,7 @@ KMP 库插件没有 `preBuild` 与 `jniLibs` DSL。前者挂到 `compileAndroidM
 
 ## UniFFI 版本
 
-`nativecore/notify-relay-core/Cargo.toml` 的 `uniffi` 与生成器内置的 `uniffi_bindgen` 必须精确同版本。当前 Gobley 0.3.7 对应 `uniffi = "=0.29.4"`。
+`core/notify-relay-core/Cargo.toml` 的 `uniffi` 与生成器内置的 `uniffi_bindgen` 必须精确同版本。当前 Gobley 0.3.7 对应 `uniffi = "=0.29.4"`。
 
 <a id="uniffi-config"></a>
 
@@ -52,7 +52,7 @@ KMP 库插件没有 `preBuild` 与 `jniLibs` DSL。前者挂到 `compileAndroidM
 
 ## Gradle 任务
 
-`:core:uniffiBindgen` 挂到 `compileAndroidMain`、`androidPreBuild` 与 `compileKotlinJvm`（KMP 库插件不创建 `preBuild`），生成物写 `nativecore/build/generated/uniffi-kmp`，不入版本库。`.so` 必须声明为 `inputs.file`，否则 Rust 导出面变化不会让任务 out-of-date。
+`:core:uniffiBindgen` 挂到 `compileAndroidMain`、`androidPreBuild` 与 `compileKotlinJvm`（KMP 库插件不创建 `preBuild`），生成物写 `core/build/generated/uniffi-kmp`，不入版本库。`.so` 必须声明为 `inputs.file`，否则 Rust 导出面变化不会让任务 out-of-date。
 
 <a id="uniffi-rust-side"></a>
 

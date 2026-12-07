@@ -11,11 +11,11 @@
 | 项目名（rootProject） | `NotifyRelay` |
 | 仓库根目录 | `Android/`（工作区 `E:\GitHubCode\01Main\NotifyRelay\Android`） |
 | 应用 ID | `com.xzyht.notifyrelay` |
-| `:app` namespace | `notifyrelay.app` |
+| `:app` namespace | `com.xzyht.notifyrelay` |
 | compileSdk / targetSdk | 37.2（在 `settings.gradle.kts` 统一声明） / 37 |
 | `:app` / `:shared` minSdk | 33（Android 13，miuix-blur 的下限） |
 | `:base` / `:data` / `:superislandui` / `:checkupdata` minSdk | 29（取 `libs.versions.minSdk`） |
-| `:core` minSdk | 29（源码目录 `nativecore/`） |
+| `:core` minSdk | 29（源码目录 `core/`） |
 | `:scrcpy` minSdk | 26（子模块自带配置） |
 | 模块数量 | 11 个 |
 
@@ -23,17 +23,17 @@
 
 | 模块 | namespace | 说明 | 是否 Git 子模块 |
 |---|---|---|---|
-| `:app` | `notifyrelay.app` | 主应用；Android 应用模块，承载 Manifest 组件与各端口实现 | 否 |
+| `:app` | `com.xzyht.notifyrelay` | 主应用；Android 应用模块，承载 Manifest 组件与各端口实现 | 否 |
 | `:desktop` | — | 桌面端入口；KMP 库（jvm 单目标），复用 `:shared` 界面与各端口 | 否 |
-| `:overlay-api` | `notifyrelay.overlay.api` | 叠加层扩展点契约；KMP 库（jvm 单目标），只放数据模型与能力接口，无实现 | 否 |
-| `:base` | `notifyrelay.base` | 基础设施层；KMP 库（android + jvm 双目标），日志/时间/摘要/文本/颜色工具在 commonMain，平台工具在 androidMain | 否 |
-| `:domain` | `notifyrelay.domain` | 领域层；KMP 库（android + jvm 双目标），领域模型与端口契约全在 commonMain | 否 |
-| `:data` | `notifyrelay.data` | 数据层；KMP 库（android + jvm 双目标），Room 声明、迁移与存储/仓储逻辑在 commonMain，平台差异在 androidMain/jvmMain | 否 |
-| `:shared` | `notifyrelay.shared` | 公共界面层；KMP 库（android + jvm 双目标），页面/组件/ViewModel 全在 commonMain | 否 |
-| `:superislandui` | `github.xzynine.superislandui` | 超级岛（SuperIsland）悬浮 UI 渲染；KMP 库（android + jvm 双目标），平台无关代码在 commonMain | 否 |
+| `:overlay-api` | `com.xzyht.notifyrelay.overlay.api` | 叠加层扩展点契约；KMP 库（jvm 单目标），只放数据模型与能力接口，无实现 | 否 |
+| `:base` | `com.xzyht.notifyrelay.base` | 基础设施层；KMP 库（android + jvm 双目标），日志/时间/摘要/文本/颜色工具在 commonMain，平台工具在 androidMain | 否 |
+| `:domain` | `com.xzyht.notifyrelay.domain` | 领域层；KMP 库（android + jvm 双目标），领域模型与端口契约全在 commonMain | 否 |
+| `:data` | `com.xzyht.notifyrelay.data` | 数据层；KMP 库（android + jvm 双目标），Room 声明、迁移与存储/仓储逻辑在 commonMain，平台差异在 androidMain/jvmMain | 否 |
+| `:shared` | `com.xzyht.notifyrelay.shared` | 公共界面层；KMP 库（android + jvm 双目标），页面/组件/ViewModel 全在 commonMain | 否 |
+| `:superislandui` | `com.xzyht.notifyrelay.superislandui` | 超级岛（SuperIsland）悬浮 UI 渲染；KMP 库（android + jvm 双目标），平台无关代码在 commonMain | 否 |
 | `:checkupdata` | `github.xzynine.checkupdata` | 更新检查；KMP 库（android + jvm 双目标），全部逻辑在 commonMain，平台差异在 androidMain/jvmMain | 是 |
 | `:scrcpy` | `io.github.miuzarte.scrcpyforandroid` | Scrcpy 引擎、原生 ADB、视频表面与触摸注入、录制；Android 库，不含界面 | 是 |
-| `:core` | `com.xzyht.notifyrelay.nativecore` | Rust 核心 UniFFI 绑定；KMP 库（android + jvm 双目标），`NativeCore` 门面与绑定 expect 声明在 commonMain | 否（内含 `notify-relay-core` 子模块） |
+| `:core` | `com.xzyht.notifyrelay.core` | Rust 核心 UniFFI 绑定；KMP 库（android + jvm 双目标），`NativeCore` 门面与绑定 expect 声明在 commonMain | 否（内含 `notify-relay-core` 子模块） |
 
 `:core` 的 Gradle 模块名与源码目录不同名，`settings.gradle.kts` 中以 `project(":core").projectDir = file("nativecore")` 重定向。
 
@@ -43,7 +43,7 @@ LSPosed 模块位于平级独立仓库 `NotifyRelay-LSP`（独立 APK，不参�
 
 - `checkupdata` → `git@github.com:xzy-nine-common/checkupdata-android.git`（branch `main`）
 - `scrcpy` → `git@github.com:xzy-nine/ScrcpyForAndroid.git`（branch `library`）
-- `nativecore/notify-relay-core` → `https://github.com/NotifyRelay/core.git`（branch `main`）
+- `core/notify-relay-core` → `https://github.com/NotifyRelay/core.git`（branch `main`）
 - `desktop/winbridge` → `https://github.com/NotifyRelay/WinBridge.git`（branch `main`；Windows 原生实现：系统媒体会话、本机通知、系统声音采集与共享目标入口，UniFFI 导出）
 - `desktop/device-battery-lib` → `https://github.com/xzy-nine/device-battery-lib.git`（HID++ 电量枚举，UniFFI 导出）
 
@@ -60,7 +60,7 @@ LSPosed 模块位于平级独立仓库 `NotifyRelay-LSP`（独立 APK，不参�
        ├── :domain ──────────── :base
        ├── :data ────────────┬── :base
        │                     └── :domain
-       ├── :core ────────────┬── :base（Rust 核心，源码目录 nativecore/）
+       ├── :core ────────────┬── :base（Rust 核心，源码目录 core/）
        │                     ├── :domain
        │                     └── :data
        ├── :superislandui ───┬── :base
@@ -82,7 +82,7 @@ LSPosed 模块位于平级独立仓库 `NotifyRelay-LSP`（独立 APK，不参�
 
 `:data` 不依赖 `:shared` 与 `:core`；需要 Rust 过滤能力与已安装包集合时经 `:domain` 的 `NativeFilterPort` / `InstalledPackagesPort` 注入。
 
-`buildSrc/` 为 Gradle 构建辅助工程。Rust 侧代码位于 `nativecore/notify-relay-core`。
+`buildSrc/` 为 Gradle 构建辅助工程。Rust 侧代码位于 `core/notify-relay-core`。
 
 ---
 
@@ -99,7 +99,7 @@ LSPosed 模块位于平级独立仓库 `NotifyRelay-LSP`（独立 APK，不参�
 | `:superislandui` | commonMain：`superislandui/src/commonMain/kotlin/github/xzynine/superislandui/`；androidMain：`superislandui/src/androidMain/kotlin/github/xzynine/superislandui/` |
 | `:checkupdata` | commonMain：`checkupdata/src/commonMain/kotlin/github/xzynine/checkupdata/`；androidMain：`checkupdata/src/androidMain/kotlin/github/xzynine/checkupdata/`；jvmMain：`checkupdata/src/jvmMain/kotlin/github/xzynine/checkupdata/` |
 | `:scrcpy` | `scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/` |
-| `:core` | commonMain：`nativecore/src/commonMain/kotlin/com/xzyht/notifyrelay/nativecore/`；androidMain：`nativecore/src/androidMain/kotlin/com/xzyht/notifyrelay/nativecore/`（绑定生成物位于 `nativecore/build/generated/uniffi-kmp/`） |
+| `:core` | commonMain：`core/src/commonMain/kotlin/com/xzyht/notifyrelay/core/`；androidMain：`core/src/androidMain/kotlin/com/xzyht/notifyrelay/core/`（绑定生成物位于 `core/build/generated/uniffi-kmp/`） |
 
 `:checkupdata`、`:scrcpy` 为 Git 子模块，代码在其各自仓库维护。
 

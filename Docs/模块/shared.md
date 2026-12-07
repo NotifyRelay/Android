@@ -1,6 +1,6 @@
 # `:shared`
 
-KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目标，无平台源集）。包根为 `notifyrelay.shared.*`。
+KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目标，无平台源集）。包根为 `com.xzyht.notifyrelay.shared.*`。
 
 | 源包 | 内容 |
 |---|---|

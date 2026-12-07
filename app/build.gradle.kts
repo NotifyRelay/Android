@@ -50,7 +50,7 @@ val syncSharedComposeResources =
         description = "把 :shared 的 composeResources 同步到应用 assets"
         group = "build"
         from(rootProject.layout.projectDirectory.dir("shared/src/commonMain/composeResources")) {
-            into("composeResources/notifyrelay.shared.generated.resources")
+            into("composeResources/com.xzyht.notifyrelay.shared.generated.resources")
         }
         into(sharedComposeAssetsDir)
     }
@@ -60,7 +60,7 @@ tasks
     .configureEach { dependsOn(syncSharedComposeResources) }
 
 android {
-    namespace = "notifyrelay.app"
+    namespace = "com.xzyht.notifyrelay"
     defaultConfig {
         applicationId = "com.xzyht.notifyrelay"
         // 与 :shared 一致：下限来自 miuix-glass 传递依赖的 miuix-blur。

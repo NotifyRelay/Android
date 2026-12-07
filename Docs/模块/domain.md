@@ -1,6 +1,6 @@
 # `:domain`
 
-KMP 领域层，全部位于 `commonMain`，只依赖 `:base`。包根 `notifyrelay.domain.*`。
+KMP 领域层，全部位于 `commonMain`，只依赖 `:base`。包根 `com.xzyht.notifyrelay.domain.*`。
 
 | 源包 | 内容 |
 |---|---|

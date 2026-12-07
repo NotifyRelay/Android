@@ -1,6 +1,6 @@
 # `:core`
 
-Rust 核心库的 KMP 封装。Kotlin 绑定由 `:core:uniffiBindgen`（`gobley-uniffi-bindgen` 0.3.7）从 `cargo-ndk` 与本机构建产出的动态库生成，产出包 `com.xzyht.notifyrelay.core.ffi`，生成物在 `nativecore/build/generated/uniffi-kmp`，不入版本库。
+Rust 核心库的 KMP 封装。Kotlin 绑定由 `:core:uniffiBindgen`（`gobley-uniffi-bindgen` 0.3.7）从 `cargo-ndk` 与本机构建产出的动态库生成，产出包 `com.xzyht.notifyrelay.core.ffi`，生成物在 `core/build/generated/uniffi-kmp`，不入版本库。
 
 ## 目标与源集
 

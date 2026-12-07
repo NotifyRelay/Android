@@ -7,12 +7,13 @@ plugins {
 }
 
 kotlin {
+
     // JVM 目标：供桌面端复用 UI 层
     jvm()
 
     // AGP 9 的 KMP 库插件：Android 目标配置位于 kotlin 块内的 android 块。
     android {
-        namespace = "notifyrelay.shared"
+        namespace = "com.xzyht.notifyrelay.shared"
         // 下限由 miuix-glass 的传递依赖 miuix-blur 决定，见下方依赖声明处。
         minSdk = 33
 
@@ -70,4 +71,9 @@ kotlin {
             implementation(kotlin("test"))
         }
     }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.xzyht.notifyrelay.shared.generated.resources"
 }

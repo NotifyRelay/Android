@@ -1,6 +1,6 @@
 package com.xzyht.notifyrelay.feature.media
 
-import notifyrelay.app.feature.media.sample.MediaSampleKey
+import com.xzyht.notifyrelay.feature.media.sample.MediaSampleKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test

@@ -1,0 +1,296 @@
+package com.xzyht.notifyrelay.shared.ui.pages.devicelist
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import com.xzyht.notifyrelay.base.util.image.BatteryIconConverter
+import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
+import com.xzyht.notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandler
+import com.xzyht.notifyrelay.shared.feature.device.viewmodel.DevicePortsViewModel
+import com.xzyht.notifyrelay.shared.feature.device.viewmodel.devicePortsViewModel
+import com.xzyht.notifyrelay.shared.ui.common.theme.deviceIconFontFamily
+import com.xzyht.notifyrelay.shared.ui.dialog.PairingMode
+import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
+import com.xzyht.notifyrelay.shared.ui.pages.history.HistoryScreen
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 设备列表内容的渲染参数。 */
+data class DeviceListContentArgs(
+    val isLandscape: Boolean,
+    val discoveryEnabled: Boolean,
+    val onDiscoveryChange: (Boolean) -> Unit,
+    val allDevices: List<DeviceInfo?>,
+    val authedDeviceUuids: Set<String>,
+    val deviceStates: Map<String, Boolean>,
+    val unauthedDevices: List<DeviceInfo>,
+    val selectedDevice: DeviceInfo?,
+    val onSelectDevice: (DeviceInfo?) -> Unit,
+    val onRequestDelete: (DeviceInfo) -> Unit,
+    val onShowRejectedDialog: () -> Unit,
+    val localBatteryLevel: Int,
+)
+
+/**
+ * 设备列表屏幕
+ * 纯 Compose 实现，弹窗返回逻辑由父组件统一处理
+ * 支持横屏（左侧列表）和竖屏（顶部列表）两种布局
+ */
+@Composable
+fun DeviceListScreen(
+    state: DeviceListScreenState = rememberDeviceListScreenState(),
+    viewModel: DevicePortsViewModel = devicePortsViewModel(),
+    content: @Composable (DeviceListContentArgs) -> Unit,
+) {
+    val deviceListPort = LocalDeviceListPort.current
+    val deviceManager = remember { viewModel.adminPort() }
+    val coroutineScope = rememberCoroutineScope()
+    var authedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var rejectedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var discoveryEnabled by remember { mutableStateOf(true) }
+    val deviceMap: Map<String, Pair<DeviceInfo, Boolean>> by deviceManager.devices.collectAsState(initial = emptyMap())
+    val devices: List<DeviceInfo> = deviceMap.values.map { it.first }
+    val deviceStates: Map<String, Boolean> = deviceMap.mapValues { it.value.second }
+    var selectedDevice by remember { mutableStateOf(GlobalSelectedDeviceHolder.selectedDevice) }
+    var showDeleteHistoryDialog by remember { mutableStateOf(false) }
+    var pendingDeleteDevice by remember { mutableStateOf<DeviceInfo?>(null) }
+    // 组合期读取（不进 remember）：实现方读平台可观察状态时，电量变化可驱动本页重组
+    val localBatteryLevel = deviceListPort?.localBatteryLevel() ?: 0
+    val allDevices: List<DeviceInfo?> = listOf<DeviceInfo?>(null) + devices
+    val validAuthedDeviceUuids = authedDeviceUuids.intersect(devices.map { it.uuid }.toSet())
+    val unauthedDevices =
+        if (discoveryEnabled) {
+            devices.filter { d ->
+                !validAuthedDeviceUuids.contains(d.uuid) && !rejectedDeviceUuids.contains(d.uuid)
+            }
+        } else {
+            emptyList()
+        }
+    val rejectedDevices =
+        rejectedDeviceUuids.map { uuid ->
+            devices.find { it.uuid == uuid } ?: DeviceInfo(uuid, "未知设备", "", 0)
+        }
+
+    fun findOtherUuidsWithSameIp(
+        ip: String,
+        exceptUuid: String,
+    ): List<String> =
+        deviceMap.values
+            .map { it.first }
+            .filter { it.ip == ip && it.uuid != exceptUuid && authedDeviceUuids.contains(it.uuid) }
+            .map { it.uuid }
+    LaunchedEffect(deviceMap, state.showRejectedDialog) {
+        val authMap = deviceManager.getAuthenticatedDevices()
+        authedDeviceUuids = authMap.filter { (_, auth) -> auth.isAccepted }.keys.toSet()
+        rejectedDeviceUuids = deviceManager.getRejectedDevices()
+    }
+    // 有未认证设备连接时：生成配对码并弹出显示
+    DisposableEffect(deviceManager) {
+        val handler =
+            object : HandshakeRequestHandler {
+                override fun onPairingInitRequest(
+                    deviceInfo: DeviceInfo,
+                    tmpPublicKey: String,
+                ) {
+                    coroutineScope.launch {
+                        state.pendingConnectDevice = deviceInfo
+                        state.pairingCodeDialogMode = PairingMode.SERVER_MODE
+                        state.showPairingCodeDialog = true
+                    }
+                }
+            }
+        deviceManager.handshakeRequestHandler = handler
+        onDispose {
+            if (deviceManager.handshakeRequestHandler === handler) {
+                deviceManager.handshakeRequestHandler = null
+            }
+        }
+    }
+    val isLandscape = deviceListPort?.isLandscape() ?: false
+    val onSelectDevice: (DeviceInfo?) -> Unit = { deviceInfo ->
+        if (deviceInfo == null) {
+            selectedDevice = null
+            GlobalSelectedDeviceHolder.selectedDevice = null
+        } else if (authedDeviceUuids.contains(deviceInfo.uuid)) {
+            selectedDevice = deviceInfo
+            GlobalSelectedDeviceHolder.selectedDevice = deviceInfo
+        } else {
+            state.pendingConnectDevice = deviceInfo
+            state.pairingCodeDialogMode = PairingMode.CLIENT_MODE
+            state.showPairingCodeDialog = true
+        }
+    }
+    val onRequestDelete: (DeviceInfo) -> Unit = { device ->
+        pendingDeleteDevice = device
+        showDeleteHistoryDialog = true
+    }
+    content(
+        DeviceListContentArgs(
+            isLandscape = isLandscape,
+            discoveryEnabled = discoveryEnabled,
+            onDiscoveryChange = { discoveryEnabled = it },
+            allDevices = allDevices,
+            authedDeviceUuids = authedDeviceUuids,
+            deviceStates = deviceStates,
+            unauthedDevices = unauthedDevices,
+            selectedDevice = selectedDevice,
+            onSelectDevice = onSelectDevice,
+            onRequestDelete = onRequestDelete,
+            onShowRejectedDialog = { state.showRejectedDialog = true },
+            localBatteryLevel = localBatteryLevel,
+        ),
+    )
+    DeviceListPairingCodeDialog(
+        state = state,
+        deviceManager = deviceManager,
+        onAuthedUuidsChange = { authedDeviceUuids = it },
+    )
+    RejectedDeviceRestoreDialog(
+        state = state,
+        deviceManager = deviceManager,
+        rejectedDevices = rejectedDevices,
+        findOtherUuidsWithSameIp = ::findOtherUuidsWithSameIp,
+        onRejectedUuidsChange = { rejectedDeviceUuids = it },
+    )
+    // 删除设备历史确认弹窗
+    if (showDeleteHistoryDialog && pendingDeleteDevice != null) {
+        DeleteDeviceConfirmDialog(
+            show = showDeleteHistoryDialog,
+            device = pendingDeleteDevice!!,
+            deviceManager = deviceManager,
+            coroutineScope = coroutineScope,
+            onRemoveAuthedUuid = { authedDeviceUuids = authedDeviceUuids - it },
+            onClose = {
+                selectedDevice = null
+                GlobalSelectedDeviceHolder.selectedDevice = null
+                showDeleteHistoryDialog = false
+                pendingDeleteDevice = null
+            },
+        )
+    }
+}
+
+/**
+ * 设备列表页签内容。
+ *
+ * 两端的渲染参数与来源完全一致，差异只在于宿主何时取到 [DeviceListContentArgs]；
+ * 取值仍由各自的导航图负责，这里只负责把参数展开成页面。
+ *
+ * @param args 设备列表的渲染参数。
+ * @param onSelectDevice 选中设备的回调；桌面端在此额外同步全局选中态并切页。
+ */
+@Composable
+fun DeviceListTabContent(
+    args: DeviceListContentArgs,
+    onSelectDevice: (DeviceInfo?) -> Unit = args.onSelectDevice,
+) {
+    DeviceListScreenContent(
+        isLandscape = args.isLandscape,
+        discoveryEnabled = args.discoveryEnabled,
+        onDiscoveryChange = args.onDiscoveryChange,
+        allDevices = args.allDevices,
+        authedDeviceUuids = args.authedDeviceUuids,
+        deviceStates = args.deviceStates,
+        unauthedDevices = args.unauthedDevices,
+        selectedDevice = args.selectedDevice,
+        onSelectDevice = onSelectDevice,
+        onRequestDelete = args.onRequestDelete,
+        onShowRejectedDialog = args.onShowRejectedDialog,
+        localBatteryLevel = args.localBatteryLevel,
+        colorScheme = MiuixTheme.colorScheme,
+        textStyles = MiuixTheme.textStyles,
+    )
+}
+
+/**
+ * 历史页签内容：通知、超级岛、文件传输三个子页，聊天测试开启时追加第四个。
+ *
+ * 前三个子页两端同源；聊天测试依赖平台的消息发送能力，由调用方注入。
+ * 外部切页请求经 [com.xzyht.notifyrelay.shared.ui.navigation.LocalHistoryTabRequest] 由宿主提供。
+ *
+ * @param navigator 当前导航器。
+ * @param chatTest 聊天测试子页。
+ */
+@Composable
+fun HistoryTabContent(
+    navigator: Navigator,
+    chatTest: @Composable () -> Unit,
+) {
+    HistoryScreen(navigator, chatTest = chatTest)
+}
+
+/**
+ * 设备列表屏幕状态管理类
+ * 用于在父组件和子组件之间共享弹窗状态
+ */
+@Stable
+class DeviceListScreenState {
+    var pendingConnectDevice by mutableStateOf<DeviceInfo?>(null)
+    var showRejectedDialog by mutableStateOf(false)
+    var showPairingCodeDialog by mutableStateOf(false)
+    var pairingCodeDialogMode by mutableStateOf(PairingMode.SERVER_MODE)
+
+    /**
+     * 检查是否有任何弹窗显示
+     */
+    fun hasAnyDialogShowing(): Boolean = showRejectedDialog || showPairingCodeDialog
+
+    /**
+     * 关闭所有弹窗
+     */
+    fun dismissAllDialogs() {
+        showRejectedDialog = false
+        showPairingCodeDialog = false
+        pendingConnectDevice = null
+    }
+}
+
+/** 创建并记住 [DeviceListScreenState]。 */
+@Composable
+fun rememberDeviceListScreenState(): DeviceListScreenState = remember { DeviceListScreenState() }
+
+/**
+ * 设备列表页所需的本机信息。
+ *
+ * 电量、充电状态与电池图标字形均属平台能力，由宿主实现后注入；
+ * 页面本身只做展示。
+ */
+interface DeviceListPort {
+    /**
+     * 本机电量（0-100）。
+     *
+     * 在组合期内调用：实现方读取平台侧的可观察状态即可让页面随电量变化重组。
+     */
+    fun localBatteryLevel(): Int
+
+    /** 充电状态字符：'1' 充电 / '0' 未充电；与 [localBatteryLevel] 同为组合期内调用。 */
+    fun localChargingState(): Char
+
+    /** 本机电池图标颜色：充电中恒为绿色，其余按电量分档；两平台同源，默认实现即可。 */
+    fun localBatteryColor(
+        level: Int,
+        charging: Boolean,
+    ): Color = BatteryIconConverter.color(level, charging)
+
+    /** 当前是否横屏。 */
+    @Composable
+    fun isLandscape(): Boolean
+
+    /** 列表使用的图标字体族；字体由 `:shared` 提供，两平台同源。 */
+    @Composable
+    fun iconFontFamily(): FontFamily? = deviceIconFontFamily()
+}
+
+/** 由宿主提供实现。 */
+val LocalDeviceListPort = staticCompositionLocalOf<DeviceListPort?> { null }

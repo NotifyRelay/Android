@@ -1,6 +1,6 @@
 # `:desktop`
 
-KMP 桌面端入口，仅 `jvmMain`（jvm 单目标 + Compose Desktop）。包根 `notifyrelay.desktop.*`。
+KMP 桌面端入口，仅 `jvmMain`（jvm 单目标 + Compose Desktop）。包根 `com.xzyht.notifyrelay.desktop.*`。
 
 文件用途、类职责与公开方法按包拆在子页：
 

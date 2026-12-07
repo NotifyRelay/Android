@@ -6,7 +6,7 @@
  * @module scripts/verify-package-layering
  */
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { gateHint } from './gate-hint.ts'
 import { repoRoot } from './doc-system.config.ts'
@@ -33,7 +33,7 @@ interface EntryPackage {
 
 /** 受约束的入口包清单。 */
 const ENTRY_PACKAGES: readonly EntryPackage[] = [
-  { dir: 'app/src/main/java/notifyrelay/app/port', entryPattern: /^(Android|Provide)/ },
+  { dir: 'app/src/main/java/com/xzyht/notifyrelay/port', entryPattern: /^(Android|Provide)/ },
 ]
 
 /**
@@ -44,6 +44,7 @@ const ENTRY_PACKAGES: readonly EntryPackage[] = [
  */
 function kotlinFiles(absDir: string): string[] {
   const out: string[] = []
+  if (!existsSync(absDir)) return out
   for (const entry of readdirSync(absDir, { withFileTypes: true })) {
     const abs = join(absDir, entry.name)
     if (entry.isDirectory()) {

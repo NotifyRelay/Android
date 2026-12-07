@@ -9,7 +9,7 @@ kotlin {
     jvm()
 
     android {
-        namespace = "notifyrelay.domain"
+        namespace = "com.xzyht.notifyrelay.domain"
         minSdk =
             libs.versions.minSdk
                 .get()

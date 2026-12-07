@@ -51,7 +51,7 @@
 }
 
 # Keep DeviceConnectionManager fields accessed via reflection
--keep class notifyrelay.app.feature.device.service.DeviceConnectionManager {
+-keep class com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager {
     private java.util.Map authenticatedDevices;
     private java.util.Map deviceInfoCache;
     private java.util.Set rejectedDevices;
@@ -66,8 +66,8 @@
 }
 
 # Keep data classes used by DeviceConnectionManager
--keep class notifyrelay.domain.feature.device.model.DeviceInfo { *; }
--keep class notifyrelay.domain.feature.device.model.AuthInfo { *; }
+-keep class com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo { *; }
+-keep class com.xzyht.notifyrelay.domain.feature.device.model.AuthInfo { *; }
 
 # Keep Compose related classes
 -keep class androidx.compose.** { *; }
