@@ -327,7 +327,7 @@ val generateIconIco =
         group = "build"
         dependsOn("jvmJar")
         classpath = jvmMainCompilation.output.allOutputs + jvmMainCompilation.runtimeDependencyFiles
-        mainClass.set("notifyrelay.desktop.tool.IconTool")
+        mainClass.set("com.xzyht.notifyrelay.desktop.tool.IconTool")
         inputs.file(iconSvgFile)
         outputs.file(iconIcoFile)
         doFirst {
@@ -776,7 +776,7 @@ tasks.withType<Test>().configureEach {
 
 compose.desktop {
     application {
-        mainClass = "notifyrelay.desktop.MainKt"
+        mainClass = "com.xzyht.notifyrelay.desktop.MainKt"
         // release 分发是 MSIX 的输入；Compose 自带的 ProGuard 规则与当前依赖版本不匹配
         // （报 Compose 类成员缺失），会挡住打包。桌面端不做混淆，release 直接沿用未处理产物。
         buildTypes.release.proguard {

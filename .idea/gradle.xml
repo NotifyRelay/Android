@@ -12,10 +12,10 @@
             <option value="$PROJECT_DIR$/app" />
             <option value="$PROJECT_DIR$/base" />
             <option value="$PROJECT_DIR$/checkupdata" />
+            <option value="$PROJECT_DIR$/core" />
             <option value="$PROJECT_DIR$/data" />
             <option value="$PROJECT_DIR$/desktop" />
             <option value="$PROJECT_DIR$/domain" />
-            <option value="$PROJECT_DIR$/nativecore" />
             <option value="$PROJECT_DIR$/overlay-api" />
             <option value="$PROJECT_DIR$/scrcpy" />
             <option value="$PROJECT_DIR$/shared" />

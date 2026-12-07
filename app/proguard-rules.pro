@@ -104,7 +104,7 @@
 -keep class kotlinx.coroutines.** { *; }
 
 # Keep BuildConfig
--keep class notifyrelay.app.BuildConfig { *; }
+-keep class com.xzyht.notifyrelay.BuildConfig { *; }
 
 # SLF4J logging framework (used by jmdns)
 -dontwarn org.slf4j.**
