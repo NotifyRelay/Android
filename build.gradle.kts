@@ -96,7 +96,7 @@ val verifyDocs =
                 "data",
                 "desktop",
                 "domain",
-                "nativecore",
+                "core",
                 "overlay-api",
                 "shared",
                 "superislandui",

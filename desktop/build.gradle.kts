@@ -81,7 +81,7 @@ kotlin {
 
 // Rust 动态库（:core 的 hostRustBuild 产物）经 JNA 加载：
 // 把其所在目录加入 jvm 运行与测试的库搜索路径。
-val rustHostLibDir = rootProject.projectDir.resolve("nativecore/notify-relay-core/build/target/release")
+val rustHostLibDir = rootProject.projectDir.resolve("core/notify-relay-core/build/target/release")
 
 // WinBridge（子模块 desktop/winbridge）：Windows 原生实现，经 UniFFI 向桌面端提供媒体会话、
 // 本机通知、系统声音采集与共享目标入口。
@@ -782,12 +782,16 @@ compose.desktop {
         buildTypes.release.proguard {
             isEnabled.set(false)
         }
-        // 打包产物同样需要放行原生访问；库搜索路径指向随包分发的资源目录（$APPDIR 由启动器替换）
+        // 打包产物同样需要放行原生访问；库搜索路径指向随包分发的资源目录（$APPDIR 由启动器替换）。
+        // JNA 的 Native.register 只读 jna.library.path，不读 java.library.path，因此两个都要给：
+        // 原生库由 prepareDistributableNatives 落在 resources/ 下，缺这一项时只有打包产物在启动期崩溃。
         jvmArgs += nativeAccessArgs
         jvmArgs +=
             listOf(
                 "-Dstdout.encoding=UTF-8",
                 "-Dstderr.encoding=UTF-8",
+                "-Djna.library.path=\$APPDIR/resources",
+                "-Djava.library.path=\$APPDIR/resources",
             )
         nativeDistributions {
             // Windows 端只以 MSIX 分发：不产出任何 jpackage 安装器。

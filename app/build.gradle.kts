@@ -249,7 +249,7 @@ dependencies {
     // 依赖领域模块（领域模型与端口契约）。:shared 已用 api 传递，此处显式声明是因为
     // :app 直接 import 142 处 notifyrelay.domain 类型，依赖关系不应靠传递可见性成立。
     implementation(project(":domain"))
-    // 依赖 core 模块（Rust 核心，UniFFI 绑定；源码目录 nativecore/）
+    // 依赖 core 模块（Rust 核心，UniFFI 绑定）
     implementation(project(":core"))
     // 依赖base模块
     implementation(project(":base"))
