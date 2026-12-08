@@ -1,7 +1,6 @@
 package com.xzyht.notifyrelay.desktop.platform.clipboard
 
 import com.sun.jna.Library
-import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.BaseTSD.SIZE_T
 import com.xzyht.notifyrelay.base.log.Logger
@@ -30,19 +29,9 @@ internal object Win32Clipboard {
     /** 打开剪贴板的重试间隔（毫秒）。 */
     private const val OPEN_RETRY_DELAY_MS = 20L
 
-    private val user32: User32? by lazy {
-        if (!isWindows()) return@lazy null
-        runCatching { Native.load("user32", User32::class.java) }
-            .onFailure { Logger.w(TAG, "加载 user32 失败，Win32 剪贴板不可用", it) }
-            .getOrNull()
-    }
+    private val user32: User32? by loadWin32Library<User32>("user32", TAG, "Win32 剪贴板")
 
-    private val kernel32: Kernel32? by lazy {
-        if (!isWindows()) return@lazy null
-        runCatching { Native.load("kernel32", Kernel32::class.java) }
-            .onFailure { Logger.w(TAG, "加载 kernel32 失败，Win32 剪贴板不可用", it) }
-            .getOrNull()
-    }
+    private val kernel32: Kernel32? by loadWin32Library<Kernel32>("kernel32", TAG, "Win32 剪贴板")
 
     /**
      * 换行归一：`CRLF` → `LF`。
@@ -102,8 +91,6 @@ internal object Win32Clipboard {
         Logger.w(TAG, "打开剪贴板失败：可能被其他进程占用")
         return false
     }
-
-    private fun isWindows(): Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
 
     /** user32 的剪贴板接口。 */
     internal interface User32 : Library {

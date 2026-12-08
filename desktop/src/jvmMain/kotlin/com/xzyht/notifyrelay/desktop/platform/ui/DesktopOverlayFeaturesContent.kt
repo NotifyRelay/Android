@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -51,13 +49,7 @@ fun DesktopOverlayBalanceContent() {
     var intervalSeconds by remember(revision) { mutableStateOf(DesktopOverlaySettings.balanceIntervalMs / 1000f) }
     val tokenState = rememberAppTextFieldState(token) { token = it }
 
-    Column(
-        modifier =
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    OverlaySettingsColumn {
         SwitchPreference(
             title = "显示余额",
             summary = "需先填入 API 凭据；开启后按下方间隔轮询",
@@ -128,13 +120,7 @@ fun DesktopOverlayBatteryContent() {
     var enabled by remember(revision) { mutableStateOf(DesktopOverlaySettings.batteryEnabled) }
     var hideDisconnected by remember(revision) { mutableStateOf(DesktopOverlaySettings.batteryHideWhenDisconnected) }
 
-    Column(
-        modifier =
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    OverlaySettingsColumn {
         SwitchPreference(
             title = "显示设备电池",
             summary =
@@ -275,13 +261,7 @@ fun DesktopOverlayKeyboardContent() {
 
     var enabled by remember(revision) { mutableStateOf(DesktopOverlaySettings.keyboardEnabled) }
 
-    Column(
-        modifier =
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    OverlaySettingsColumn {
         SwitchPreference(
             title = "显示按键",
             summary = "开启后安装全局低级键盘钩子，显示当前按键与锁定键；关闭即卸载钩子",
@@ -319,13 +299,7 @@ fun DesktopOverlayClockContent() {
     var showSeconds by remember(revision) { mutableStateOf(DesktopOverlaySettings.clockShowSeconds) }
     var use24Hour by remember(revision) { mutableStateOf(DesktopOverlaySettings.clockUse24Hour) }
 
-    Column(
-        modifier =
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    OverlaySettingsColumn {
         SwitchPreference(
             title = "显示时间",
             summary = "在叠加层底部状态行显示当前时间",

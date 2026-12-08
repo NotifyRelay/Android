@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.desktop.platform.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,13 +36,7 @@ fun DesktopOverlaySettingsContent() {
     val navigator = LocalNavigator.current
     var enabled by remember { mutableStateOf(DesktopOverlaySettings.enabled) }
 
-    Column(
-        modifier =
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    OverlaySettingsColumn {
         SwitchPreference(
             title = "显示叠加层",
             summary = "在屏幕顶部居中绘制媒体卡、超级岛、通知卡与状态元素；关闭后不创建叠加层窗口",
@@ -106,13 +101,7 @@ fun DesktopOverlaySettingsContent() {
 fun DesktopOverlayNotificationContent() {
     var collapseSeconds by remember { mutableFloatStateOf(DesktopOverlaySettings.mediaAutoCollapseMs / 1000f) }
 
-    Column(
-        modifier =
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    OverlaySettingsColumn {
         DesktopNotificationTestEntry()
 
         HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
@@ -157,6 +146,26 @@ fun DesktopOverlayNotificationContent() {
             },
         )
     }
+}
+
+/**
+ * 叠加层设置子页的滚动内容列。
+ *
+ * 每个子页都是同一套外壳：纵向滚动、16/12 的内外边距、12 的项间距。外壳由本组件持有，
+ * 子页只提供内容，因此调整内边距或间距只需改这一处。
+ *
+ * @param content 子页内容。
+ */
+@Composable
+internal fun OverlaySettingsColumn(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier =
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
 }
 
 /**

@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 250,
+  "count": 247,
   "fingerprints": [
     "app/src/main/java/com/xzyht/notifyrelay/NotifyRelayApplication.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/DataLayerDesktop.kt|11|228c25b21607e41e",
     "app/src/main/java/com/xzyht/notifyrelay/NotifyRelayApplication.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/DataLayerDesktop.kt|6|48827da2fc11cd9e",
@@ -129,9 +129,6 @@
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/feature/DesktopBatterySource.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/feature/DesktopOverlayFeatures.kt|6|debdea0824b652ab",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/feature/DesktopBatterySource.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/scrcpy/DesktopAdbService.kt|9|0e829765c0b2e6b7",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/media/DesktopMediaControlPort.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/feature/media/viewmodel/MediaControlViewModel.kt|6|b9f0a4f00ab6bf43",
-    "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/ui/DesktopAboutAutoLaunch.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/scrcpy/VirtualButtonBar.kt|9|1c4c2bba030b3626",
-    "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/ui/DesktopOverlayFeaturesContent.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/about/AboutScreen.kt|6|090ad75e4307679b",
-    "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/ui/DesktopOverlayFeaturesContent.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/scrcpy/ScrcpyPairingDialog.kt|6|d71592ca7ecb5f76",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/ui/DesktopOverlayFeaturesContent.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/superisland/SuperIslandTestPage.kt|4|fcd4d9b38251a13c",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/ui/DesktopOverlaySettingsContent.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/settings/SettingsScreen.kt|7|0ae184a01e202d9f",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/window/DesktopMainWindow.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/MediaIslandCompose.kt|7|c7b5be7a0640bbd4",

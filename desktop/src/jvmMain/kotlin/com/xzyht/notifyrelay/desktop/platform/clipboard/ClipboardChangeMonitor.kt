@@ -36,12 +36,7 @@ internal object ClipboardChangeMonitor {
     /** 保持回调强引用，防止被 GC 回收导致原生侧悬空。 */
     private var wndProcRef: WndProcCallback? = null
 
-    private val user32: User32? by lazy {
-        if (!isWindows()) return@lazy null
-        runCatching { Native.load("user32", User32::class.java) }
-            .onFailure { Logger.w(TAG, "加载 user32 失败，剪贴板监听不可用", it) }
-            .getOrNull()
-    }
+    private val user32: User32? by loadWin32Library<User32>("user32", TAG, "剪贴板监听")
 
     /**
      * 在指定窗口上注册剪贴板变更监听；重复调用无副作用。
@@ -122,8 +117,6 @@ internal object ClipboardChangeMonitor {
         wndProcRef = null
         listener = null
     }
-
-    private fun isWindows(): Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
 
     /** user32 的剪贴板监听与窗口过程接口。 */
     internal interface User32 : Library {

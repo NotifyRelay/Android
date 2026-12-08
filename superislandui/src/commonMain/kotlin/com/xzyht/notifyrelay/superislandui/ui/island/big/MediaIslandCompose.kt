@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xzyht.notifyrelay.base.util.time.nowMillis
+import com.xzyht.notifyrelay.base.util.time.positionAt
+import com.xzyht.notifyrelay.base.util.time.progressFractionAt
 import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.MediaSessionData
 import com.xzyht.notifyrelay.superislandui.island.model.formatDuration

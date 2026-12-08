@@ -33,6 +33,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xzyht.notifyrelay.base.util.time.progressFractionAt
 import com.xzyht.notifyrelay.desktop.DataLayerDesktop
 import com.xzyht.notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction

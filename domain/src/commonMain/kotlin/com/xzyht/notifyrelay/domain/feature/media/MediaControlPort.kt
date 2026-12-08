@@ -1,6 +1,6 @@
 package com.xzyht.notifyrelay.domain.feature.media
 
-import com.xzyht.notifyrelay.base.util.time.PlaybackProgress
+import com.xzyht.notifyrelay.base.util.time.PlaybackProgressSource
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,44 +13,20 @@ data class MediaSessionSnapshot(
     /** 封面：data URL 或 http(s) 地址；无封面为 null。 */
     val coverUrl: String? = null,
     /** 当前播放位置（毫秒）；无进度信息时为 null。 */
-    val positionMs: Long? = null,
+    override val positionMs: Long? = null,
     /** 曲目总时长（毫秒）；未知或直播为 null。 */
-    val durationMs: Long? = null,
+    override val durationMs: Long? = null,
     /** 是否正在播放；用于进度推进与按钮文案。 */
-    val isPlaying: Boolean = false,
+    override val isPlaying: Boolean = false,
     /** [positionMs] 的采样时刻（epoch 毫秒）；0 表示未标注，进度不随时间推进。 */
-    val sampledAtMs: Long = 0L,
+    override val sampledAtMs: Long = 0L,
     /**
      * 歌曲身份：同一首歌在歌词滚动期间保持不变。
      *
      * 为 null 时调用方需退回按标题/歌手判定换曲，歌词在标题的应用会因此误判。
      */
     val songKey: String? = null,
-) {
-    /**
-     * 按计时器口径推算 [nowMs] 时刻的播放位置。
-     *
-     * 播放中自采样时刻起按经过时间推进，暂停则停在采样位置；两者都截到 [durationMs]。
-     *
-     * @param nowMs 当前时刻（epoch 毫秒）
-     * @returns 推算位置；无进度信息时为 null
-     */
-    fun positionAt(nowMs: Long): Long? {
-        val base = positionMs ?: return null
-        return PlaybackProgress.positionAt(base, durationMs, isPlaying, sampledAtMs, nowMs)
-    }
-
-    /**
-     * 按计时器口径推算 [nowMs] 时刻的播放进度比例（0~1）。
-     *
-     * @param nowMs 当前时刻（epoch 毫秒）
-     * @returns 进度比例；无位置或时长未知时为 null
-     */
-    fun progressFractionAt(nowMs: Long): Float? {
-        val base = positionMs ?: return null
-        return PlaybackProgress.fractionAt(base, durationMs, isPlaying, sampledAtMs, nowMs)
-    }
-}
+) : PlaybackProgressSource
 
 /**
  * 媒体控制端口。
