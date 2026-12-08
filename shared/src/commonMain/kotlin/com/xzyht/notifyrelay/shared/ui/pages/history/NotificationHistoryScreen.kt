@@ -5,17 +5,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryPortRegistry
+import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.factoryOf
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.NotificationHistoryViewModel
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.GlobalSelectedDeviceHolder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.reflect.KClass
 
 /**
  * 通知历史页。
@@ -95,14 +92,5 @@ fun NotificationHistoryScreen() {
 @Composable
 private fun notificationHistoryViewModel(): NotificationHistoryViewModel {
     val port = NotificationHistoryPortRegistry.current ?: error("NotificationHistoryPort 未注册")
-    return viewModel(
-        factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(
-                    modelClass: KClass<T>,
-                    extras: CreationExtras,
-                ): T = NotificationHistoryViewModel(port) as T
-            },
-    )
+    return viewModel(factory = factoryOf { NotificationHistoryViewModel(port) })
 }

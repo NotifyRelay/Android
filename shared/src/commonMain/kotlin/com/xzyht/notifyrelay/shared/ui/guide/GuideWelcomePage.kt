@@ -34,18 +34,9 @@ fun GuideWelcomePage(
     GuideScaffold(delayMillis = 350, verticalArrangement = Arrangement.Center) { revealed ->
         GuideReveal(visible = revealed, durationMillis = 900) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                GuideAppLogoSlot(modifier = Modifier.size(92.dp))
-                Spacer(modifier = Modifier.height(28.dp))
-                Text(
-                    text = "NotifyRelay",
-                    style = MiuixTheme.textStyles.title1,
-                    color = colorScheme.onBackground,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "跨设备通知转发 · 设备互联",
-                    style = MiuixTheme.textStyles.subtitle,
-                    color = colorScheme.onBackgroundVariant,
+                GuideBrandHeader(
+                    title = "NotifyRelay",
+                    subtitle = "跨设备通知转发 · 设备互联",
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(

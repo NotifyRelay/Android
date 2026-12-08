@@ -18,12 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DevicePairingPort
+import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.factoryOf
 import com.xzyht.notifyrelay.shared.feature.device.pairing.LocalPairingDependencies
 import com.xzyht.notifyrelay.shared.feature.device.pairing.PairingViewModel
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalClipboardPort
@@ -32,7 +31,6 @@ import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.reflect.KClass
 import kotlin.time.Duration.Companion.milliseconds
 
 /** 构造 [PairingViewModel]，注入核心端口与握手等待器。 */
@@ -41,19 +39,15 @@ private fun pairingViewModelFactory(deviceManager: DevicePairingPort): ViewModel
     val deps =
         LocalPairingDependencies.current
             ?: error("LocalPairingDependencies 未提供")
+    // 工厂按依赖记忆：viewModel() 每次组合都会取一次工厂，重建则丢失已缓存的实例
     return remember(deviceManager, deps) {
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(
-                modelClass: KClass<T>,
-                extras: CreationExtras,
-            ): T =
-                PairingViewModel(
-                    core = deps.core,
-                    pairingPort = deviceManager,
-                    handshakePort = deps.handshakePort,
-                    platform = deps.platform,
-                ) as T
+        factoryOf {
+            PairingViewModel(
+                core = deps.core,
+                pairingPort = deviceManager,
+                handshakePort = deps.handshakePort,
+                platform = deps.platform,
+            )
         }
     }
 }

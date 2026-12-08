@@ -1,13 +1,10 @@
 package com.xzyht.notifyrelay.shared.ui.guide
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Button
@@ -25,21 +22,10 @@ fun GuideCompletePage(
         Spacer(modifier = Modifier.weight(1f))
 
         GuideReveal(visible = revealed, durationMillis = 800) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                GuideAppLogoSlot(modifier = Modifier.size(92.dp))
-                Spacer(modifier = Modifier.height(28.dp))
-                Text(
-                    text = "设置完成",
-                    style = MiuixTheme.textStyles.title1,
-                    color = colorScheme.onBackground,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "NotifyRelay 已准备就绪",
-                    style = MiuixTheme.textStyles.subtitle,
-                    color = colorScheme.onBackgroundVariant,
-                )
-            }
+            GuideBrandHeader(
+                title = "设置完成",
+                subtitle = "NotifyRelay 已准备就绪",
+            )
         }
 
         Spacer(modifier = Modifier.weight(1f))

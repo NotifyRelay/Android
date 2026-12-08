@@ -15,14 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.CreationExtras
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xzyht.notifyrelay.base.util.time.TimestampFormatter
-import com.xzyht.notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
-import com.xzyht.notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
+import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewModel
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.RemoteFilterViewModel
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeResolver
@@ -31,7 +26,6 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
-import kotlin.reflect.KClass
 
 /** 提示去抖：避免连续点击重复弹出同一条提示。 */
 internal object ToastDebounce {
@@ -165,25 +159,4 @@ fun NotificationCard(
             style = notificationTextStyles.body2.copy(color = cardColorScheme.onSurfaceSecondary),
         )
     }
-}
-
-/** 以已注册端口构造 [RemoteFilterViewModel]（供卡片独立使用时）。 */
-@Composable
-private fun remoteFilterViewModel(): RemoteFilterViewModel {
-    val filterPort =
-        RemoteFilterPortRegistry.current
-            ?: error("RemoteFilterPort 未注册")
-    val appsPort =
-        LocalAppsPortRegistry.current
-            ?: error("LocalAppsPort 未注册")
-    return viewModel(
-        factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(
-                    modelClass: KClass<T>,
-                    extras: CreationExtras,
-                ): T = RemoteFilterViewModel(filterPort, appsPort) as T
-            },
-    )
 }

@@ -273,6 +273,39 @@ fun GuidePageFooter(
     }
 }
 
+/**
+ * 引导页顶部品牌块：应用 Logo、主标题与副标题。
+ *
+ * 欢迎页与完成页共用同一套排版，只有文案不同；间距属于该块自身的排版契约，
+ * 由本函数持有，调用方只提供文案。
+ *
+ * @param title 主标题。
+ * @param subtitle 副标题。
+ */
+@Composable
+fun GuideBrandHeader(
+    title: String,
+    subtitle: String,
+) {
+    val colorScheme = MiuixTheme.colorScheme
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        GuideAppLogoSlot(modifier = Modifier.size(92.dp))
+        Spacer(modifier = Modifier.height(28.dp))
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.title1,
+            color = colorScheme.onBackground,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = subtitle,
+            style = MiuixTheme.textStyles.subtitle,
+            color = colorScheme.onBackgroundVariant,
+        )
+    }
+}
+
 /** 绘制应用 Logo；平台未提供实现时不渲染。 */
 @Composable
 fun GuideAppLogoSlot(modifier: Modifier = Modifier) {

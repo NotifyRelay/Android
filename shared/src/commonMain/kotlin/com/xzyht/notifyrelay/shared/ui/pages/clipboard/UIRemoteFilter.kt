@@ -22,12 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.xzyht.notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
-import com.xzyht.notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.AppIconViewModel
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.appIconViewModel
-import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.factoryOf
+import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewModel
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.RemoteFilterViewModel
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppDropdownPreference
 import com.xzyht.notifyrelay.shared.ui.dialog.AppPickerDialog
@@ -280,12 +277,4 @@ fun UIRemoteFilter(
             )
         }
     }
-}
-
-/** 以已注册端口构造 [RemoteFilterViewModel]。 */
-@Composable
-private fun remoteFilterViewModel(): RemoteFilterViewModel {
-    val filterPort = RemoteFilterPortRegistry.current ?: error("RemoteFilterPort 未注册")
-    val appsPort = LocalAppsPortRegistry.current ?: error("LocalAppsPort 未注册")
-    return viewModel(factory = factoryOf { RemoteFilterViewModel(filterPort, appsPort) })
 }
