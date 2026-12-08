@@ -17,14 +17,12 @@ import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.guide.GuidePageFooter
 import com.xzyht.notifyrelay.shared.ui.guide.GuidePageHeader
 import com.xzyht.notifyrelay.shared.ui.guide.GuideSectionLabel
+import com.xzyht.notifyrelay.shared.ui.navigation.SettingsNavRow
 import com.xzyht.notifyrelay.shared.ui.pages.clipboard.UILocalFilter
 import com.xzyht.notifyrelay.shared.ui.pages.clipboard.UIRemoteFilter
 import com.xzyht.notifyrelay.shared.ui.pages.settings.UIAppearance
 import com.xzyht.notifyrelay.shared.ui.pages.superisland.UISuperIslandSettings
 import com.xzyht.notifyrelay.ui.pages.scrcpy.SettingsScrcpyScreen
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -162,40 +160,12 @@ internal fun GuideSettingsOverviewPage(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
 
-        ArrowPreference(
-            title = "远程过滤",
-            summary = "远程通知过滤与黑白名单",
-            onClick = onOpenRemoteFilter,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-        ArrowPreference(
-            title = "本地过滤",
-            summary = "本机通知过滤设置",
-            onClick = onOpenLocalFilter,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-        ArrowPreference(
-            title = "超级岛",
-            summary = "超级岛读取、显示与镜像过滤",
-            onClick = onOpenSuperIsland,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-        ArrowPreference(
-            title = "屏幕镜像",
-            summary = "Scrcpy 屏幕镜像设置",
-            onClick = onOpenScrcpy,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-        ArrowPreference(
-            title = "外观",
-            summary = "外观模式设置",
-            onClick = onOpenAppearance,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        // 与设置主页同一套入口结构：引导流程没有路由栈，故不绑转场动效。
+        SettingsNavRow(title = "远程过滤", summary = "远程通知过滤与黑白名单", onClick = onOpenRemoteFilter)
+        SettingsNavRow(title = "本地过滤", summary = "本机通知过滤设置", onClick = onOpenLocalFilter)
+        SettingsNavRow(title = "超级岛", summary = "超级岛读取、显示与镜像过滤", onClick = onOpenSuperIsland)
+        SettingsNavRow(title = "屏幕镜像", summary = "Scrcpy 屏幕镜像设置", onClick = onOpenScrcpy)
+        SettingsNavRow(title = "外观", summary = "外观模式设置", onClick = onOpenAppearance, showDivider = false)
     }
 }
 
@@ -213,18 +183,12 @@ internal fun GuideAppearancePage(
         onBack = onBack,
         onNext = onNext,
     ) {
-        Card(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-        ) {
-            UIAppearance(
-                themeBaseIndex = selectedThemeIndex,
-                onThemeSelected = onThemeSelected,
-                scrollable = false,
-            )
-        }
+        // 与设置页的外观子页同一形态：不套外层卡片、由 UIAppearance 自己纵向滚动，
+        // 否则内容超出可视高度后下半部分无处可去。
+        UIAppearance(
+            themeBaseIndex = selectedThemeIndex,
+            onThemeSelected = onThemeSelected,
+        )
     }
 }
 

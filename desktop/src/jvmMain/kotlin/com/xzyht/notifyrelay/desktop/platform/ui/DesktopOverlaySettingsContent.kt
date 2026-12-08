@@ -50,40 +50,40 @@ fun DesktopOverlaySettingsContent() {
         SettingsNavRow(
             title = "通知与媒体卡",
             summary = "测试通知卡片与媒体卡收起、操作按钮、频谱",
-            route = Route.SettingsOverlayNotifications,
-            navigator = navigator,
+            onClick = { navigator.push(Route.SettingsOverlayNotifications) },
+            transitionRoute = Route.SettingsOverlayNotifications,
             rowPadding = 16.dp,
             dividerPadding = 8.dp,
         )
         SettingsNavRow(
             title = "DeepSeek 余额",
             summary = "凭据、轮询间隔与外观",
-            route = Route.SettingsOverlayBalance,
-            navigator = navigator,
+            onClick = { navigator.push(Route.SettingsOverlayBalance) },
+            transitionRoute = Route.SettingsOverlayBalance,
             rowPadding = 16.dp,
             dividerPadding = 8.dp,
         )
         SettingsNavRow(
             title = "设备电池",
             summary = "设备电量显示与离线处理",
-            route = Route.SettingsOverlayBattery,
-            navigator = navigator,
+            onClick = { navigator.push(Route.SettingsOverlayBattery) },
+            transitionRoute = Route.SettingsOverlayBattery,
             rowPadding = 16.dp,
             dividerPadding = 8.dp,
         )
         SettingsNavRow(
             title = "键盘监控",
             summary = "按键显示、快捷键映射与外观",
-            route = Route.SettingsOverlayKeyboard,
-            navigator = navigator,
+            onClick = { navigator.push(Route.SettingsOverlayKeyboard) },
+            transitionRoute = Route.SettingsOverlayKeyboard,
             rowPadding = 16.dp,
             dividerPadding = 8.dp,
         )
         SettingsNavRow(
             title = "时间元素",
             summary = "显示格式与外观",
-            route = Route.SettingsOverlayClock,
-            navigator = navigator,
+            onClick = { navigator.push(Route.SettingsOverlayClock) },
+            transitionRoute = Route.SettingsOverlayClock,
             rowPadding = 16.dp,
             dividerPadding = 8.dp,
             showDivider = false,

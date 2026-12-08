@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +18,10 @@ import com.xzyht.notifyrelay.base.util.GuidePermissionRequester
 import com.xzyht.notifyrelay.base.util.PermissionHelper
 import com.xzyht.notifyrelay.base.util.ThemeSettingsManager
 import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.port.ProvideAndroidUiPorts
 import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayTheme
+import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
+import com.xzyht.notifyrelay.shared.ui.navigation.rememberNavigator
 import com.xzyht.notifyrelay.ui.guide.GuideScreen
 import com.xzyht.notifyrelay.ui.pages.about.SetupSystemBars
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -100,35 +104,44 @@ class GuideActivity : ComponentActivity() {
 
             NotifyRelayTheme(darkTheme = isDarkTheme) {
                 SetupSystemBars(isDarkTheme)
-                // overlay 系弹窗与抽屉依赖 Scaffold 提供的 popup host：引导页的筛选器
-                // 选择抽屉需在 Scaffold 内承载，否则抽屉内容不渲染。
-                Scaffold(
-                    containerColor = MiuixTheme.colorScheme.background,
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                ) {
-                    GuideScreen(
-                        permissionRequester = permissionRequester,
-                        themeBaseIndex = themeBaseIndex,
-                        reauth = debugReauth,
-                        needConsent = debugNeedConsent,
-                        onThemeChanged = { newIndex ->
-                            ThemeSettingsManager.setThemeBaseIndex(appContext, newIndex)
-                            themeBaseIndex = newIndex
-                        },
-                        onContinue = {
-                            // 首次启动后标记为已启动
-                            Storage.putBoolean("isFirstLaunch", false, Storage.PrefsType.GENERAL)
-                            // 记录当前已声明的权限集合，作为「已同意」基线，供后续版本更新比对新增权限。
-                            Storage.putStringSet(
-                                "agreedManifestPermissions",
-                                declaredPermissions,
-                                Storage.PrefsType.GENERAL,
-                            )
+                // 引导页内的设置子页（外观、过滤等）读取与主界面同一批端口；
+                // 缺了这层包裹，UIAppearance 取 LocalThemePort 时直接抛「未提供」。
+                // 引导流程内的设置子页（屏幕镜像等）读 LocalNavigator 做返回；
+                // 引导页本身用 onBack 分步前进，这里的实例只承载子页的 pop，栈里始终只有根路由。
+                val guideNavigator = rememberNavigator()
+                CompositionLocalProvider(LocalNavigator provides guideNavigator) {
+                    ProvideAndroidUiPorts {
+                        // overlay 系弹窗与抽屉依赖 Scaffold 提供的 popup host：引导页的筛选器
+                        // 选择抽屉需在 Scaffold 内承载，否则抽屉内容不渲染。
+                        Scaffold(
+                            containerColor = MiuixTheme.colorScheme.background,
+                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        ) {
+                            GuideScreen(
+                                permissionRequester = permissionRequester,
+                                themeBaseIndex = themeBaseIndex,
+                                reauth = debugReauth,
+                                needConsent = debugNeedConsent,
+                                onThemeChanged = { newIndex ->
+                                    ThemeSettingsManager.setThemeBaseIndex(appContext, newIndex)
+                                    themeBaseIndex = newIndex
+                                },
+                                onContinue = {
+                                    // 首次启动后标记为已启动
+                                    Storage.putBoolean("isFirstLaunch", false, Storage.PrefsType.GENERAL)
+                                    // 记录当前已声明的权限集合，作为「已同意」基线，供后续版本更新比对新增权限。
+                                    Storage.putStringSet(
+                                        "agreedManifestPermissions",
+                                        declaredPermissions,
+                                        Storage.PrefsType.GENERAL,
+                                    )
 
-                            startActivity(Intent(this@GuideActivity, MainActivity::class.java))
-                            finish()
-                        },
-                    )
+                                    startActivity(Intent(this@GuideActivity, MainActivity::class.java))
+                                    finish()
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
