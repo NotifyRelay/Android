@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -87,6 +88,10 @@ fun MainScreen(
     val showBanner = mainPort.showAutoStartBanner().value
     val bannerMsg = mainPort.bannerMessage().value
     val deviceListState = rememberDeviceListScreenState()
+    // 配对码弹窗挂在页面层，需要的设备管理端口在此取一次；与设备列表内的同一端口同源
+    val devicePortsViewModel = devicePortsViewModel()
+    val pairingDeviceManager = remember(devicePortsViewModel) { devicePortsViewModel.adminPort() }
+    val pageCoroutineScope = rememberCoroutineScope()
     val navState = rememberMainNavState()
     val selectedTab by navState.selectedPageState
     // 切子页请求统一从「历史」大页落地：请求方只写宿主注入的 HistoryTabRequest，底部页签在此对齐
@@ -277,6 +282,26 @@ fun MainScreen(
                                     DeviceListScreen(
                                         deviceListState,
                                         content = portraitDeviceListContent,
+                                    )
+                                }
+                                // 配对码弹窗挂在页面 Scaffold 层而不是设备列表内：它依赖 Scaffold 的
+                                // popup host，挂在竖屏的 SidePanel 内会被那个 popup 的 220dp 边界裁掉，
+                                // 表现为弹窗被设备面板遮蔽、无法完成配对。
+                                // 已认证集合由设备列表按 deviceMap 变化自取，这里不需要回写。
+                                DeviceListPairingCodeDialog(
+                                    state = deviceListState,
+                                    deviceManager = pairingDeviceManager,
+                                    onAuthedUuidsChange = {},
+                                )
+                                // 删除确认弹窗同样留在页面层：它随竖屏设备面板收起会一起离开组合。
+                                deviceListState.pendingDeleteDevice?.let { pendingDelete ->
+                                    DeleteDeviceConfirmDialog(
+                                        show = deviceListState.showDeleteConfirm,
+                                        device = pendingDelete,
+                                        deviceManager = pairingDeviceManager,
+                                        coroutineScope = pageCoroutineScope,
+                                        onRemoveAuthedUuid = { deviceListState.removeAuthedUuid(it) },
+                                        onClose = { deviceListState.closeDeleteConfirm() },
                                     )
                                 }
                             }

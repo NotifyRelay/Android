@@ -88,6 +88,10 @@ internal fun SidePanel(
         exitTransition = exitTransition,
         enableWindowDim = true,
         enableBackHandler = true,
+        // 不进根宿主：根 popup 层恒在根 dialog 层之上，面板若占根 popup 就会盖住
+        // 设备列表页的配对码与删除确认弹窗，使它们弹不出来。留本页 Scaffold 的
+        // popup 槽后，根 dialog 层覆盖到面板之上。
+        renderInRootScaffold = false,
     ) {
         // 铺满全屏的内容层：接收面板外的点击并收起面板。
         Box(

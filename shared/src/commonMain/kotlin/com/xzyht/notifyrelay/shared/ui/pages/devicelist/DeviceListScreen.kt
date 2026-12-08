@@ -63,8 +63,6 @@ fun DeviceListScreen(
     val devices: List<DeviceInfo> = deviceMap.values.map { it.first }
     val deviceStates: Map<String, Boolean> = deviceMap.mapValues { it.value.second }
     var selectedDevice by remember { mutableStateOf(GlobalSelectedDeviceHolder.selectedDevice) }
-    var showDeleteHistoryDialog by remember { mutableStateOf(false) }
-    var pendingDeleteDevice by remember { mutableStateOf<DeviceInfo?>(null) }
     // 组合期读取（不进 remember）：实现方读平台可观察状态时，电量变化可驱动本页重组
     val localBatteryLevel = deviceListPort?.localBatteryLevel() ?: 0
     val allDevices: List<DeviceInfo?> = listOf<DeviceInfo?>(null) + devices
@@ -90,7 +88,9 @@ fun DeviceListScreen(
             .map { it.first }
             .filter { it.ip == ip && it.uuid != exceptUuid && authedDeviceUuids.contains(it.uuid) }
             .map { it.uuid }
-    LaunchedEffect(deviceMap, state.showRejectedDialog) {
+    // 配对码弹窗关闭代表一次配对流程结束，此时强制重取认证表：deviceMap 的刷新是异步的，
+    // 只靠它可能晚一拍，列表会短暂把刚配对的设备仍算作未认证。
+    LaunchedEffect(deviceMap, state.showRejectedDialog, state.showPairingCodeDialog) {
         val authMap = deviceManager.getAuthenticatedDevices()
         authedDeviceUuids = authMap.filter { (_, auth) -> auth.isAccepted }.keys.toSet()
         rejectedDeviceUuids = deviceManager.getRejectedDevices()
@@ -132,8 +132,8 @@ fun DeviceListScreen(
         }
     }
     val onRequestDelete: (DeviceInfo) -> Unit = { device ->
-        pendingDeleteDevice = device
-        showDeleteHistoryDialog = true
+        state.pendingDeleteDevice = device
+        state.showDeleteConfirm = true
     }
     content(
         DeviceListContentArgs(
@@ -151,11 +151,8 @@ fun DeviceListScreen(
             localBatteryLevel = localBatteryLevel,
         ),
     )
-    DeviceListPairingCodeDialog(
-        state = state,
-        deviceManager = deviceManager,
-        onAuthedUuidsChange = { authedDeviceUuids = it },
-    )
+    // 配对码弹窗由宿主在页面 Scaffold 层渲染：弹窗依赖 Scaffold 的 popup host，
+    // 挂在本页内会让竖屏下（本页位于 SidePanel 的 popup 内）弹窗被面板边界裁掉。
     RejectedDeviceRestoreDialog(
         state = state,
         deviceManager = deviceManager,
@@ -163,21 +160,14 @@ fun DeviceListScreen(
         findOtherUuidsWithSameIp = ::findOtherUuidsWithSameIp,
         onRejectedUuidsChange = { rejectedDeviceUuids = it },
     )
-    // 删除设备历史确认弹窗
-    if (showDeleteHistoryDialog && pendingDeleteDevice != null) {
-        DeleteDeviceConfirmDialog(
-            show = showDeleteHistoryDialog,
-            device = pendingDeleteDevice!!,
-            deviceManager = deviceManager,
-            coroutineScope = coroutineScope,
-            onRemoveAuthedUuid = { authedDeviceUuids = authedDeviceUuids - it },
-            onClose = {
-                selectedDevice = null
-                GlobalSelectedDeviceHolder.selectedDevice = null
-                showDeleteHistoryDialog = false
-                pendingDeleteDevice = null
-            },
-        )
+    // 删除确认弹窗由宿主在页面 Scaffold 层渲染：弹窗与配对码弹窗同属根 dialog 层，
+    // 挂在本页内会随竖屏设备面板收起一起离开组合。这里只登记待删设备与两个收尾动作。
+    state.removeAuthedUuid = { uuid -> authedDeviceUuids = authedDeviceUuids - uuid }
+    state.closeDeleteConfirm = {
+        selectedDevice = null
+        GlobalSelectedDeviceHolder.selectedDevice = null
+        state.showDeleteConfirm = false
+        state.pendingDeleteDevice = null
     }
 }
 
@@ -240,11 +230,21 @@ class DeviceListScreenState {
     var showRejectedDialog by mutableStateOf(false)
     var showPairingCodeDialog by mutableStateOf(false)
     var pairingCodeDialogMode by mutableStateOf(PairingMode.SERVER_MODE)
+    var showDeleteConfirm by mutableStateOf(false)
+
+    /** 等待确认删除的设备；null 表示没有待删项。 */
+    var pendingDeleteDevice by mutableStateOf<DeviceInfo?>(null)
+
+    /** 删除成功后从已认证集合移除该 uuid 的回调，由设备列表在组合期写入。 */
+    var removeAuthedUuid: (String) -> Unit = {}
+
+    /** 删除弹窗关闭时的收尾，由设备列表在组合期写入。 */
+    var closeDeleteConfirm: () -> Unit = {}
 
     /**
      * 检查是否有任何弹窗显示
      */
-    fun hasAnyDialogShowing(): Boolean = showRejectedDialog || showPairingCodeDialog
+    fun hasAnyDialogShowing(): Boolean = showRejectedDialog || showPairingCodeDialog || showDeleteConfirm
 
     /**
      * 关闭所有弹窗
@@ -252,7 +252,9 @@ class DeviceListScreenState {
     fun dismissAllDialogs() {
         showRejectedDialog = false
         showPairingCodeDialog = false
+        showDeleteConfirm = false
         pendingConnectDevice = null
+        pendingDeleteDevice = null
     }
 }
 
