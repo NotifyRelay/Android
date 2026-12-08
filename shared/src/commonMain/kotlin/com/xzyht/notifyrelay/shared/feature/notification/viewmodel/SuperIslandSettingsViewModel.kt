@@ -10,6 +10,7 @@ import com.xzyht.notifyrelay.domain.feature.notification.superisland.SpecInjecti
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.SuperIslandConfigPort
 import com.xzyht.notifyrelay.shared.feature.appslist.AppIconPort
 import com.xzyht.notifyrelay.shared.feature.appslist.LocalAppsPort
+import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.launchIconLoad
 import kotlinx.coroutines.launch
 
 /**
@@ -71,9 +72,5 @@ class SuperIslandSettingsViewModel(
     fun loadIcon(
         packageName: String,
         onResult: (ImageBitmap?) -> Unit,
-    ) {
-        viewModelScope.launch {
-            onResult(runCatching { iconPort.localIcon(packageName) }.getOrNull())
-        }
-    }
+    ) = launchIconLoad(packageName, { iconPort.localIcon(packageName) }, onResult)
 }

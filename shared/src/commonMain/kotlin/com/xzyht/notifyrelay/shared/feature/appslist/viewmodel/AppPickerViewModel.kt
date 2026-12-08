@@ -36,9 +36,5 @@ class AppPickerViewModel(
     fun loadIcon(
         packageName: String,
         onResult: (ImageBitmap?) -> Unit,
-    ) {
-        viewModelScope.launch {
-            onResult(runCatching { iconPort.localIcon(packageName) }.getOrNull())
-        }
-    }
+    ) = launchIconLoad(packageName, { iconPort.localIcon(packageName) }, onResult)
 }

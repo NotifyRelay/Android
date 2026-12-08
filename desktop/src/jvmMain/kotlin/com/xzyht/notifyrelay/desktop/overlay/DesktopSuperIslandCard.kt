@@ -9,8 +9,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import com.xzyht.notifyrelay.superislandui.island.model.core.parseParamV2
@@ -26,7 +24,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import java.awt.Rectangle
-import kotlin.math.roundToInt
 
 /** 展开态卡片宽度（与媒体卡同宽）。 */
 private val SUPER_ISLAND_CARD_WIDTH = 420.dp
@@ -68,21 +65,7 @@ internal fun SuperIslandCard(
         onDispose { regions?.remove(regionKey) }
     }
     val regionModifier =
-        if (interactiveEnabled && regions != null) {
-            Modifier.onGloballyPositioned { coords ->
-                val pos = coords.localToRoot(Offset.Zero)
-                val sz = coords.size
-                regions[regionKey] =
-                    Rectangle(
-                        pos.x.roundToInt(),
-                        pos.y.roundToInt(),
-                        sz.width,
-                        sz.height,
-                    )
-            }
-        } else {
-            Modifier
-        }
+        if (regions != null) Modifier.trackInteractiveRegion(regions, regionKey, interactiveEnabled) else Modifier
 
     // 摘要胶囊的入参解析只随内容变化重算：形变期间两态内容同时组合
     val bigIsland = remember(entry.paramV2Raw) { extractBigIsland(entry.paramV2Raw) }

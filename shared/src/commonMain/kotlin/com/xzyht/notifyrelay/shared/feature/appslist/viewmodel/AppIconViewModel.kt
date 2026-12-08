@@ -2,9 +2,7 @@ package com.xzyht.notifyrelay.shared.feature.appslist.viewmodel
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.xzyht.notifyrelay.shared.feature.appslist.AppIconPort
-import kotlinx.coroutines.launch
 
 /**
  * 应用图标承载（平台无关）。
@@ -28,10 +26,8 @@ class AppIconViewModel(
             onResult(it)
             return
         }
-        viewModelScope.launch {
-            val icon = runCatching { port.localIcon(packageName) }.getOrNull()
+        launchIconLoad(packageName, { port.localIcon(packageName) }, onResult) { icon ->
             cache[packageName] = icon
-            onResult(icon)
         }
     }
 
@@ -39,19 +35,11 @@ class AppIconViewModel(
     fun externalIcon(
         packageName: String,
         onResult: (ImageBitmap?) -> Unit,
-    ) {
-        viewModelScope.launch {
-            onResult(runCatching { port.externalIcon(packageName) }.getOrNull())
-        }
-    }
+    ) = launchIconRequest({ port.externalIcon(packageName) }, onResult)
 
     /** 取应用图标并在缺失时自动请求。 */
     fun iconWithAutoRequest(
         packageName: String,
         onResult: (ImageBitmap?) -> Unit,
-    ) {
-        viewModelScope.launch {
-            onResult(runCatching { port.iconWithAutoRequest(packageName) }.getOrNull())
-        }
-    }
+    ) = launchIconRequest({ port.iconWithAutoRequest(packageName) }, onResult)
 }

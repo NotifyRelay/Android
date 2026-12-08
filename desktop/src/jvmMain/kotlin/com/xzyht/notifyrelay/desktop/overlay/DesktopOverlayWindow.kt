@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntSize
@@ -48,7 +47,6 @@ import com.xzyht.notifyrelay.superislandui.ui.island.common.rememberSuperIslandI
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
 import java.awt.Rectangle
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 /** 叠加层内容宽度：媒体卡、超级岛卡与通知卡共用同一列宽。 */
@@ -388,22 +386,7 @@ private fun OverlayMediaItem(
             MediaCardExpansion.forget(cardKey)
         }
     }
-    val regionModifier =
-        if (interactiveEnabled) {
-            Modifier.onGloballyPositioned { coords ->
-                val pos = coords.localToRoot(Offset.Zero)
-                val sz = coords.size
-                regions[regionKey] =
-                    Rectangle(
-                        pos.x.roundToInt(),
-                        pos.y.roundToInt(),
-                        sz.width,
-                        sz.height,
-                    )
-            }
-        } else {
-            Modifier
-        }
+    val regionModifier = Modifier.trackInteractiveRegion(regions, regionKey, interactiveEnabled)
 
     // 背景由容器单层绘制并在两态颜色之间渐变，两态内容不再各自画表面
     SuperIslandExpandableCard(

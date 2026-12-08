@@ -3,32 +3,22 @@ package com.xzyht.notifyrelay.shared.ui.pages.superisland
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.AnchoredDraggableState
-import androidx.compose.foundation.gestures.DraggableAnchors
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.anchoredDraggable
-import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils
@@ -47,17 +36,17 @@ import com.xzyht.notifyrelay.base.util.time.TimestampFormatter
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
-import com.xzyht.notifyrelay.shared.ui.pages.history.DeleteButton
-import com.xzyht.notifyrelay.shared.ui.pages.history.DragValue
+import com.xzyht.notifyrelay.shared.ui.pages.history.SwipeToDeleteContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
-import kotlin.math.roundToInt
 
 /**
  * 超级岛历史列表块：按包名分组，分组与组内条目均可侧滑删除。
@@ -82,8 +71,6 @@ fun SuperIslandHistoryListBlock(
     onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)?,
     onCopyEntry: (SuperIslandHistoryEntry) -> Unit,
 ) {
-    val coroutineScope = rememberCoroutineScope()
-
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -97,76 +84,29 @@ fun SuperIslandHistoryListBlock(
             val group = pagingItems[index] ?: return@items
             val groupKey = group.packageName
             val entries = entriesOf(group)
-            val anchoredDraggableState =
-                remember(groupKey, entries.size) {
-                    AnchoredDraggableState(
-                        initialValue = DragValue.Center,
-                    )
-                }
-
-            val anchors =
-                remember(groupKey, deleteWidthPx) {
-                    DraggableAnchors {
-                        DragValue.Center at 0f
-                        DragValue.End at -deleteWidthPx
-                    }
-                }
-
-            LaunchedEffect(anchoredDraggableState, anchors) {
-                anchoredDraggableState.updateAnchors(anchors)
-            }
-
-            val offset by remember(anchoredDraggableState, deleteWidthPx) {
-                derivedStateOf {
-                    when {
-                        anchoredDraggableState.currentValue == DragValue.End -> -deleteWidthPx
-                        anchoredDraggableState.offset.isNaN() -> 0f
-                        else -> anchoredDraggableState.offset
-                    }
-                }
-            }
-
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .anchoredDraggable(
-                                state = anchoredDraggableState,
-                                orientation = Orientation.Horizontal,
-                            ).offset { IntOffset(offset.roundToInt(), 0) },
-                ) {
-                    SuperIslandHistoryGroupCard(
-                        group = group,
-                        entries = entries,
-                        appIconFor = appIconFor,
-                        includeImageDataOnCopy = includeImageDataOnCopy,
-                        isExpanded = expandedGroups.contains(groupKey),
-                        onToggleExpand = { onToggleGroup(groupKey) },
-                        loadEntryDetail = loadEntryDetail,
-                        deleteWidthPx = deleteWidthPx,
-                        deleteWidth = deleteWidth,
-                        onDeleteEntry = onDeleteEntry,
-                        onReplicaRequest = onReplicaRequest,
-                        onCopyEntry = onCopyEntry,
-                    )
-                }
-
-                if (anchoredDraggableState.currentValue == DragValue.End) {
-                    DeleteButton(
-                        modifier =
-                            Modifier
-                                .align(Alignment.CenterEnd)
-                                .width(deleteWidth)
-                                .fillMaxHeight(),
-                        onClick = {
-                            coroutineScope.launch {
-                                anchoredDraggableState.snapTo(DragValue.Center)
-                            }
-                            onDeleteGroup(groupKey)
-                        },
-                    )
-                }
+            SwipeToDeleteContainer(
+                itemKey = groupKey,
+                deleteWidthPx = deleteWidthPx,
+                deleteWidth = deleteWidth,
+                onDelete = { onDeleteGroup(groupKey) },
+                icon = MiuixIcons.Delete,
+                actionLabel = "删除",
+                actionColor = MiuixTheme.colorScheme.error,
+            ) {
+                SuperIslandHistoryGroupCard(
+                    group = group,
+                    entries = entries,
+                    appIconFor = appIconFor,
+                    includeImageDataOnCopy = includeImageDataOnCopy,
+                    isExpanded = expandedGroups.contains(groupKey),
+                    onToggleExpand = { onToggleGroup(groupKey) },
+                    loadEntryDetail = loadEntryDetail,
+                    deleteWidthPx = deleteWidthPx,
+                    deleteWidth = deleteWidth,
+                    onDeleteEntry = onDeleteEntry,
+                    onReplicaRequest = onReplicaRequest,
+                    onCopyEntry = onCopyEntry,
+                )
             }
         }
     }
@@ -190,7 +130,6 @@ private fun SuperIslandHistoryGroupCard(
 ) {
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
-    val coroutineScope = rememberCoroutineScope()
     val headerEntry = entries.firstOrNull()
     val groupTitle =
         headerEntry?.appName?.takeIf { it.isNotBlank() }
@@ -290,63 +229,16 @@ private fun SuperIslandHistoryGroupCard(
                         items = entries,
                         key = { entry -> entry.id },
                     ) { entry ->
-                        val entryAnchoredDraggableState =
-                            remember(entry.id) {
-                                AnchoredDraggableState(
-                                    initialValue = DragValue.Center,
-                                )
-                            }
-
-                        val entryAnchors =
-                            remember(entry.id, deleteWidthPx) {
-                                DraggableAnchors {
-                                    DragValue.Center at 0f
-                                    DragValue.End at -deleteWidthPx
-                                }
-                            }
-
-                        LaunchedEffect(entryAnchoredDraggableState, entryAnchors) {
-                            entryAnchoredDraggableState.updateAnchors(entryAnchors)
-                        }
-
-                        val entryOffset by remember(entryAnchoredDraggableState, deleteWidthPx) {
-                            derivedStateOf {
-                                when {
-                                    entryAnchoredDraggableState.currentValue == DragValue.End -> -deleteWidthPx
-                                    entryAnchoredDraggableState.offset.isNaN() -> 0f
-                                    else -> entryAnchoredDraggableState.offset
-                                }
-                            }
-                        }
-
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .anchoredDraggable(
-                                            state = entryAnchoredDraggableState,
-                                            orientation = Orientation.Horizontal,
-                                        ).offset { IntOffset(entryOffset.roundToInt(), 0) },
-                            ) {
-                                SuperIslandHistoryEntryCard(entry, entryUi)
-                            }
-
-                            if (entryAnchoredDraggableState.currentValue == DragValue.End) {
-                                DeleteButton(
-                                    modifier =
-                                        Modifier
-                                            .align(Alignment.CenterEnd)
-                                            .width(deleteWidth)
-                                            .fillMaxHeight(),
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            entryAnchoredDraggableState.snapTo(DragValue.Center)
-                                        }
-                                        onDeleteEntry(entry.id)
-                                    },
-                                )
-                            }
+                        SwipeToDeleteContainer(
+                            itemKey = entry.id,
+                            deleteWidthPx = deleteWidthPx,
+                            deleteWidth = deleteWidth,
+                            onDelete = { onDeleteEntry(entry.id) },
+                            icon = MiuixIcons.Delete,
+                            actionLabel = "删除",
+                            actionColor = colorScheme.error,
+                        ) {
+                            SuperIslandHistoryEntryCard(entry, entryUi)
                         }
                     }
                 }
