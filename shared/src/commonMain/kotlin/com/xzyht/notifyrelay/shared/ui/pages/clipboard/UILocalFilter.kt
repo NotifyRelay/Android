@@ -89,28 +89,28 @@ fun UILocalFilter(
 
                 CheckboxPreference(
                     title = "过滤本应用通知",
-                    checked = viewModel.filterSelf,
+                    checked = viewModel.filterSelf.value,
                     onCheckedChange = { viewModel.updateFilterSelf(it) },
                     checkboxLocation = CheckboxLocation.End,
                 )
 
                 CheckboxPreference(
                     title = "过滤持久化通知",
-                    checked = viewModel.filterOngoing,
+                    checked = viewModel.filterOngoing.value,
                     onCheckedChange = { viewModel.updateFilterOngoing(it) },
                     checkboxLocation = CheckboxLocation.End,
                 )
 
                 CheckboxPreference(
                     title = "过滤无标题或无内容",
-                    checked = viewModel.filterNoTitleOrText,
+                    checked = viewModel.filterNoTitleOrText.value,
                     onCheckedChange = { viewModel.updateFilterNoTitleOrText(it) },
                     checkboxLocation = CheckboxLocation.End,
                 )
 
                 CheckboxPreference(
                     title = "过滤优先级为无的通知",
-                    checked = viewModel.filterImportanceNone,
+                    checked = viewModel.filterImportanceNone.value,
                     onCheckedChange = { viewModel.updateFilterImportanceNone(it) },
                     checkboxLocation = CheckboxLocation.End,
                 )

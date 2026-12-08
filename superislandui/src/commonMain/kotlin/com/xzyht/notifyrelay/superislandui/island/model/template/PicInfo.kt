@@ -3,8 +3,8 @@ package com.xzyht.notifyrelay.superislandui.island.model.template
 import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
+import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
 import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
 import kotlinx.serialization.json.JsonObject
 
 // 图片信息模板：识别图形组件，显示应用图标或自定义图片
@@ -21,9 +21,9 @@ data class PicInfo(
 fun parsePicInfo(json: JsonObject): PicInfo =
     PicInfo(
         type = json.optIntOr("type", 1),
-        pic = json.optStringOr("pic", "").takeIf { it.isNotEmpty() },
-        picDark = json.optStringOr("picDark", "").takeIf { it.isNotEmpty() },
+        pic = json.optNonEmptyString("pic"),
+        picDark = json.optNonEmptyString("picDark"),
         actionInfo = json.optObjectOrNull("actionInfo")?.let { parseActionInfo(it) },
-        title = json.optStringOr("title", "").takeIf { it.isNotEmpty() },
-        colorTitle = json.optStringOr("colorTitle", "").takeIf { it.isNotEmpty() },
+        title = json.optNonEmptyString("title"),
+        colorTitle = json.optNonEmptyString("colorTitle"),
     )

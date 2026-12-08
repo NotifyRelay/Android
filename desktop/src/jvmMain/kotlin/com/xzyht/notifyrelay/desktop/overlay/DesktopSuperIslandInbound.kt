@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.desktop.overlay
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.ffi.SuperIslandInbound
 import com.xzyht.notifyrelay.data.database.history.SuperIslandHistoryStore
@@ -11,7 +12,6 @@ import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHist
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryPortRegistry
 import com.xzyht.notifyrelay.superislandui.island.model.core.parseParamV2
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
@@ -24,8 +24,6 @@ import kotlinx.serialization.json.jsonPrimitive
 internal object DesktopSuperIslandInbound {
     private const val TAG = "DesktopSuperIsland"
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** 处理一条超级岛报文。 */
     fun handle(
         deviceUuid: String,
@@ -34,7 +32,7 @@ internal object DesktopSuperIslandInbound {
         // 与 Android 一致：先取原包名并映射为本地包名（sourceKey 含包名）
         val rawPkg =
             runCatching {
-                (json.parseToJsonElement(payload) as? JsonObject)?.stringField("packageName")
+                (appJson.parseToJsonElement(payload) as? JsonObject)?.stringField("packageName")
             }.getOrNull().orEmpty()
         val installed = InstalledPackagesPortRegistry.current?.installedPackagesSync() ?: emptySet()
         val mappedPkg =
@@ -66,7 +64,7 @@ internal object DesktopSuperIslandInbound {
         // 据此写历史会留下缺包名的「未知应用」条目，等 FULL 重发后再入库。
         val partialState =
             runCatching {
-                (json.parseToJsonElement(payload) as? JsonObject)?.booleanField("partialState") ?: false
+                (appJson.parseToJsonElement(payload) as? JsonObject)?.booleanField("partialState") ?: false
             }.getOrDefault(false)
         if (partialState) {
             Logger.i(TAG, "状态不完整（缺身份字段），跳过写入历史: sourceKey=" + parsed.sourceKey)

@@ -28,11 +28,21 @@ kotlin {
     }
 
     sourceSets {
+        // JVM 与 Android 共享的中间源集：两侧的 JDK 实现完全相同（如 MessageDigest 摘要），
+        // 放在这里只需一份 actual，不必在各平台源集各写一遍。
+        val jvmAndAndroidMain by creating {
+            dependsOn(commonMain.get())
+        }
+        jvmMain.get().dependsOn(jvmAndAndroidMain)
+        androidMain.get().dependsOn(jvmAndAndroidMain)
+
         commonMain.dependencies {
 
             // BatteryIconConverter 返回 Compose Color（CMP 公共端坐标）；
             // SuperIslandImageUtils 的公开签名含 AnnotatedString，故须 api 传递
             api(libs.compose.multiplatform.ui)
+            // appJson 是 public 的 Json 实例，消费方直接使用该类型，故须 api 传递
+            api(libs.kotlinx.serialization.json)
         }
 
         androidMain.dependencies {

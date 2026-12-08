@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,9 +23,8 @@ import com.xzyht.notifyrelay.base.util.IntentUtils
 import com.xzyht.notifyrelay.base.util.PermissionHelper
 import com.xzyht.notifyrelay.base.util.ToastUtils
 import com.xzyht.notifyrelay.shared.ui.guide.GuidePermissionItem
-import com.xzyht.notifyrelay.shared.ui.guide.GuideSectionLabel
+import com.xzyht.notifyrelay.shared.ui.guide.GuidePermissionSection
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -51,83 +49,80 @@ internal fun GuideOptionalPermissionPage(
         onBack = onBack,
         onNext = onNext,
     ) {
-        GuideSectionLabel(
+        GuidePermissionSection(
             title = "建议开启",
             description = "用于优化设备发现、FTP、超级岛等增强功能",
-        )
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                GuidePermissionItem(
-                    title = "蓝牙连接权限",
-                    summary =
-                        if (permissionState.bluetoothConnect) {
-                            "已授权，可优化设备发现速度并显示真实设备名"
-                        } else {
-                            "用于优化设备发现速度，显示真实设备名"
-                        },
-                    granted = permissionState.bluetoothConnect,
-                    onClick = {
-                        permissionRequester.requestBluetoothConnect()
-                        showToast("开启后可优化设备发现速度，并以设备实际名称而非型号作为设备名")
+        ) {
+            GuidePermissionItem(
+                title = "蓝牙连接权限",
+                summary =
+                    if (permissionState.bluetoothConnect) {
+                        "已授权，可优化设备发现速度并显示真实设备名"
+                    } else {
+                        "用于优化设备发现速度，显示真实设备名"
                     },
-                )
-                GuidePermissionItem(
-                    title = "文件管理权限",
-                    summary =
-                        if (permissionState.manageExternalStorage) {
-                            "已授权，FTP 功能可正常管理设备文件"
-                        } else {
-                            "用于支持 FTP 功能，管理设备文件"
-                        },
-                    granted = permissionState.manageExternalStorage,
-                    onClick = {
-                        showToast("跳转文件管理权限设置")
-                        PermissionHelper.requestManageExternalStoragePermission(context)
+                granted = permissionState.bluetoothConnect,
+                onClick = {
+                    permissionRequester.requestBluetoothConnect()
+                    showToast("开启后可优化设备发现速度，并以设备实际名称而非型号作为设备名")
+                },
+            )
+            GuidePermissionItem(
+                title = "文件管理权限",
+                summary =
+                    if (permissionState.manageExternalStorage) {
+                        "已授权，FTP 功能可正常管理设备文件"
+                    } else {
+                        "用于支持 FTP 功能，管理设备文件"
                     },
-                )
-                GuidePermissionItem(
-                    title = "后台无限制权限",
-                    summary =
-                        if (permissionState.backgroundUnlimited) {
-                            "已设置，应用可在后台保持运行"
-                        } else {
-                            "用于确保应用在后台正常运行，防止被系统杀死"
-                        },
-                    granted = permissionState.backgroundUnlimited,
-                    grantedText = "已设置",
-                    pendingText = "去设置",
-                    onClick = {
-                        showToast("跳转到电池优化设置，请将应用设为无限制")
-                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                        intent.data = "package:${context.packageName}".toUri()
-                        IntentUtils.startActivity(context, intent, true)
+                granted = permissionState.manageExternalStorage,
+                onClick = {
+                    showToast("跳转文件管理权限设置")
+                    PermissionHelper.requestManageExternalStoragePermission(context)
+                },
+            )
+            GuidePermissionItem(
+                title = "后台无限制权限",
+                summary =
+                    if (permissionState.backgroundUnlimited) {
+                        "已设置，应用可在后台保持运行"
+                    } else {
+                        "用于确保应用在后台正常运行，防止被系统杀死"
                     },
-                )
-                GuidePermissionItem(
-                    title = "悬浮窗权限",
-                    summary =
-                        if (permissionState.overlay) {
-                            "已授权，可显示超级岛/悬浮岛复刻"
-                        } else {
-                            "用于支持超级岛/悬浮岛复刻，提升通知交互体验"
-                        },
-                    granted = permissionState.overlay,
-                    onClick = {
-                        showToast("跳转悬浮窗权限设置")
-                        try {
-                            (context as? Activity)?.let { act ->
-                                PermissionHelper.requestOverlayPermission(act)
-                            } ?: run {
-                                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-                                intent.data = "package:${context.packageName}".toUri()
-                                IntentUtils.startActivity(context, intent, true)
-                            }
-                        } catch (_: Exception) {
-                            showToast("无法跳转悬浮窗设置，请手动在系统设置中允许悬浮窗权限")
+                granted = permissionState.backgroundUnlimited,
+                grantedText = "已设置",
+                pendingText = "去设置",
+                onClick = {
+                    showToast("跳转到电池优化设置，请将应用设为无限制")
+                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                    intent.data = "package:${context.packageName}".toUri()
+                    IntentUtils.startActivity(context, intent, true)
+                },
+            )
+            GuidePermissionItem(
+                title = "悬浮窗权限",
+                summary =
+                    if (permissionState.overlay) {
+                        "已授权，可显示超级岛/悬浮岛复刻"
+                    } else {
+                        "用于支持超级岛/悬浮岛复刻，提升通知交互体验"
+                    },
+                granted = permissionState.overlay,
+                onClick = {
+                    showToast("跳转悬浮窗权限设置")
+                    try {
+                        (context as? Activity)?.let { act ->
+                            PermissionHelper.requestOverlayPermission(act)
+                        } ?: run {
+                            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                            intent.data = "package:${context.packageName}".toUri()
+                            IntentUtils.startActivity(context, intent, true)
                         }
-                    },
-                )
-            }
+                    } catch (_: Exception) {
+                        showToast("无法跳转悬浮窗设置，请手动在系统设置中允许悬浮窗权限")
+                    }
+                },
+            )
         }
 
         if (Build.VERSION.SDK_INT >= 35) {

@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.desktop.device
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.base.util.time.TimerClock
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.desktop.DataLayerDesktop
@@ -10,7 +11,6 @@ import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot
 import com.xzyht.notifyrelay.domain.feature.media.lyric.SongRecognizer
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
@@ -26,8 +26,6 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal object DesktopMediaRemoteHandler {
     private const val TAG = "DesktopMedia"
-
-    private val json = Json { ignoreUnknownKeys = true }
 
     /**
      * 各设备的单曲识别器：对端未带歌曲身份时用同一套公共识别兜底。
@@ -128,7 +126,7 @@ internal object DesktopMediaRemoteHandler {
         deviceUuid: String? = null,
     ) {
         val root =
-            runCatching { json.parseToJsonElement(payload) as? JsonObject }
+            runCatching { appJson.parseToJsonElement(payload) as? JsonObject }
                 .getOrNull()
                 ?: return
         val actionType = root.stringField("playbackActionType") ?: root.stringField("action") ?: return

@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.data.filter
 
 import com.xzyht.notifyrelay.base.config.FilterConfigDefaults
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.data.database.entity.BlackListEntryEntity
 import com.xzyht.notifyrelay.data.database.entity.PackageGroupEntity
@@ -13,7 +14,6 @@ import com.xzyht.notifyrelay.domain.feature.notification.filter.NativeFilterPort
 import com.xzyht.notifyrelay.domain.feature.notification.filter.RemoteFilterPort
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -47,8 +47,6 @@ class RemoteFilterRepository(
         const val MODE_BLACK = "black"
         const val MODE_WHITE = "white"
     }
-
-    private val json = Json { ignoreUnknownKeys = true }
 
     /**
      * 保存串行化互斥锁：多个 UI 回调并发触发保存时排队执行，
@@ -279,7 +277,7 @@ class RemoteFilterRepository(
                 put("enablePeerMode", enablePeerMode)
                 put("installedPackages", JsonArray(installedPackages.map { JsonPrimitive(it) }))
             }
-        return json.encodeToString(JsonObject.serializer(), root)
+        return appJson.encodeToString(JsonObject.serializer(), root)
     }
 
     /** 条目序列化：`包名` 或 `包名|关键词`。 */

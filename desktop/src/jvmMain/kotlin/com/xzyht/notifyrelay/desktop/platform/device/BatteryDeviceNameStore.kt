@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.desktop.platform.device
 
 import com.xzyht.notifyrelay.base.log.Logger
-import kotlinx.serialization.json.Json
+import com.xzyht.notifyrelay.base.util.json.appJson
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -15,8 +15,6 @@ import kotlinx.serialization.json.buildJsonObject
 internal object BatteryDeviceNameStore {
     private const val TAG = "BatteryDeviceName"
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** 编码为 JSON 对象字符串。 */
     fun encode(overrides: Map<String, String>): String =
         buildJsonObject {
@@ -27,7 +25,7 @@ internal object BatteryDeviceNameStore {
     fun decode(text: String): Map<String, String> {
         if (text.isBlank()) return emptyMap()
         return runCatching {
-            val root = json.parseToJsonElement(text) as? JsonObject ?: return emptyMap()
+            val root = appJson.parseToJsonElement(text) as? JsonObject ?: return emptyMap()
             root
                 .mapNotNull { (deviceId, element) ->
                     val name = (element as? JsonPrimitive)?.content ?: return@mapNotNull null

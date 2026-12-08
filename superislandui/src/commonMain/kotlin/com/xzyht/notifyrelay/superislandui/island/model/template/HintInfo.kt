@@ -5,8 +5,8 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.TimerInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseTimerInfo
 import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
+import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
 import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
 import kotlinx.serialization.json.JsonObject
 
 // 提示信息模板：按钮组件2和3，包含文本和按钮
@@ -34,20 +34,20 @@ data class HintInfo(
 fun parseHintInfo(json: JsonObject): HintInfo =
     HintInfo(
         type = json.optIntOr("type", 1),
-        title = json.optStringOr("title", "").takeIf { it.isNotEmpty() },
+        title = json.optNonEmptyString("title"),
         timerInfo = json.optObjectOrNull("timerInfo")?.let { parseTimerInfo(it) },
-        subTitle = json.optStringOr("subTitle", "").takeIf { it.isNotEmpty() },
-        content = json.optStringOr("content", "").takeIf { it.isNotEmpty() },
-        subContent = json.optStringOr("subContent", "").takeIf { it.isNotEmpty() },
-        picContent = json.optStringOr("picContent", "").takeIf { it.isNotEmpty() },
-        colorTitle = json.optStringOr("colorTitle", "").takeIf { it.isNotEmpty() },
-        colorTitleDark = json.optStringOr("colorTitleDark", "").takeIf { it.isNotEmpty() },
-        colorSubTitle = json.optStringOr("colorSubTitle", "").takeIf { it.isNotEmpty() },
-        colorSubTitleDark = json.optStringOr("colorSubTitleDark", "").takeIf { it.isNotEmpty() },
-        colorContent = json.optStringOr("colorContent", "").takeIf { it.isNotEmpty() },
-        colorContentDark = json.optStringOr("colorContentDark", "").takeIf { it.isNotEmpty() },
-        colorSubContent = json.optStringOr("colorSubContent", "").takeIf { it.isNotEmpty() },
-        colorSubContentDark = json.optStringOr("colorSubContentDark", "").takeIf { it.isNotEmpty() },
-        colorContentBg = json.optStringOr("colorContentBg", "").takeIf { it.isNotEmpty() },
+        subTitle = json.optNonEmptyString("subTitle"),
+        content = json.optNonEmptyString("content"),
+        subContent = json.optNonEmptyString("subContent"),
+        picContent = json.optNonEmptyString("picContent"),
+        colorTitle = json.optNonEmptyString("colorTitle"),
+        colorTitleDark = json.optNonEmptyString("colorTitleDark"),
+        colorSubTitle = json.optNonEmptyString("colorSubTitle"),
+        colorSubTitleDark = json.optNonEmptyString("colorSubTitleDark"),
+        colorContent = json.optNonEmptyString("colorContent"),
+        colorContentDark = json.optNonEmptyString("colorContentDark"),
+        colorSubContent = json.optNonEmptyString("colorSubContent"),
+        colorSubContentDark = json.optNonEmptyString("colorSubContentDark"),
+        colorContentBg = json.optNonEmptyString("colorContentBg"),
         actionInfo = json.optObjectOrNull("actionInfo")?.let { parseActionInfo(it) },
     )

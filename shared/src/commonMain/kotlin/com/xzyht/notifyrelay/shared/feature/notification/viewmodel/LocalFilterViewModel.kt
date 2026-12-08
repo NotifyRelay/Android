@@ -17,17 +17,13 @@ import kotlinx.coroutines.launch
 class LocalFilterViewModel(
     private val port: LocalFilterPort,
 ) : ViewModel() {
-    var filterSelf by mutableStateOf(port.filterSelf)
-        private set
+    val filterSelf = PortBackedState(read = { port.filterSelf }, write = { port.filterSelf = it })
 
-    var filterOngoing by mutableStateOf(port.filterOngoing)
-        private set
+    val filterOngoing = PortBackedState(read = { port.filterOngoing }, write = { port.filterOngoing = it })
 
-    var filterNoTitleOrText by mutableStateOf(port.filterNoTitleOrText)
-        private set
+    val filterNoTitleOrText = PortBackedState(read = { port.filterNoTitleOrText }, write = { port.filterNoTitleOrText = it })
 
-    var filterImportanceNone by mutableStateOf(port.filterImportanceNone)
-        private set
+    val filterImportanceNone = PortBackedState(read = { port.filterImportanceNone }, write = { port.filterImportanceNone = it })
 
     var allEntries by mutableStateOf<List<FilterEntry>>(emptyList())
         private set
@@ -45,25 +41,13 @@ class LocalFilterViewModel(
         }
     }
 
-    fun updateFilterSelf(value: Boolean) {
-        filterSelf = value
-        port.filterSelf = value
-    }
+    fun updateFilterSelf(value: Boolean) = filterSelf.update(value)
 
-    fun updateFilterOngoing(value: Boolean) {
-        filterOngoing = value
-        port.filterOngoing = value
-    }
+    fun updateFilterOngoing(value: Boolean) = filterOngoing.update(value)
 
-    fun updateFilterNoTitleOrText(value: Boolean) {
-        filterNoTitleOrText = value
-        port.filterNoTitleOrText = value
-    }
+    fun updateFilterNoTitleOrText(value: Boolean) = filterNoTitleOrText.update(value)
 
-    fun updateFilterImportanceNone(value: Boolean) {
-        filterImportanceNone = value
-        port.filterImportanceNone = value
-    }
+    fun updateFilterImportanceNone(value: Boolean) = filterImportanceNone.update(value)
 
     fun setEntryEnabled(
         entry: FilterEntry,

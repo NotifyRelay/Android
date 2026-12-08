@@ -54,7 +54,35 @@ data class ScrcpyDeviceCapabilities(
     val supportsAudio: Boolean,
     val supportsCamera: Boolean,
     val model: String,
-)
+) {
+    companion object {
+        /** 音频转发的最低 Android API。 */
+        private const val AUDIO_MIN_SDK = 30
+
+        /** 摄像头镜像的最低 Android API。 */
+        private const val CAMERA_MIN_SDK = 31
+
+        /**
+         * 按设备型号与 Android API 推导能力。
+         *
+         * 两端都要从型号与 sdk 组装同一个值，阈值判断只在这里定义一次，
+         * 避免 Android 与桌面端各写一份且阈值不一致。
+         *
+         * @param model 设备型号。
+         * @param sdkInt 设备的 Android API 级别。
+         * @returns 按 API 级别推导出的能力。
+         */
+        fun of(
+            model: String,
+            sdkInt: Int,
+        ): ScrcpyDeviceCapabilities =
+            ScrcpyDeviceCapabilities(
+                supportsAudio = sdkInt >= AUDIO_MIN_SDK,
+                supportsCamera = sdkInt >= CAMERA_MIN_SDK,
+                model = model,
+            )
+    }
+}
 
 /**
  * 投屏会话与 ADB 控制端口。

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -270,6 +271,28 @@ fun GuidePageFooter(
                 )
             }
         }
+    }
+}
+
+/**
+ * 权限清单小节：分节标题加一张承载若干权限项的卡片。
+ *
+ * 可选权限页与必要权限页都是这个外壳，只有小节文案与条目内容不同；
+ * 卡片宽度与条目容器属于外壳自身的排版契约，由本组件持有。
+ *
+ * @param title 小节标题。
+ * @param description 小节说明。
+ * @param content 权限项，通常是一组 [GuidePermissionItem]。
+ */
+@Composable
+fun GuidePermissionSection(
+    title: String,
+    description: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    GuideSectionLabel(title = title, description = description)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(content = content)
     }
 }
 

@@ -34,6 +34,31 @@ fun JsonObject.optStringOrNull(key: String): String? =
 fun JsonObject.optNonEmptyString(key: String): String? = optStringOr(key, "").takeIf { it.isNotEmpty() }
 
 /**
+ * 取非空白字符串字段；缺失、全空白或 JSON null 都返回 null。
+ *
+ * 与 [optNonEmptyString] 的区别只在空白串：这里把「几个空格」也视为缺省，
+ * 用于展示文案类字段——空白文案比缺失更难排查。
+ *
+ * @param key 字段名。
+ * @returns 非空白值或 null。
+ */
+fun JsonObject.optNonBlankString(key: String): String? = optStringOr(key, "").takeIf { it.isNotBlank() }
+
+/**
+ * 取整数字段；缺失或为哨兵值时返回 null。
+ *
+ * 报文里「未设置」用 -1 表达，调用方只关心有没有值。
+ *
+ * @param key 字段名。
+ * @param sentinel 表示缺省的取值，默认 -1。
+ * @returns 整数值或 null。
+ */
+fun JsonObject.optIntOrNull(
+    key: String,
+    sentinel: Int = -1,
+): Int? = optIntOr(key, sentinel).takeIf { it != sentinel }
+
+/**
  * 按顺序取第一个非空白字符串字段。
  *
  * @param keys 候选键，越靠前优先级越高。

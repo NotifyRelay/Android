@@ -5,7 +5,8 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.parseProgressI
 import com.xzyht.notifyrelay.superislandui.island.model.firstNonBlankString
 import com.xzyht.notifyrelay.superislandui.island.model.optArrayOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
+import com.xzyht.notifyrelay.superislandui.island.model.optIntOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.optNonBlankString
 import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
 import com.xzyht.notifyrelay.superislandui.island.parse.BigIslandArea
@@ -63,22 +64,22 @@ fun parseParamIsland(
             ?: json.optObjectOrNull("smallIsland")?.let { parseSmallIslandArea(it) }
     val bigJson = json.optObjectOrNull("bigIslandArea") ?: json.optObjectOrNull("bigIsland")
     val big = parseBigIslandArea(bigJson, picFunction, aodPic)
-    val highlightColor = json.optStringOr("highlightColor", "").takeIf { it.isNotBlank() }
+    val highlightColor = json.optNonBlankString("highlightColor")
     return ParamIsland(
         smallIslandArea = small,
         bigIslandArea = big,
         highlightColor = highlightColor,
-        islandProperty = json.optIntOr("islandProperty", -1).takeIf { it != -1 },
-        islandTimeout = json.optIntOr("islandTimeout", -1).takeIf { it != -1 },
+        islandProperty = json.optIntOrNull("islandProperty"),
+        islandTimeout = json.optIntOrNull("islandTimeout"),
         dismissIsland = json.optBooleanOr("dismissIsland", false),
         islandOrder = json.optBooleanOr("islandOrder", false),
         shareData =
             json.optObjectOrNull("shareData")?.let { share ->
                 ShareData(
-                    pic = share.optStringOr("pic", "").takeIf { it.isNotBlank() },
-                    title = share.optStringOr("title", "").takeIf { it.isNotBlank() },
-                    content = share.optStringOr("content", "").takeIf { it.isNotBlank() },
-                    shareContent = share.optStringOr("shareContent", "").takeIf { it.isNotBlank() },
+                    pic = share.optNonBlankString("pic"),
+                    title = share.optNonBlankString("title"),
+                    content = share.optNonBlankString("content"),
+                    shareContent = share.optNonBlankString("shareContent"),
                 )
             },
     )

@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.core.device.appsync
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.device.ProtocolSender
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
@@ -12,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,7 +31,6 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  */
 object IconSyncManagerCore {
     private const val TAG = "IconSyncManager"
-    private val json = Json { ignoreUnknownKeys = true }
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** 检查并（必要时）请求单个图标。 */
@@ -129,7 +128,7 @@ object IconSyncManagerCore {
         sourceDevice: DeviceInfo,
     ) {
         try {
-            val root = json.parseToJsonElement(requestData).jsonObject
+            val root = appJson.parseToJsonElement(requestData).jsonObject
             val type = root["type"]?.jsonPrimitive?.content
             if (type != "ICON_REQUEST" && type != "DATA_ICON_REQUEST") return
 
@@ -156,7 +155,7 @@ object IconSyncManagerCore {
                 }
 
                 val raw =
-                    json.encodeToString(
+                    appJson.encodeToString(
                         JsonObject.serializer(),
                         buildJsonObject {
                             put("type", "ICON_RESPONSE")
@@ -170,7 +169,7 @@ object IconSyncManagerCore {
             } else if (single.isNotEmpty()) {
                 val base64 = localIconBase64(single)
                 val raw =
-                    json.encodeToString(
+                    appJson.encodeToString(
                         JsonObject.serializer(),
                         buildJsonObject {
                             put("type", "ICON_RESPONSE")

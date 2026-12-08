@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.core.device.appsync
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.device.ProtocolSender
 import com.xzyht.notifyrelay.domain.feature.appslist.AppLabelPortRegistry
@@ -14,7 +15,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -38,7 +38,6 @@ object AppListSyncManagerCore {
     private const val DEFAULT_PORT = 23333
     private const val SCOPE_USER = "user"
 
-    private val json = Json { ignoreUnknownKeys = true }
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** 按设备 uuid 跟踪的在途同步任务；设备被移除时按 uuid 取消。 */
@@ -99,7 +98,7 @@ object AppListSyncManagerCore {
                 }
 
             val raw =
-                json.encodeToString(
+                appJson.encodeToString(
                     JsonObject.serializer(),
                     buildJsonObject {
                         put("type", "APP_LIST_RESPONSE")
@@ -190,7 +189,7 @@ object AppListSyncManagerCore {
         field: String,
     ): String? =
         try {
-            json
+            appJson
                 .parseToJsonElement(raw)
                 .jsonObject[field]
                 ?.jsonPrimitive

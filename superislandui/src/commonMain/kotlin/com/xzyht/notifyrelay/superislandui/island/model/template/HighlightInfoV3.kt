@@ -3,8 +3,8 @@ package com.xzyht.notifyrelay.superislandui.island.model.template
 import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
+import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
 import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
 import kotlinx.serialization.json.JsonObject
 
 // 按钮组件5：highlightInfoV3（OS3 新增模板 17 / 18 / 19）
@@ -28,17 +28,17 @@ data class HighlightInfoV3(
 // 解析按钮组件5（highlightInfoV3）
 fun parseHighlightInfoV3(json: JsonObject): HighlightInfoV3 =
     HighlightInfoV3(
-        primaryText = json.optStringOr("primaryText", "").takeIf { it.isNotEmpty() },
-        secondaryText = json.optStringOr("secondaryText", "").takeIf { it.isNotEmpty() },
+        primaryText = json.optNonEmptyString("primaryText"),
+        secondaryText = json.optNonEmptyString("secondaryText"),
         showSecondaryLine = json.optBooleanOr("showSecondaryLine", false),
-        highLightText = json.optStringOr("highLightText", "").takeIf { it.isNotEmpty() },
-        primaryColor = json.optStringOr("primaryColor", "").takeIf { it.isNotEmpty() },
-        secondaryColor = json.optStringOr("secondaryColor", "").takeIf { it.isNotEmpty() },
-        highLightTextColor = json.optStringOr("highLightTextColor", "").takeIf { it.isNotEmpty() },
-        highLightbgColor = json.optStringOr("highLightbgColor", "").takeIf { it.isNotEmpty() },
-        primaryColorDark = json.optStringOr("primaryColorDark", "").takeIf { it.isNotEmpty() },
-        secondaryColorDark = json.optStringOr("secondaryColorDark", "").takeIf { it.isNotEmpty() },
-        highLightTextColorDark = json.optStringOr("highLightTextColorDark", "").takeIf { it.isNotEmpty() },
-        highLightbgColorDark = json.optStringOr("highLightbgColorDark", "").takeIf { it.isNotEmpty() },
+        highLightText = json.optNonEmptyString("highLightText"),
+        primaryColor = json.optNonEmptyString("primaryColor"),
+        secondaryColor = json.optNonEmptyString("secondaryColor"),
+        highLightTextColor = json.optNonEmptyString("highLightTextColor"),
+        highLightbgColor = json.optNonEmptyString("highLightbgColor"),
+        primaryColorDark = json.optNonEmptyString("primaryColorDark"),
+        secondaryColorDark = json.optNonEmptyString("secondaryColorDark"),
+        highLightTextColorDark = json.optNonEmptyString("highLightTextColorDark"),
+        highLightbgColorDark = json.optNonEmptyString("highLightbgColorDark"),
         actionInfo = json.optObjectOrNull("actionInfo")?.let { parseActionInfo(it) },
     )

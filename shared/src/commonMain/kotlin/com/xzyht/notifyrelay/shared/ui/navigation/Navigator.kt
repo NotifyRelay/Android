@@ -4,17 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.xzyht.notifyrelay.base.util.json.appJson
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 
-/** 返回栈的持久化编码，与 miuix-nav 的 NavBackStack Saver 口径一致（kotlinx.serialization JSON）。 */
-private val navigatorJson = Json { ignoreUnknownKeys = true }
-
-/** `Route` 是工程内唯一的 `NavKey` 实现。 */
+/** `Route` 是工程内唯一的 `NavKey` 实现；编解码配置取共享的 [appJson]，与 miuix-nav 的 NavBackStack Saver 口径一致。 */
 private val routeListSerializer = ListSerializer(Route.serializer())
 
 /** 根路由：恢复出空返回栈时回落到它，[Navigator] 的初始栈也取它。 */
@@ -83,9 +80,9 @@ class Navigator(
          */
         val Saver: Saver<Navigator, String> =
             Saver(
-                save = { navigator -> navigatorJson.encodeToString(routeListSerializer, navigator.backStack.filterIsInstance<Route>()) },
+                save = { navigator -> appJson.encodeToString(routeListSerializer, navigator.backStack.filterIsInstance<Route>()) },
                 restore = { encoded ->
-                    val savedList = navigatorJson.decodeFromString(routeListSerializer, encoded)
+                    val savedList = appJson.decodeFromString(routeListSerializer, encoded)
                     if (savedList.isEmpty()) {
                         Navigator(RootRoute)
                     } else {

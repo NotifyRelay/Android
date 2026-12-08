@@ -48,12 +48,12 @@ fun UIRemoteFilter(
     viewModel: RemoteFilterViewModel = remoteFilterViewModel(),
     iconViewModel: AppIconViewModel = appIconViewModel(),
 ) {
-    val filterMode = viewModel.filterMode
-    val enableDedup = viewModel.enableDedup
-    val enablePackageGroupMapping = viewModel.enablePackageGroupMapping
+    val filterMode = viewModel.filterMode.value
+    val enableDedup = viewModel.enableDedup.value
+    val enablePackageGroupMapping = viewModel.enablePackageGroupMapping.value
     val allGroups = viewModel.allGroups
     val allGroupEnabled = viewModel.allGroupEnabled
-    val enableLockScreenOnly = viewModel.enableLockScreenOnly
+    val enableLockScreenOnly = viewModel.enableLockScreenOnly.value
     val filterItems = viewModel.filterItems
     val enabledKeys = viewModel.enabledKeys
 

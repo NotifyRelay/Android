@@ -4,9 +4,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,8 +16,7 @@ import com.xzyht.notifyrelay.base.util.IntentUtils
 import com.xzyht.notifyrelay.base.util.PermissionHelper
 import com.xzyht.notifyrelay.base.util.ToastUtils
 import com.xzyht.notifyrelay.shared.ui.guide.GuidePermissionItem
-import com.xzyht.notifyrelay.shared.ui.guide.GuideSectionLabel
-import top.yukonga.miuix.kmp.basic.Card
+import com.xzyht.notifyrelay.shared.ui.guide.GuidePermissionSection
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -124,59 +121,56 @@ internal fun GuideRequiredPermissionPage(
         hint = if (permissionState.requiredGranted) null else "完成必要权限授权后，按钮会自动变为可点击状态",
         hintColor = colorScheme.error,
     ) {
-        GuideSectionLabel(
+        GuidePermissionSection(
             title = "必要权限",
             description = "缺少任一项都会影响通知读取、应用识别或后台服务运行",
-        )
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column {
+        ) {
+            GuidePermissionItem(
+                title = "通知访问权限",
+                summary =
+                    if (permissionState.notificationListener) {
+                        "已允许读取通知内容，用于跨设备转发"
+                    } else {
+                        "用于读取通知内容，实现核心转发功能"
+                    },
+                granted = permissionState.notificationListener,
+                onClick = ::openNotificationListenerSettings,
+            )
+            GuidePermissionItem(
+                title = "应用列表权限",
+                summary =
+                    if (permissionState.queryApps) {
+                        "已允许查询本机已安装应用，可辅助通知跳转"
+                    } else {
+                        "用于发现本机已安装应用，辅助通知跳转"
+                    },
+                granted = permissionState.queryApps,
+                onClick = ::requestQueryAppsPermission,
+            )
+            GuidePermissionItem(
+                title = "通知发送权限",
+                summary =
+                    if (permissionState.postNotifications) {
+                        "已允许发送本地通知"
+                    } else {
+                        "用于发送本地通知，部分功能需要开启"
+                    },
+                granted = permissionState.postNotifications,
+                onClick = ::requestPostNotificationPermission,
+            )
+            if (Build.VERSION.SDK_INT >= 37) {
+                val localNetworkGranted = permissionState.localNetworkGranted
                 GuidePermissionItem(
-                    title = "通知访问权限",
+                    title = "本地网络权限",
                     summary =
-                        if (permissionState.notificationListener) {
-                            "已允许读取通知内容，用于跨设备转发"
+                        if (localNetworkGranted) {
+                            "已允许访问本地网络，可用于局域网设备发现"
                         } else {
-                            "用于读取通知内容，实现核心转发功能"
+                            "Android 17 必需：用于局域网设备互发现，未授予会被系统屏蔽"
                         },
-                    granted = permissionState.notificationListener,
-                    onClick = ::openNotificationListenerSettings,
+                    granted = localNetworkGranted,
+                    onClick = ::requestLocalNetworkPermission,
                 )
-                GuidePermissionItem(
-                    title = "应用列表权限",
-                    summary =
-                        if (permissionState.queryApps) {
-                            "已允许查询本机已安装应用，可辅助通知跳转"
-                        } else {
-                            "用于发现本机已安装应用，辅助通知跳转"
-                        },
-                    granted = permissionState.queryApps,
-                    onClick = ::requestQueryAppsPermission,
-                )
-                GuidePermissionItem(
-                    title = "通知发送权限",
-                    summary =
-                        if (permissionState.postNotifications) {
-                            "已允许发送本地通知"
-                        } else {
-                            "用于发送本地通知，部分功能需要开启"
-                        },
-                    granted = permissionState.postNotifications,
-                    onClick = ::requestPostNotificationPermission,
-                )
-                if (Build.VERSION.SDK_INT >= 37) {
-                    val localNetworkGranted = permissionState.localNetworkGranted
-                    GuidePermissionItem(
-                        title = "本地网络权限",
-                        summary =
-                            if (localNetworkGranted) {
-                                "已允许访问本地网络，可用于局域网设备发现"
-                            } else {
-                                "Android 17 必需：用于局域网设备互发现，未授予会被系统屏蔽"
-                            },
-                        granted = localNetworkGranted,
-                        onClick = ::requestLocalNetworkPermission,
-                    )
-                }
             }
         }
 

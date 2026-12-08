@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.superislandui.island.model.core
 
 import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
+import com.xzyht.notifyrelay.superislandui.island.model.optNonBlankString
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -24,8 +24,8 @@ data class BgInfo(
  */
 fun parseBgInfo(json: JsonObject): BgInfo? {
     val type = json.optIntOr("type", 1)
-    val picBg = json.optStringOr("picBg", "").takeIf { it.isNotBlank() }
-    val colorBg = json.optStringOr("colorBg", "").takeIf { it.isNotBlank() }
+    val picBg = json.optNonBlankString("picBg")
+    val colorBg = json.optNonBlankString("colorBg")
     if (picBg == null && colorBg == null) return null
     return BgInfo(type = type, picBg = picBg, colorBg = colorBg)
 }

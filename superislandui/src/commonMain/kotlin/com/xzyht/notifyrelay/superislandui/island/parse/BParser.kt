@@ -5,6 +5,7 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.TimerInfo
 import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
 import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
 import com.xzyht.notifyrelay.superislandui.island.model.optLongOr
+import com.xzyht.notifyrelay.superislandui.island.model.optNonBlankString
 import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
 import kotlinx.serialization.json.JsonObject
@@ -85,9 +86,9 @@ fun parseBComponent(
     }
 
     bigIsland?.optObjectOrNull("textInfo")?.let { ti ->
-        val title = ti.optStringOr("title", "").takeIf { it.isNotBlank() } ?: return BEmpty
-        val frontTitle = ti.optStringOr("frontTitle", "").takeIf { it.isNotBlank() }
-        val content = ti.optStringOr("content", "").takeIf { it.isNotBlank() }
+        val title = ti.optNonBlankString("title") ?: return BEmpty
+        val frontTitle = ti.optNonBlankString("frontTitle")
+        val content = ti.optNonBlankString("content")
         val narrowFont = ti.optBooleanOr("narrowFont", false)
         val showHighlightColor = ti.optBooleanOr("showHighlightColor", false)
         return BTextInfo(
@@ -100,8 +101,8 @@ fun parseBComponent(
     }
 
     bigIsland?.optObjectOrNull("fixedWidthDigitInfo")?.let { fi ->
-        val digit = fi.optStringOr("digit", "").takeIf { it.isNotBlank() } ?: return@let
-        val content = fi.optStringOr("content", "").takeIf { it.isNotBlank() }
+        val digit = fi.optNonBlankString("digit") ?: return@let
+        val content = fi.optNonBlankString("content")
         val showHighlightColor = fi.optBooleanOr("showHighlightColor", false)
         return BFixedWidthDigitInfo(
             digit = digit,
@@ -133,12 +134,12 @@ fun parseBComponent(
             }
 
         // 若无 timerInfo 或不合法，则回退到 digit
-        val digit = si.optStringOr("digit", "").takeIf { it.isNotBlank() }
+        val digit = si.optNonBlankString("digit")
 
         // 二选一：timer 或 digit 至少一个存在
         if (timer == null && digit == null) return@let
 
-        val content = si.optStringOr("content", "").takeIf { it.isNotBlank() }
+        val content = si.optNonBlankString("content")
         val showHighlightColor = si.optBooleanOr("showHighlightColor", false)
         return BSameWidthDigitInfo(
             digit = digit,
@@ -161,8 +162,8 @@ fun parseBComponent(
         val pInfo = root.optObjectOrNull("progressInfo") ?: return@let
         val progress = pInfo.optIntOr("progress", -1)
         if (progress !in 0..100) return@let
-        val colorReach = pInfo.optStringOr("colorReach", "").takeIf { it.isNotBlank() }
-        val colorUnReach = pInfo.optStringOr("colorUnReach", "").takeIf { it.isNotBlank() }
+        val colorReach = pInfo.optNonBlankString("colorReach")
+        val colorUnReach = pInfo.optNonBlankString("colorUnReach")
         val isCCW = pInfo.optBooleanOr("isCCW", false)
 
         // picInfo (optional but if present must be type=1 & pic required)
@@ -170,7 +171,7 @@ fun parseBComponent(
         val picRaw =
             picObj?.let { po ->
                 val typeOk = po.optIntOr("type", 0) == 1
-                val key = po.optStringOr("pic", "").takeIf { it.isNotBlank() }
+                val key = po.optNonBlankString("pic")
                 if (typeOk) key else null
             }
         val picKey: String? = resolvePicKey(picRaw, picFunction, aodPic)
@@ -192,7 +193,7 @@ fun parseBComponent(
     bigIsland?.optObjectOrNull("picInfo")?.let { pi ->
         val type = pi.optIntOr("type", -1)
         if (type != 1 && type != 4) return@let
-        val picRaw = pi.optStringOr("pic", "").takeIf { it.isNotBlank() } ?: return@let
+        val picRaw = pi.optNonBlankString("pic") ?: return@let
         // 图标选择优先级：
         // 1. pic 字段（如果是 miui.focus.pic_ 前缀）
         // 2. picFunction（来自 highlightInfo.picFunction）

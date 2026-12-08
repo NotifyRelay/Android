@@ -112,11 +112,7 @@ class AndroidScrcpySessionPort(
             withContext(Dispatchers.IO) {
                 runCatching { fetchConnectedDeviceInfo(endpoint.host, endpoint.port) }.getOrNull()
             } ?: return null
-        return ScrcpyDeviceCapabilities(
-            supportsAudio = info.sdkInt !in 0..<30,
-            supportsCamera = info.sdkInt !in 0..<31,
-            model = info.model,
-        )
+        return ScrcpyDeviceCapabilities.of(model = info.model, sdkInt = info.sdkInt)
     }
 
     override fun startSession(settings: ScrcpySettings): Boolean {

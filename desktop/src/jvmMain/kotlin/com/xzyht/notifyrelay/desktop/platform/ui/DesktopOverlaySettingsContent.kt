@@ -18,12 +18,10 @@ import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.desktop.platform.notification.DesktopNotificationTestEntry
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
+import com.xzyht.notifyrelay.shared.ui.navigation.SettingsNavRow
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
 /**
@@ -49,49 +47,46 @@ fun DesktopOverlaySettingsContent() {
 
         HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
 
-        ArrowPreference(
+        SettingsNavRow(
             title = "通知与媒体卡",
             summary = "测试通知卡片与媒体卡收起、操作按钮、频谱",
-            onClick = { navigator.push(Route.SettingsOverlayNotifications) },
-            modifier =
-                Modifier
-                    .navTransitionSource(Route.SettingsOverlayNotifications, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsOverlayNotifications,
+            navigator = navigator,
+            rowPadding = 16.dp,
+            dividerPadding = 8.dp,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
-        ArrowPreference(
+        SettingsNavRow(
             title = "DeepSeek 余额",
             summary = "凭据、轮询间隔与外观",
-            onClick = { navigator.push(Route.SettingsOverlayBalance) },
-            modifier =
-                Modifier
-                    .navTransitionSource(Route.SettingsOverlayBalance, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsOverlayBalance,
+            navigator = navigator,
+            rowPadding = 16.dp,
+            dividerPadding = 8.dp,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
-        ArrowPreference(
+        SettingsNavRow(
             title = "设备电池",
             summary = "设备电量显示与离线处理",
-            onClick = { navigator.push(Route.SettingsOverlayBattery) },
-            modifier =
-                Modifier
-                    .navTransitionSource(Route.SettingsOverlayBattery, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsOverlayBattery,
+            navigator = navigator,
+            rowPadding = 16.dp,
+            dividerPadding = 8.dp,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
-        ArrowPreference(
+        SettingsNavRow(
             title = "键盘监控",
             summary = "按键显示、快捷键映射与外观",
-            onClick = { navigator.push(Route.SettingsOverlayKeyboard) },
-            modifier =
-                Modifier
-                    .navTransitionSource(Route.SettingsOverlayKeyboard, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsOverlayKeyboard,
+            navigator = navigator,
+            rowPadding = 16.dp,
+            dividerPadding = 8.dp,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
-        ArrowPreference(
+        SettingsNavRow(
             title = "时间元素",
             summary = "显示格式与外观",
-            onClick = { navigator.push(Route.SettingsOverlayClock) },
-            modifier =
-                Modifier
-                    .navTransitionSource(Route.SettingsOverlayClock, containerColor = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsOverlayClock,
+            navigator = navigator,
+            rowPadding = 16.dp,
+            dividerPadding = 8.dp,
+            showDivider = false,
         )
     }
 }

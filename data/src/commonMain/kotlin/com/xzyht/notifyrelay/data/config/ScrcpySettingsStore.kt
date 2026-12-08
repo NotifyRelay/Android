@@ -1,8 +1,8 @@
 package com.xzyht.notifyrelay.data.config
 
+import com.xzyht.notifyrelay.base.util.json.appConfigJson
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
-import kotlinx.serialization.json.Json
 
 /**
  * scrcpy 配置读写。
@@ -18,12 +18,7 @@ object ScrcpySettingsStore {
 
     private const val DEVICE_KEY_PREFIX = "settings_"
 
-    private val json =
-        Json {
-            ignoreUnknownKeys = true
-            encodeDefaults = true
-            explicitNulls = false
-        }
+    private val json = appConfigJson
 
     /** 按设备配置的存储键。 */
     fun deviceKey(deviceUuid: String): String = DEVICE_KEY_PREFIX + deviceUuid

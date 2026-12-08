@@ -1,6 +1,6 @@
 package com.xzyht.notifyrelay.desktop.overlay.scene
 
-import kotlinx.serialization.json.Json
+import com.xzyht.notifyrelay.base.util.json.appConfigJson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -23,12 +23,7 @@ internal const val SCENE_PIPE_NAME = "NotifyRelayGamebarScene"
 internal const val SCENE_HEARTBEAT_TIMEOUT_MS = 6_000L
 
 /** 报文编解码；本模块未启用序列化编译器插件，故直接操作 JSON 树。 */
-internal val sceneJson =
-    Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-        explicitNulls = false
-    }
+internal val sceneJson = appConfigJson
 
 /**
  * 命令管道上的一条报文。

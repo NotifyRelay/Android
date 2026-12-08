@@ -1,9 +1,9 @@
 package com.xzyht.notifyrelay.desktop.overlay.feature
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.overlay.api.BalanceHistoryItem
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -24,14 +24,12 @@ internal object DesktopBalanceHistoryStore {
 
     private const val KEY = "desktop_overlay_balance_history"
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** 读取历史；无记录或内容非法时返回空列表。 */
     fun load(): List<BalanceHistoryItem> {
         val text = runCatching { Storage.getString(KEY, "") }.getOrDefault("")
         if (text.isBlank()) return emptyList()
         return runCatching {
-            val root = json.parseToJsonElement(text) as? JsonArray ?: return emptyList()
+            val root = appJson.parseToJsonElement(text) as? JsonArray ?: return emptyList()
             root.mapNotNull { element ->
                 val obj = element as? JsonObject ?: return@mapNotNull null
                 BalanceHistoryItem(

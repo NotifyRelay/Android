@@ -2,7 +2,7 @@ package com.xzyht.notifyrelay.superislandui.island.model.template
 
 import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
 import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
+import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
 import kotlinx.serialization.json.JsonObject
 
 // 数据类定义模板组件，使用分支结构避免重复定义
@@ -39,28 +39,28 @@ data class BaseInfo(
 fun parseBaseInfo(json: JsonObject): BaseInfo =
     BaseInfo(
         type = json.optIntOr("type", 1),
-        title = json.optStringOr("title").takeIf { it.isNotEmpty() },
-        subTitle = json.optStringOr("subTitle").takeIf { it.isNotEmpty() },
-        extraTitle = json.optStringOr("extraTitle").takeIf { it.isNotEmpty() },
-        specialTitle = json.optStringOr("specialTitle").takeIf { it.isNotEmpty() },
-        content = json.optStringOr("content").takeIf { it.isNotEmpty() },
-        subContent = json.optStringOr("subContent").takeIf { it.isNotEmpty() },
-        picFunction = json.optStringOr("picFunction").takeIf { it.isNotEmpty() },
-        picFunctionDark = json.optStringOr("picFunctionDark").takeIf { it.isNotEmpty() },
-        colorTitle = json.optStringOr("colorTitle").takeIf { it.isNotEmpty() },
-        colorTitleDark = json.optStringOr("colorTitleDark").takeIf { it.isNotEmpty() },
-        colorSubTitle = json.optStringOr("colorSubTitle").takeIf { it.isNotEmpty() },
-        colorSubTitleDark = json.optStringOr("colorSubTitleDark").takeIf { it.isNotEmpty() },
-        colorExtraTitle = json.optStringOr("colorExtraTitle").takeIf { it.isNotEmpty() },
-        colorExtraTitleDark = json.optStringOr("colorExtraTitleDark").takeIf { it.isNotEmpty() },
-        colorSpecialTitle = json.optStringOr("colorSpecialTitle").takeIf { it.isNotEmpty() },
-        colorSpecialTitleDark = json.optStringOr("colorSpecialTitleDark").takeIf { it.isNotEmpty() },
-        colorSpecialBg = json.optStringOr("colorSpecialBg").takeIf { it.isNotEmpty() },
-        colorSpecialBgDark = json.optStringOr("colorSpecialBgDark").takeIf { it.isNotEmpty() },
-        colorContent = json.optStringOr("colorContent").takeIf { it.isNotEmpty() },
-        colorContentDark = json.optStringOr("colorContentDark").takeIf { it.isNotEmpty() },
-        colorSubContent = json.optStringOr("colorSubContent").takeIf { it.isNotEmpty() },
-        colorSubContentDark = json.optStringOr("colorSubContentDark").takeIf { it.isNotEmpty() },
+        title = json.optNonEmptyString("title"),
+        subTitle = json.optNonEmptyString("subTitle"),
+        extraTitle = json.optNonEmptyString("extraTitle"),
+        specialTitle = json.optNonEmptyString("specialTitle"),
+        content = json.optNonEmptyString("content"),
+        subContent = json.optNonEmptyString("subContent"),
+        picFunction = json.optNonEmptyString("picFunction"),
+        picFunctionDark = json.optNonEmptyString("picFunctionDark"),
+        colorTitle = json.optNonEmptyString("colorTitle"),
+        colorTitleDark = json.optNonEmptyString("colorTitleDark"),
+        colorSubTitle = json.optNonEmptyString("colorSubTitle"),
+        colorSubTitleDark = json.optNonEmptyString("colorSubTitleDark"),
+        colorExtraTitle = json.optNonEmptyString("colorExtraTitle"),
+        colorExtraTitleDark = json.optNonEmptyString("colorExtraTitleDark"),
+        colorSpecialTitle = json.optNonEmptyString("colorSpecialTitle"),
+        colorSpecialTitleDark = json.optNonEmptyString("colorSpecialTitleDark"),
+        colorSpecialBg = json.optNonEmptyString("colorSpecialBg"),
+        colorSpecialBgDark = json.optNonEmptyString("colorSpecialBgDark"),
+        colorContent = json.optNonEmptyString("colorContent"),
+        colorContentDark = json.optNonEmptyString("colorContentDark"),
+        colorSubContent = json.optNonEmptyString("colorSubContent"),
+        colorSubContentDark = json.optNonEmptyString("colorSubContentDark"),
         showDivider = json.optBooleanOr("showDivider", false),
         showContentDivider = json.optBooleanOr("showContentDivider", false),
     )

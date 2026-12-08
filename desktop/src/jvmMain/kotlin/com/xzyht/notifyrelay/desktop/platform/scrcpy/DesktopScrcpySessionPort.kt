@@ -133,11 +133,7 @@ internal object DesktopScrcpySessionPort : ScrcpySessionPort {
                     .trim()
                     .toIntOrNull()
             if (model.isEmpty() || sdk == null) return@withContext null
-            ScrcpyDeviceCapabilities(
-                supportsAudio = sdk >= 30,
-                supportsCamera = sdk >= 31,
-                model = model,
-            )
+            ScrcpyDeviceCapabilities.of(model = model, sdkInt = sdk)
         }
     }
 

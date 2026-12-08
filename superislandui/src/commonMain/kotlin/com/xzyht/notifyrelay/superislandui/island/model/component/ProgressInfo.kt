@@ -2,7 +2,7 @@ package com.xzyht.notifyrelay.superislandui.island.model.component
 
 import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
 import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
+import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
 import kotlinx.serialization.json.JsonObject
 
 // 进度信息：定义进度条的样式和状�?
@@ -25,13 +25,13 @@ data class ProgressInfo(
 fun parseProgressInfo(json: JsonObject): ProgressInfo =
     ProgressInfo(
         progress = json.optIntOr("progress", 0),
-        colorProgress = json.optStringOr("colorProgress", "").takeIf { it.isNotEmpty() },
-        colorProgressEnd = json.optStringOr("colorProgressEnd", "").takeIf { it.isNotEmpty() },
-        picForward = json.optStringOr("picForward", "").takeIf { it.isNotEmpty() },
-        picMiddle = json.optStringOr("picMiddle", "").takeIf { it.isNotEmpty() },
-        picMiddleUnselected = json.optStringOr("picMiddleUnselected", "").takeIf { it.isNotEmpty() },
-        picEnd = json.optStringOr("picEnd", "").takeIf { it.isNotEmpty() },
-        picEndUnselected = json.optStringOr("picEndUnselected", "").takeIf { it.isNotEmpty() },
+        colorProgress = json.optNonEmptyString("colorProgress"),
+        colorProgressEnd = json.optNonEmptyString("colorProgressEnd"),
+        picForward = json.optNonEmptyString("picForward"),
+        picMiddle = json.optNonEmptyString("picMiddle"),
+        picMiddleUnselected = json.optNonEmptyString("picMiddleUnselected"),
+        picEnd = json.optNonEmptyString("picEnd"),
+        picEndUnselected = json.optNonEmptyString("picEndUnselected"),
         isCCW = json.optBooleanOr("isCCW", false),
         isAutoProgress = json.optBooleanOr("isAutoProgress", false),
     )

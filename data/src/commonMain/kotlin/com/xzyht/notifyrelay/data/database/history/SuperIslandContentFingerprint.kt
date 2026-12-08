@@ -1,8 +1,8 @@
 package com.xzyht.notifyrelay.data.database.history
 
 import com.xzyht.notifyrelay.base.SuperIslandVolatileFields
+import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.base.util.text.sha256
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -19,8 +19,6 @@ import kotlinx.serialization.json.JsonPrimitive
  * 归一化只影响指纹，不影响入库的参数原文：历史详情展示的仍是最后一次上报的真实参数。
  */
 object SuperIslandContentFingerprint {
-    private val json = Json { ignoreUnknownKeys = true }
-
     /**
      * 计算事件身份。
      *
@@ -64,9 +62,9 @@ object SuperIslandContentFingerprint {
      */
     fun normalize(paramV2Raw: String?): String {
         if (paramV2Raw.isNullOrBlank()) return ""
-        val element = runCatching { json.parseToJsonElement(paramV2Raw) }.getOrNull() ?: return paramV2Raw
+        val element = runCatching { appJson.parseToJsonElement(paramV2Raw) }.getOrNull() ?: return paramV2Raw
         val normalized = replaceVolatile(element, emptyList(), SuperIslandVolatileFields.PATHS)
-        return runCatching { json.encodeToString(JsonElement.serializer(), normalized) }.getOrDefault(paramV2Raw)
+        return runCatching { appJson.encodeToString(JsonElement.serializer(), normalized) }.getOrDefault(paramV2Raw)
     }
 
     /**

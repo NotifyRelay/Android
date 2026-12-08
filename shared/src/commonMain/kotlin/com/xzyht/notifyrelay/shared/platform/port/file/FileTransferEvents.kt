@@ -1,6 +1,6 @@
 package com.xzyht.notifyrelay.shared.platform.port.file
 
-import kotlinx.serialization.json.Json
+import com.xzyht.notifyrelay.base.util.json.appJson
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -14,8 +14,6 @@ import kotlinx.serialization.json.longOrNull
  * 收发两侧与落库的历史行共用同一套取值，任何一侧改动都会让「完成后回写剪贴板」失效。
  */
 object FileTransferEvents {
-    private val json = Json { ignoreUnknownKeys = true }
-
     /**
      * 解析一条 core 事件；缺 `xid` 或不是 JSON 时返回 null。
      *
@@ -172,7 +170,7 @@ object FileTransferEvents {
         )
 
     /** 事件 JSON 的对象形态；不是 JSON 对象时返回 null。 */
-    private fun objectOf(data: String): JsonObject? = runCatching { json.parseToJsonElement(data) as? JsonObject }.getOrNull()
+    private fun objectOf(data: String): JsonObject? = runCatching { appJson.parseToJsonElement(data) as? JsonObject }.getOrNull()
 }
 
 private fun String?.norEmpty(fallback: String): String = if (this.isNullOrEmpty()) fallback else this

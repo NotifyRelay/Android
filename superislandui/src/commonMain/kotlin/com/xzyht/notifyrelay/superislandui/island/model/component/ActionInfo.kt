@@ -1,9 +1,9 @@
 package com.xzyht.notifyrelay.superislandui.island.model.component
 
 import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
+import com.xzyht.notifyrelay.superislandui.island.model.optIntOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
 import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
 import kotlinx.serialization.json.JsonObject
 
 // 操作信息：定义按钮或操作的行为和样式
@@ -28,20 +28,20 @@ data class ActionInfo(
 // 解析操作信息组件（按钮等）
 fun parseActionInfo(json: JsonObject): ActionInfo =
     ActionInfo(
-        action = json.optStringOr("action", "").takeIf { it.isNotEmpty() },
-        actionIcon = json.optStringOr("actionIcon", "").takeIf { it.isNotEmpty() },
-        actionIconDark = json.optStringOr("actionIconDark", "").takeIf { it.isNotEmpty() },
-        actionTitle = json.optStringOr("actionTitle", "").takeIf { it.isNotEmpty() },
-        actionTitleColor = json.optStringOr("actionTitleColor", "").takeIf { it.isNotEmpty() },
-        actionTitleColorDark = json.optStringOr("actionTitleColorDark", "").takeIf { it.isNotEmpty() },
-        actionBgColor = json.optStringOr("actionBgColor", "").takeIf { it.isNotEmpty() },
-        actionBgColorDark = json.optStringOr("actionBgColorDark", "").takeIf { it.isNotEmpty() },
-        actionBgPressColor = json.optStringOr("actionBgPressColor", "").takeIf { it.isNotEmpty() },
-        actionBgPressColorDark = json.optStringOr("actionBgPressColorDark", "").takeIf { it.isNotEmpty() },
-        actionIntentType = json.optIntOr("actionIntentType", -1).takeIf { it != -1 },
-        actionIntent = json.optStringOr("actionIntent", "").takeIf { it.isNotEmpty() },
+        action = json.optNonEmptyString("action"),
+        actionIcon = json.optNonEmptyString("actionIcon"),
+        actionIconDark = json.optNonEmptyString("actionIconDark"),
+        actionTitle = json.optNonEmptyString("actionTitle"),
+        actionTitleColor = json.optNonEmptyString("actionTitleColor"),
+        actionTitleColorDark = json.optNonEmptyString("actionTitleColorDark"),
+        actionBgColor = json.optNonEmptyString("actionBgColor"),
+        actionBgColorDark = json.optNonEmptyString("actionBgColorDark"),
+        actionBgPressColor = json.optNonEmptyString("actionBgPressColor"),
+        actionBgPressColorDark = json.optNonEmptyString("actionBgPressColorDark"),
+        actionIntentType = json.optIntOrNull("actionIntentType"),
+        actionIntent = json.optNonEmptyString("actionIntent"),
         clickWithCollapse = json.optBooleanOr("clickWithCollapse", false),
-        type = json.optIntOr("type", -1).takeIf { it != -1 },
+        type = json.optIntOrNull("type"),
         progressInfo = json.optObjectOrNull("progressInfo")?.let { parseProgressInfo(it) },
     )
 

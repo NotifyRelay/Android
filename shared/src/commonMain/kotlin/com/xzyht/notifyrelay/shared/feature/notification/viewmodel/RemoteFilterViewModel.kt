@@ -16,17 +16,42 @@ class RemoteFilterViewModel(
     private val port: RemoteFilterPort,
     private val appsPort: LocalAppsPort,
 ) : ViewModel() {
-    var filterMode by mutableStateOf(port.filterMode)
-        private set
+    // 远端过滤写端口后必须落盘，四个开关共用同一套 afterWrite
+    private val persistAfterWrite: (Any?) -> Unit = { viewModelScope.launch { port.save() } }
 
-    var enableDedup by mutableStateOf(port.enableDedup)
-        private set
+    val filterMode =
+        PortBackedState(
+            read = { port.filterMode },
+            write = { port.filterMode = it },
+            afterWrite = {
+                persistAfterWrite(it)
+                viewModelScope.launch {
+                    filterItems = port.activeFilterList()
+                    refreshEnabledKeys()
+                }
+            },
+        )
 
-    var enablePackageGroupMapping by mutableStateOf(port.enablePackageGroupMapping)
-        private set
+    val enableDedup =
+        PortBackedState(
+            read = { port.enableDedup },
+            write = { port.enableDedup = it },
+            afterWrite = persistAfterWrite,
+        )
 
-    var enableLockScreenOnly by mutableStateOf(port.enableLockScreenOnly)
-        private set
+    val enablePackageGroupMapping =
+        PortBackedState(
+            read = { port.enablePackageGroupMapping },
+            write = { port.enablePackageGroupMapping = it },
+            afterWrite = persistAfterWrite,
+        )
+
+    val enableLockScreenOnly =
+        PortBackedState(
+            read = { port.enableLockScreenOnly },
+            write = { port.enableLockScreenOnly = it },
+            afterWrite = persistAfterWrite,
+        )
 
     var allGroups by mutableStateOf<List<List<String>>>(emptyList())
         private set
@@ -68,10 +93,10 @@ class RemoteFilterViewModel(
 
     /** 从端口同步全部状态。 */
     fun syncFromConfig() {
-        filterMode = port.filterMode
-        enableDedup = port.enableDedup
-        enablePackageGroupMapping = port.enablePackageGroupMapping
-        enableLockScreenOnly = port.enableLockScreenOnly
+        filterMode.refresh(port.filterMode)
+        enableDedup.refresh(port.enableDedup)
+        enablePackageGroupMapping.refresh(port.enablePackageGroupMapping)
+        enableLockScreenOnly.refresh(port.enableLockScreenOnly)
         allGroups = port.defaultPackageGroups + port.customPackageGroups
         allGroupEnabled = port.defaultGroupEnabled + port.customGroupEnabled
         filterItems = port.activeFilterList()
@@ -86,33 +111,13 @@ class RemoteFilterViewModel(
                 .toSet()
     }
 
-    fun updateFilterMode(value: String) {
-        filterMode = value
-        port.filterMode = value
-        viewModelScope.launch {
-            port.save()
-            filterItems = port.activeFilterList()
-            refreshEnabledKeys()
-        }
-    }
+    fun updateFilterMode(value: String) = filterMode.update(value)
 
-    fun updateEnableDedup(value: Boolean) {
-        enableDedup = value
-        port.enableDedup = value
-        viewModelScope.launch { port.save() }
-    }
+    fun updateEnableDedup(value: Boolean) = enableDedup.update(value)
 
-    fun updateEnableLockScreenOnly(value: Boolean) {
-        enableLockScreenOnly = value
-        port.enableLockScreenOnly = value
-        viewModelScope.launch { port.save() }
-    }
+    fun updateEnableLockScreenOnly(value: Boolean) = enableLockScreenOnly.update(value)
 
-    fun updateEnablePackageGroupMapping(value: Boolean) {
-        enablePackageGroupMapping = value
-        port.enablePackageGroupMapping = value
-        viewModelScope.launch { port.save() }
-    }
+    fun updateEnablePackageGroupMapping(value: Boolean) = enablePackageGroupMapping.update(value)
 
     fun updateGroupEnabled(newEnabled: List<Boolean>) {
         allGroupEnabled = newEnabled

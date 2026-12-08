@@ -1,12 +1,12 @@
 package com.xzyht.notifyrelay.core.device.service.state
 
+import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceSnapshot
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceTypePolicy
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyPreferenceKeys
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** 在线设备的持久化记录（供 scrcpy 等外部能力读取）。 */
 @Serializable
@@ -48,7 +48,7 @@ open class OnlineDevicesCache : OnlineDevicesCachePort {
                         deviceType = snapshot.deviceType,
                     )
                 }
-            val json = json.encodeToString(onlineDevices)
+            val json = appJson.encodeToString(onlineDevices)
 
             // 只有当内容实际变化时才执行存储与平台副作用
             if (json == lastCacheJson) return
@@ -82,6 +82,5 @@ open class OnlineDevicesCache : OnlineDevicesCachePort {
     fun mirrorTargets(): List<OnlineDeviceRecord> = lastOnlineDevices.filter { !DeviceTypePolicy.isPc(it.deviceType) }
 
     private companion object {
-        val json = Json { ignoreUnknownKeys = true }
     }
 }

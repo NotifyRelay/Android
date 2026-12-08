@@ -18,11 +18,9 @@ import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.layout.ScrollableTopAppBarPage
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
+import com.xzyht.notifyrelay.shared.ui.navigation.SettingsNavRow
 import com.xzyht.notifyrelay.shared.ui.pages.clipboard.UILocalFilter
 import com.xzyht.notifyrelay.shared.ui.pages.clipboard.UIRemoteFilter
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -55,88 +53,60 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
                 .verticalScroll(rememberScrollState())
                 .padding(top = 12.dp),
     ) {
-        ArrowPreference(
+        SettingsNavRow(
             title = "远程过滤",
             summary = "远程通知过滤与黑白名单",
-            onClick = { navigator.push(Route.SettingsRemoteFilter) },
-            modifier =
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .navTransitionSource(Route.SettingsRemoteFilter, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsRemoteFilter,
+            navigator = navigator,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-        ArrowPreference(
+        SettingsNavRow(
             title = "本地过滤",
             summary = "本机通知过滤设置",
-            onClick = { navigator.push(Route.SettingsLocalFilter) },
-            modifier =
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .navTransitionSource(Route.SettingsLocalFilter, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsLocalFilter,
+            navigator = navigator,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-        ArrowPreference(
+        SettingsNavRow(
             title = "超级岛",
             summary = "超级岛读取、显示与镜像过滤",
-            onClick = { navigator.push(Route.SettingsSuperIsland) },
-            modifier =
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .navTransitionSource(Route.SettingsSuperIsland, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsSuperIsland,
+            navigator = navigator,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-        ArrowPreference(
+        SettingsNavRow(
             title = "屏幕镜像",
             summary = "Scrcpy 屏幕镜像设置",
-            onClick = { navigator.push(Route.SettingsScrcpy) },
-            modifier =
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .navTransitionSource(Route.SettingsScrcpy, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsScrcpy,
+            navigator = navigator,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-        ArrowPreference(
+        SettingsNavRow(
             title = "外观",
             summary = "外观模式设置",
-            onClick = { navigator.push(Route.SettingsAppearance) },
-            modifier =
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .navTransitionSource(Route.SettingsAppearance, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsAppearance,
+            navigator = navigator,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         // 叠加层为桌面端专有能力：Android 端不显示该入口
         if (showOverlayEntry) {
-            ArrowPreference(
+            SettingsNavRow(
                 title = "叠加层",
                 summary = "媒体卡、超级岛与通知卡片的显示设置",
-                onClick = { navigator.push(Route.SettingsOverlay) },
-                modifier =
-                    Modifier
-                        .padding(horizontal = 16.dp)
-                        .navTransitionSource(Route.SettingsOverlay, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
+                route = Route.SettingsOverlay,
+                navigator = navigator,
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
         }
-        ArrowPreference(
+        // 末行是否带分隔线取决于开发者选项是否可见
+        SettingsNavRow(
             title = "关于",
             summary = "版本、更新与下载设置",
-            onClick = { navigator.push(Route.SettingsAbout) },
-            modifier =
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .navTransitionSource(Route.SettingsAbout, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
+            route = Route.SettingsAbout,
+            navigator = navigator,
+            showDivider = isDeveloperModeEnabled,
         )
         if (isDeveloperModeEnabled) {
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 32.dp))
-            ArrowPreference(
+            SettingsNavRow(
                 title = "开发者选项",
                 summary = "开发者调试设置",
-                onClick = { navigator.push(Route.SettingsDeveloperMode) },
-                modifier =
-                    Modifier
-                        .padding(horizontal = 16.dp)
-                        .navTransitionSource(Route.SettingsDeveloperMode, containerColor = colorScheme.surfaceContainer, cornerRadius = 0.dp),
+                route = Route.SettingsDeveloperMode,
+                navigator = navigator,
+                showDivider = false,
             )
         }
     }

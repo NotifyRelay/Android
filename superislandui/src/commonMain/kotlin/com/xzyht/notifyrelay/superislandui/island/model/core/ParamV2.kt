@@ -13,8 +13,9 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.parseProgressI
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseTextButton
 import com.xzyht.notifyrelay.superislandui.island.model.optArrayOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
+import com.xzyht.notifyrelay.superislandui.island.model.optIntOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.optLongOr
+import com.xzyht.notifyrelay.superislandui.island.model.optNonBlankString
 import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
 import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
@@ -86,7 +87,7 @@ fun parseParamV2(jsonString: String): ParamV2? =
         val element = Json.parseToJsonElement(jsonString)
         if (element is JsonNull) return null
         val json = element.jsonObject
-        val business = json.optStringOr("business", "").takeIf { it.isNotBlank() }
+        val business = json.optNonBlankString("business")
 
         // 逐个字段解析，确保每个字段解析失败不会影响整体解析
         var anim: AnimTextInfo? = null
@@ -198,7 +199,7 @@ fun parseParamV2(jsonString: String): ParamV2? =
         }
 
         // 提取 aodPic 和 picFunction 用于解析 A/B 区组件
-        val aodPic = json.optStringOr("aodPic", "").takeIf { it.isNotBlank() }
+        val aodPic = json.optNonBlankString("aodPic")
         val picFunction =
             highlight?.picFunction ?: json
                 .optObjectOrNull("highlightInfo")
@@ -229,17 +230,17 @@ fun parseParamV2(jsonString: String): ParamV2? =
         val paramV2 =
             ParamV2(
                 business = business,
-                protocol = json.optIntOr("protocol", -1).takeIf { it != -1 },
+                protocol = json.optIntOrNull("protocol"),
                 islandFirstFloat = json.optBooleanOr("islandFirstFloat", true),
                 enableFloat = json.optBooleanOr("enableFloat", false),
                 updatable = json.optBooleanOr("updatable", false),
-                timeout = json.optIntOr("timeout", -1).takeIf { it != -1 },
-                aodTitle = json.optStringOr("aodTitle", "").takeIf { it.isNotBlank() },
-                ticker = json.optStringOr("ticker", "").takeIf { it.isNotBlank() },
-                tickerPic = json.optStringOr("tickerPic", "").takeIf { it.isNotBlank() },
-                orderId = json.optStringOr("orderId", "").takeIf { it.isNotBlank() },
+                timeout = json.optIntOrNull("timeout"),
+                aodTitle = json.optNonBlankString("aodTitle"),
+                ticker = json.optNonBlankString("ticker"),
+                tickerPic = json.optNonBlankString("tickerPic"),
+                orderId = json.optNonBlankString("orderId"),
                 sequence = json.optLongOr("sequence", -1L).takeIf { it >= 0L },
-                reopen = json.optStringOr("reopen", "").takeIf { it.isNotBlank() },
+                reopen = json.optNonBlankString("reopen"),
                 cancel = json.optBooleanOr("cancel", false),
                 // 车辆信息既可放在 param_v2 顶层，也可放在 extraInfo 里
                 carType = extraInfo?.optStringOr("carType", "")?.takeIf { it.isNotBlank() },
@@ -280,8 +281,8 @@ fun parseParamV2(jsonString: String): ParamV2? =
 
 private fun parseHighlightFromIconText(root: JsonObject): HighlightInfo? {
     val iconText = root.optObjectOrNull("iconTextInfo") ?: return null
-    val title = iconText.optStringOr("title", "").takeIf { it.isNotBlank() }
-    val content = iconText.optStringOr("content", "").takeIf { it.isNotBlank() }
+    val title = iconText.optNonBlankString("title")
+    val content = iconText.optNonBlankString("content")
     val sub =
         sequenceOf("subTitle", "tip", "desc", "description")
             .map { key -> iconText.optStringOr(key, "") }
@@ -315,9 +316,9 @@ private fun parseHighlightFromIconText(root: JsonObject): HighlightInfo? {
         picFunctionDark = iconKeyDark,
         colors =
             TextColors(
-                title = iconText.optStringOr("titleColor", "").takeIf { it.isNotBlank() },
-                content = iconText.optStringOr("contentColor", "").takeIf { it.isNotBlank() },
-                subContent = iconText.optStringOr("subtitleColor", "").takeIf { it.isNotBlank() },
+                title = iconText.optNonBlankString("titleColor"),
+                content = iconText.optNonBlankString("contentColor"),
+                subContent = iconText.optNonBlankString("subtitleColor"),
             ),
         bigImageLeft = leftPic,
         bigImageRight = rightPic,

@@ -1,8 +1,8 @@
 package com.xzyht.notifyrelay.desktop.platform.device
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.overlay.api.KeyMapping
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -19,8 +19,6 @@ import kotlinx.serialization.json.put
  */
 internal object KeyboardMappingStore {
     private const val TAG = "KeyMappingStore"
-
-    private val json = Json { ignoreUnknownKeys = true }
 
     /** 编码为 JSON 数组字符串。 */
     fun encode(mappings: List<KeyMapping>): String =
@@ -43,7 +41,7 @@ internal object KeyboardMappingStore {
     fun decode(text: String): List<KeyMapping> {
         if (text.isBlank()) return emptyList()
         return runCatching {
-            val root = json.parseToJsonElement(text) as? JsonArray ?: return emptyList()
+            val root = appJson.parseToJsonElement(text) as? JsonArray ?: return emptyList()
             root.mapNotNull { element ->
                 val obj = element as? JsonObject ?: return@mapNotNull null
                 val sourceKeys =

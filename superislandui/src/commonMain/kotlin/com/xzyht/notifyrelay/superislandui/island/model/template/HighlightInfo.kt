@@ -3,7 +3,7 @@ package com.xzyht.notifyrelay.superislandui.island.model.template
 import com.xzyht.notifyrelay.superislandui.island.model.component.TimerInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseTimerInfo
 import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
+import com.xzyht.notifyrelay.superislandui.island.model.optIntOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
 import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
 import kotlinx.serialization.json.JsonObject
@@ -32,7 +32,7 @@ fun parseHighlightInfo(json: JsonObject): HighlightInfo =
         picFunction = json.optNonEmptyString("picFunction"),
         picFunctionDark = json.optNonEmptyString("picFunctionDark"),
         subContent = json.optNonEmptyString("subContent"),
-        type = json.optIntOr("type", -1).takeIf { it != -1 },
+        type = json.optIntOrNull("type"),
         colors = parseTextColors(json),
         bigImageLeft = json.optNonEmptyString("bigImageLeft"),
         bigImageRight = json.optNonEmptyString("bigImageRight"),

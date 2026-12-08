@@ -2,8 +2,6 @@ package com.xzyht.notifyrelay.shared.feature.appslist.viewmodel
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xzyht.notifyrelay.domain.feature.appslist.RemoteAppsPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.AudioRelayPortRegistry
@@ -16,7 +14,6 @@ import com.xzyht.notifyrelay.shared.feature.media.viewmodel.AudioRelayViewModel
 import com.xzyht.notifyrelay.shared.feature.media.viewmodel.MediaControlViewModel
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.SuperIslandSettingsViewModel
 import com.xzyht.notifyrelay.shared.feature.superisland.viewmodel.SuperIslandHistoryViewModel
-import kotlin.reflect.KClass
 
 /**
  * 公共端 ViewModel 的默认构造入口。
@@ -25,17 +22,7 @@ import kotlin.reflect.KClass
  * 统一在此处经端口注册表装配，调用方直接使用 `= xxxViewModel()` 默认值即可。
  */
 @Composable
-private inline fun <reified VM : ViewModel> registryViewModel(crossinline create: () -> VM): VM =
-    viewModel(
-        factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(
-                    modelClass: KClass<T>,
-                    extras: CreationExtras,
-                ): T = create() as T
-            },
-    )
+private inline fun <reified VM : ViewModel> registryViewModel(crossinline create: () -> VM): VM = viewModel(factory = factoryOf { create() })
 
 /** 超级岛历史承载。 */
 @Composable

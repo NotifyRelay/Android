@@ -1,6 +1,8 @@
 package com.xzyht.notifyrelay.superislandui.island.model.component
 
 import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
+import com.xzyht.notifyrelay.superislandui.island.model.optIntOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
 import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
 import kotlinx.serialization.json.JsonObject
 
@@ -29,14 +31,14 @@ fun parseMultiProgressInfo(json: JsonObject): MultiProgressInfo {
     return MultiProgressInfo(
         title = json.optStringOr("title", ""),
         progress = json.optIntOr("progress", 0),
-        color = json.optStringOr("color", "").takeIf { it.isNotEmpty() },
-        points = json.optIntOr("points", -1).takeIf { it != -1 },
-        picForward = json.optStringOr("picForward", "").takeIf { it.isNotEmpty() },
-        picForwardWait = json.optStringOr("picForwardWait", "").takeIf { it.isNotEmpty() },
-        picForwardBox = json.optStringOr("picForwardBox", "").takeIf { it.isNotEmpty() },
-        picMiddle = json.optStringOr("picMiddle", "").takeIf { it.isNotEmpty() },
+        color = json.optNonEmptyString("color"),
+        points = json.optIntOrNull("points"),
+        picForward = json.optNonEmptyString("picForward"),
+        picForwardWait = json.optNonEmptyString("picForwardWait"),
+        picForwardBox = json.optNonEmptyString("picForwardBox"),
+        picMiddle = json.optNonEmptyString("picMiddle"),
         picMiddleUnselected = middleUnselected,
-        picEnd = json.optStringOr("picEnd", "").takeIf { it.isNotEmpty() },
-        picEndUnselected = json.optStringOr("picEndUnselected", "").takeIf { it.isNotEmpty() },
+        picEnd = json.optNonEmptyString("picEnd"),
+        picEndUnselected = json.optNonEmptyString("picEndUnselected"),
     )
 }
