@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import com.xzyht.notifyrelay.domain.feature.device.service.contract.DevicePairin
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.factoryOf
 import com.xzyht.notifyrelay.shared.feature.device.pairing.LocalPairingDependencies
 import com.xzyht.notifyrelay.shared.feature.device.pairing.PairingViewModel
+import com.xzyht.notifyrelay.shared.feature.device.pairing.pairingCodeValidityLabel
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalClipboardPort
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppDialog
 import kotlinx.coroutines.delay
@@ -74,14 +76,18 @@ fun PairingCodeDialog(
             remember {
                 viewModel.ensureDisplayCode()
             }
+        // 发起阶段的任何不顺都只体现为提示；弹窗与配对码在终态到来前保持原样
+        val pairingState by viewModel.state.collectAsState()
+        val failure = pairingState.failure
+        // 终态后按钮改为关闭：此时流程已结束，文案不该再暗示可以取消
+        val dismissLabel = if (pairingState.isTerminal) "关闭" else "取消"
 
-        LaunchedEffect(show) {
+        LaunchedEffect(show, targetDevice?.uuid) {
             if (show && targetDevice != null) {
                 delay(500.milliseconds)
                 val battery = deps.batteryProvider()
                 viewModel.startClientPairing(targetDevice, battery) { success, message ->
                     onPairingComplete(success, message)
-                    onDismiss()
                 }
             }
         }
@@ -90,7 +96,10 @@ fun PairingCodeDialog(
             show = show,
             title = "设备配对",
             summary = "请在目标设备上输入此配对码",
-            onDismissRequest = onDismiss,
+            onDismissRequest = {
+                viewModel.cancelClientPairing()
+                onDismiss()
+            },
             content = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -106,7 +115,7 @@ fun PairingCodeDialog(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "5 分钟内有效",
+                        text = pairingCodeValidityLabel(),
                         style = MiuixTheme.textStyles.body2,
                         color = colorScheme.onSurface,
                         textAlign = TextAlign.Center,
@@ -121,17 +130,17 @@ fun PairingCodeDialog(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "等待对方确认...",
+                        text = failure ?: pairingState.hint,
                         style = MiuixTheme.textStyles.body2,
-                        color = colorScheme.onSurface,
+                        color = if (failure != null) colorScheme.error else colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(
-                        text = "取消",
+                        text = dismissLabel,
                         onClick = {
-                            viewModel.clearCode()
+                            viewModel.cancelClientPairing()
                             onDismiss()
                         },
                     )
