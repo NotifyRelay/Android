@@ -329,8 +329,16 @@ internal fun visibleBatteryDevices(hideDisconnected: Boolean): List<BatteryDevic
         !hideDisconnected || device.online
     }
 
-/** 电量文案：无电量数据时用占位符，设备名另有位置，不在此重复。 */
-private fun batteryPercentLabel(device: BatteryDevice): String = if (device.batteryPercent >= 0) device.batteryPercent.toString() + "%" else "--"
+/**
+ * 电量文案。
+ *
+ * [BatteryDevice.batteryPercent] 在无电量或离线时已由转换层记为 -1，因此这一个判断就是
+ * 「有无电量」的完整口径；设置页与汇总卡片共用本函数，占位符不会在两处各写一个。
+ *
+ * @param device 电池设备。
+ * @returns 百分比文本；无电量数据时为占位符。
+ */
+internal fun batteryPercentLabel(device: BatteryDevice): String = if (device.batteryPercent >= 0) device.batteryPercent.toString() + "%" else "--"
 
 /**
  * 电池设备的电量字形与颜色。

@@ -9,6 +9,7 @@ import com.sun.jna.platform.win32.Guid.GUID
 import com.sun.jna.platform.win32.Ole32
 import com.sun.jna.ptr.PointerByReference
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.desktop.platform.clipboard.isWindows
 import java.io.File
 
 /**
@@ -272,6 +273,4 @@ internal object ComFileOpenDialog {
     private fun release(instance: Pointer) {
         runCatching { functionAt(instance, IDX_RELEASE).invokeInt(arrayOf(instance)) }
     }
-
-    private fun isWindows(): Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
 }

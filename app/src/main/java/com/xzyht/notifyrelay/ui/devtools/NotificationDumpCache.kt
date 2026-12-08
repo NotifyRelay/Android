@@ -4,10 +4,10 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.shared.ui.common.format.bytesToReadable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.Locale
 
 /**
  * 通知字段转储页导出文件的**集中缓存目录**与分享出口。
@@ -121,13 +121,8 @@ internal object NotificationDumpCache {
             }
         }
 
-    /** 把大小格式化为便于阅读的文本（B / KB / MB）。 */
-    fun formatSize(bytes: Long): String =
-        when {
-            bytes < 1024 -> "$bytes B"
-            bytes < 1024 * 1024 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-            else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
-        }
+    /** 把大小格式化为便于阅读的文本；量级与小数位由 [bytesToReadable] 统一。 */
+    fun formatSize(bytes: Long): String = bytesToReadable(bytes)
 
     /**
      * 去掉文件名中的路径分隔符与非法字符，避免 `../` 越出缓存目录或写入失败。

@@ -4,7 +4,12 @@ import com.sun.jna.Library
 import com.sun.jna.Native
 import com.xzyht.notifyrelay.base.log.Logger
 
-/** 当前系统是否为 Windows。 */
+/**
+ * 当前系统是否为 Windows。
+ *
+ * 桌面端多处能力（原生库加载、HWND 取句柄、COM 文件对话框）只在 Windows 成立，
+ * 判断口径统一在这里。
+ */
 internal fun isWindows(): Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
 
 /**

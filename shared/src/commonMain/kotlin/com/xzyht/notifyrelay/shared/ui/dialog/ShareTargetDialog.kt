@@ -24,6 +24,7 @@ import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceQueryP
 import com.xzyht.notifyrelay.shared.platform.port.file.LocalFileSharePort
 import com.xzyht.notifyrelay.shared.platform.port.file.ShareFile
 import com.xzyht.notifyrelay.shared.ui.common.format.bytesToReadable
+import com.xzyht.notifyrelay.shared.ui.common.format.deviceOnlineText
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppCard
 import com.xzyht.notifyrelay.shared.ui.common.preference.NotifyRelayDialog
 import top.yukonga.miuix.kmp.basic.Button
@@ -119,7 +120,7 @@ private fun DialogBody(
                     rows.forEach { (device, online) ->
                         RadioButtonPreference(
                             title = device.displayName,
-                            summary = if (online) "在线" else "离线",
+                            summary = deviceOnlineText(online),
                             selected = selected == device.uuid,
                             enabled = online,
                             onClick = { onSelect(device.uuid) },

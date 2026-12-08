@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.desktop.platform.window
 
 import com.sun.jna.Native
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.desktop.platform.clipboard.isWindows
 import java.awt.Window
 
 /**
@@ -28,7 +29,7 @@ class DesktopWindowController(
      */
     fun nativeHandle(): Long {
         val current = window ?: return 0L
-        if (!System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) return 0L
+        if (!isWindows()) return 0L
         return runCatching {
             Native
                 .getWindowID(current)

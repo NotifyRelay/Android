@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.desktop.platform
 
+import com.xzyht.notifyrelay.desktop.platform.clipboard.isWindows
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -16,7 +17,7 @@ import kotlin.test.assertTrue
 class WinBridgeNativeTest {
     @Test
     fun bindingLoadsAndAnswersCalls() {
-        if (!System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) {
+        if (!isWindows()) {
             return
         }
         assertTrue(WinBridgeNative.available, "WinBridge 动态库应能加载")

@@ -15,12 +15,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xzyht.notifyrelay.desktop.overlay.batteryPercentLabel
 import com.xzyht.notifyrelay.desktop.overlay.batterySummaryColor
 import com.xzyht.notifyrelay.desktop.overlay.batterySummaryGlyph
 import com.xzyht.notifyrelay.desktop.overlay.feature.DesktopOverlayFeatures
 import com.xzyht.notifyrelay.overlay.api.BatteryDevice
 import com.xzyht.notifyrelay.overlay.api.KeyMapping
 import com.xzyht.notifyrelay.overlay.api.KeyboardSource
+import com.xzyht.notifyrelay.shared.ui.common.format.deviceOnlineText
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
 import com.xzyht.notifyrelay.shared.ui.common.theme.deviceIconFontFamily
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -246,11 +248,7 @@ private fun BatteryDeviceListSection(features: DesktopOverlayFeatures?) {
 }
 
 /** 设备行摘要：电量、在线状态与槽位。 */
-private fun batteryDeviceSummary(device: BatteryDevice): String {
-    val battery = if (!device.hasBattery || device.batteryPercent < 0) "无电量数据" else device.batteryPercent.toString() + "%"
-    val online = if (device.online) "在线" else "离线"
-    return battery + " · " + online + " · 槽位 " + device.slot
-}
+private fun batteryDeviceSummary(device: BatteryDevice): String = batteryPercentLabel(device) + " · " + deviceOnlineText(device.online) + " · 槽位 " + device.slot
 
 /** 键盘监控子页。 */
 @Composable
