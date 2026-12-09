@@ -1,14 +1,12 @@
 package com.xzyht.notifyrelay.shared.ui.pages.devicelist
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -16,14 +14,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import com.xzyht.notifyrelay.base.util.image.BatteryIconConverter
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
-import com.xzyht.notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandler
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.DevicePortsViewModel
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.devicePortsViewModel
 import com.xzyht.notifyrelay.shared.ui.common.theme.deviceIconFontFamily
 import com.xzyht.notifyrelay.shared.ui.dialog.PairingMode
 import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
 import com.xzyht.notifyrelay.shared.ui.pages.history.HistoryScreen
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 设备列表内容的渲染参数。 */
@@ -55,7 +51,6 @@ fun DeviceListScreen(
 ) {
     val deviceListPort = LocalDeviceListPort.current
     val deviceManager = remember { viewModel.adminPort() }
-    val coroutineScope = rememberCoroutineScope()
     var authedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
     var rejectedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
     var discoveryEnabled by remember { mutableStateOf(true) }
@@ -94,28 +89,6 @@ fun DeviceListScreen(
         val authMap = deviceManager.getAuthenticatedDevices()
         authedDeviceUuids = authMap.filter { (_, auth) -> auth.isAccepted }.keys.toSet()
         rejectedDeviceUuids = deviceManager.getRejectedDevices()
-    }
-    // 有未认证设备连接时：生成配对码并弹出显示
-    DisposableEffect(deviceManager) {
-        val handler =
-            object : HandshakeRequestHandler {
-                override fun onPairingInitRequest(
-                    deviceInfo: DeviceInfo,
-                    tmpPublicKey: String,
-                ) {
-                    coroutineScope.launch {
-                        state.pendingConnectDevice = deviceInfo
-                        state.pairingCodeDialogMode = PairingMode.SERVER_MODE
-                        state.showPairingCodeDialog = true
-                    }
-                }
-            }
-        deviceManager.handshakeRequestHandler = handler
-        onDispose {
-            if (deviceManager.handshakeRequestHandler === handler) {
-                deviceManager.handshakeRequestHandler = null
-            }
-        }
     }
     val isLandscape = deviceListPort?.isLandscape() ?: false
     val onSelectDevice: (DeviceInfo?) -> Unit = { deviceInfo ->

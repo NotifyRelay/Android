@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -35,14 +36,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
+import com.xzyht.notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandler
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.devicePortsViewModel
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassHost
+import com.xzyht.notifyrelay.shared.ui.dialog.PairingMode
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalHistoryTabRequest
 import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
 import com.xzyht.notifyrelay.shared.ui.pages.settings.LocalTabRowLeading
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Snackbar
@@ -92,6 +97,29 @@ fun MainScreen(
     val devicePortsViewModel = devicePortsViewModel()
     val pairingDeviceManager = remember(devicePortsViewModel) { devicePortsViewModel.adminPort() }
     val pageCoroutineScope = rememberCoroutineScope()
+    // 对端发起配对时的接收入口挂在页面层：设备列表在竖屏下位于侧面面板的 content 内，
+    // 面板收起时该页面不组合，挂在那里会让配对请求在面板未展开时无人接收、弹窗不出现。
+    DisposableEffect(pairingDeviceManager) {
+        val handler =
+            object : HandshakeRequestHandler {
+                override fun onPairingInitRequest(
+                    deviceInfo: DeviceInfo,
+                    tmpPublicKey: String,
+                ) {
+                    pageCoroutineScope.launch {
+                        deviceListState.pendingConnectDevice = deviceInfo
+                        deviceListState.pairingCodeDialogMode = PairingMode.SERVER_MODE
+                        deviceListState.showPairingCodeDialog = true
+                    }
+                }
+            }
+        pairingDeviceManager.handshakeRequestHandler = handler
+        onDispose {
+            if (pairingDeviceManager.handshakeRequestHandler === handler) {
+                pairingDeviceManager.handshakeRequestHandler = null
+            }
+        }
+    }
     val navState = rememberMainNavState()
     val selectedTab by navState.selectedPageState
     // 切子页请求统一从「历史」大页落地：请求方只写宿主注入的 HistoryTabRequest，底部页签在此对齐
