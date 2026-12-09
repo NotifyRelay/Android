@@ -133,6 +133,8 @@ object FileTransferEvents {
     fun errorTextOf(code: String): String =
         when (code) {
             "no_download_dir" -> "对端未提供下载目录"
+            "no_space" -> "设备存储空间不足"
+            // 只出现在旧历史记录里：上限已改为落盘空间预检
             "too_large" -> "文件超过设备内存上限"
             "write_failed" -> "写入文件失败"
             "peer_offline" -> "设备已离线"

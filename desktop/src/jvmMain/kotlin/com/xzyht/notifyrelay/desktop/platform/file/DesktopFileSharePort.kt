@@ -138,6 +138,7 @@ class DesktopFileSharePort :
             progress = progress,
             indeterminate = indeterminate,
             valueString = valueString,
+            fallback = shouldFallbackToSnackbar(item.state),
         )
     }
 }
@@ -154,6 +155,13 @@ internal fun localFileOf(raw: String): File? {
     if (!text.startsWith("file:", ignoreCase = true)) return File(text)
     return runCatching { File(URI(text)) }.getOrNull()
 }
+
+/**
+ * 系统通知不可用时是否回落主窗口 Snackbar。
+ *
+ * 逐包进度不回落：每次入队一条 3.5 秒的提示会把界面挤成队列；状态切换才提示。
+ */
+internal fun shouldFallbackToSnackbar(state: TransferState): Boolean = state != TransferState.RUNNING
 
 /**
  * 进度三元组：(0..1 的进度、是否不确定、进度条右侧文案)。

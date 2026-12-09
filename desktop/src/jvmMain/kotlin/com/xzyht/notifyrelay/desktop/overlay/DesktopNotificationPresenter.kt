@@ -58,6 +58,7 @@ internal object DesktopNotificationPresenter {
      *
      * @param progress 0.0..1.0 的进度；为空且 [indeterminate] 为 false 时不显示进度条
      * @param valueString 进度条右侧的补充文案，例如「已传 1.2 MB / 共 3.4 MB」
+     * @param fallback 系统通知不可用时是否回落 Snackbar；逐包进度传 false，避免提示挤成队列
      */
     fun publishTransfer(
         xid: UInt,
@@ -66,6 +67,7 @@ internal object DesktopNotificationPresenter {
         progress: Double?,
         indeterminate: Boolean,
         valueString: String,
+        fallback: Boolean = true,
     ) {
         publishWith(
             cardId = xid.toLong(),
@@ -74,6 +76,7 @@ internal object DesktopNotificationPresenter {
             progress = progress,
             indeterminate = indeterminate,
             valueString = valueString,
+            fallback = fallback,
         )
     }
 
@@ -85,6 +88,7 @@ internal object DesktopNotificationPresenter {
         progress: Double?,
         indeterminate: Boolean,
         valueString: String,
+        fallback: Boolean = true,
     ) {
         if (title.isBlank() && text.isBlank()) return
         scope.launch {
@@ -112,7 +116,7 @@ internal object DesktopNotificationPresenter {
                     ),
                 )
             }
-            if (!sent) {
+            if (!sent && fallback) {
                 Logger.w(TAG, "系统通知不可用，回落 Snackbar: " + title)
                 val fallback = if (valueString.isBlank()) text else text + "（" + valueString + "）"
                 DesktopToastHost.show(

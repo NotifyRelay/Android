@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.desktop.platform
 
 import com.xzyht.notifyrelay.desktop.platform.file.progressOf
+import com.xzyht.notifyrelay.desktop.platform.file.shouldFallbackToSnackbar
 import com.xzyht.notifyrelay.shared.platform.port.file.ShareKind
 import com.xzyht.notifyrelay.shared.platform.port.file.TransferItem
 import com.xzyht.notifyrelay.shared.platform.port.file.TransferState
@@ -55,5 +56,17 @@ class DesktopFileTransferNotificationTest {
     fun 失败按已传比例显示进度() {
         val (progress, _, _) = progressOf(item(TransferState.FAILED, 1024, 4096))
         assertEquals(0.25, progress)
+    }
+
+    @Test
+    fun 逐包进度不回落提示() {
+        assertFalse(shouldFallbackToSnackbar(TransferState.RUNNING))
+    }
+
+    @Test
+    fun 状态切换回落提示() {
+        assertTrue(shouldFallbackToSnackbar(TransferState.PENDING))
+        assertTrue(shouldFallbackToSnackbar(TransferState.COMPLETED))
+        assertTrue(shouldFallbackToSnackbar(TransferState.FAILED))
     }
 }

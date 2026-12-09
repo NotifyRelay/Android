@@ -14,9 +14,9 @@ Status: implemented
 
 整笔传输复用同一条 QUIC 双向流，而每个普通报文仍各开一条流。为此 `QuicTransport` 增加 `open_transfer_stream` 与 `TransferStream`（读写两向各自加锁，写侧可单独交给文件通道），并将 `conn_reader_loop` 从「`read_to_end` 收满整条流再解析」改为增量派发：每读到一块就解析并派发已完整的帧。旧的单帧流行为不变——`Ok(None)` 表示对端已关闭发送侧，此时派发缓冲区里的剩余帧再结束。
 
-运输采用接收端拉取：接收端写 `FETCH`，发送端按 `(file_index, position, length)` 回 `CHUNK`，单次只允许一个在途分块（1 MiB），落盘后再请求下一包。文件通道不做应用层加密：QUIC 已由 TLS 1.3 提供机密性与完整性，与此前所有 DATA 报文同源。
+运输采用接收端拉取：接收端写 `FETCH`，发送端按 `(file_index, position, length)` 回 `CHUNK`；在途分块窗口与落盘空间预检的口径见[文件传输的窗口化拉取与落盘空间预检](../bug-fix/2026-12-09-file-transfer-window-and-storage-limit.md)。文件通道不做应用层加密：QUIC 已由 TLS 1.3 提供机密性与完整性，与此前所有 DATA 报文同源。
 
-上限只约束「设备承受不了的部分」：单个文件与归档产物各不超过设备总内存（`start_core` 传入，0 表示未知时按 2 GiB 回落），文件数不超过 32；未归档的批量传输不限制总量，只逐文件校验。文件数超出时在缓存目录打成 Stored（不压缩）方式的单一 zip 后按单文件发送，压缩与 Zip64 交给 `zip` crate（`default-features = false`，不引入 deflate/bzip2/zstd/xz 编解码实现），不自实现 CRC32 与 Zip64 记录。
+上限只约束「设备承受不了的部分」：落盘空间由接收端在接手前预检，内存预算只用于推导接收窗口（见[文件传输的窗口化拉取与落盘空间预检](../bug-fix/2026-12-09-file-transfer-window-and-storage-limit.md)），文件数不超过 32；未归档的批量传输不限制总量。文件数超出时在缓存目录打成 Stored（不压缩）方式的单一 zip 后按单文件发送，压缩与 Zip64 交给 `zip` crate（`default-features = false`，不引入 deflate/bzip2/zstd/xz 编解码实现），不自实现 CRC32 与 Zip64 记录。
 
 落盘目录、缓存目录与内存预算全部经 `start_core` 的三个新参数注入，`file_transfer::init` 在建好发送队列后同处调用：建目录、清理上次进程遗留的 `.part` 与临时归档、记录预算。平台侧不另设启用入口。
 
