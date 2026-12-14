@@ -24,9 +24,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 
-/** 安卓关于页：共用界面，注入版本补充行、应用图标与 APK 下载方式。 */
+/** 安卓关于页：共用界面，注入版本补充行、应用图标、APK 下载方式与许可页入口。 */
 @Composable
-fun UIAbout() {
+fun UIAbout(onOpenLicenses: () -> Unit) {
     val context = LocalContext.current
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
@@ -95,5 +95,6 @@ fun UIAbout() {
                 modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp),
             )
         },
+        onOpenLicenses = onOpenLicenses,
     )
 }

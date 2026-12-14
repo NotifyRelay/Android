@@ -21,6 +21,7 @@ import com.xzyht.notifyrelay.shared.ui.navigation.Route
 import com.xzyht.notifyrelay.shared.ui.navigation.SettingsNavRow
 import com.xzyht.notifyrelay.shared.ui.pages.clipboard.UILocalFilter
 import com.xzyht.notifyrelay.shared.ui.pages.clipboard.UIRemoteFilter
+import com.xzyht.notifyrelay.shared.ui.pages.licenses.LicensesScreen
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -152,6 +153,13 @@ fun SettingsDeveloperModeScreen(content: @Composable () -> Unit) = SettingsSubPa
 
 @Composable
 fun SettingsAboutScreen(content: @Composable () -> Unit) = SettingsSubPage("关于") { content() }
+
+/** 开源许可子页：第三方库与许可协议清单。 */
+@Composable
+fun SettingsLicensesScreen() {
+    val navigator = LocalNavigator.current
+    LicensesScreen(onBack = { navigator.pop() })
+}
 
 @Composable
 fun SettingsAppearanceScreen() = SettingsSubPage("外观") { UIAppearance() }

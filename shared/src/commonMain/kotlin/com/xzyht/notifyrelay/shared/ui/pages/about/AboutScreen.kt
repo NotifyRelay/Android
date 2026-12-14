@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.common.runtime.UpdatePlatform
 import com.xzyht.notifyrelay.shared.ui.common.runtime.includePrereleaseEnabled
 import com.xzyht.notifyrelay.shared.ui.common.runtime.rememberUpdateCheck
@@ -61,6 +62,7 @@ private const val SAVE_DEBOUNCE_MS = 500L
  * @param versionDetailsSlot 版本行下方的平台补充信息；null 时不渲染
  * @param autoLaunchSlot 平台专有区块（桌面端注入开机自启开关）；null 时不渲染
  * @param proxyHint 代理输入提示文案；null 时不渲染代理输入
+ * @param onOpenLicenses 打开开源许可页；null 时不渲染该入口
  */
 @OptIn(FlowPreview::class)
 @Composable
@@ -74,6 +76,7 @@ fun AboutScreen(
     autoLaunchSlot: (@Composable () -> Unit)? = null,
     proxyHint: String? = "需完整https地址，以/结尾，如：https://gh.llkk.cc/",
     onDownloaded: ((SystemDownloader.DownloadResult.Success) -> Unit)? = null,
+    onOpenLicenses: (() -> Unit)? = null,
 ) {
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
@@ -118,6 +121,7 @@ fun AboutScreen(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .padding(top = topAppBarScrollInset())
                 .verticalScroll(scrollState),
     ) {
         AboutHeader(appIcon)
@@ -176,6 +180,16 @@ fun AboutScreen(
             onOpenDirectory = onOpenDirectory,
             onExport = onExport,
         )
+
+        if (onOpenLicenses != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            ArrowPreference(
+                title = "开源许可",
+                summary = "第三方依赖清单与许可证",
+                onClick = onOpenLicenses,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
         Text(

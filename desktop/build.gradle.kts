@@ -9,6 +9,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // MSIX 打包：渲染图标、写清单、makeappx 打包并可选签名
     alias(libs.plugins.gradle.msix)
+    // 开源许可：构建期扫描桌面端依赖，生成 aboutlibraries.json
+    alias(libs.plugins.aboutlibraries)
 }
 
 kotlin {
@@ -260,6 +262,48 @@ kotlin.sourceSets
     .getByName("jvmMain")
     .kotlin
     .srcDir(winbridgeUniffiOutDir.resolve("jvmMain/kotlin"))
+
+// ===== 开源许可数据 =====
+// 桌面端依赖集合与 Android 不同，因此单独扫描、单独生成一份 aboutlibraries.json，
+// 避免一端出现另一端并不包含的声明。生成物作为 classpath 资源进入 jar，
+// 运行时经 GuideResources 的 raw 资源通道读取，与 Android 侧同一套解析与界面。
+//
+// 关闭远程抓取：许可证只保留 spdxId 与链接，点击时用浏览器打开，构建不依赖 spdx.org。
+val licenseJsonDir = layout.buildDirectory.dir("generated/aboutLibraries/jvmMain/resources")
+
+aboutLibraries {
+    // 离线模式：不访问 spdx.org 与 GitHub API 拉取许可全文，产物只带标识与链接
+    offlineMode.set(true)
+    collect {
+        fetchRemoteLicense.set(false)
+        fetchRemoteFunding.set(false)
+        includePlatform.set(false)
+    }
+    export {
+        // 输出路径由下方 exportLibraryDefinitionsJvm 显式指定到 resources 目录
+        excludeFields.set(setOf("generated", "developers", "organization", "scm", "funding", "content"))
+    }
+}
+
+// KMP 的 jvm 目标对应 exportLibraryDefinitionsJvm；把它的产物放进 jvmMain 的资源目录，
+// 使其随 jar 分发，运行时按类路径资源名 "aboutlibraries.json" 读取。
+val exportJvmLibraryDefinitions =
+    tasks.register<Copy>("exportJvmLibraryDefinitions") {
+        description = "把桌面端的许可数据放入 jvmMain 资源目录"
+        group = "build"
+        dependsOn("exportLibraryDefinitionsJvm")
+        from(layout.buildDirectory.file("generated/aboutLibraries/aboutlibraries.json"))
+        into(licenseJsonDir)
+    }
+
+kotlin.sourceSets
+    .getByName("jvmMain")
+    .resources
+    .srcDir(licenseJsonDir)
+
+tasks.named("jvmProcessResources") {
+    dependsOn(exportJvmLibraryDefinitions)
+}
 
 // ===== MSIX 应用镜像的原生库 =====
 // 三个 Rust 动态库不随 jar 分发：复制进应用镜像的 app/resources，

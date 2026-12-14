@@ -25,11 +25,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
+import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppGlassBackdrop
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -43,6 +43,9 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
  *
  * 页签栏浮在分页内容之上：分页内容是采样录制层，页签栏作为其兄弟节点读取同一源取景。
  * 录制层只含分页内容，页签栏不在其中，避免自采样。
+ *
+ * 本组件恒自建独立采样源，不复用页面宿主的源：页签栏浮在宿主录制层之内，读宿主源会让那次绘制
+ * 同时写、读同一图层。宿主源仍向本页子树分发，供页内弹窗读取。
  *
  * @param tabTitles 页签标题，顺序即页序。
  * @param requestedTab 外部请求切到的页下标；消费一次后置空。
@@ -71,9 +74,9 @@ fun TabbedScreen(
         requestedTab.value = null
     }
 
-    // 玻璃页签栏要求 backdrop 非空：主界面内容区把 backdrop 显式置空以防自采样，
-    // 故本页自建采样源，录制分页内容。背景色随录制一同落盘，采样区域保持不透明。
-    val tabBackdrop = rememberLayerBackdrop(backgroundColor = colorScheme.background)
+    // 玻璃页签栏要求 backdrop 非空：本组件自建并录制分页内容。背景色随录制一同落盘，
+    // 采样区域保持不透明。
+    val tabBackdrop = rememberAppGlassBackdrop(AppGlass.LocalEnabled.current, backgroundColor = colorScheme.background)
     // 页签栏实测高度：分页内容按此高度下移，页签栏浮在内容之上。
     var tabBarHeight by remember { mutableIntStateOf(0) }
     val tabBarPadding = with(density) { tabBarHeight.toDp() }
@@ -86,8 +89,13 @@ fun TabbedScreen(
                 .padding(12.dp),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // 录制层：只含分页内容。页签栏不在此层内，避免自采样。
-            Box(modifier = Modifier.fillMaxSize().layerBackdrop(tabBackdrop)) {
+            // 录制层：只含分页内容。页签栏不在此层内，读取 tabBackdrop 取景。
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (tabBackdrop != null) Modifier.layerBackdrop(tabBackdrop) else Modifier),
+            ) {
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
@@ -122,7 +130,7 @@ fun TabbedScreen(
                         pagerState.springAnimateToPage(index)
                     }
                 }
-                if (AppGlass.LocalEnabled.current) {
+                if (AppGlass.LocalEnabled.current && tabBackdrop != null) {
                     // 相连轨道与滑动指示器形态，与普通形态的 TabRowWithContour 对应。
                     GlassSegmentedTabRow(
                         tabs = tabTitles,

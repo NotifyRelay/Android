@@ -24,8 +24,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
+import com.xzyht.notifyrelay.shared.ui.common.glass.material
+import com.xzyht.notifyrelay.shared.ui.common.glass.style
 import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
@@ -72,6 +73,7 @@ internal fun SidePanel(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = MiuixTheme.colorScheme
+    val panelBackdrop = AppGlass.LocalBackdrop.current
     val enterTransition: EnterTransition =
         slideInHorizontally(
             initialOffsetX = { -it },
@@ -120,14 +122,13 @@ internal fun SidePanel(
                         .clip(panelShape)
                         .then(
                             if (AppGlass.LocalEnabled.current) {
+                                val appearance = AppGlass.LocalAppearance.current
                                 Modifier.glassPanel(
-                                    backdrop = AppGlass.LocalBackdrop.current,
+                                    backdrop = panelBackdrop,
                                     shape = panelShape,
-                                    material =
-                                        GlassMaterials.puredThinGlass(
-                                            isDark = colorScheme.background.luminance() < 0.5f,
-                                        ),
-                                    shading = false,
+                                    style = appearance.style(isDark = colorScheme.background.luminance() < 0.5f),
+                                    material = appearance.material(),
+                                    shading = true,
                                     fallback = Modifier.background(colorScheme.background),
                                 )
                             } else {

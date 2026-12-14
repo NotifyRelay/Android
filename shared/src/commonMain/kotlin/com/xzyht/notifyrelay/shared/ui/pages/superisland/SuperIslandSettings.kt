@@ -34,6 +34,7 @@ import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.SuperIslandSe
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppDropdownPreference
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
 import com.xzyht.notifyrelay.shared.ui.dialog.AppPickerDialog
 import kotlinx.coroutines.launch
@@ -118,11 +119,12 @@ fun UISuperIslandSettings(
     val textStyles = MiuixTheme.textStyles
 
     Surface(color = colorScheme.background) {
+        val topInset = topAppBarScrollInset()
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(start = 16.dp, top = topInset + 12.dp, end = 16.dp, bottom = 12.dp)
                     .verticalScroll(remember { ScrollState(0) }),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

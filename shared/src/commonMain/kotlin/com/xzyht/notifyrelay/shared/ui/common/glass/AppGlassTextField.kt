@@ -24,8 +24,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 页面输入框。
  *
- * 玻璃开关开启时用 [GlassTextField] 的半透明容器，关闭时用普通 [TextField]；
- * [GlassTextField] 不对自身取景，可放在被录制的页面子树里而不触发递归。
+ * 玻璃开关开启时用 [GlassTextField] 的半透明容器，关闭时用普通 [TextField]。本输入框不取景：
+ * 它画在页面内容流里，而页面内容正是采样源的录制对象，页内表面读该源会让同一次绘制既写图层
+ * 又读图层（桌面端栈溢出退出、Android 端 RenderThread 收到 SIGSEGV）。玻璃观感由它所在的玻璃
+ * 表面提供。
  *
  * @param state 输入状态；由调用方持有以便读取当前文本。
  * @param modifier 应用于输入框的修饰符。

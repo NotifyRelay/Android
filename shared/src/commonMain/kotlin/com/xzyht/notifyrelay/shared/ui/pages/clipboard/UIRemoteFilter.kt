@@ -27,6 +27,7 @@ import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.appIconViewModel
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewModel
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.RemoteFilterViewModel
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppDropdownPreference
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.dialog.AppPickerDialog
 import com.xzyht.notifyrelay.shared.ui.pages.history.FilterEntryItem
 import com.xzyht.notifyrelay.shared.ui.pages.history.FilterListSection
@@ -68,12 +69,13 @@ fun UIRemoteFilter(
 
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
+    val topInset = topAppBarScrollInset()
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(top = 12.dp),
+                .padding(top = topInset + 12.dp),
     ) {
         // 延迟去重
         SwitchPreference(

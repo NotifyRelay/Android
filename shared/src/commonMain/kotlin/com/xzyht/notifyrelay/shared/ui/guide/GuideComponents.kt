@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.xzyht.notifyrelay.shared.ui.common.entry.InfoSectionHeader
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
@@ -193,26 +194,14 @@ fun GuidePermissionItem(
     HorizontalDivider(color = colorScheme.dividerLine, thickness = 1.dp)
 }
 
+/** 小节标题：与信息页的小节标题同源，见 [InfoSectionHeader]。 */
 @Composable
 fun GuideSectionLabel(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    val colorScheme = MiuixTheme.colorScheme
-    Column(modifier = modifier.padding(top = 16.dp, bottom = 10.dp)) {
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.title3,
-            color = colorScheme.onBackground,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = description,
-            style = MiuixTheme.textStyles.body2,
-            color = colorScheme.onSurfaceVariantSummary,
-        )
-    }
+    InfoSectionHeader(title = title, description = description, modifier = modifier)
 }
 
 @Composable

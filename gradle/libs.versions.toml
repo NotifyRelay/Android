@@ -62,6 +62,8 @@ libxposed = "102.0.0"
 dexkit = "2.2.0"
 ezhooktool = "1.2.2"
 ktlint = "14.2.0"
+# 开源许可：构建期扫描 Gradle 依赖并生成 aboutlibraries.json，运行时只解析随产物分发的 JSON
+aboutlibraries = "14.2.1"
 # KMP 公共端（:shared）来源
 kotlinMultiplatform = "2.4.21"
 agpKmpLibrary = "9.4.1"
@@ -152,6 +154,8 @@ timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "tim
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 # Win32 COM / Shell 封装（文件对话框 IFileOpenDialog）
 jna-platform = { group = "net.java.dev.jna", name = "jna-platform", version.ref = "jna" }
+# 开源许可数据的运行时解析（Libs.Builder），两端共用
+aboutlibraries-core = { group = "com.mikepenz", name = "aboutlibraries-core", version.ref = "aboutlibraries" }
 # 原生托盘与菜单（托盘图标以 DrawableResource 声明）
 compose-native-tray = { group = "dev.nucleusframework", name = "composenativetray", version.ref = "composeNativeTray" }
 nucleus-core-runtime = { group = "dev.nucleusframework", name = "nucleus.core-runtime", version.ref = "nucleus" }
@@ -224,3 +228,7 @@ android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinMultiplatform" }
 gradle-msix = { id = "de.stefan-oltmann.gradle-msix-plugin", version.ref = "gradleMsix" }
+# Android 应用/库：把生成的 aboutlibraries.json 自动挂进 res/raw
+aboutlibraries-android = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutlibraries" }
+# KMP/JVM：生成 aboutlibraries.json 到指定路径，由模块自行接入资源
+aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutlibraries" }

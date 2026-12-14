@@ -95,6 +95,7 @@ import com.xzyht.notifyrelay.shared.ui.pages.scrcpy.ScrcpySettingsPage
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsAboutScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsAppearanceScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsDeveloperModeScreen
+import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsLicensesScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsLocalFilterScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsOverlayBalanceScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsOverlayBatteryScreen
@@ -547,18 +548,21 @@ fun main(args: Array<String>) {
                                 LocalNavigator provides navigator,
                                 LocalHistoryTabRequest provides historyTabRequest,
                             ) {
-                                // 窗口级拖放：拖入文件即进入同一条文件通道待发送批次
-                                DesktopFileDropArea(
-                                    onFiles = { paths ->
-                                        DataLayerDesktop.fileShare?.sharePaths(paths)
-                                        windowController.showWindow()
-                                    },
-                                ) {
-                                    DesktopRoot(
-                                        navigator = navigator,
-                                        devicePortsProvider = devicePortsProvider,
-                                        onQuit = { windowController.exit() },
-                                    )
+                                // 开源许可页读取构建期生成的 classpath 资源
+                                ProvideDesktopGuideResources {
+                                    // 窗口级拖放：拖入文件即进入同一条文件通道待发送批次
+                                    DesktopFileDropArea(
+                                        onFiles = { paths ->
+                                            DataLayerDesktop.fileShare?.sharePaths(paths)
+                                            windowController.showWindow()
+                                        },
+                                    ) {
+                                        DesktopRoot(
+                                            navigator = navigator,
+                                            devicePortsProvider = devicePortsProvider,
+                                            onQuit = { windowController.exit() },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -691,9 +695,11 @@ private fun DesktopRoot(
                         },
                         autoLaunchSlot = { DesktopAboutAutoLaunch() },
                         onDownloaded = { result -> installMsix(result.fileName, versionName, onQuit) },
+                        onOpenLicenses = { navigator.push(Route.SettingsLicenses) },
                     )
                 }
             }
+            entry<Route.SettingsLicenses> { SettingsLicensesScreen() }
             entry<Route.SettingsAppearance> { SettingsAppearanceScreen() }
             entry<Route.SettingsOverlay> {
                 SettingsOverlayScreen { DesktopOverlaySettingsContent() }

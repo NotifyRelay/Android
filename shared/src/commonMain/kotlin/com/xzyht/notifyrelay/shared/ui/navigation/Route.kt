@@ -80,6 +80,13 @@ sealed interface Route : NavKey {
     data object SettingsAbout : Route
 
     /**
+     * 设置-开源许可子页面
+     * Settings open source licenses sub page
+     */
+    @Serializable
+    data object SettingsLicenses : Route
+
+    /**
      * 设置-外观子页面
      * Settings appearance sub page
      */

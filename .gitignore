@@ -5,7 +5,8 @@
 # 构建相关文件
 .gradle/
 /build
-app/src/main/res/raw/permission_notes.txt
+app/src/main/res/raw/permission_notes.json
+app/src/main/res/raw/aboutlibraries.json
 debug/
 .externalNativeBuild
 .cxx

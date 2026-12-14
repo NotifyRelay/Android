@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.base.util.IntentUtils
 import com.xzyht.notifyrelay.base.util.ThemeSettingsManager
 import com.xzyht.notifyrelay.feature.sync.MessageSender
+import com.xzyht.notifyrelay.port.ProvideGuideResources
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewModel
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.devicePortsViewModel
 import com.xzyht.notifyrelay.shared.ui.common.layout.ScrollableTopAppBarPage
@@ -35,6 +36,7 @@ import com.xzyht.notifyrelay.shared.ui.pages.media.MusicControlPage
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsAboutScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsAppearanceScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsDeveloperModeScreen
+import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsLicensesScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsLocalFilterScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsRemoteFilterScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsScreen
@@ -87,84 +89,92 @@ internal fun MainActivityContent(navigator: Navigator) {
         CompositionLocalProvider(
             LocalNavigator provides navigator,
         ) {
-            // overlay 系弹窗依赖 Scaffold 提供的 popup host：分享目标选择弹窗
-            // 需在 Scaffold 内承载，否则弹窗内容不渲染。
-            Scaffold(
-                containerColor = MiuixTheme.colorScheme.background,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            ) {
-                ShareTargetDialogHost(
-                    queryPort = devicePortsViewModel().queryPort(),
-                )
-                AppNavDisplay(navigator = navigator) {
-                    entry<Route.Main> {
-                        MainScreen(
-                            navigator = navigator,
-                            deviceListContent = { args -> DeviceListTabContent(args) },
-                            historyContent = {
-                                HistoryTabContent(navigator) {
-                                    UIChatTest(
-                                        deviceManager = chatPort,
-                                        onSendMessage = { input ->
-                                            MessageSender.sendChatMessage(
-                                                context,
-                                                input,
-                                                chatPort,
-                                            )
+            // 关于页的开源许可子页与权限说明子页读取构建期生成的 raw 资源
+            ProvideGuideResources {
+                // overlay 系弹窗依赖 Scaffold 提供的 popup host：分享目标选择弹窗
+                // 需在 Scaffold 内承载，否则弹窗内容不渲染。
+                Scaffold(
+                    containerColor = MiuixTheme.colorScheme.background,
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                ) {
+                    ShareTargetDialogHost(
+                        queryPort = devicePortsViewModel().queryPort(),
+                    )
+                    AppNavDisplay(navigator = navigator) {
+                        entry<Route.Main> {
+                            MainScreen(
+                                navigator = navigator,
+                                deviceListContent = { args -> DeviceListTabContent(args) },
+                                historyContent = {
+                                    HistoryTabContent(navigator) {
+                                        UIChatTest(
+                                            deviceManager = chatPort,
+                                            onSendMessage = { input ->
+                                                MessageSender.sendChatMessage(
+                                                    context,
+                                                    input,
+                                                    chatPort,
+                                                )
+                                            },
+                                        )
+                                    }
+                                },
+                                forwardContent = { DeviceForwardScreen(filterViewModel = filterViewModel, clipboardSync = { ClipboardSyncPage() }, musicControl = { MusicControlPage() }, scrcpyScreen = { deviceInfo, _ -> ScrcpyDeviceScreen(deviceInfo) }) },
+                                settingsContent = { SettingsScreen() },
+                            )
+                        }
+                        entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen() }
+                        entry<Route.SettingsRemoteFilter> {
+                            SettingsRemoteFilterScreen()
+                        }
+                        entry<Route.SettingsLocalFilter> {
+                            SettingsLocalFilterScreen()
+                        }
+                        superIslandRoutes(navigator)
+                        entry<Route.SettingsDeveloperMode> {
+                            // 通知字段转储为 Android 专有页面：经本地状态在开发者选项内切换显示
+                            var showDumpPage by remember { mutableStateOf(false) }
+                            if (showDumpPage) {
+                                ScrollableTopAppBarPage(
+                                    title = "通知字段转储",
+                                    onBack = { showDumpPage = false },
+                                ) {
+                                    NotificationFieldDumpPage()
+                                }
+                            } else {
+                                SettingsDeveloperModeScreen {
+                                    DeveloperModeScreen(
+                                        onOpenGuideBranch = { branch ->
+                                            val intent =
+                                                IntentUtils
+                                                    .createIntent(context, GuideActivity::class.java)
+                                            intent.putExtra("fromInternal", true)
+                                            intent.putExtra("forceBranch", branch)
+                                            IntentUtils
+                                                .startActivity(context, intent, true)
                                         },
+                                        onOpenDumpPage = { showDumpPage = true },
                                     )
                                 }
-                            },
-                            forwardContent = { DeviceForwardScreen(filterViewModel = filterViewModel, clipboardSync = { ClipboardSyncPage() }, musicControl = { MusicControlPage() }, scrcpyScreen = { deviceInfo, _ -> ScrcpyDeviceScreen(deviceInfo) }) },
-                            settingsContent = { SettingsScreen() },
-                        )
-                    }
-                    entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen() }
-                    entry<Route.SettingsRemoteFilter> {
-                        SettingsRemoteFilterScreen()
-                    }
-                    entry<Route.SettingsLocalFilter> {
-                        SettingsLocalFilterScreen()
-                    }
-                    superIslandRoutes(navigator)
-                    entry<Route.SettingsDeveloperMode> {
-                        // 通知字段转储为 Android 专有页面：经本地状态在开发者选项内切换显示
-                        var showDumpPage by remember { mutableStateOf(false) }
-                        if (showDumpPage) {
-                            ScrollableTopAppBarPage(
-                                title = "通知字段转储",
-                                onBack = { showDumpPage = false },
-                            ) {
-                                NotificationFieldDumpPage()
                             }
-                        } else {
-                            SettingsDeveloperModeScreen {
-                                DeveloperModeScreen(
-                                    onOpenGuideBranch = { branch ->
-                                        val intent =
-                                            IntentUtils
-                                                .createIntent(context, GuideActivity::class.java)
-                                        intent.putExtra("fromInternal", true)
-                                        intent.putExtra("forceBranch", branch)
-                                        IntentUtils
-                                            .startActivity(context, intent, true)
-                                    },
-                                    onOpenDumpPage = { showDumpPage = true },
+                        }
+                        entry<Route.SettingsScrcpy> {
+                            SettingsScrcpyScreen()
+                        }
+                        entry<Route.SettingsScrcpyVirtualButtons> {
+                            SettingsScrcpyVirtualButtonsScreen()
+                        }
+                        entry<Route.SettingsAbout> {
+                            SettingsAboutScreen {
+                                UIAbout(
+                                    onOpenLicenses = { navigator.push(Route.SettingsLicenses) },
                                 )
                             }
                         }
-                    }
-                    entry<Route.SettingsScrcpy> {
-                        SettingsScrcpyScreen()
-                    }
-                    entry<Route.SettingsScrcpyVirtualButtons> {
-                        SettingsScrcpyVirtualButtonsScreen()
-                    }
-                    entry<Route.SettingsAbout> {
-                        SettingsAboutScreen { UIAbout() }
-                    }
-                    entry<Route.SettingsAppearance> {
-                        SettingsAppearanceScreen()
+                        entry<Route.SettingsLicenses> { SettingsLicensesScreen() }
+                        entry<Route.SettingsAppearance> {
+                            SettingsAppearanceScreen()
+                        }
                     }
                 }
             }

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppDropdownPreference
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -63,7 +64,7 @@ fun DeveloperModeScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, end = 16.dp),
+                .padding(start = 16.dp, top = topAppBarScrollInset(), end = 16.dp),
     ) {
         SwitchPreference(
             title = "浮窗/去重调试",

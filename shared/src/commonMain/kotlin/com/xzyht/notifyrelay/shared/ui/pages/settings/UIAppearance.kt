@@ -20,6 +20,7 @@ import com.xzyht.notifyrelay.shared.platform.port.system.LocalThemePort
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppDropdownPreference
 import com.xzyht.notifyrelay.shared.ui.common.glass.GlassAppearance
 import com.xzyht.notifyrelay.shared.ui.common.glass.GlassTier
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
@@ -78,6 +79,7 @@ fun UIAppearance(
     // 外部受控时以外部传入值为准
     val selectedIndex = themeBaseIndex ?: localThemeBaseIndex
 
+    val topInset = topAppBarScrollInset()
     Column(
         modifier =
             Modifier
@@ -88,7 +90,7 @@ fun UIAppearance(
                     } else {
                         Modifier
                     },
-                ).padding(top = 12.dp),
+                ).padding(top = topInset + 12.dp),
     ) {
         AppDropdownPreference(
             title = "外观模式",

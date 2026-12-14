@@ -1,0 +1,7 @@
+[
+  { "id": "notification_listener", "title": "通知访问（通知监听服务）", "purpose": "读取并转发已安装应用的通知内容，是本应用实现消息转发与通知管理的核心能力，需在系统设置中手动开启。" },
+  { "id": "auto_start", "title": "自启动", "purpose": "部分厂商系统无法读取授权状态，需在应用详情页手动允许，用于保证通知监听服务在后台稳定运行。" },
+  { "id": "battery_unrestricted", "title": "后台无限制", "purpose": "关闭系统对应用的电池优化限制，避免转发服务被系统回收。" },
+  { "id": "sensitive_notification", "title": "敏感通知访问", "purpose": "Android 15 及以上可选，未开启时部分通知只会显示「已隐藏敏感通知」。" },
+  { "id": "overlay", "title": "悬浮窗", "purpose": "在其他应用上层显示悬浮窗，超级岛复刻等功能需要。" }
+]

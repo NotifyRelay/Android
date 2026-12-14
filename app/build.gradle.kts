@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    // 开源许可：构建期扫描依赖，生成 res/raw/aboutlibraries.json
+    alias(libs.plugins.aboutlibraries.android)
     id("kotlin-parcelize")
 }
 
@@ -263,33 +265,57 @@ dependencies {
     implementation(project(":shared"))
 }
 
+// 开源许可数据：构建期扫描依赖，由 AboutLibraries 插件生成 res/raw/aboutlibraries.json，
+// 运行时只解析随 APK 分发的这份 JSON，不联网。
+// 关闭远程抓取：许可证只保留 spdxId 与链接，条目点击时用浏览器打开，构建不依赖 spdx.org。
+aboutLibraries {
+    // 离线模式：不访问 spdx.org 与 GitHub API 拉取许可全文，产物只带标识与链接
+    offlineMode.set(true)
+    collect {
+        fetchRemoteLicense.set(false)
+        fetchRemoteFunding.set(false)
+        includePlatform.set(false)
+    }
+    export {
+        // 去掉对使用者无信息量的字段，减小产物体积
+        excludeFields.set(setOf("generated", "developers", "organization", "scm", "funding", "content"))
+    }
+}
+
 tasks.register("printVersionName") {
     doLast {
         println(injectedVersionName)
     }
 }
 
-// 编译期解析 AndroidManifest.xml，提取每个 <uses-permission> 紧邻上方的注释（含同行注释）作为
-// 用途说明，生成 res/raw/permission_notes.txt（格式：权限名||用途，逐行）。协议页（GuideAgreementPage）
-// 通过 R.raw.permission_notes 读取，维护点唯一为 Manifest 注释，不在 Kotlin 中手抄清单。
+// 编译期汇总权限说明，生成 res/raw/permission_notes.json（协议页 GuideAgreementPage 读取）。
+//
+// 权限说明有两个来源，合并在同一份产物里，Kotlin 侧不再手抄清单：
+// 1) AndroidManifest.xml 中每个 <uses-permission> 紧邻上方的注释（含同行注释），用途来自注释；
+// 2) app/permissions.json 声明的非 <uses-permission> 条目（通知访问、自启动、敏感通知等），
+//    这类权限由系统设置或 appops 授予，不在 Manifest 里声明。
+//
 // 采用 res/raw 资源而非 BuildConfig，以避免 Java 11 不支持文本块导致的编译失败。
 val generatePermissionNotes =
     tasks.register("generatePermissionNotes") {
         val manifestFile = file("src/main/AndroidManifest.xml")
-        val outputFile = file("src/main/res/raw/permission_notes.txt")
-        inputs.file(manifestFile)
+        val extraNotesFile = file("permissions.json")
+        val outputFile = file("src/main/res/raw/permission_notes.json")
+        inputs.files(manifestFile, extraNotesFile)
         outputs.file(outputFile)
         doLast {
+            // 1) Manifest 注释：同行注释 <!-- 用途 --> <uses-permission .../> 与
+            //    上一非空注释行 + 下一行 <uses-permission> 两种写法都接受。
             val text = manifestFile.readText()
-            val notes = mutableListOf<String>()
-            // 1) 同行注释：<!-- 注释 --> <uses-permission .../>
+            // 权限名 → 展示名与用途；Manifest 条目的展示名与权限名相同
+            val notes = mutableListOf<Pair<String, Pair<String, String>>>()
             val inlineRegex =
                 """<!--\s*(.*?)\s*-->\s*<uses-permission\s+android:name="([^"]+)""""
                     .toRegex()
             for (m in inlineRegex.findAll(text)) {
-                notes.add("${m.groupValues[2]}||${m.groupValues[1]}")
+                val name = m.groupValues[2]
+                notes.add(name to (name to m.groupValues[1]))
             }
-            // 2) 多行注释：上一非空前导注释行 + 下一行 <uses-permission>
             val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }
             var pendingComment: String? = null
             for (line in lines) {
@@ -306,14 +332,86 @@ val generatePermissionNotes =
                         ?.groupValues
                         ?.get(1)
                 if (perm != null) {
-                    if (pendingComment != null) notes.add("$perm||$pendingComment")
+                    if (pendingComment != null) notes.add(perm to (perm to pendingComment))
                     pendingComment = null
                 } else {
                     pendingComment = null
                 }
             }
+
+            // 2) 非 <uses-permission> 条目：每行一个对象，id 为权限名或系统设置标识，
+            //    title 为展示名，purpose 为展示给用户的用途说明。
+            val extraText = extraNotesFile.readText()
+            val entryRegex = """\{[^{}]*\}""".toRegex()
+            val stringField = """"(\w+)"\s*:\s*"((?:[^"\\]|\\.)*)"""".toRegex()
+            for (entryMatch in entryRegex.findAll(extraText)) {
+                val fields =
+                    stringField
+                        .findAll(entryMatch.value)
+                        .associate { it.groupValues[1] to it.groupValues[2].jsonUnescape() }
+                val id = fields["id"] ?: continue
+                val title = fields["title"] ?: id
+                val purpose = fields["purpose"].orEmpty()
+                notes.add(id to (title to purpose))
+            }
+
+            // 按 id 去重：Manifest 已声明的权限以注释为准，其余条目保持清单文件顺序
+            val seen = mutableSetOf<String>()
+            val ordered = notes.filter { seen.add(it.first) }
+            val json =
+                buildString {
+                    append("[")
+                    ordered.forEachIndexed { index, (id, value) ->
+                        if (index > 0) append(",")
+                        append("\n  {\"id\":\"").append(id.jsonEscape())
+                        append("\",\"title\":\"").append(value.first.jsonEscape())
+                        append("\",\"purpose\":\"").append(value.second.jsonEscape()).append("\"}")
+                    }
+                    append("\n]")
+                }
             outputFile.parentFile.mkdirs()
-            outputFile.writeText(notes.distinct().joinToString("\n"))
+            outputFile.writeText(json)
+        }
+    }
+
+/** JSON 字符串转义：仅处理会破坏 JSON 结构的字符。 */
+fun String.jsonEscape(): String =
+    buildString {
+        this@jsonEscape.forEach { c ->
+            when (c) {
+                '"' -> append("\\\"")
+                '\\' -> append("\\\\")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(c)
+            }
+        }
+    }
+
+/** [jsonEscape] 的逆操作：按字符扫描还原清单文件里可能出现的转义。 */
+fun String.jsonUnescape(): String =
+    buildString {
+        var i = 0
+        while (i < this@jsonUnescape.length) {
+            val c = this@jsonUnescape[i]
+            if (c == '\\' && i + 1 < this@jsonUnescape.length) {
+                when (val next = this@jsonUnescape[i + 1]) {
+                    '"' -> append('"')
+                    '\\' -> append('\\')
+                    'n' -> append('\n')
+                    'r' -> append('\r')
+                    't' -> append('\t')
+                    else -> {
+                        append(c)
+                        append(next)
+                    }
+                }
+                i += 2
+            } else {
+                append(c)
+                i++
+            }
         }
     }
 

@@ -12,6 +12,9 @@ plugins {
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.kotlin.serialization) apply false
+    // 开源许可数据：构建期扫描依赖生成 aboutlibraries.json，各模块自行应用
+    alias(libs.plugins.aboutlibraries.android) apply false
+    alias(libs.plugins.aboutlibraries) apply false
     base
 }
 

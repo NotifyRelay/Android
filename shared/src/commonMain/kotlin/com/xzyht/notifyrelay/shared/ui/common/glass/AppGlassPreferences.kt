@@ -9,8 +9,8 @@ import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 /**
  * 下拉偏好。
  *
- * 玻璃开关开启时用 [GlassDropdownPreference]，其弹窗读取页面采样源并排除 popup host，
- * 符合 guide 的取景约束；关闭时用普通 [OverlayDropdownPreference]。两者都属 overlay 系，
+ * 玻璃开关开启时用 [GlassDropdownPreference]，其弹窗读取页面采样源并排除 popup host；
+ * 没有采样源时回落到不透明填充。关闭时用普通 [OverlayDropdownPreference]。两者都属 overlay 系，
  * 依赖 Scaffold 提供的 popup host 承载：调用必须位于 Scaffold 内，否则弹窗内容不渲染。
  *
  * @param title 标题。

@@ -62,6 +62,8 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel.compose.kmp)
             // UpdateDialog 依赖的 ReleaseInfo 数据模型（KMP 库）
             implementation(project(":checkupdata"))
+            // 开源许可数据解析（Libs.Builder 读取构建期生成的 aboutlibraries.json）
+            implementation(libs.aboutlibraries.core)
             // 超级岛公共 UI（音乐控制页复用媒体浮窗 MediaIslandCompose）。MediaIslandCompose 是
             // Compose 函数，不进入 :shared 的公开签名，故保持 implementation。
             implementation(project(":superislandui"))

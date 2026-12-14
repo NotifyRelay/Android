@@ -8,7 +8,7 @@ import com.xzyht.notifyrelay.R
 import com.xzyht.notifyrelay.shared.ui.guide.GuideResources
 import com.xzyht.notifyrelay.shared.ui.guide.LocalGuideResources
 
-/** 为 [content] 提供引导页资源。 */
+/** 为 [content] 提供引导页与信息页所需的平台资源。 */
 @Composable
 fun ProvideGuideResources(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -16,7 +16,13 @@ fun ProvideGuideResources(content: @Composable () -> Unit) {
         GuideResources(
             readRawText = { name ->
                 val id =
-                    if (name == "permission_notes") R.raw.permission_notes else 0
+                    when (name) {
+                        // 构建期汇总的权限说明（Manifest 注释 + 非声明式权限清单）
+                        "permission_notes" -> R.raw.permission_notes
+                        // 构建期扫描依赖生成的开源许可数据
+                        "aboutlibraries" -> R.raw.aboutlibraries
+                        else -> 0
+                    }
                 if (id == 0) {
                     null
                 } else {

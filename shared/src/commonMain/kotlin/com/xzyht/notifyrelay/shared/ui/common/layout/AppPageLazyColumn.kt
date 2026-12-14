@@ -3,8 +3,9 @@ package com.xzyht.notifyrelay.shared.ui.common.layout
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import com.xzyht.notifyrelay.shared.ui.common.theme.UiSpacing
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -61,16 +63,23 @@ fun AppPageLazyColumn(
             Modifier
         }
 
+    // 顶栏高度进 contentPadding 而不是外侧 padding：外侧 padding 会把条目裁在顶栏下方，
+    // 列表再也滚不进顶栏背后，玻璃顶栏只能采到页面底色。
+    val topBarInset = topAppBarScrollInset()
+    val layoutDirection = LocalLayoutDirection.current
+    val startInset = contentPadding.calculateStartPadding(layoutDirection) + horizontalPadding
+    val endInset = contentPadding.calculateEndPadding(layoutDirection) + horizontalPadding
+    val topInset = contentPadding.calculateTopPadding() + verticalPadding + topBarInset
+    val bottomInset = contentPadding.calculateBottomPadding() + verticalPadding
     LazyColumn(
         modifier =
             modifier
                 .fillMaxSize()
                 .then(focusClearModifier)
                 .overScrollVertical()
-                .then(nestedScrollModifier)
-                .padding(contentPadding),
+                .then(nestedScrollModifier),
         state = state,
-        contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = verticalPadding),
+        contentPadding = PaddingValues(start = startInset, top = topInset, end = endInset, bottom = bottomInset),
         verticalArrangement = Arrangement.spacedBy(itemSpacing),
         content = content,
     )

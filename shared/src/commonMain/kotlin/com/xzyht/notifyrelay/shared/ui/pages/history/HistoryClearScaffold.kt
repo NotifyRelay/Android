@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
+import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassSource
 import com.xzyht.notifyrelay.shared.ui.common.glass.material
+import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppGlassBackdrop
+import com.xzyht.notifyrelay.shared.ui.common.glass.rememberGlassAppearance
 import com.xzyht.notifyrelay.shared.ui.common.glass.surfaceAlphaMultiplier
 import com.xzyht.notifyrelay.shared.ui.common.preference.DoubleClickConfirmButton
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
@@ -30,6 +34,9 @@ import top.yukonga.miuix.kmp.theme.Colors
  * 通知、超级岛与文件传输三个历史页共用同一套外壳与清除交互，
  * 差异只在 [showClearAction] 的显示条件与内容本身。
  *
+ * 玻璃开关打开时本页自建采样源：内容容器录制，悬浮工具栏作为其兄弟节点取景；
+ * 采样源同时下发给本页子树，页内弹窗读同一源。
+ *
  * @param showClearAction 是否显示清除按钮；列表为空时为 false。
  * @param onClear 确认清除后的回调。
  * @param colorScheme 当前配色。
@@ -44,6 +51,9 @@ fun HistoryClearScaffold(
     contentPadding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val enabled = AppGlass.LocalEnabled.current
+    val pageBackdrop = rememberAppGlassBackdrop(enabled, backgroundColor = colorScheme.background)
+    val appearance = rememberGlassAppearance()
     val clearButton: @Composable () -> Unit = {
         Row(
             modifier = Modifier.padding(8.dp),
@@ -68,10 +78,9 @@ fun HistoryClearScaffold(
             if (showClearAction) {
                 // 主界面底栏悬浮在页面之上；只把悬浮按钮抬到它上方，内容仍可延伸进去
                 Box(modifier = Modifier.padding(bottom = BottomBarClearance)) {
-                    if (AppGlass.LocalEnabled.current) {
-                        val appearance = AppGlass.LocalAppearance.current
+                    if (enabled) {
                         GlassFloatingToolbar(
-                            backdrop = AppGlass.LocalBackdrop.current,
+                            backdrop = pageBackdrop,
                             cornerRadius = 20.dp,
                             material = appearance.material(),
                             surfaceAlpha = appearance.surfaceAlphaMultiplier,
@@ -92,14 +101,18 @@ fun HistoryClearScaffold(
         },
         floatingToolbarPosition = ToolbarPosition.BottomEnd,
         content = { paddingValues ->
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
-                        .padding(contentPadding),
-                content = content,
-            )
+            CompositionLocalProvider(AppGlass.LocalBackdrop provides pageBackdrop) {
+                AppGlassSource(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues)
+                                .padding(contentPadding),
+                        content = content,
+                    )
+                }
+            }
         },
     )
 }

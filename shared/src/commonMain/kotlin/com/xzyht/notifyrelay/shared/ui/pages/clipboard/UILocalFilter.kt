@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.shared.ui.pages.clipboard
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import com.xzyht.notifyrelay.domain.feature.notification.filter.FilterEntry
 import com.xzyht.notifyrelay.domain.feature.notification.filter.LocalFilterPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.factoryOf
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.LocalFilterViewModel
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.pages.history.FilterEntryItem
 import com.xzyht.notifyrelay.shared.ui.pages.history.FilterListSection
 import top.yukonga.miuix.kmp.basic.Card
@@ -68,8 +70,8 @@ fun UILocalFilter(
     LazyColumn(
         modifier =
             modifier
-                .fillMaxSize()
-                .padding(16.dp),
+                .fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, top = topAppBarScrollInset() + 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {

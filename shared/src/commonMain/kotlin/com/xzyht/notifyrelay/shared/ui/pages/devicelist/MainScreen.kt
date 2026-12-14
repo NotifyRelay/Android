@@ -41,6 +41,7 @@ import com.xzyht.notifyrelay.domain.feature.device.service.callback.HandshakeReq
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.devicePortsViewModel
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassHost
+import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassSource
 import com.xzyht.notifyrelay.shared.ui.dialog.PairingMode
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalHistoryTabRequest
 import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
@@ -56,7 +57,6 @@ import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarResult
-import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.nav.gesture.PredictiveBackHandler
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -150,7 +150,7 @@ fun MainScreen(
         }
     }
     val layoutDirection = LocalLayoutDirection.current
-    AppGlassHost {
+    AppGlassHost(backgroundColor = colorScheme.background) {
         val barBackdrop = AppGlass.LocalBackdrop.current
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
@@ -208,133 +208,127 @@ fun MainScreen(
                         top = paddingValues.calculateTopPadding(),
                         end = paddingValues.calculateEndPadding(layoutDirection),
                     )
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .then(if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier),
-                ) {
-                    CompositionLocalProvider(AppGlass.LocalBackdrop provides null) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .background(colorScheme.background)
-                                    .padding(contentPadding),
+                // 录制层：只有本页正文进采样源。底栏、侧边设备面板与页内弹窗都在它之外，
+                // 作为兄弟节点读取同一源取景，因此不会让图层在自己内部录自己。
+                AppGlassSource(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(colorScheme.background)
+                                .padding(contentPadding),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
                         ) {
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                Row(
-                                    modifier = Modifier.fillMaxSize(),
-                                ) {
-                                    // 左侧 rail：竖屏离场，横屏落位。固定窄条形态，宽度取 RailWidth。
-                                    // 选中项由组件自身的圆角底衬标出，按压反馈与无障碍语义一并由组件提供。
-                                    AnimatedVisibility(
-                                        visible = isLandscape,
-                                        enter = fadeIn(animationSpec = GlassMotion.navContentFloat()),
-                                        exit = fadeOut(animationSpec = GlassMotion.navContentFloat()),
-                                    ) {
-                                        MainRail(
-                                            selectedTab = selectedTab,
-                                            onSelect = { index -> navState.select(index) },
-                                        )
-                                    }
-                                    // 二级设备栏：横屏为常驻侧栏，竖屏为可收起面板，二者都占 Row 的一列
-                                    if (isLandscape) {
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .width(DevicePanelBodyWidth)
-                                                    .fillMaxHeight()
-                                                    .background(colorScheme.background),
-                                        ) {
-                                            DeviceListScreen(deviceListState, content = deviceListContent)
-                                        }
-                                    }
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .weight(1f)
-                                                .fillMaxHeight()
-                                                .then(
-                                                    if (isLandscape) {
-                                                        Modifier
-                                                    } else {
-                                                        Modifier.clickable(
-                                                            interactionSource = contentInteraction,
-                                                            indication = null,
-                                                        ) { devicePanelExpanded.value = false }
-                                                    },
-                                                ),
-                                    ) {
-                                        // 入口在两种状态下都占住页签行左侧的位置，展开后仍可见
-                                        val tabRowLeading: (@Composable () -> Unit)? =
-                                            if (!isLandscape) {
-                                                {
-                                                    // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
-                                                    val current = selectedDevice
-                                                    Box(modifier = Modifier.widthIn(max = DevicePanelEntryMaxWidth)) {
-                                                        DeviceButton(
-                                                            device = current,
-                                                            selected = true,
-                                                            onClick = { devicePanelExpanded.value = true },
-                                                            batteryLevel = current?.batteryLevel ?: localBatteryLevel,
-                                                            chargingState = current?.chargingStatus ?: localChargingState,
-                                                            // 本机入口恒在线；选中设备沿用设备列表的在线状态
-                                                            isOnline = current?.let { deviceStates[it.uuid] == true } ?: true,
-                                                            isLandscape = false,
-                                                            nameMaxWidth = entryNameMaxWidth,
-                                                            colorScheme = colorScheme,
-                                                            textStyles = MiuixTheme.textStyles,
-                                                        )
-                                                    }
-                                                }
-                                            } else {
-                                                null
-                                            }
-                                        CompositionLocalProvider(LocalTabRowLeading provides tabRowLeading) {
-                                            when (selectedTab) {
-                                                0 -> historyContent()
-                                                1 -> forwardContent()
-                                                else -> settingsContent()
-                                            }
-                                        }
-                                    }
-                                }
-                                // 竖屏展开的设备列表：浮在内容之上的侧面弹出面板，
-                                // 点击面板外区域或按返回键收起。
-                                SidePanel(
-                                    visible = devicePanelExpanded,
-                                    width = DevicePanelBodyWidth,
-                                    onDismissRequest = { devicePanelExpanded.value = false },
-                                ) {
-                                    DeviceListScreen(
-                                        deviceListState,
-                                        content = portraitDeviceListContent,
-                                    )
-                                }
-                                // 配对码弹窗挂在页面 Scaffold 层而不是设备列表内：它依赖 Scaffold 的
-                                // popup host，挂在竖屏的 SidePanel 内会被那个 popup 的 220dp 边界裁掉，
-                                // 表现为弹窗被设备面板遮蔽、无法完成配对。
-                                // 已认证集合由设备列表按 deviceMap 变化自取，这里不需要回写。
-                                DeviceListPairingCodeDialog(
-                                    state = deviceListState,
-                                    deviceManager = pairingDeviceManager,
-                                    onAuthedUuidsChange = {},
+                            // 左侧 rail：竖屏离场，横屏落位。固定窄条形态，宽度取 RailWidth。
+                            // 选中项由组件自身的圆角底衬标出，按压反馈与无障碍语义一并由组件提供。
+                            AnimatedVisibility(
+                                visible = isLandscape,
+                                enter = fadeIn(animationSpec = GlassMotion.navContentFloat()),
+                                exit = fadeOut(animationSpec = GlassMotion.navContentFloat()),
+                            ) {
+                                MainRail(
+                                    selectedTab = selectedTab,
+                                    onSelect = { index -> navState.select(index) },
                                 )
-                                // 删除确认弹窗同样留在页面层：它随竖屏设备面板收起会一起离开组合。
-                                deviceListState.pendingDeleteDevice?.let { pendingDelete ->
-                                    DeleteDeviceConfirmDialog(
-                                        show = deviceListState.showDeleteConfirm,
-                                        device = pendingDelete,
-                                        deviceManager = pairingDeviceManager,
-                                        coroutineScope = pageCoroutineScope,
-                                        onRemoveAuthedUuid = { deviceListState.removeAuthedUuid(it) },
-                                        onClose = { deviceListState.closeDeleteConfirm() },
-                                    )
+                            }
+                            // 二级设备栏：横屏为常驻侧栏，竖屏为可收起面板，二者都占 Row 的一列
+                            if (isLandscape) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .width(DevicePanelBodyWidth)
+                                            .fillMaxHeight()
+                                            .background(colorScheme.background),
+                                ) {
+                                    DeviceListScreen(deviceListState, content = deviceListContent)
+                                }
+                            }
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .then(
+                                            if (isLandscape) {
+                                                Modifier
+                                            } else {
+                                                Modifier.clickable(
+                                                    interactionSource = contentInteraction,
+                                                    indication = null,
+                                                ) { devicePanelExpanded.value = false }
+                                            },
+                                        ),
+                            ) {
+                                // 入口在两种状态下都占住页签行左侧的位置，展开后仍可见
+                                val tabRowLeading: (@Composable () -> Unit)? =
+                                    if (!isLandscape) {
+                                        {
+                                            // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
+                                            val current = selectedDevice
+                                            Box(modifier = Modifier.widthIn(max = DevicePanelEntryMaxWidth)) {
+                                                DeviceButton(
+                                                    device = current,
+                                                    selected = true,
+                                                    onClick = { devicePanelExpanded.value = true },
+                                                    batteryLevel = current?.batteryLevel ?: localBatteryLevel,
+                                                    chargingState = current?.chargingStatus ?: localChargingState,
+                                                    // 本机入口恒在线；选中设备沿用设备列表的在线状态
+                                                    isOnline = current?.let { deviceStates[it.uuid] == true } ?: true,
+                                                    isLandscape = false,
+                                                    nameMaxWidth = entryNameMaxWidth,
+                                                    colorScheme = colorScheme,
+                                                    textStyles = MiuixTheme.textStyles,
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    }
+                                CompositionLocalProvider(LocalTabRowLeading provides tabRowLeading) {
+                                    when (selectedTab) {
+                                        0 -> historyContent()
+                                        1 -> forwardContent()
+                                        else -> settingsContent()
+                                    }
                                 }
                             }
                         }
                     }
+                }
+
+                // 竖屏展开的设备列表：浮在正文之上的侧面弹出面板，读取同一页面采样源取景。
+                SidePanel(
+                    visible = devicePanelExpanded,
+                    width = DevicePanelBodyWidth,
+                    onDismissRequest = { devicePanelExpanded.value = false },
+                ) {
+                    DeviceListScreen(
+                        deviceListState,
+                        content = portraitDeviceListContent,
+                    )
+                }
+
+                // 配对码弹窗挂在页面 Scaffold 层而不是设备列表内：它依赖 Scaffold 的
+                // popup host，挂在竖屏的 SidePanel 内会被那个 popup 的 220dp 边界裁掉，
+                // 表现为弹窗被设备面板遮蔽、无法完成配对。
+                // 已认证集合由设备列表按 deviceMap 变化自取，这里不需要回写。
+                DeviceListPairingCodeDialog(
+                    state = deviceListState,
+                    deviceManager = pairingDeviceManager,
+                    onAuthedUuidsChange = {},
+                )
+                // 删除确认弹窗同样留在页面层：它随竖屏设备面板收起会一起离开组合。
+                deviceListState.pendingDeleteDevice?.let { pendingDelete ->
+                    DeleteDeviceConfirmDialog(
+                        show = deviceListState.showDeleteConfirm,
+                        device = pendingDelete,
+                        deviceManager = pairingDeviceManager,
+                        coroutineScope = pageCoroutineScope,
+                        onRemoveAuthedUuid = { deviceListState.removeAuthedUuid(it) },
+                        onClose = { deviceListState.closeDeleteConfirm() },
+                    )
                 }
             }
         }
