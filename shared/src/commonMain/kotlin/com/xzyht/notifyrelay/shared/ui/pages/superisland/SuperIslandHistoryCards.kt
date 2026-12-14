@@ -36,7 +36,7 @@ import com.xzyht.notifyrelay.base.util.time.TimestampFormatter
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
-import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
+import com.xzyht.notifyrelay.shared.ui.pages.devicelist.bottomBarClearance
 import com.xzyht.notifyrelay.shared.ui.pages.history.SwipeToDeleteContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -80,7 +80,7 @@ fun SuperIslandHistoryListBlock(
         contentPadding =
             PaddingValues(
                 top = topAppBarScrollInset(),
-                bottom = BottomBarClearance,
+                bottom = bottomBarClearance(),
             ),
     ) {
         items(

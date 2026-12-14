@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.material
@@ -28,10 +29,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 底栏为内容让出的高度。
  *
- * 底栏悬浮在内容之上、不占布局高度，因此列表末尾要与它等高留白，否则最后一条被遮住；
+ * 底栏悬浮在内容之上、不占布局高度，竖屏时列表末尾要与它等高留白，否则最后一条被遮住；
  * 页面内悬浮操作按钮的抬升取同一值，两者相对底栏的位置才一致。
+ * 横屏时一级导航由左侧 rail 承担、底栏不显示，因此不需要让出高度。
  */
-val BottomBarClearance = 72.dp
+@Composable
+fun bottomBarClearance(): Dp {
+    val isLandscape = LocalDeviceListPort.current?.isLandscape() ?: false
+    return if (isLandscape) 0.dp else 72.dp
+}
 
 /** 一级导航的三个目的地，索引即页下标。 */
 private val MAIN_NAV_ITEMS =

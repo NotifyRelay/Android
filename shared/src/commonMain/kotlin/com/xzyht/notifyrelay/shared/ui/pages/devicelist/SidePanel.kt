@@ -128,7 +128,7 @@ internal fun SidePanel(
                                     shape = panelShape,
                                     style = appearance.style(isDark = colorScheme.background.luminance() < 0.5f),
                                     material = appearance.material(),
-                                    shading = true,
+                                    shading = false,
                                     fallback = Modifier.background(colorScheme.background),
                                 )
                             } else {

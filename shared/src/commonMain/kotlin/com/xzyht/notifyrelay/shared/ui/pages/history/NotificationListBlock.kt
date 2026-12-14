@@ -31,7 +31,7 @@ import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHis
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeResolver
 import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
-import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
+import com.xzyht.notifyrelay.shared.ui.pages.devicelist.bottomBarClearance
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Card
@@ -100,7 +100,7 @@ fun NotificationListBlock(
             contentPadding =
                 PaddingValues(
                     top = topAppBarScrollInset(),
-                    bottom = BottomBarClearance,
+                    bottom = bottomBarClearance(),
                 ),
         ) {
             items(

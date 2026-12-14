@@ -76,7 +76,7 @@ fun AppDialogButton(
                 material = appearance.material(dialog = primary),
                 stroke = GlassEdgeStrokes.forTheme(isDark = isDark),
                 shadow = GlassShadows.Low,
-                shading = true,
+                shading = false,
             )
     GlassDialogButton(
         onClick = onClick,

@@ -11,26 +11,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.xzyht.notifyrelay.shared.ui.common.glass.AppFloatingToolbar
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassSource
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassTopFade
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassTopFadeHeight
-import com.xzyht.notifyrelay.shared.ui.common.glass.material
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppGlassBackdrop
-import com.xzyht.notifyrelay.shared.ui.common.glass.rememberGlassAppearance
-import com.xzyht.notifyrelay.shared.ui.common.glass.style
-import com.xzyht.notifyrelay.shared.ui.common.glass.surfaceAlphaMultiplier
 import com.xzyht.notifyrelay.shared.ui.common.layout.LocalScrollableTopAppBarInset
 import com.xzyht.notifyrelay.shared.ui.common.preference.DoubleClickConfirmButton
-import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
+import com.xzyht.notifyrelay.shared.ui.pages.devicelist.bottomBarClearance
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
-import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.theme.Colors
 
 /**
@@ -63,7 +58,6 @@ fun HistoryClearScaffold(
 ) {
     val enabled = AppGlass.LocalEnabled.current
     val pageBackdrop = rememberAppGlassBackdrop(enabled, backgroundColor = colorScheme.background)
-    val appearance = rememberGlassAppearance()
     val clearButton: @Composable () -> Unit = {
         Row(
             modifier = Modifier.padding(8.dp),
@@ -89,14 +83,11 @@ fun HistoryClearScaffold(
             // 工具栏只要还有内容就挂着：清除按钮按条件出现，页面的操作恒定。
             if (showClearAction || toolbarActions != null) {
                 // 主界面底栏悬浮在页面之上；只把悬浮按钮抬到它上方，内容仍可延伸进去
-                Box(modifier = Modifier.padding(bottom = BottomBarClearance)) {
+                Box(modifier = Modifier.padding(bottom = bottomBarClearance())) {
                     if (enabled) {
-                        GlassFloatingToolbar(
+                        AppFloatingToolbar(
                             backdrop = pageBackdrop,
                             cornerRadius = 20.dp,
-                            style = appearance.style(colorScheme.background.luminance() < 0.5f),
-                            material = appearance.material(),
-                            surfaceAlpha = appearance.surfaceAlphaMultiplier,
                         ) {
                             clearButton()
                         }

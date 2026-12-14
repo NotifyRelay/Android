@@ -31,7 +31,7 @@ import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.format.bytesToReadable
 import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.common.preference.ToolbarActionButton
-import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
+import com.xzyht.notifyrelay.shared.ui.pages.devicelist.bottomBarClearance
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import top.yukonga.miuix.kmp.basic.Card
@@ -136,7 +136,7 @@ fun FileTransferHistoryScreen() {
                     contentPadding =
                         PaddingValues(
                             top = topAppBarScrollInset(),
-                            bottom = BottomBarClearance,
+                            bottom = bottomBarClearance(),
                         ),
                 ) {
                     items(items = history, key = { it.id }) { record ->
