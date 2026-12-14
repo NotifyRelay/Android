@@ -65,6 +65,8 @@ data class PairingUiState(
     val hint: String = "",
     val failure: String? = null,
     val success: Boolean = false,
+    /** 是否有一笔配对请求正在等待结果；界面据此显示「配对中」并禁用输入与取消。 */
+    val submitting: Boolean = false,
 ) {
     /** 是否已到终态：成功或失败。等待阶段的提示不改变该值。 */
     val isTerminal: Boolean get() = success || failure != null
@@ -139,6 +141,7 @@ class PairingViewModel(
                     PairingUiState(
                         displayCode = displayCode,
                         hint = "已向对方发起配对，等待其在设备上输入配对码",
+                        submitting = true,
                     )
                 val startedAt = TimeSource.Monotonic.markNow()
 
@@ -192,6 +195,17 @@ class PairingViewModel(
             }
     }
 
+    /**
+     * 开始一次新的配对会话。
+     *
+     * 弹窗每次重新打开时调用：清掉上一次的终态与进行中任务，旋转重建不调用。
+     */
+    fun beginSession() {
+        clientJob?.cancel()
+        clientJob = null
+        _state.value = PairingUiState()
+    }
+
     /** 用户取消请求方配对：停止等待并释放 core 侧配对码。 */
     fun cancelClientPairing() {
         clientJob?.cancel()
@@ -212,6 +226,7 @@ class PairingViewModel(
                 success = success,
                 failure = if (success) null else message,
                 hint = "",
+                submitting = false,
             )
         onComplete(success, message)
     }
@@ -233,8 +248,8 @@ class PairingViewModel(
         battery: Int,
         onResult: (message: String, success: Boolean) -> Unit,
     ) {
+        _state.value = _state.value.copy(failure = null, hint = "", success = false, submitting = true)
         viewModelScope.launch {
-            _state.value = _state.value.copy(failure = null, hint = "")
             val deferred = handshakePort.register(remoteUuid)
             try {
                 val result =
@@ -283,10 +298,11 @@ class PairingViewModel(
                         success = ok,
                         failure = if (ok) null else result,
                         hint = "",
+                        submitting = false,
                     )
                 onResult(result, ok)
             } catch (e: Exception) {
-                _state.value = _state.value.copy(failure = e.message)
+                _state.value = _state.value.copy(failure = e.message, submitting = false)
                 onResult("配对失败：" + (e.message ?: ""), false)
             } finally {
                 handshakePort.cancel(remoteUuid, deferred)

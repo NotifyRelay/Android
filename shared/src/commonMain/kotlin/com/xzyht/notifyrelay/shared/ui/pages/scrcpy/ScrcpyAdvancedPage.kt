@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -93,11 +94,12 @@ fun ScrcpyAdvancedPage() {
         val settings = deviceSettings.settings
         val sessionStarted = ScrcpySessionHolder.running
 
-        var videoEncoderOptions by remember { mutableStateOf(emptyList<String>()) }
-        var audioEncoderOptions by remember { mutableStateOf(emptyList<String>()) }
-        var cameraSizeOptions by remember { mutableStateOf(emptyList<String>()) }
-        var videoEncoderTypeMap by remember { mutableStateOf(emptyMap<String, String>()) }
-        var audioEncoderTypeMap by remember { mutableStateOf(emptyMap<String, String>()) }
+        // 已读取的编码器与摄像头尺寸列表跨旋转保留：刷新是显式动作，重建不清空
+        var videoEncoderOptions by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        var audioEncoderOptions by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        var cameraSizeOptions by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        var videoEncoderTypeMap by rememberSaveable { mutableStateOf(emptyMap<String, String>()) }
+        var audioEncoderTypeMap by rememberSaveable { mutableStateOf(emptyMap<String, String>()) }
 
         val update = deviceSettings.update
 

@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,13 +70,20 @@ fun FilterListSection(
     onRemoveEntry: (FilterEntryItem) -> Unit,
     viewModel: AppIconViewModel = appIconViewModel(),
 ) {
-    var newKeyword by remember { mutableStateOf("") }
+    // 关键词与已选应用都是尚未提交的输入：旋转后保留，添加成功才清空
+    var newKeyword by rememberSaveable { mutableStateOf("") }
     val newKeywordState = rememberAppTextFieldState(newKeyword) { newKeyword = it }
-    var newPackage by remember { mutableStateOf("") }
+    var newPackage by rememberSaveable { mutableStateOf("") }
+    // 图标是派生显示，重建后按已保留的包名重新取
     var newPackageIcon by remember { mutableStateOf<ImageBitmap?>(null) }
-    var showBuiltinSheet by remember { mutableStateOf(false) }
-    var showCustomSheet by remember { mutableStateOf(false) }
-    var showAppPickerDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(newPackage) {
+        if (newPackage.isNotBlank() && newPackageIcon == null) {
+            viewModel.loadIcon(newPackage) { icon -> newPackageIcon = icon }
+        }
+    }
+    var showBuiltinSheet by rememberSaveable { mutableStateOf(false) }
+    var showCustomSheet by rememberSaveable { mutableStateOf(false) }
+    var showAppPickerDialog by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxWidth(),

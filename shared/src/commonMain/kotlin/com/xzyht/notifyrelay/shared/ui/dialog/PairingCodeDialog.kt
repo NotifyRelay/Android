@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +72,12 @@ fun PairingCodeDialog(
     val colorScheme = MiuixTheme.colorScheme
 
     if (mode == PairingMode.CLIENT_MODE) {
+        // 新会话标志只在真正重新打开时重置；旋转重建由保存态恢复为已开始
+        var sessionStarted by rememberSaveable { mutableStateOf(false) }
+        if (!sessionStarted) {
+            sessionStarted = true
+            viewModel.beginSession()
+        }
         val clipboardPort = LocalClipboardPort.current
         val displayCode =
             remember {
@@ -82,13 +89,23 @@ fun PairingCodeDialog(
         // 终态后按钮改为关闭：此时流程已结束，文案不该再暗示可以取消
         val dismissLabel = if (pairingState.isTerminal) "关闭" else "取消"
 
+        // 发起一次配对，且只在本次会话尚未发起时执行：旋转重建后沿用同一个 ViewModel，
+        // 不重复调用 startClientPairing，也不重新生成配对码
+        var pairingRequested by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(show, targetDevice?.uuid) {
-            if (show && targetDevice != null) {
+            if (show && targetDevice != null && !pairingRequested) {
+                pairingRequested = true
                 delay(500.milliseconds)
                 val battery = deps.batteryProvider()
-                viewModel.startClientPairing(targetDevice, battery) { success, message ->
-                    onPairingComplete(success, message)
-                }
+                viewModel.startClientPairing(targetDevice, battery) { _, _ -> }
+            }
+        }
+        // 配对结果落在 ViewModel 状态里：旋转后补发的终态也能让当前组合收尾
+        var completionHandled by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(pairingState.success, pairingState.isTerminal) {
+            if (pairingState.isTerminal && !completionHandled) {
+                completionHandled = true
+                onPairingComplete(pairingState.success, pairingState.failure ?: "配对成功")
             }
         }
 
@@ -148,9 +165,29 @@ fun PairingCodeDialog(
             },
         )
     } else {
-        var code by remember { mutableStateOf("") }
-        var isPairing by remember { mutableStateOf(false) }
-        var errorMsg by remember { mutableStateOf<String?>(null) }
+        // 新会话标志只在真正重新打开时重置；旋转重建由保存态恢复为已开始
+        var sessionStarted by rememberSaveable { mutableStateOf(false) }
+        if (!sessionStarted) {
+            sessionStarted = true
+            viewModel.beginSession()
+        }
+        // 已输入的配对码与错误提示跨旋转保留；「配对中」以 ViewModel 的提交态为准，
+        // 重建后不会把进行中的等待显示成可再次点击
+        var code by rememberSaveable { mutableStateOf("") }
+        var localError by rememberSaveable { mutableStateOf<String?>(null) }
+        val pairingState by viewModel.state.collectAsState()
+        val isPairing = pairingState.submitting
+        val errorMsg = localError ?: pairingState.failure
+
+        // 成功结果由 ViewModel 状态驱动：提交协程可能跨旋转完成，当前组合据此收尾
+        var completionHandled by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(pairingState.success, pairingState.isTerminal) {
+            if (pairingState.isTerminal && pairingState.success && !completionHandled) {
+                completionHandled = true
+                onPairingComplete(true, "配对成功")
+                onDismiss()
+            }
+        }
 
         val pending = deviceManager.pendingPairing
         val remoteIp =
@@ -188,7 +225,7 @@ fun PairingCodeDialog(
                         code = code,
                         onCodeChange = {
                             code = it
-                            errorMsg = null
+                            localError = null
                         },
                         errorMsg = errorMsg,
                         enabled = !isPairing,
@@ -211,20 +248,11 @@ fun PairingCodeDialog(
                             enabled = code.length == 6 && !isPairing,
                             onClick = {
                                 if (code.length != 6 || remoteUuid.isEmpty() || remoteIp.isEmpty()) {
-                                    errorMsg = "连接信息不完整，请重新发起配对"
+                                    localError = "连接信息不完整，请重新发起配对"
                                     return@TextButton
                                 }
-                                isPairing = true
                                 val battery = deps.batteryProvider()
-                                viewModel.submitServerPairing(remoteUuid, remoteIp, code, battery) { result, ok ->
-                                    if (ok) {
-                                        onPairingComplete(true, "配对成功")
-                                        onDismiss()
-                                    } else {
-                                        isPairing = false
-                                        errorMsg = result
-                                    }
-                                }
+                                viewModel.submitServerPairing(remoteUuid, remoteIp, code, battery) { _, _ -> }
                             },
                         )
                     }

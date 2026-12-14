@@ -7,6 +7,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -227,9 +229,49 @@ class DeviceListScreenState {
     }
 }
 
-/** 创建并记住 [DeviceListScreenState]。 */
+/** 设备展示信息与可保存表示的互转：重建后恢复待配对/待删除的设备。 */
+private fun DeviceInfo.toSaveableParts(): ArrayList<String> = arrayListOf(uuid, displayName, ip, port.toString(), batteryLevel.toString(), chargingStatus.toString())
+
+private fun deviceInfoFromSaveableParts(parts: List<String>): DeviceInfo =
+    DeviceInfo(
+        uuid = parts[0],
+        displayName = parts[1],
+        ip = parts[2],
+        port = parts[3].toIntOrNull() ?: 0,
+        batteryLevel = parts[4].toIntOrNull() ?: -1,
+        chargingStatus = parts.getOrNull(5)?.firstOrNull() ?: '*',
+    )
+
+/** 把弹窗开关与待处理设备写入保存态：旋转后配对弹窗与删除确认不丢失。 */
+private val DeviceListScreenStateSaver: Saver<DeviceListScreenState, Any> =
+    listSaver(
+        save = { state ->
+            listOf(
+                state.pendingConnectDevice?.toSaveableParts() ?: arrayListOf<String>(),
+                state.showRejectedDialog,
+                state.showPairingCodeDialog,
+                state.pairingCodeDialogMode.name,
+                state.showDeleteConfirm,
+                state.pendingDeleteDevice?.toSaveableParts() ?: arrayListOf<String>(),
+            )
+        },
+        restore = { values ->
+            @Suppress("UNCHECKED_CAST")
+            fun deviceAt(index: Int): DeviceInfo? = (values[index] as List<String>).takeIf { it.isNotEmpty() }?.let(::deviceInfoFromSaveableParts)
+            DeviceListScreenState().apply {
+                pendingConnectDevice = deviceAt(0)
+                showRejectedDialog = values[1] as Boolean
+                showPairingCodeDialog = values[2] as Boolean
+                pairingCodeDialogMode = runCatching { PairingMode.valueOf(values[3] as String) }.getOrDefault(PairingMode.SERVER_MODE)
+                showDeleteConfirm = values[4] as Boolean
+                pendingDeleteDevice = deviceAt(5)
+            }
+        },
+    )
+
+/** 创建并记住 [DeviceListScreenState]；弹窗开关与待处理设备跨旋转保留。 */
 @Composable
-fun rememberDeviceListScreenState(): DeviceListScreenState = remember { DeviceListScreenState() }
+fun rememberDeviceListScreenState(): DeviceListScreenState = rememberSaveable(saver = DeviceListScreenStateSaver) { DeviceListScreenState() }
 
 /**
  * 设备列表页所需的本机信息。

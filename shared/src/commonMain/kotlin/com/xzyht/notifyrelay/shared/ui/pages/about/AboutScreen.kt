@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -82,8 +82,9 @@ fun AboutScreen(
     val textStyles = MiuixTheme.textStyles
     val scrollState = rememberScrollState()
 
-    var includePrerelease by remember { mutableStateOf(includePrereleaseEnabled()) }
-    var proxyUrl by remember { mutableStateOf(Storage.getString(PROXY_URL_KEY, DEFAULT_PROXY_URL)) }
+    var includePrerelease by rememberSaveable { mutableStateOf(includePrereleaseEnabled()) }
+    // 代理地址含尚未落盘的输入：旋转后按最近一次键入的文本恢复，不由存储旧值覆盖
+    var proxyUrl by rememberSaveable { mutableStateOf(Storage.getString(PROXY_URL_KEY, DEFAULT_PROXY_URL)) }
     val proxyUrlState = rememberAppTextFieldState(proxyUrl) { proxyUrl = it }
 
     // 代理输入逐字符变化，落盘按防抖合并，避免每次按键写一次存储

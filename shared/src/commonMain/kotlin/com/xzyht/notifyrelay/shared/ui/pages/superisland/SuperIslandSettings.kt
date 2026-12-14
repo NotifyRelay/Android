@@ -1,7 +1,6 @@
 package com.xzyht.notifyrelay.shared.ui.pages.superisland
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -125,7 +125,7 @@ fun UISuperIslandSettings(
                 Modifier
                     .fillMaxSize()
                     .padding(start = 16.dp, top = topInset + 12.dp, end = 16.dp, bottom = 12.dp)
-                    .verticalScroll(remember { ScrollState(0) }),
+                    .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SwitchPreference(

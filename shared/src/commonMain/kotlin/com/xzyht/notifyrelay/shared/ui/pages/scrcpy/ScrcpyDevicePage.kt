@@ -85,15 +85,18 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
     val deviceType = selectedDeviceInfo?.deviceType
     var settings by remember(deviceUuid, settingsPort) { mutableStateOf(settingsPort.load(deviceUuid)) }
 
-    var adbConnected by rememberSaveable { mutableStateOf(false) }
-    var adbConnecting by rememberSaveable { mutableStateOf(false) }
-    var busy by rememberSaveable { mutableStateOf(false) }
+    // 连接态、连接中与忙碌都是瞬时态，由端口实测或本次组合的协程驱动；旋转后不保存，
+    // 否则旧协程已被取消而标志仍为真，按钮会一直禁用
+    var adbConnected by remember { mutableStateOf(false) }
+    var adbConnecting by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var statusLine by rememberSaveable { mutableStateOf("") }
     var connectedDeviceLabel by rememberSaveable { mutableStateOf("") }
     var audioSupported by rememberSaveable { mutableStateOf(true) }
-    var sessionStarted by remember { mutableStateOf(false) }
-    var showPairDialog by remember { mutableStateOf(false) }
-    var eventLog by remember { mutableStateOf(emptyList<String>()) }
+    // 投屏会话是否运行：重建后以端口持有的真实运行态为准，不把进行中的会话显示成已停止
+    var sessionStarted by remember { mutableStateOf(sessionPort.isSessionRunning()) }
+    var showPairDialog by rememberSaveable { mutableStateOf(false) }
+    var eventLog by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var connectedTargets by remember { mutableStateOf<List<ScrcpyConnectedTarget>>(emptyList()) }
     val endpoint =
         selectedDevice?.let {
@@ -112,6 +115,7 @@ fun ScrcpyDevicePage(selectedDeviceInfo: SelectedDeviceInfo? = null) {
     LaunchedEffect(sessionPort, endpoint) {
         connectedTargets = sessionPort.connectedTargets()
         adbConnected = sessionPort.isAdbConnected()
+        // 恢复时只把「正在运行」的会话置为运行态；已停止的会话不因页面重建被当作已启动
         sessionStarted = sessionPort.isSessionRunning()
         ScrcpySessionHolder.running = sessionStarted
         if (adbConnected) {

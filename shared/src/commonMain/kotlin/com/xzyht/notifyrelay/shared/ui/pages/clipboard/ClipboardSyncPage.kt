@@ -10,12 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.factoryOf
 import com.xzyht.notifyrelay.shared.platform.port.clipboard.LocalClipboardSyncPort
 import com.xzyht.notifyrelay.shared.platform.port.clipboard.LocalFcitxPairingPort
 import com.xzyht.notifyrelay.shared.platform.port.file.LocalFilePickerPort
@@ -68,13 +68,20 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
     val watching by port.watching.collectAsState()
     val lastResult by port.lastResult.collectAsState()
 
-    var fcitxPaired by remember { mutableStateOf(false) }
-    var pairingCode by remember { mutableStateOf("") }
-    var pairingState by remember { mutableStateOf("") }
+    // 配对码与配对进度放在 ViewModel：请求回调可能晚于页面组合到达，
+    // 旋转重建后仍能收到结果，已输入的内容也不会被丢弃
+    val pairingViewModel: ClipboardPairingViewModel = viewModel(factory = factoryOf { ClipboardPairingViewModel() })
+    val fcitxPaired = pairingViewModel.paired
+    val pairingCode = pairingViewModel.code
+    val pairingState = pairingViewModel.status
 
     LaunchedEffect(fcitx) {
-        fcitx?.restore()
-        fcitxPaired = fcitx?.isPaired() == true
+        pairingViewModel.restore(fcitx)
+    }
+    // 结果由页面提示；状态本身已在 ViewModel 中，不受组合重建影响
+    LaunchedEffect(pairingViewModel.lastResult, fcitx != null) {
+        val success = pairingViewModel.consumeResult() ?: return@LaunchedEffect
+        toast.short(if (success) "Fcitx5 配对成功" else "Fcitx5 配对失败")
     }
 
     Column(
@@ -171,9 +178,8 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
                     onClick = {},
                     onConfirm = {
                         scope.launch(Dispatchers.IO) {
-                            fcitx.revoke()
+                            pairingViewModel.revoke(fcitx)
                             withContext(Dispatchers.Main) {
-                                fcitxPaired = false
                                 toast.short("已撤销 Fcitx5 配对")
                             }
                         }
@@ -187,7 +193,7 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
                 Text(text = "配对状态：未配对", style = textStyles.body1, color = colorScheme.error)
                 PairingCodeInputField(
                     code = pairingCode,
-                    onCodeChange = { pairingCode = it },
+                    onCodeChange = { pairingViewModel.updateCode(it) },
                     enabled = pairingState != "配对中...",
                 )
                 Button(
@@ -196,19 +202,7 @@ fun ClipboardSyncPage(modifier: Modifier = Modifier) {
                             toast.short("请输入 6 位配对码")
                             return@Button
                         }
-                        pairingState = "配对中..."
-                        fcitx.requestPairing(pairingCode) { success ->
-                            scope.launch(Dispatchers.Main) {
-                                if (success) {
-                                    fcitxPaired = true
-                                    pairingState = "配对成功"
-                                    toast.short("Fcitx5 配对成功")
-                                } else {
-                                    pairingState = "配对失败，请重试"
-                                    toast.short("Fcitx5 配对失败")
-                                }
-                            }
-                        }
+                        pairingViewModel.requestPairing(fcitx)
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {

@@ -1,11 +1,11 @@
 package com.xzyht.notifyrelay.shared.ui.common.runtime
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.shared.ui.dialog.UpdateDialog
@@ -16,6 +16,9 @@ import github.xzynine.checkupdata.model.UpdateResult
 import github.xzynine.checkupdata.model.UpdateResult.Error
 import github.xzynine.checkupdata.version.VersionRule
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /** 检测更新时是否包含预发布版本的偏好键，两端共用同一份设置。 */
@@ -77,9 +80,21 @@ fun UpdateResult.toDialogData(): UpdateDialogData? =
 @Stable
 class UpdateCheckHandle internal constructor(
     private val platform: UpdatePlatform,
-    private val scope: CoroutineScope,
     private val includePrerelease: () -> Boolean,
 ) {
+    /**
+     * 检查与下载自己的协程作用域。
+     *
+     * 作用域不随组合销毁：旋转重建页面时，正在进行的检查继续完成并把结果写回本持有者，
+     * 已弹出版本对话框的下载也不被取消。
+     */
+    private val jobScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** 释放检查与下载协程；由宿主在离开关于页时调用。 */
+    fun close() {
+        jobScope.cancel()
+    }
+
     /** 最近一次检查的失败原因；由界面取走提示后置空。 */
     var failure: String? by mutableStateOf(null)
         private set
@@ -100,7 +115,7 @@ class UpdateCheckHandle internal constructor(
     fun check() {
         if (checking) return
         checking = true
-        scope.launch {
+        jobScope.launch {
             val result =
                 runCatching {
                     platform.manager().checkUpdate(
@@ -125,7 +140,7 @@ class UpdateCheckHandle internal constructor(
         release: ReleaseInfo,
         proxyUrl: String,
     ) {
-        scope.launch {
+        jobScope.launch {
             when (val result = platform.download(release, proxyUrl)) {
                 is SystemDownloader.DownloadResult.Success -> downloaded = result
                 is SystemDownloader.DownloadResult.NoAsset -> failure = "该版本没有本平台的安装包"
@@ -160,8 +175,11 @@ fun rememberUpdateCheck(
     includePrerelease: () -> Boolean,
     proxyUrl: () -> String,
 ): UpdateCheckHandle {
-    val scope = rememberCoroutineScope()
-    val handle = remember(platform) { UpdateCheckHandle(platform, scope, includePrerelease) }
+    // 持有者不随组合销毁：旋转重建后仍是同一份检查/下载状态与对话框
+    val handle = remember(platform) { UpdateCheckHandle(platform, includePrerelease) }
+    DisposableEffect(handle) {
+        onDispose { handle.close() }
+    }
 
     handle.dialog?.let { data ->
         UpdateDialog(

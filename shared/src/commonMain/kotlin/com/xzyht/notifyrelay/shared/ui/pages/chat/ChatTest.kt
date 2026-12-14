@@ -54,7 +54,8 @@ fun UIChatTest(
     val devices by deviceManager.devices.collectAsState()
     var chatInput by rememberSaveable { mutableStateOf("") }
     val chatInputState = rememberAppTextFieldState(chatInput) { chatInput = it }
-    val chatHistoryState = remember { mutableStateOf<List<String>>(emptyList()) }
+    // 聊天记录由 ChatMemory 持有；这里用 saveable 的列表容器承接刷新，旋转后不先清空再重载
+    val chatHistoryState = rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
 
     LaunchedEffect(Unit) {
         chatHistoryState.value = ChatMemory.getHistory()
@@ -73,9 +74,10 @@ fun UIChatTest(
     }
 
     Column(modifier = modifier.fillMaxSize().padding(top = 8.dp)) {
-        val listState = remember { LazyListState() }
+        // 列表位置与首次加载标记跨旋转保留：重建后不重新滚到底部，保持用户浏览位置
+        val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
         val chatList = chatHistoryState.value
-        var firstLoad by remember { mutableStateOf(true) }
+        var firstLoad by rememberSaveable { mutableStateOf(true) }
         LaunchedEffect(chatList.size) {
             if (chatList.isNotEmpty()) {
                 if (firstLoad) {

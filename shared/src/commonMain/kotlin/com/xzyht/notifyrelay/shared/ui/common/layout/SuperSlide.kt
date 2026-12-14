@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -79,7 +80,7 @@ fun SuperSlide(
     inputValueRange: ClosedFloatingPointRange<Float>? = null,
     onInputConfirm: (String) -> Unit,
 ) {
-    var showInputDialog by remember { mutableStateOf(false) }
+    var showInputDialog by rememberSaveable { mutableStateOf(false) }
     var holdArrow by remember { mutableStateOf(false) }
 
     ArrowPreference(
@@ -115,10 +116,11 @@ fun SuperSlide(
     )
 
     if (showInputDialog) {
-        var valueText by remember(inputInitialValue) { mutableStateOf(inputInitialValue) }
-        val valueTextFieldState = rememberTextFieldState(inputInitialValue)
+        // 弹窗内已键入的文本是未提交输入：跨旋转保留，重建后不回到初始值
+        var valueText by rememberSaveable(inputInitialValue) { mutableStateOf(inputInitialValue) }
+        val valueTextFieldState = rememberTextFieldState(valueText)
         val inputTransformation = remember(inputFilter) { InputTransformation.byValue { _, proposed -> inputFilter(proposed.toString()) } }
-        var errorMessage by remember { mutableStateOf<String?>(null) }
+        var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
         // 确认按钮读 valueText；输入变化同步回 valueText 并清掉上一次的校验错误
         LaunchedEffect(valueTextFieldState) {
             snapshotFlow { valueTextFieldState.text.toString() }.collect {

@@ -1,9 +1,12 @@
 package com.xzyht.notifyrelay.port.scrcpy
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
+import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity
 import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyShortcuts
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpyConnectedTarget
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpyDeviceCapabilities
@@ -11,6 +14,7 @@ import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpyEncoderLists
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpyEndpoint
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpySessionPort
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpySessionSnapshot
+import com.xzyht.notifyrelay.shared.ui.pages.devicelist.GlobalSelectedDeviceHolder
 import io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
 import io.github.miuzarte.scrcpyforandroid.nativecore.NativeAdbService
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
@@ -36,6 +40,9 @@ private const val PAIR_DISCOVER_TIMEOUT_MS = 12_000L
  *
  * 连接、配对与投屏会话经子模块的 [NativeAdbService] 与 [Scrcpy] 完成；页面只依赖端口契约。
  * 全屏控制页跳转由宿主的 [openFullscreen] 实现决定，本类只提供端口默认行为。
+ *
+ * 实例由应用级单例 [AndroidScrcpySessionHolder] 持有：旋转或重建主界面时，
+ * 已建立的 adb 连接与正在运行的投屏会话不随组合销毁。
  *
  * @param context 应用上下文
  * @param openFullscreenAction 打开全屏控制页的动作
@@ -204,3 +211,33 @@ class AndroidScrcpySessionPort(
         const val TAG = "AndroidScrcpySession"
     }
 }
+
+/**
+ * 应用级投屏会话持有者。
+ *
+ * 会话对象与它的引擎实例跨 Activity 重建存活；页面只通过 [LocalScrcpySessionPort]
+ * 取用同一实例，不再在组合内新建端口。
+ */
+object AndroidScrcpySessionHolder {
+    private var port: AndroidScrcpySessionPort? = null
+
+    /** 取得（必要时创建）应用级会话端口；全屏页跳转由宿主注入的上下文发起。 */
+    fun get(context: Context): AndroidScrcpySessionPort {
+        val appContext = context.applicationContext
+        return port ?: synchronized(this) {
+            port ?: AndroidScrcpySessionPort(appContext) { endpoint, deviceName, _ ->
+                ScrcpyFullscreenActivity.start(
+                    context = appContext,
+                    ip = endpoint.host,
+                    port = endpoint.port,
+                    name = deviceName,
+                    deviceUuid = GlobalSelectedDeviceHolder.selectedDevice?.uuid.orEmpty(),
+                )
+            }.also { port = it }
+        }
+    }
+}
+
+/** 读取应用级会话端口；仅供 Compose 页面使用。 */
+@Composable
+fun rememberAndroidScrcpySessionPort(context: Context): AndroidScrcpySessionPort = remember(context) { AndroidScrcpySessionHolder.get(context) }
