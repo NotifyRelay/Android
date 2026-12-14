@@ -30,6 +30,7 @@ import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedNotifica
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeResolver
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
@@ -94,8 +95,13 @@ fun NotificationListBlock(
         LazyColumn(
             state = rememberLazyListStateForKey(scrollStateKey),
             modifier = Modifier.fillMaxSize(),
-            // 底栏悬浮在内容之上，末尾留出等高垫块，避免最后一条被遮住
-            contentPadding = PaddingValues(bottom = BottomBarClearance),
+            // 顶栏过渡带的高度与底栏垫块都进 contentPadding：条目从过渡带下穿出，
+            // 末尾留出底栏等高垫块避免最后一条被遮住。
+            contentPadding =
+                PaddingValues(
+                    top = topAppBarScrollInset(),
+                    bottom = BottomBarClearance,
+                ),
         ) {
             items(
                 count = pagingItems.itemCount,

@@ -29,10 +29,11 @@ import com.xzyht.notifyrelay.shared.platform.port.file.TransferItem
 import com.xzyht.notifyrelay.shared.platform.port.file.TransferState
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.format.bytesToReadable
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
+import com.xzyht.notifyrelay.shared.ui.common.preference.ToolbarActionButton
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
@@ -74,6 +75,18 @@ fun FileTransferHistoryScreen() {
         onClear = { historyPort?.clear() },
         colorScheme = colorScheme,
         contentPadding = 12.dp,
+        // 目录入口常驻在悬浮工具栏里，与清除按钮并排；列表因此从页面顶端开始滚动。
+        toolbarActions =
+            if (canOpenDownloadDir && sharePort != null) {
+                {
+                    ToolbarActionButton(
+                        text = "打开下载目录",
+                        onClick = { sharePort.openDownloadDir() },
+                    )
+                }
+            } else {
+                null
+            },
         content = {
             if (active.isNotEmpty()) {
                 Text(
@@ -110,15 +123,6 @@ fun FileTransferHistoryScreen() {
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            if (canOpenDownloadDir && sharePort != null) {
-                Button(
-                    onClick = { sharePort.openDownloadDir() },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                ) {
-                    Text("打开下载目录")
-                }
-            }
-
             if (history.isEmpty() && active.isEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
@@ -129,7 +133,11 @@ fun FileTransferHistoryScreen() {
             } else if (history.isNotEmpty()) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = BottomBarClearance),
+                    contentPadding =
+                        PaddingValues(
+                            top = topAppBarScrollInset(),
+                            bottom = BottomBarClearance,
+                        ),
                 ) {
                     items(items = history, key = { it.id }) { record ->
                         SwipeToDeleteContainer(

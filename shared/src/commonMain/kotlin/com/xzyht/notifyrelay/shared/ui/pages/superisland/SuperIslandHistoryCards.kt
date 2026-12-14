@@ -35,6 +35,7 @@ import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils
 import com.xzyht.notifyrelay.base.util.time.TimestampFormatter
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
 import com.xzyht.notifyrelay.shared.ui.pages.history.SwipeToDeleteContainer
 import kotlinx.coroutines.CoroutineScope
@@ -74,8 +75,13 @@ fun SuperIslandHistoryListBlock(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        // 底栏悬浮在内容之上，末尾留出等高垫块，避免最后一条被遮住
-        contentPadding = PaddingValues(bottom = BottomBarClearance),
+        // 顶栏过渡带的高度与底栏垫块都进 contentPadding：条目从过渡带下穿出，
+        // 末尾留出底栏等高垫块避免最后一条被遮住。
+        contentPadding =
+            PaddingValues(
+                top = topAppBarScrollInset(),
+                bottom = BottomBarClearance,
+            ),
     ) {
         items(
             count = pagingItems.itemCount,

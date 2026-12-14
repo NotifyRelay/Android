@@ -1,8 +1,5 @@
 package com.xzyht.notifyrelay.shared.ui.pages.history
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -10,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.xzyht.notifyrelay.base.SuperIslandStorageKeys
@@ -22,11 +18,11 @@ import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalSuperIslandDisplayPort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
 import com.xzyht.notifyrelay.shared.platform.port.system.displayHistoryEntry
+import com.xzyht.notifyrelay.shared.ui.common.preference.ToolbarSwitchItem
 import com.xzyht.notifyrelay.shared.ui.pages.superisland.SuperIslandHistoryListBlock
 import com.xzyht.notifyrelay.shared.ui.pages.superisland.buildEntryCopyText
 import com.xzyht.notifyrelay.shared.ui.pages.superisland.superIslandHistoryIcon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 历史条目复制的默认剪贴板标签。 */
@@ -88,19 +84,18 @@ fun SuperIslandHistoryScreen(
         onClear = { viewModel.clearHistory() },
         colorScheme = colorScheme,
         contentPadding = 12.dp,
-        content = {
-            SwitchPreference(
-                title = "复制图片详细信息",
+        // 复制选项常驻在悬浮工具栏里，与清除按钮并排；列表因此从页面顶端开始滚动。
+        toolbarActions = {
+            ToolbarSwitchItem(
+                text = "复制图片信息",
                 checked = includeImageDataOnCopy,
-                onCheckedChange = {
-                    includeImageDataOnCopy = it
-                    preferencePort?.putBoolean(SuperIslandStorageKeys.COPY_IMAGE_DATA, it)
+                onCheckedChange = { next ->
+                    includeImageDataOnCopy = next
+                    preferencePort?.putBoolean(SuperIslandStorageKeys.COPY_IMAGE_DATA, next)
                 },
-                modifier = Modifier.padding(bottom = 8.dp),
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
+        },
+        content = {
             if (pagingItems.itemCount == 0) {
                 Text(
                     "暂无超级岛历史记录",
