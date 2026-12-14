@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,7 +54,7 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
  * @returns 该键对应的列表状态。
  */
 @Composable
-private fun rememberLazyListStateForKey(stateKey: Any): LazyListState = remember(stateKey) { LazyListState() }
+private fun rememberLazyListStateForKey(stateKey: Any): LazyListState = rememberSaveable(stateKey, saver = LazyListState.Saver) { LazyListState() }
 
 /** 收起态每组展示的条目数。 */
 private const val PREVIEW_COUNT = 3

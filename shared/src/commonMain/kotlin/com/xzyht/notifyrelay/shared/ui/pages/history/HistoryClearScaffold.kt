@@ -19,6 +19,7 @@ import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassSource
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassTopFade
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassTopFadeHeight
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppGlassBackdrop
+import com.xzyht.notifyrelay.shared.ui.common.layout.AppCenteredWidth
 import com.xzyht.notifyrelay.shared.ui.common.layout.LocalScrollableTopAppBarInset
 import com.xzyht.notifyrelay.shared.ui.common.preference.DoubleClickConfirmButton
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.bottomBarClearance
@@ -113,13 +114,15 @@ fun HistoryClearScaffold(
                 Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
                     // 录制层：只有正文进采样源，顶部过渡带是它的兄弟节点。
                     AppGlassSource(modifier = Modifier.fillMaxSize()) {
-                        Column(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(contentPadding),
-                            content = content,
-                        )
+                        AppCenteredWidth {
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(contentPadding),
+                                content = content,
+                            )
+                        }
                     }
                     // 页面没有顶栏：列表滚到顶端时用这条带做模糊过渡，代替顶栏的取景。
                     AppGlassTopFade(modifier = Modifier.align(Alignment.TopCenter))

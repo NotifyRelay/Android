@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.entry.InfoSectionHeader
+import com.xzyht.notifyrelay.shared.ui.common.layout.AppCenteredWidth
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
@@ -373,15 +374,17 @@ fun GuideScaffold(
     Box(modifier = Modifier.fillMaxSize()) {
         GuideGlowBackground(modifier = Modifier.fillMaxSize())
 
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = verticalArrangement,
-        ) {
-            content(revealed)
+        AppCenteredWidth {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = verticalArrangement,
+            ) {
+                content(revealed)
+            }
         }
     }
 }

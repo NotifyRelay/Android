@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
@@ -13,6 +14,7 @@ import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.material
 import com.xzyht.notifyrelay.shared.ui.common.glass.style
 import com.xzyht.notifyrelay.shared.ui.common.glass.surfaceAlphaMultiplier
+import com.xzyht.notifyrelay.shared.ui.common.layout.WindowWidthClass
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
@@ -27,17 +29,27 @@ import top.yukonga.miuix.kmp.icon.glass.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
+ * 主界面子页可用的窗口宽度分级。
+ *
+ * 归属者是 [MainScreen]：它按窗口宽度算出分级并在内容区下发。未提供时按没有底栏处理，
+ * 推入导航栈的独立子页因此不会多留一段底栏空白。
+ */
+internal val LocalWindowWidthClass = staticCompositionLocalOf { WindowWidthClass.Expanded }
+
+/**
  * 底栏为内容让出的高度。
  *
- * 底栏悬浮在内容之上、不占布局高度，竖屏时列表末尾要与它等高留白，否则最后一条被遮住；
+ * 底栏悬浮在内容之上、不占布局高度，紧凑宽度下列表末尾要与它等高留白，否则最后一条被遮住；
  * 页面内悬浮操作按钮的抬升取同一值，两者相对底栏的位置才一致。
- * 横屏时一级导航由左侧 rail 承担、底栏不显示，因此不需要让出高度。
+ * 中等与扩展宽度下由左侧 rail 承担一级导航、底栏不显示，因此不需要让出高度。
  */
 @Composable
-fun bottomBarClearance(): Dp {
-    val isLandscape = LocalDeviceListPort.current?.isLandscape() ?: false
-    return if (isLandscape) 0.dp else 72.dp
-}
+fun bottomBarClearance(): Dp =
+    if (LocalWindowWidthClass.current == WindowWidthClass.Compact) {
+        72.dp
+    } else {
+        0.dp
+    }
 
 /** 一级导航的三个目的地，索引即页下标。 */
 private val MAIN_NAV_ITEMS =

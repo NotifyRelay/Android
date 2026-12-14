@@ -7,7 +7,7 @@ KMP 公共界面层，全部代码位于 `commonMain`（android 与 jvm 双目�
 | `ui/navigation` | `Navigator`、`Route`、`HistoryTabRequest`（`LocalHistoryTabRequest`）、`rememberNavigator` |
 | `ui/pages/<域>` | 各功能页按域分包：`devicelist`（`MainScreen`、`DeviceListScreen`、`DeviceForwardScreen` 及其 Port）、`settings`（`SettingsScreen`、`TabbedScreen`、`ScrcpySettingsHost`）、`about`、`history`、`clipboard`、`media`、`appslist`、`remoteapps`、`scrcpy`、`superisland`、`chat` |
 | `ui/dialog`、`ui/guide` | 对话框与引导页 |
-| `ui/common/{layout,preference,glass,filetype,theme,format,runtime}` | 公共组件按职责分包：布局容器、偏好与弹窗封装、玻璃分流层、文件类型图标、主题度量、格式转换、运行时开关 |
+| `ui/common/{layout,preference,glass,filetype,theme,format,runtime}` | 公共组件按职责分包：布局容器（含 `WindowWidthClass` 窗口宽度分级与 `AppCenteredWidth` 正文限宽，见[大屏适配](../机制/大屏适配.md)）、偏好与弹窗封装、玻璃分流层、文件类型图标、主题度量、格式转换、运行时开关 |
 | `ui/common/glass` | 玻璃分流层：`AppGlass` 门面、`GlassAppearance`、各 `App*` 玻璃组件与 `AppGlassHost`；见[子页](shared/玻璃分流层.md) |
 | `platform/port/{clipboard,file,scrcpy,superisland,system}` | 端口契约按域分包：`ToastPort`、`ClipboardPort`、`ThemePort`、`GlassRenderPort`、`PreferencePort`、`FileSharePort`、`FileTransferHistoryPort` 与四组 scrcpy 端口等 |
 | `feature/<域>` | 业务能力承载：`appslist`（`AppIconPort`、`LocalAppsPort`、`PinnedAppsPort` 及 Registry、`SharedAppIcon`）、`device/pairing`、`scrcpy`、`superisland` |

@@ -24,7 +24,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 设备列表内容的渲染参数。 */
 data class DeviceListContentArgs(
-    val isLandscape: Boolean,
     val discoveryEnabled: Boolean,
     val onDiscoveryChange: (Boolean) -> Unit,
     val allDevices: List<DeviceInfo?>,
@@ -53,7 +52,7 @@ fun DeviceListScreen(
     val deviceManager = remember { viewModel.adminPort() }
     var authedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
     var rejectedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
-    var discoveryEnabled by remember { mutableStateOf(true) }
+    var discoveryEnabled by rememberSaveable { mutableStateOf(true) }
     val deviceMap: Map<String, Pair<DeviceInfo, Boolean>> by deviceManager.devices.collectAsState(initial = emptyMap())
     val devices: List<DeviceInfo> = deviceMap.values.map { it.first }
     val deviceStates: Map<String, Boolean> = deviceMap.mapValues { it.value.second }
@@ -90,7 +89,6 @@ fun DeviceListScreen(
         authedDeviceUuids = authMap.filter { (_, auth) -> auth.isAccepted }.keys.toSet()
         rejectedDeviceUuids = deviceManager.getRejectedDevices()
     }
-    val isLandscape = deviceListPort?.isLandscape() ?: false
     val onSelectDevice: (DeviceInfo?) -> Unit = { deviceInfo ->
         if (deviceInfo == null) {
             selectedDevice = null
@@ -110,7 +108,6 @@ fun DeviceListScreen(
     }
     content(
         DeviceListContentArgs(
-            isLandscape = isLandscape,
             discoveryEnabled = discoveryEnabled,
             onDiscoveryChange = { discoveryEnabled = it },
             allDevices = allDevices,
@@ -159,7 +156,6 @@ fun DeviceListTabContent(
     onSelectDevice: (DeviceInfo?) -> Unit = args.onSelectDevice,
 ) {
     DeviceListScreenContent(
-        isLandscape = args.isLandscape,
         discoveryEnabled = args.discoveryEnabled,
         onDiscoveryChange = args.onDiscoveryChange,
         allDevices = args.allDevices,
@@ -257,10 +253,6 @@ interface DeviceListPort {
         level: Int,
         charging: Boolean,
     ): Color = BatteryIconConverter.color(level, charging)
-
-    /** 当前是否横屏。 */
-    @Composable
-    fun isLandscape(): Boolean
 
     /** 列表使用的图标字体族；字体由 `:shared` 提供，两平台同源。 */
     @Composable

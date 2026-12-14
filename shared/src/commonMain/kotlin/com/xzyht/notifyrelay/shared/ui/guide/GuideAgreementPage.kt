@@ -27,6 +27,7 @@ import com.xzyht.notifyrelay.shared.ui.common.entry.InfoEntry
 import com.xzyht.notifyrelay.shared.ui.common.entry.InfoEntryCard
 import com.xzyht.notifyrelay.shared.ui.common.entry.InfoSectionHeader
 import com.xzyht.notifyrelay.shared.ui.common.entry.parsePermissionSections
+import com.xzyht.notifyrelay.shared.ui.common.layout.AppCenteredWidth
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -61,78 +62,80 @@ fun GuideAgreementPage(
             parsePermissionSections(readRawText?.invoke("permission_notes") ?: "")
         }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-    ) {
-        GuidePageHeader(
-            stepLabel = if (reauth || needConsent) "2 / 3" else "2 / 6",
-            title = "使用须知与授权说明",
-            subtitle = "请阅读以下说明，确认后继续",
-        )
-
+    AppCenteredWidth {
         Column(
             modifier =
                 Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
+                    .fillMaxSize()
+                    .statusBarsPadding(),
         ) {
-            // 使用须知与权限声明共用同一套只读条目卡片。
-            InfoEntryCard(entries = notices, onEntryClick = null)
+            GuidePageHeader(
+                stepLabel = if (reauth || needConsent) "2 / 3" else "2 / 6",
+                title = "使用须知与授权说明",
+                subtitle = "请阅读以下说明，确认后继续",
+            )
 
-            // 已注册权限清单：逐项列出本应用申请的权限及其用途，供用户阅读确认。
-            // 权限声明与开源许可共用同一套条目卡片：此处只读，不进入详情。
-            permissionSections.forEach { section ->
-                InfoSectionHeader(title = section.title, description = section.description)
-                InfoEntryCard(entries = section.entries, onEntryClick = null)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp),
+            ) {
+                // 使用须知与权限声明共用同一套只读条目卡片。
+                InfoEntryCard(entries = notices, onEntryClick = null)
 
-            if (!reauth) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 18.dp, bottom = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(
-                        state = if (agreed) ToggleableState.On else ToggleableState.Off,
-                        onClick = { agreed = !agreed },
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "我已阅读并同意上述使用须知与授权说明",
-                        style = MiuixTheme.textStyles.body1,
-                        color = colorScheme.onSurface,
+                // 已注册权限清单：逐项列出本应用申请的权限及其用途，供用户阅读确认。
+                // 权限声明与开源许可共用同一套条目卡片：此处只读，不进入详情。
+                permissionSections.forEach { section ->
+                    InfoSectionHeader(title = section.title, description = section.description)
+                    InfoEntryCard(entries = section.entries, onEntryClick = null)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                if (!reauth) {
+                    Row(
                         modifier =
                             Modifier
-                                .weight(1f)
-                                .clickable { agreed = !agreed },
-                    )
-                }
-            } else {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-
-        GuidePageFooter(
-            hint =
-                if (reauth) {
-                    null
-                } else if (agreed) {
-                    null
+                                .fillMaxWidth()
+                                .padding(top = 18.dp, bottom = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            state = if (agreed) ToggleableState.On else ToggleableState.Off,
+                            onClick = { agreed = !agreed },
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "我已阅读并同意上述使用须知与授权说明",
+                            style = MiuixTheme.textStyles.body1,
+                            color = colorScheme.onSurface,
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .clickable { agreed = !agreed },
+                        )
+                    }
                 } else {
-                    "请先阅读并同意使用须知"
-                },
-            nextText = if (reauth) "重新授权并继续" else "同意并继续",
-            nextEnabled = agreed,
-            onBack = onBack,
-            onNext = onNext,
-        )
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+            }
+
+            GuidePageFooter(
+                hint =
+                    if (reauth) {
+                        null
+                    } else if (agreed) {
+                        null
+                    } else {
+                        "请先阅读并同意使用须知"
+                    },
+                nextText = if (reauth) "重新授权并继续" else "同意并继续",
+                nextEnabled = agreed,
+                onBack = onBack,
+                onNext = onNext,
+            )
+        }
     }
 }

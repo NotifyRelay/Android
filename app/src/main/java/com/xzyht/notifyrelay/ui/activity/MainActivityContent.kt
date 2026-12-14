@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.base.util.IntentUtils
@@ -133,7 +134,7 @@ internal fun MainActivityContent(navigator: Navigator) {
                         superIslandRoutes(navigator)
                         entry<Route.SettingsDeveloperMode> {
                             // 通知字段转储为 Android 专有页面：经本地状态在开发者选项内切换显示
-                            var showDumpPage by remember { mutableStateOf(false) }
+                            var showDumpPage by rememberSaveable { mutableStateOf(false) }
                             if (showDumpPage) {
                                 ScrollableTopAppBarPage(
                                     title = "通知字段转储",

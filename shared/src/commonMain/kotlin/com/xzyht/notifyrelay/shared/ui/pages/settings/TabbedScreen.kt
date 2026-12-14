@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppGlassBackdrop
+import com.xzyht.notifyrelay.shared.ui.common.layout.AppCenteredWidth
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
@@ -88,74 +89,76 @@ fun TabbedScreen(
                 .background(colorScheme.background)
                 .padding(12.dp),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            // 录制层：只含分页内容。页签栏不在此层内，读取 tabBackdrop 取景。
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .then(if (tabBackdrop != null) Modifier.layerBackdrop(tabBackdrop) else Modifier),
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    flingBehavior = pagerFling,
-                    key = { it },
-                ) { page ->
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(top = tabBarPadding),
-                    ) {
-                        content(page)
+        AppCenteredWidth {
+            Box(modifier = Modifier.fillMaxSize()) {
+                // 录制层：只含分页内容。页签栏不在此层内，读取 tabBackdrop 取景。
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (tabBackdrop != null) Modifier.layerBackdrop(tabBackdrop) else Modifier),
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                        flingBehavior = pagerFling,
+                        key = { it },
+                    ) { page ->
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(top = tabBarPadding),
+                        ) {
+                            content(page)
+                        }
                     }
                 }
-            }
 
-            // 页签栏：录制层的兄弟节点，浮在分页内容之上并对其取景。
-            Row(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .fillMaxWidth()
-                        .onSizeChanged { tabBarHeight = it.height },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                leading?.invoke()
-                // 页签选中：两形态共用同一动作，切页走弹簧动画
-                val selectTab: (Int) -> Unit = { index ->
-                    coroutineScope.launch {
-                        pagerState.springAnimateToPage(index)
+                // 页签栏：录制层的兄弟节点，浮在分页内容之上并对其取景。
+                Row(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .onSizeChanged { tabBarHeight = it.height },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    leading?.invoke()
+                    // 页签选中：两形态共用同一动作，切页走弹簧动画
+                    val selectTab: (Int) -> Unit = { index ->
+                        coroutineScope.launch {
+                            pagerState.springAnimateToPage(index)
+                        }
                     }
-                }
-                if (AppGlass.LocalEnabled.current && tabBackdrop != null) {
-                    // 相连轨道与滑动指示器形态，与普通形态的 TabRowWithContour 对应。
-                    GlassSegmentedTabRow(
-                        tabs = tabTitles,
-                        selectedIndex = selectedTabIndex,
-                        onSelect = selectTab,
-                        backdrop = tabBackdrop,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    TabRowWithContour(
-                        tabs = tabTitles,
-                        selectedTabIndex = selectedTabIndex,
-                        onTabSelected = selectTab,
-                        modifier = Modifier.weight(1f),
-                        colors =
-                            TabRowDefaults.tabRowColors(
-                                backgroundColor = colorScheme.surface,
-                                contentColor = colorScheme.onSurface,
-                                selectedBackgroundColor = colorScheme.primary,
-                                selectedContentColor = colorScheme.onPrimary,
-                            ),
-                        minWidth = 100.dp,
-                        height = 48.dp,
-                        cornerRadius = 16.dp,
-                    )
+                    if (AppGlass.LocalEnabled.current && tabBackdrop != null) {
+                        // 相连轨道与滑动指示器形态，与普通形态的 TabRowWithContour 对应。
+                        GlassSegmentedTabRow(
+                            tabs = tabTitles,
+                            selectedIndex = selectedTabIndex,
+                            onSelect = selectTab,
+                            backdrop = tabBackdrop,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        TabRowWithContour(
+                            tabs = tabTitles,
+                            selectedTabIndex = selectedTabIndex,
+                            onTabSelected = selectTab,
+                            modifier = Modifier.weight(1f),
+                            colors =
+                                TabRowDefaults.tabRowColors(
+                                    backgroundColor = colorScheme.surface,
+                                    contentColor = colorScheme.onSurface,
+                                    selectedBackgroundColor = colorScheme.primary,
+                                    selectedContentColor = colorScheme.onPrimary,
+                                ),
+                            minWidth = 100.dp,
+                            height = 48.dp,
+                            cornerRadius = 16.dp,
+                        )
+                    }
                 }
             }
         }

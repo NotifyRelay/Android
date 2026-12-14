@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -63,13 +61,12 @@ private val ButtonMinHeight = 44.dp
 private val OfflineBadgeInset = 2.dp
 
 /**
- * 设备列表内容区：横屏为可滚动左栏，竖屏为顶部横向列表。
+ * 设备列表内容区：纵向可滚动的一栏，同时承载侧栏与弹出面板两种宿主。
  *
  * 仅负责布局编排与按钮调用，状态 derivation 与副作用保留在 `DeviceListScreen`。
  */
 @Composable
 fun DeviceListScreenContent(
-    isLandscape: Boolean,
     discoveryEnabled: Boolean,
     onDiscoveryChange: (Boolean) -> Unit,
     allDevices: List<DeviceInfo?>,
@@ -88,131 +85,61 @@ fun DeviceListScreenContent(
     val selectedUuid = selectedDevice?.uuid
     // 组合期读取（不进 remember）：实现方读平台可观察状态时，充电变化可驱动重组
     val localChargingState = LocalDeviceListPort.current?.localChargingState() ?: '0'
-    // 竖屏设备名的可用宽度上限。
-    val portraitNameMaxWidth = DevicePanelEntryNameWidth
-    if (isLandscape) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth()
-                    .background(colorScheme.background)
-                    .padding(12.dp)
-                    .verticalScroll(rememberScrollState()),
-        ) {
-            DiscoverySwitch(
-                discoveryEnabled = discoveryEnabled,
-                onDiscoveryChange = onDiscoveryChange,
-            )
-            LocalDeviceEntry(
-                isLandscape = isLandscape,
-                nameMaxWidth = null,
-                selected = selectedUuid == null,
-                onSelect = { onSelectDevice(null) },
-                localBatteryLevel = localBatteryLevel,
-                localChargingState = localChargingState,
-                colorScheme = colorScheme,
-                textStyles = textStyles,
-            )
+    Column(
+        modifier =
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth()
+                .background(colorScheme.background)
+                .padding(12.dp)
+                .verticalScroll(rememberScrollState()),
+    ) {
+        DiscoverySwitch(
+            discoveryEnabled = discoveryEnabled,
+            onDiscoveryChange = onDiscoveryChange,
+        )
+        LocalDeviceEntry(
+            fillRow = true,
+            selected = selectedUuid == null,
+            onSelect = { onSelectDevice(null) },
+            localBatteryLevel = localBatteryLevel,
+            localChargingState = localChargingState,
+            colorScheme = colorScheme,
+            textStyles = textStyles,
+        )
 
-            allDevices.forEach { device: DeviceInfo? ->
-                if (device != null && authedDeviceUuids.contains(device.uuid)) {
-                    AuthenticatedDeviceEntry(
-                        device = device,
-                        isLandscape = isLandscape,
-                        nameMaxWidth = null,
-                        selected = selectedUuid == device.uuid,
-                        isOnline = deviceStates[device.uuid] == true,
-                        onSelect = { onSelectDevice(device) },
-                        onDelete = { onRequestDelete(device) },
-                        colorScheme = colorScheme,
-                        textStyles = textStyles,
-                    )
-                }
-            }
-
-            unauthedDevices.forEach {
-                UnauthenticatedDeviceButton(
-                    device = it,
-                    deviceStates = deviceStates,
-                    onSelectDevice = onSelectDevice,
-                    isLandscape = isLandscape,
+        allDevices.forEach { device: DeviceInfo? ->
+            if (device != null && authedDeviceUuids.contains(device.uuid)) {
+                AuthenticatedDeviceEntry(
+                    device = device,
+                    fillRow = true,
+                    selected = selectedUuid == device.uuid,
+                    isOnline = deviceStates[device.uuid] == true,
+                    onSelect = { onSelectDevice(device) },
+                    onDelete = { onRequestDelete(device) },
                     colorScheme = colorScheme,
                     textStyles = textStyles,
                 )
             }
+        }
 
-            RejectedDevicesButton(
-                onShowRejectedDialog = onShowRejectedDialog,
-                isLandscape = isLandscape,
+        unauthedDevices.forEach {
+            UnauthenticatedDeviceButton(
+                device = it,
+                deviceStates = deviceStates,
+                onSelectDevice = onSelectDevice,
+                fillRow = true,
                 colorScheme = colorScheme,
                 textStyles = textStyles,
             )
         }
-    } else {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(colorScheme.background)
-                    .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 12.dp),
-        ) {
-            DiscoverySwitch(
-                discoveryEnabled = discoveryEnabled,
-                onDiscoveryChange = onDiscoveryChange,
-            )
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-            ) {
-                item {
-                    LocalDeviceEntry(
-                        isLandscape = isLandscape,
-                        nameMaxWidth = portraitNameMaxWidth,
-                        selected = selectedUuid == null,
-                        onSelect = { onSelectDevice(null) },
-                        localBatteryLevel = localBatteryLevel,
-                        localChargingState = localChargingState,
-                        colorScheme = colorScheme,
-                        textStyles = textStyles,
-                    )
-                }
 
-                items(allDevices.filterNotNull().filter { authedDeviceUuids.contains(it.uuid) }) {
-                    AuthenticatedDeviceEntry(
-                        device = it,
-                        isLandscape = isLandscape,
-                        nameMaxWidth = portraitNameMaxWidth,
-                        selected = selectedUuid == it.uuid,
-                        isOnline = deviceStates[it.uuid] == true,
-                        onSelect = { onSelectDevice(it) },
-                        onDelete = { onRequestDelete(it) },
-                        colorScheme = colorScheme,
-                        textStyles = textStyles,
-                    )
-                }
-
-                items(unauthedDevices) {
-                    UnauthenticatedDeviceButton(
-                        device = it,
-                        deviceStates = deviceStates,
-                        onSelectDevice = onSelectDevice,
-                        isLandscape = isLandscape,
-                        colorScheme = colorScheme,
-                        textStyles = textStyles,
-                    )
-                }
-
-                item {
-                    RejectedDevicesButton(
-                        onShowRejectedDialog = onShowRejectedDialog,
-                        isLandscape = isLandscape,
-                        colorScheme = colorScheme,
-                        textStyles = textStyles,
-                    )
-                }
-            }
-        }
+        RejectedDevicesButton(
+            onShowRejectedDialog = onShowRejectedDialog,
+            fillRow = true,
+            colorScheme = colorScheme,
+            textStyles = textStyles,
+        )
     }
 }
 
@@ -240,8 +167,7 @@ fun DiscoverySwitch(
  */
 @Composable
 private fun LocalDeviceEntry(
-    isLandscape: Boolean,
-    nameMaxWidth: Dp?,
+    fillRow: Boolean,
     selected: Boolean,
     onSelect: () -> Unit,
     localBatteryLevel: Int,
@@ -256,8 +182,7 @@ private fun LocalDeviceEntry(
         batteryLevel = localBatteryLevel,
         chargingState = localChargingState,
         isOnline = true,
-        isLandscape = isLandscape,
-        nameMaxWidth = nameMaxWidth,
+        fillRow = true,
         colorScheme = colorScheme,
         textStyles = textStyles,
     )
@@ -274,8 +199,7 @@ private fun LocalDeviceEntry(
 @Composable
 private fun AuthenticatedDeviceEntry(
     device: DeviceInfo,
-    isLandscape: Boolean,
-    nameMaxWidth: Dp?,
+    fillRow: Boolean,
     selected: Boolean,
     isOnline: Boolean,
     onSelect: () -> Unit,
@@ -290,8 +214,7 @@ private fun AuthenticatedDeviceEntry(
         batteryLevel = device.batteryLevel,
         chargingState = device.chargingStatus,
         isOnline = isOnline,
-        isLandscape = isLandscape,
-        nameMaxWidth = nameMaxWidth,
+        fillRow = true,
         onDelete = onDelete,
         colorScheme = colorScheme,
         textStyles = textStyles,
@@ -309,7 +232,7 @@ private fun AuthenticatedDeviceEntry(
  * @param batteryLevel 设备上报的电量，绝对值为 0-100 时生效
  * @param chargingState 充电状态字符：'1' 充电 / '0' 未充电 / '*' 未知
  * @param isOnline 设备是否在线；离线时按钮右上角显示灰点并省略电量图标
- * @param isLandscape 横屏占满整行，竖屏按内容宽度
+ * @param fillRow 占满整行；false 时按内容宽度
  * @param nameMaxWidth 设备名的可用宽度上限；null 表示不额外限宽
  * @param onDelete 选中时显示的删除动作；null 时按钮只有选中态
  */
@@ -321,7 +244,7 @@ fun DeviceButton(
     batteryLevel: Int,
     chargingState: Char,
     isOnline: Boolean,
-    isLandscape: Boolean,
+    fillRow: Boolean,
     nameMaxWidth: Dp? = null,
     onDelete: (() -> Unit)? = null,
     colorScheme: Colors,
@@ -351,12 +274,12 @@ fun DeviceButton(
 
     Row(
         verticalAlignment = Alignment.Top,
-        modifier = if (isLandscape) Modifier.padding(bottom = 4.dp) else Modifier.padding(end = 6.dp),
+        modifier = if (fillRow) Modifier.padding(bottom = 4.dp) else Modifier.padding(end = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(
-            modifier = if (isLandscape) Modifier.weight(1f) else Modifier,
-            horizontalAlignment = if (isLandscape) Alignment.Start else Alignment.CenterHorizontally,
+            modifier = if (fillRow) Modifier.weight(1f) else Modifier,
+            horizontalAlignment = if (fillRow) Alignment.Start else Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Box {
@@ -365,7 +288,7 @@ fun DeviceButton(
                     modifier =
                         Modifier
                             .defaultMinSize(minHeight = ButtonMinHeight)
-                            .then(if (isLandscape) Modifier.fillMaxWidth() else Modifier.wrapContentWidth()),
+                            .then(if (fillRow) Modifier.fillMaxWidth() else Modifier.wrapContentWidth()),
                     insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     colors =
                         if (selected) {
@@ -453,7 +376,7 @@ fun UnauthenticatedDeviceButton(
     device: DeviceInfo,
     deviceStates: Map<String, Boolean>,
     onSelectDevice: (DeviceInfo?) -> Unit,
-    isLandscape: Boolean,
+    fillRow: Boolean,
     colorScheme: Colors,
     textStyles: TextStyles,
 ) {
@@ -461,7 +384,7 @@ fun UnauthenticatedDeviceButton(
     Box {
         Button(
             onClick = { onSelectDevice(device) },
-            modifier = Modifier.deviceButtonLayout(isLandscape),
+            modifier = Modifier.deviceButtonLayout(fillRow),
             insideMargin = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
             colors = ButtonDefaults.buttonColors(color = colorScheme.surface),
         ) {
@@ -483,13 +406,13 @@ fun UnauthenticatedDeviceButton(
 @Composable
 fun RejectedDevicesButton(
     onShowRejectedDialog: () -> Unit,
-    isLandscape: Boolean,
+    fillRow: Boolean,
     colorScheme: Colors,
     textStyles: TextStyles,
 ) {
     Button(
         onClick = onShowRejectedDialog,
-        modifier = Modifier.deviceButtonLayout(isLandscape),
+        modifier = Modifier.deviceButtonLayout(fillRow),
         insideMargin = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
         colors = ButtonDefaults.buttonColors(color = colorScheme.secondaryContainer),
     ) {
@@ -529,10 +452,10 @@ private fun knownLevel(batteryLevel: Int): Int {
 /**
  * 设备列表按钮的统一尺寸与间距：横屏占满整行，竖屏按内容宽度并留出右侧间隔。
  *
- * @param isLandscape 是否横屏。
+ * @param fillRow 是否占满整行。
  */
-private fun Modifier.deviceButtonLayout(isLandscape: Boolean): Modifier =
+private fun Modifier.deviceButtonLayout(fillRow: Boolean): Modifier =
     this
-        .then(if (isLandscape) Modifier.fillMaxWidth() else Modifier)
+        .then(if (fillRow) Modifier.fillMaxWidth() else Modifier)
         .defaultMinSize(minHeight = ButtonMinHeight)
-        .then(if (isLandscape) Modifier.padding(vertical = 2.dp) else Modifier.padding(end = 6.dp))
+        .then(if (fillRow) Modifier.padding(vertical = 2.dp) else Modifier.padding(end = 6.dp))

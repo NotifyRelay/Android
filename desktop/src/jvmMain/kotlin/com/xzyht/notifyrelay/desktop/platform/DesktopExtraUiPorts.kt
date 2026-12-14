@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.decodeToImageBitmap
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.xzyht.notifyrelay.base.log.Logger
@@ -46,7 +45,6 @@ import kotlin.math.roundToInt
 // 桌面端补充端口：偏好、图片解码、显示器、应用启动、主界面与设置。
 // 偏好与开发者模式开关落到公共端 Storage（已由 data 层初始化）；
 // 图片解码经 Skia 解码 data URL 与 http(s) 图片；
-// 横屏口径统一由 isWindowLandscape() 提供，设备列表栏与主界面共用。
 // 显示器与应用启动在桌面端无对应概念，给出中性实现。
 
 /** 偏好端口：落到公共端 Storage 的默认分组。 */
@@ -252,13 +250,6 @@ internal object DesktopSettingsPort : SettingsPort {
         Storage.putBoolean(KEY_DEVELOPER_MODE_ENABLED, true)
         Logger.i("DesktopSettings", "开发者模式已激活")
     }
-}
-
-/** 窗口是否横向：取主窗口容器尺寸的宽高比，未附着窗口（尺寸为 0）时为 false。 */
-@Composable
-internal fun isWindowLandscape(): Boolean {
-    val containerSize = LocalWindowInfo.current.containerSize
-    return containerSize.width > containerSize.height
 }
 
 /** 为 [content] 提供桌面端补充端口。 */
