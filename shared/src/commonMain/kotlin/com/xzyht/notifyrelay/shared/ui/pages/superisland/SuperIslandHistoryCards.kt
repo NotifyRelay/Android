@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -35,8 +34,7 @@ import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils
 import com.xzyht.notifyrelay.base.util.time.TimestampFormatter
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
-import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
-import com.xzyht.notifyrelay.shared.ui.pages.devicelist.bottomBarClearance
+import com.xzyht.notifyrelay.shared.ui.pages.history.GroupedHistoryLazyColumn
 import com.xzyht.notifyrelay.shared.ui.pages.history.SwipeToDeleteContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -72,17 +70,7 @@ fun SuperIslandHistoryListBlock(
     onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)?,
     onCopyEntry: (SuperIslandHistoryEntry) -> Unit,
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        // 顶栏过渡带的高度与底栏垫块都进 contentPadding：条目从过渡带下穿出，
-        // 末尾留出底栏等高垫块避免最后一条被遮住。
-        contentPadding =
-            PaddingValues(
-                top = topAppBarScrollInset(),
-                bottom = bottomBarClearance(),
-            ),
-    ) {
+    GroupedHistoryLazyColumn {
         items(
             count = pagingItems.itemCount,
             key = { index -> pagingItems[index]?.packageName ?: ("group-" + index) },

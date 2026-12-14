@@ -2,7 +2,6 @@ package com.xzyht.notifyrelay.feature.share
 
 import android.R
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -12,6 +11,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.core.NativeCore
+import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.shared.platform.port.file.FileTransferEvents
 import com.xzyht.notifyrelay.shared.platform.port.file.TransferDirection
 import com.xzyht.notifyrelay.shared.platform.port.file.TransferItem
@@ -29,7 +29,7 @@ import java.io.File
 class FileTransferService : Service() {
     companion object {
         private const val TAG = "FileTransfer"
-        private const val CHANNEL_ID = "file_transfer"
+        private const val CHANNEL_ID = NotificationChannels.FILE_TRANSFER
         private const val NOTIFICATION_ID = 0x4F1
 
         /** 完结通知 id：与前台通知分开，前台服务停止时不会连带清除。 */
@@ -92,10 +92,7 @@ class FileTransferService : Service() {
         ) {
             val appContext = context.applicationContext
             val manager = appContext.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            val channel = NotificationChannel(CHANNEL_ID, "文件传输", NotificationManager.IMPORTANCE_LOW)
-            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-                manager.createNotificationChannel(channel)
-            }
+            NotificationChannels.ensure(appContext, CHANNEL_ID, "文件传输", NotificationManager.IMPORTANCE_LOW)
             val notification =
                 NotificationCompat
                     .Builder(appContext, CHANNEL_ID)
@@ -171,15 +168,7 @@ class FileTransferService : Service() {
     }
 
     private fun ensureChannel() {
-        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        val channel =
-            NotificationChannel(
-                CHANNEL_ID,
-                "文件传输",
-                NotificationManager.IMPORTANCE_LOW,
-            )
-        manager.createNotificationChannel(channel)
+        NotificationChannels.ensure(this, CHANNEL_ID, "文件传输", NotificationManager.IMPORTANCE_LOW)
     }
 
     private fun buildNotification(item: TransferItem?): Notification {

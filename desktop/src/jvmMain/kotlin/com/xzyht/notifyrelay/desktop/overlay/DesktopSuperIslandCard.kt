@@ -14,12 +14,9 @@ import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import com.xzyht.notifyrelay.superislandui.island.model.core.parseParamV2
 import com.xzyht.notifyrelay.superislandui.island.render.LocalSuperIslandReceivedAtMs
 import com.xzyht.notifyrelay.superislandui.ui.island.big.SuperIslandTemplateCompose
-import com.xzyht.notifyrelay.superislandui.ui.island.common.SUPER_ISLAND_CARD_CORNER_RADIUS
-import com.xzyht.notifyrelay.superislandui.ui.island.common.SuperIslandExpandableCard
+import com.xzyht.notifyrelay.superislandui.ui.island.common.SuperIslandCardHost
 import com.xzyht.notifyrelay.superislandui.ui.island.common.parseIslandColor
-import com.xzyht.notifyrelay.superislandui.ui.island.common.superIslandCardColor
 import com.xzyht.notifyrelay.superislandui.ui.island.small.BigIslandCollapsedCompose
-import com.xzyht.notifyrelay.superislandui.ui.island.small.collapsedCapsuleColor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -77,17 +74,13 @@ internal fun SuperIslandCard(
     // 保活重发的同一份载荷不改变基准；对端时钟偏差因此不进入显示值
     CompositionLocalProvider(LocalSuperIslandReceivedAtMs provides entry.updatedAt) {
         // 展开与收起共用折叠态底色：背景由容器单层绘制，组件自身不再画表面
-        SuperIslandExpandableCard(
+        SuperIslandCardHost(
             expanded = expanded,
-            expandedBackgroundColor = parseIslandColor(bgInfo?.colorBg) ?: superIslandCardColor(isOverlapping = false),
-            collapsedBackgroundColor = collapsedCapsuleColor(isOverlapping = false),
+            isOverlapping = false,
+            paramV2 = paramV2,
+            picMap = entry.pics,
+            bgInfo = bgInfo,
             modifier = Modifier.then(regionModifier),
-            backgroundPic = bgInfo?.picBg,
-            backgroundPicMap = entry.pics,
-            backgroundPicRightSide = bgInfo?.type == BG_INFO_TYPE_RIGHT,
-            expandedCornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
-            showBorder = false,
-            showShadow = false,
             expandedContent = { ExpandedSuperIslandCard(entry, paramV2) },
             collapsedContent = {
                 Box(

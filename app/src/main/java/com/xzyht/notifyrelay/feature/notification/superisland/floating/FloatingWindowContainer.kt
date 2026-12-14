@@ -25,12 +25,9 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.MediaProgress
 import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import com.xzyht.notifyrelay.superislandui.island.render.LocalSuperIslandReceivedAtMs
 import com.xzyht.notifyrelay.superislandui.ui.island.big.SuperIslandTemplateCompose
-import com.xzyht.notifyrelay.superislandui.ui.island.common.SUPER_ISLAND_CARD_CORNER_RADIUS
-import com.xzyht.notifyrelay.superislandui.ui.island.common.SuperIslandExpandableCard
+import com.xzyht.notifyrelay.superislandui.ui.island.common.SuperIslandCardHost
 import com.xzyht.notifyrelay.superislandui.ui.island.common.parseIslandColor
-import com.xzyht.notifyrelay.superislandui.ui.island.common.superIslandCardColor
 import com.xzyht.notifyrelay.superislandui.ui.island.small.BigIslandCollapsedCompose
-import com.xzyht.notifyrelay.superislandui.ui.island.small.collapsedCapsuleColor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.json.JSONObject
@@ -192,17 +189,12 @@ fun FloatingWindowContainer(
                     ) {
                         // 展开与收起共用折叠态底色：背景由容器单层绘制，组件自身不再画表面
                         val bgInfo = entry.paramV2?.bgInfo
-                        SuperIslandExpandableCard(
+                        SuperIslandCardHost(
                             expanded = entry.isExpanded,
-                            expandedBackgroundColor =
-                                parseIslandColor(bgInfo?.colorBg) ?: superIslandCardColor(entry.isOverlapping),
-                            collapsedBackgroundColor = collapsedCapsuleColor(entry.isOverlapping),
-                            expandedCornerRadius = SUPER_ISLAND_CARD_CORNER_RADIUS,
-                            backgroundPic = bgInfo?.picBg,
-                            backgroundPicMap = entry.picMap,
-                            backgroundPicRightSide = bgInfo?.type == BG_INFO_TYPE_RIGHT,
-                            showBorder = false,
-                            showShadow = false,
+                            isOverlapping = entry.isOverlapping,
+                            paramV2 = entry.paramV2,
+                            picMap = entry.picMap,
+                            bgInfo = bgInfo,
                             expandedContent = {
                                 SuperIslandTemplateCompose(
                                     paramV2 = entry.paramV2,

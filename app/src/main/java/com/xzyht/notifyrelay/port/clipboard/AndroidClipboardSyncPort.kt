@@ -3,11 +3,8 @@ package com.xzyht.notifyrelay.port.clipboard
 import android.content.Context
 import android.content.Intent
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncSwitch
-import com.xzyht.notifyrelay.shared.platform.port.clipboard.ClipboardSyncPort
+import com.xzyht.notifyrelay.shared.platform.port.clipboard.ClipboardSyncPortBase
 import com.xzyht.notifyrelay.ui.activity.ClipboardSyncActivity
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * 安卓端剪贴板同步端口。
@@ -21,33 +18,17 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 internal class AndroidClipboardSyncPort(
     private val context: Context,
-) : ClipboardSyncPort {
-    private val enabledState =
-        MutableStateFlow(
-            runCatching {
-                ClipboardSyncSwitch
-                    .isEnabled()
-            }.getOrDefault(true),
-        )
-    override val enabled: StateFlow<Boolean> = enabledState.asStateFlow()
-
-    /** 监听来自系统剪贴板服务与 Fcitx5 广播，恒为可用。 */
-    private val watchingState = MutableStateFlow(true)
-    override val watching: StateFlow<Boolean> = watchingState.asStateFlow()
-
-    private val resultState = MutableStateFlow<String?>(null)
-    override val lastResult: StateFlow<String?> = resultState.asStateFlow()
-
-    override fun setEnabled(enabled: Boolean) {
-        enabledState.value = enabled
-        ClipboardSyncSwitch
-            .setEnabled(enabled)
-        resultState.value = if (enabled) "已开启剪贴板同步" else "已关闭剪贴板同步"
+) : ClipboardSyncPortBase(
+        initialEnabled = runCatching { ClipboardSyncSwitch.isEnabled() }.getOrDefault(true),
+        initialWatching = true,
+    ) {
+    override fun persistEnabled(enabled: Boolean) {
+        ClipboardSyncSwitch.setEnabled(enabled)
     }
 
     override fun syncNow() {
-        if (!enabledState.value) {
-            resultState.value = "同步已关闭"
+        if (!enabled.value) {
+            setLastResult("同步已关闭")
             return
         }
         val started =
@@ -59,6 +40,6 @@ internal class AndroidClipboardSyncPort(
                 context.startActivity(intent)
                 true
             }.getOrDefault(false)
-        resultState.value = if (started) "正在同步剪贴板" else "同步失败：无法打开同步界面"
+        setLastResult(if (started) "正在同步剪贴板" else "同步失败：无法打开同步界面")
     }
 }

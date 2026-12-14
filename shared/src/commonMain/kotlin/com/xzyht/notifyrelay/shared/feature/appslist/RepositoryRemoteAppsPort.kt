@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
  * 置顶状态两端同源，全部转发给 [RepositoryPinnedAppsPort]；平台实现只补图标更新信号、
  * 列表读取、刷新请求、设备解析与应用启动。
  */
-abstract class RepositoryRemoteAppsPort : RemoteAppsPort {
+interface RepositoryRemoteAppsPort : RemoteAppsPort {
     private val pinned: PinnedAppsPort get() = RepositoryPinnedAppsPort
 
     override val pinnedApps: StateFlow<Map<String, Set<String>>> get() = pinned.pinnedApps

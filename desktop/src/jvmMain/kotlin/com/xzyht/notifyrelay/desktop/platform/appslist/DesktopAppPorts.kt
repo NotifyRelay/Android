@@ -2,10 +2,9 @@ package com.xzyht.notifyrelay.desktop.platform.appslist
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.core.device.appsync.AppListSyncManagerCore
+import com.xzyht.notifyrelay.core.device.appsync.DeviceMessageRemoteAppsPort
 import com.xzyht.notifyrelay.core.device.appsync.IconSyncManagerCore
 import com.xzyht.notifyrelay.core.device.appsync.RemoteAppIconCache
-import com.xzyht.notifyrelay.core.device.appsync.RemoteAppsCacheCore
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopScrcpyLauncher
 import com.xzyht.notifyrelay.desktop.platform.window.DesktopToastHost
@@ -35,22 +34,11 @@ import kotlinx.coroutines.launch
  */
 class DesktopRemoteAppsPort(
     private val deviceMessagePort: () -> DeviceMessagePort?,
-) : RepositoryRemoteAppsPort() {
+) : DeviceMessageRemoteAppsPort(),
+    RepositoryRemoteAppsPort {
     override val iconUpdates: StateFlow<Pair<String, Long>?> get() = RemoteAppIconCache.iconUpdates
 
-    override suspend fun remoteApps(deviceUuid: String): List<RemoteAppInfo> = RemoteAppsCacheCore.list(deviceUuid)
-
-    override suspend fun requestAppList(deviceUuid: String): Boolean {
-        val manager = deviceMessagePort() ?: return false
-        val deviceInfo = findOnlineDevice(deviceUuid) ?: return false
-        AppListSyncManagerCore.requestAppList(manager, deviceInfo)
-        return true
-    }
-
-    override fun findOnlineDevice(deviceUuid: String): DeviceInfo? {
-        val manager = deviceMessagePort() ?: return null
-        return manager.getAuthenticatedOnlineDevices().find { it.uuid == deviceUuid }
-    }
+    override fun deviceMessagePort(): DeviceMessagePort? = this.deviceMessagePort.invoke()
 
     override fun launchApp(
         app: RemoteAppInfo,

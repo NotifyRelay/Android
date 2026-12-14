@@ -8,8 +8,8 @@ import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.AppListHelper
 import com.xzyht.notifyrelay.base.util.image.toBitmapOrDefault
 import com.xzyht.notifyrelay.base.util.image.toPngByteArray
-import com.xzyht.notifyrelay.data.database.entity.AppDeviceEntity
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
+import com.xzyht.notifyrelay.data.database.repository.AppEntityStore
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.feature.appslist.sync.IconSyncManager
@@ -75,41 +75,29 @@ internal object AppIconRepository {
         // 转换图标为字节数组
         val iconBytes = icon?.toPngByteArray()
 
-        // 检查应用是否已存在
-        val existingApp = DatabaseRepository.getInstance().getAppByPackageName(packageName)
-        val appEntity =
-            if (existingApp != null) {
-                // 更新现有应用
+        val now = System.currentTimeMillis()
+        AppEntityStore.upsertWithDevice(
+            packageName = packageName,
+            deviceUuid = deviceUuid,
+            now = now,
+            update = { existingApp ->
                 existingApp.copy(
                     iconBytes = iconBytes,
                     isIconMissing = iconBytes == null,
-                    lastUpdated = System.currentTimeMillis(),
+                    lastUpdated = now,
                 )
-            } else {
-                // 创建新应用
+            },
+            create = {
                 AppEntity(
                     packageName = packageName,
                     appName = packageName, // 外部应用可能没有应用名，使用包名代替
                     isSystemApp = false,
                     iconBytes = iconBytes,
                     isIconMissing = iconBytes == null,
-                    lastUpdated = System.currentTimeMillis(),
+                    lastUpdated = now,
                 )
-            }
-
-        // 保存应用到数据库
-        DatabaseRepository.getInstance().saveApp(appEntity)
-
-        // 保存应用设备关联
-        val appDeviceEntities = mutableListOf<AppDeviceEntity>()
-        val appDeviceEntity =
-            AppDeviceEntity(
-                packageName = packageName,
-                sourceDevice = deviceUuid,
-                lastUpdated = System.currentTimeMillis(),
-            )
-        appDeviceEntities.add(appDeviceEntity)
-        DatabaseRepository.getInstance().saveAppDeviceAssociations(appDeviceEntities)
+            },
+        )
 
         // 通知UI层图标已更新
         _iconUpdates.value = Pair(packageName, System.currentTimeMillis())
@@ -182,34 +170,29 @@ internal object AppIconRepository {
             // 将获取到的图标缓存到数据库
             val iconBytes = bitmap.toPngByteArray()
 
-            val existingApp = DatabaseRepository.getInstance().getAppByPackageName(packageName)
-            val appEntity =
-                if (existingApp != null) {
+            val now = System.currentTimeMillis()
+            AppEntityStore.upsertWithDevice(
+                packageName = packageName,
+                deviceUuid = "local",
+                now = now,
+                update = { existingApp ->
                     existingApp.copy(
                         iconBytes = iconBytes,
                         isIconMissing = false,
-                        lastUpdated = System.currentTimeMillis(),
+                        lastUpdated = now,
                     )
-                } else {
+                },
+                create = {
                     AppEntity(
                         packageName = packageName,
                         appName = AppListHelper.getApplicationLabel(context, appInfo),
                         isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
                         iconBytes = iconBytes,
                         isIconMissing = false,
-                        lastUpdated = System.currentTimeMillis(),
+                        lastUpdated = now,
                     )
-                }
-            DatabaseRepository.getInstance().saveApp(appEntity)
-
-            // 保存应用设备关联，使用 "local" 作为 sourceDevice
-            val appDeviceEntity =
-                AppDeviceEntity(
-                    packageName = packageName,
-                    sourceDevice = "local",
-                    lastUpdated = System.currentTimeMillis(),
-                )
-            DatabaseRepository.getInstance().saveAppDeviceAssociations(listOf(appDeviceEntity))
+                },
+            )
 
             bitmap
         } catch (e: Exception) {

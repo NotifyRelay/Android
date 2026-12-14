@@ -12,6 +12,7 @@ import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils
 import com.xzyht.notifyrelay.base.util.text.ColorUtils
 import com.xzyht.notifyrelay.superislandui.island.model.template.PicInfo
 import com.xzyht.notifyrelay.superislandui.ui.island.common.CommonImageCompose
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandGap
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -39,7 +40,7 @@ fun PicInfoCompose(
                     fontSize = IslandMetrics.TITLE_FONT,
                     maxLines = 1,
                 )
-                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+                Spacer(modifier = Modifier.width(IslandGap.Inline))
             }
             CommonImageCompose(
                 picKey = picInfo.pic,
@@ -61,7 +62,7 @@ fun PicInfoCompose(
             contentDescription = null,
         )
         picInfo.title?.let {
-            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+            Spacer(modifier = Modifier.width(IslandGap.Inline))
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
                 color = Color(ColorUtils.parseColor(picInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),

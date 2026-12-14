@@ -2,14 +2,11 @@ package com.xzyht.notifyrelay.desktop.overlay.feature
 
 import com.xzyht.notifyrelay.desktop.overlay.DesktopOverlayStore
 import com.xzyht.notifyrelay.desktop.platform.ui.DesktopOverlaySettings
-import com.xzyht.notifyrelay.overlay.api.OverlayFeature
-import com.xzyht.notifyrelay.overlay.api.OverlayFeatureRegistry
-import java.io.Closeable
 
 /**
  * 键盘监控扩展点：封装 [DesktopKeyboardSource] 的生命周期与数据订阅。
  *
- * 实现 [OverlayFeature] 并注册到 [OverlayFeatureRegistry]。
+ * 启停骨架见 [DesktopOverlayFeature]；两路数据订阅合并为一个关闭句柄。
  */
 class DesktopKeyboardFeature(
     val source: DesktopKeyboardSource =
@@ -17,47 +14,36 @@ class DesktopKeyboardFeature(
             mappingsProvider = { DesktopOverlaySettings.keyboardMappings },
             enabledProvider = { keyboardActive() },
         ),
-) : OverlayFeature,
-    Closeable {
-    override val id = ID
-    override val available = source.available
-
-    private var stateSubscription: AutoCloseable? = null
-    private var hintSubscription: AutoCloseable? = null
-
-    @Volatile
-    private var started = false
+) : DesktopOverlayFeature(ID) {
+    override val available: Boolean get() = source.available
 
     init {
-        OverlayFeatureRegistry.register(this)
+        register()
     }
 
-    override fun start() {
-        if (started) return
-        started = true
-        stateSubscription = source.observeState { snapshot -> DesktopOverlayStore.putKeyboardState(snapshot) }
-        hintSubscription = source.observeMappingHint { text -> DesktopOverlayStore.putKeyboardHint(text) }
+    override fun subscribe(): AutoCloseable {
+        val stateSubscription = source.observeState { snapshot -> DesktopOverlayStore.putKeyboardState(snapshot) }
+        val hintSubscription = source.observeMappingHint { text -> DesktopOverlayStore.putKeyboardHint(text) }
+        return AutoCloseable {
+            runCatching { stateSubscription.close() }
+            runCatching { hintSubscription.close() }
+        }
+    }
+
+    override fun startSource() {
         source.syncState()
     }
 
-    override fun stop() {
-        if (!started) return
-        started = false
+    override fun stopSource() {
         source.uninstall()
-        runCatching { stateSubscription?.close() }
-        runCatching { hintSubscription?.close() }
-        stateSubscription = null
-        hintSubscription = null
+    }
+
+    override fun clearSink() {
         DesktopOverlayStore.clearFeatures()
     }
 
     override fun syncSwitch(enabled: Boolean) {
         source.syncState()
-    }
-
-    override fun close() {
-        stop()
-        OverlayFeatureRegistry.unregister(id)
     }
 
     companion object {

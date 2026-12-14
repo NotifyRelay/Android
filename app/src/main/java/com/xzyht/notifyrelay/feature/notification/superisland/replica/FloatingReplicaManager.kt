@@ -147,7 +147,7 @@ object FloatingReplicaManager {
 
             val floatingEnabled = ctx == null || SuperIslandConfigUtils.isFloatingWindowEnabled()
 
-            val entryKeys = SuperIslandSourceStore.getSourceIdEntryKeys(sourceId)
+            val entryKeys = ReplicaNotificationIndex.entryKeysOfSourceId(sourceId)
 
             // 浮窗通道：移除 overlay 条目（含映射清理）
             if (floatingEnabled) {

@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class OverlayAutoDismissTest {
     @AfterTest
     fun cleanup() {
-        DesktopOverlayStore.clearNotifications()
+        OverlaySceneTestFixtures.clearNotifications()
     }
 
     @Test
@@ -171,7 +171,7 @@ class OverlayAutoDismissTest {
 
     @Test
     fun duplicateNotificationReplacesInsteadOfAppending() {
-        DesktopOverlayStore.clearNotifications()
+        OverlaySceneTestFixtures.clearNotifications()
         val entry =
             NotificationEntry(
                 id = 7L,

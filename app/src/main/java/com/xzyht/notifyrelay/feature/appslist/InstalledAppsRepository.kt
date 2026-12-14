@@ -8,12 +8,11 @@ import com.xzyht.notifyrelay.base.util.image.toBitmapOrDefault
 import com.xzyht.notifyrelay.base.util.image.toPngByteArray
 import com.xzyht.notifyrelay.data.database.entity.AppDeviceEntity
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
-import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.data.database.repository.AppEntityStore
 import com.xzyht.notifyrelay.domain.feature.appslist.model.appMatchesQuery
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -101,29 +100,8 @@ internal object InstalledAppsRepository {
                 }
             }
 
-            // 批量保存应用到数据库
-            if (appEntities.isNotEmpty()) {
-                // 在保存应用之前，先获取所有现有的远程设备应用关联
-                // 因为 saveApps 使用 OnConflictStrategy.REPLACE，会先删除再插入，触发外键级联删除
-                val existingRemoteAssociations =
-                    DatabaseRepository
-                        .getInstance()
-                        .getAllAppDeviceAssociations()
-                        .first()
-                        .filter { it.sourceDevice != "local" }
-
-                DatabaseRepository.getInstance().saveApps(appEntities)
-
-                // 重新保存远程设备的应用关联（本机的关联会在后面重新创建）
-                if (existingRemoteAssociations.isNotEmpty()) {
-                    DatabaseRepository.getInstance().saveAppDeviceAssociations(existingRemoteAssociations)
-                }
-            }
-
-            // 批量保存应用设备关联到数据库
-            if (appDeviceEntities.isNotEmpty()) {
-                DatabaseRepository.getInstance().saveAppDeviceAssociations(appDeviceEntities)
-            }
+            // 批量重建本机应用表并写入 local 关联；远程关联由落库入口保存与恢复
+            AppEntityStore.replaceLocalApps(appEntities, appDeviceEntities)
 
             // Logger.d(TAG, "应用列表加载成功，共 ${apps.size} 个应用")
         } catch (e: Exception) {

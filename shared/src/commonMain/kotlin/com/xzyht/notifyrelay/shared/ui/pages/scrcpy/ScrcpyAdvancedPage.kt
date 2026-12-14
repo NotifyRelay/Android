@@ -36,10 +36,8 @@ import com.xzyht.notifyrelay.shared.ui.common.layout.SuperSlide
 import com.xzyht.notifyrelay.shared.ui.common.preference.MiuixSpinnerOption
 import com.xzyht.notifyrelay.shared.ui.common.preference.MiuixSpinnerPreference
 import com.xzyht.notifyrelay.shared.ui.common.theme.UiSpacing
-import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.pages.settings.ScrcpySessionHolder
-import com.xzyht.notifyrelay.shared.ui.pages.settings.ScrcpySettingsHost
-import com.xzyht.notifyrelay.shared.ui.pages.settings.rememberScrcpyDeviceSettings
+import com.xzyht.notifyrelay.shared.ui.pages.settings.ScrcpySettingsPageHost
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
@@ -82,14 +80,12 @@ private val CAMERA_FACING_OPTIONS =
  */
 @Composable
 fun ScrcpyAdvancedPage() {
-    val navigator = LocalNavigator.current
     val sessionPort = LocalScrcpySessionPort.current
     val toast = LocalToastPort.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
 
-    ScrcpySettingsHost(title = "高级参数", onBack = { navigator.pop() }) { settingsPort ->
-        val deviceSettings = rememberScrcpyDeviceSettings(settingsPort)
+    ScrcpySettingsPageHost(title = "高级参数") { deviceSettings, _ ->
         val deviceUuid = deviceSettings.deviceUuid
         val settings = deviceSettings.settings
         val sessionStarted = ScrcpySessionHolder.running

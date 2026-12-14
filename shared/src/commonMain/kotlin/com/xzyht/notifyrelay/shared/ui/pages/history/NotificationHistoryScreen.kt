@@ -6,7 +6,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.paging.compose.collectAsLazyPagingItems
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.factoryOf
@@ -35,20 +34,12 @@ fun NotificationHistoryScreen() {
         viewModel.loadNotifications(selectedDevice)
     }
 
-    val expandedGroups by viewModel.expandedGroupKeys.collectAsState()
+    val historyState = rememberGroupedHistoryScreenState(viewModel) { it.packageName }
     val installedPackages by viewModel.installedPackagesState.collectAsState()
-    val appIconCache by viewModel.appIconCache.collectAsState()
-    val groupEntriesCache by viewModel.groupEntriesCache.collectAsState()
-    val pagingItems = viewModel.groupedPagingFlow.collectAsLazyPagingItems()
-
-    // 只在本页可见分组变化时补图标：itemSnapshotList 每次刷新都会产生新列表，按集合内容去重
-    val groupPackages =
-        pagingItems.itemSnapshotList.items
-            .map { it.packageName }
-            .distinct()
-    LaunchedEffect(groupPackages) {
-        viewModel.preloadAppIcons(groupPackages)
-    }
+    val expandedGroups = historyState.expandedGroups
+    val appIconCache = historyState.appIconCache
+    val groupEntriesCache = historyState.groupEntriesCache
+    val pagingItems = historyState.pagingItems
 
     val getCachedAppInfo: (String?) -> Pair<String, ImageBitmap?> = { packageName ->
         if (packageName.isNullOrBlank()) {
@@ -66,7 +57,8 @@ fun NotificationHistoryScreen() {
             actionPort.showToast("清除失败: " + (e.message ?: ""))
         }
     }
-    val (deleteWidthPx, deleteWidth) = rememberDeleteSwipeWidth()
+    val deleteWidthPx = historyState.deleteWidthPx
+    val deleteWidth = historyState.deleteWidth
 
     NotificationHistoryScaffold(
         pagingItems = pagingItems,

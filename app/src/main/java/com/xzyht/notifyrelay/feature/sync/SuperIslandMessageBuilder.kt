@@ -206,15 +206,15 @@ private fun buildStatePayload(
     isLocked: Boolean? = null,
     pics: Map<String, String>? = null,
 ): String =
-    JSONObject()
-        .apply {
-            put("packageName", superPkg)
-            put("appName", appName ?: superPkg)
-            put("title", title ?: "")
-            put("text", text ?: "")
-            put("param_v2_raw", paramV2Raw ?: "")
-            put("time", time)
-            put("featureIdOverride", featureIdOverride ?: "")
-            isLocked?.let { put("isLocked", it) }
-            pics?.let { put("pics", JSONObject(it)) }
-        }.toString()
+    SyncContentEnvelope.buildRaw(
+        packageName = superPkg,
+        appName = appName,
+        title = title,
+        text = text,
+        time = time,
+        isLocked = isLocked,
+    ) {
+        put("param_v2_raw", paramV2Raw ?: "")
+        put("featureIdOverride", featureIdOverride ?: "")
+        pics?.let { put("pics", JSONObject(it)) }
+    }

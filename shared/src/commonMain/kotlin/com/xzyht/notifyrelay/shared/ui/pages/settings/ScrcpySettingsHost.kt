@@ -9,6 +9,7 @@ import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.LocalScrcpySettingsPort
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpySettingsPort
 import com.xzyht.notifyrelay.shared.ui.common.layout.ScrollableTopAppBarPage
+import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.GlobalSelectedDeviceHolder
 
 /**
@@ -68,3 +69,23 @@ class ScrcpyDeviceSettings(
     val settings: ScrcpySettings,
     val update: (ScrcpySettings) -> Unit,
 )
+
+/**
+ * 屏幕镜像设置页的宿主骨架。
+ *
+ * 统一取导航器、以 [ScrcpySettingsHost] 提供标题与返回动作、读取当前设备配置，再交给正文；
+ * 正文只需声明自己的设置项。
+ *
+ * @param title 页面标题。
+ * @param content 页面正文，参数为当前设备配置与写回入口。
+ */
+@Composable
+fun ScrcpySettingsPageHost(
+    title: String,
+    content: @Composable (ScrcpyDeviceSettings, ScrcpySettingsPort) -> Unit,
+) {
+    val navigator = LocalNavigator.current
+    ScrcpySettingsHost(title = title, onBack = { navigator.pop() }) { settingsPort ->
+        content(rememberScrcpyDeviceSettings(settingsPort), settingsPort)
+    }
+}

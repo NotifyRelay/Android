@@ -10,26 +10,9 @@ import java.util.Locale
 
 private val fileStamp = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
 
-/** 格式化为单行文本：时间 + 级别 + tag + 消息（含异常栈）。 */
-private fun formatLine(
-    letter: String,
-    tag: String?,
-    message: String,
-    throwable: Throwable?,
-): String =
-    buildString {
-        append(fileStamp.format(Date()))
-        append(' ')
-        append(letter)
-        append('/')
-        append(tag ?: "?")
-        append(": ")
-        append(message)
-        if (throwable != null) {
-            append('\n')
-            append(Log.getStackTraceString(throwable))
-        }
-    }
+internal actual fun logTimestamp(): String = fileStamp.format(Date())
+
+internal actual fun logStackTrace(throwable: Throwable): String = Log.getStackTraceString(throwable)
 
 /** 安装日志文件通道。应在应用启动最早阶段调用一次。 */
 fun installLoggerFileSink(context: Context) {
@@ -82,7 +65,7 @@ private object TimberInstaller {
                             }
                         // 文件通道记录全部级别，不受 Logger.currentLevel 过滤影响，
                         // 保证现场取证时能拿到完整链路。
-                        LogFileStore.write(formatLine(letter, tag, message, t))
+                        LogFileStore.write(formatLogLine(letter, tag, message, t))
                     }
                 },
             )

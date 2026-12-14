@@ -4,17 +4,8 @@ import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import com.xzyht.notifyrelay.overlay.api.BatteryDevice
 import com.xzyht.notifyrelay.overlay.api.BatterySource
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 设备电池数据源。
@@ -33,13 +24,9 @@ class DesktopBatterySource(
         const val DEFAULT_INTERVAL_MS = 30_000L
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
     private val listeners = CopyOnWriteArrayList<(List<BatteryDevice>) -> Unit>()
 
-    private val running = AtomicBoolean(false)
-
-    private var pollJob: Job? = null
+    private val poller = DesktopPollingLoop(TAG, intervalMs) { refresh() }
 
     /** 用户自定义设备名：键为设备标识。 */
     private val nameOverrides = ConcurrentHashMap<String, String>()
@@ -62,26 +49,17 @@ class DesktopBatterySource(
             Logger.d(TAG, "原生库不可用，不启动电池设备轮询")
             return
         }
-        if (!running.compareAndSet(false, true)) return
-        pollJob =
-            scope.launch {
-                while (isActive) {
-                    refresh()
-                    delay(intervalMs.milliseconds)
-                }
-            }
+        poller.start()
     }
 
     /** 停止轮询。 */
     override fun stop() {
-        if (!running.compareAndSet(true, false)) return
-        pollJob?.cancel()
-        pollJob = null
+        poller.stop()
     }
 
     /** 立即枚举一次，不改变监控状态。 */
     override fun refreshNow() {
-        scope.launch { refresh() }
+        poller.launch { refresh() }
     }
 
     /**

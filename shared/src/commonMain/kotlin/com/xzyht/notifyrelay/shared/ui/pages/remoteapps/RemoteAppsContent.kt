@@ -1,17 +1,10 @@
 package com.xzyht.notifyrelay.shared.ui.pages.remoteapps
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.domain.feature.appslist.model.RemoteAppInfo
 import com.xzyht.notifyrelay.domain.feature.appslist.model.appMatchesQuery
@@ -44,19 +37,16 @@ fun RemoteAppsContent(
     val bitmapPort = LocalBitmapPort.current
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
-    val iconCache = remember { mutableStateMapOf<String, ImageBitmap?>() }
-
-    LaunchedEffect(state.apps) {
-        state.apps.forEach { app ->
-            val iconBytes = app.iconBytes
-            if (iconBytes != null && !iconCache.containsKey(app.packageName)) {
-                iconCache[app.packageName] =
-                    withContext(Dispatchers.Default) {
-                        bitmapPort.decodeByteArray(iconBytes)
-                    }
+    val iconCache =
+        rememberAppsIconCache(
+            state.apps.filter { it.iconBytes != null },
+            { it.packageName },
+        ) { packageName ->
+            val iconBytes = state.apps.firstOrNull { it.packageName == packageName }?.iconBytes ?: return@rememberAppsIconCache null
+            withContext(Dispatchers.Default) {
+                bitmapPort.decodeByteArray(iconBytes)
             }
         }
-    }
 
     val filteredApps = state.apps.filter { appMatchesQuery(it.appName, it.packageName, state.searchQuery) }
     val pinnedApps = filteredApps.filter { it.isPinned }
@@ -68,12 +58,7 @@ fun RemoteAppsContent(
         state.isEmpty -> AppsEmptyState("暂无应用数据")
         filteredApps.isEmpty() -> AppsEmptyState("无匹配结果")
         else ->
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 80.dp),
-                contentPadding = AppsGridContentPadding,
-                horizontalArrangement = Arrangement.spacedBy(AppsGridHorizontalSpacing),
-                verticalArrangement = Arrangement.spacedBy(AppsGridVerticalSpacing),
-            ) {
+            AppsGrid {
                 if (pinnedApps.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(

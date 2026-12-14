@@ -1,13 +1,13 @@
 package com.xzyht.notifyrelay.feature.media.service
 
 import android.R
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
 
 class MediaProjectionForegroundService : Service() {
@@ -15,19 +15,12 @@ class MediaProjectionForegroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        val channelId = "media_projection_fg"
-        val channel =
-            NotificationChannel(
-                channelId,
-                "屏幕捕获",
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                setShowBadge(false)
-                enableLights(false)
-                enableVibration(false)
-            }
-        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(channel)
+        val channelId = NotificationChannels.MEDIA_PROJECTION
+        NotificationChannels.ensure(this, channelId, "屏幕捕获", NotificationManager.IMPORTANCE_LOW) {
+            setShowBadge(false)
+            enableLights(false)
+            enableVibration(false)
+        }
 
         val title = "屏幕捕获"
         val text = "正在通过屏幕捕获获取音频…"

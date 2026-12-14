@@ -12,7 +12,6 @@ import com.xzyht.notifyrelay.desktop.overlay.SuperIslandCard
 import com.xzyht.notifyrelay.desktop.overlay.SuperIslandEntry
 import com.xzyht.notifyrelay.desktop.overlay.SuperIslandExpansionHolder
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
-import kotlinx.coroutines.Dispatchers
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +27,7 @@ import kotlin.test.assertTrue
 class OverlayTimerRebuildTest {
     @AfterTest
     fun cleanup() {
-        DesktopOverlayStore.clearNotifications()
+        OverlaySceneTestFixtures.clearNotifications()
         DesktopOverlayStore.removeSuperIsland("k")
     }
 
@@ -107,11 +106,7 @@ class OverlayTimerRebuildTest {
      */
     private fun runWithRebuilds(content: @Composable () -> Unit): Int {
         fun recorder() =
-            OverlaySceneRecorder(
-                widthDp = 420,
-                heightDp = 300,
-                coroutineContext = Dispatchers.Default,
-            ) {
+            OverlaySceneTestFixtures.recorder {
                 Box(Modifier.size(420.dp, 300.dp)) { content() }
             }
 

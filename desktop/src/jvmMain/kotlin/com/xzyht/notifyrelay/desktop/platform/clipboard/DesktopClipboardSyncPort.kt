@@ -6,10 +6,7 @@ import com.xzyht.notifyrelay.core.ffi.ClipboardSendOutcome
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.desktop.platform.window.DesktopToastHost
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
-import com.xzyht.notifyrelay.shared.platform.port.clipboard.ClipboardSyncPort
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import com.xzyht.notifyrelay.shared.platform.port.clipboard.ClipboardSyncPortBase
 import java.awt.Image
 import java.awt.Toolkit
 import java.awt.datatransfer.Clipboard
@@ -39,7 +36,10 @@ import javax.imageio.ImageIO
  */
 class DesktopClipboardSyncPort(
     private val onlineDevices: () -> List<DeviceInfo>,
-) : ClipboardSyncPort {
+) : ClipboardSyncPortBase(
+        initialEnabled = Storage.getBoolean(KEY_ENABLED, true),
+        initialWatching = false,
+    ) {
     private companion object {
         const val TAG = "DesktopClipboard"
         const val KEY_ENABLED = "clipboard_sync_enabled"
@@ -53,15 +53,6 @@ class DesktopClipboardSyncPort(
         /** Rust 归一后的类型：图片。 */
         const val CLIPBOARD_TYPE_IMAGE = "image"
     }
-
-    private val enabledState = MutableStateFlow(Storage.getBoolean(KEY_ENABLED, true))
-    override val enabled: StateFlow<Boolean> = enabledState.asStateFlow()
-
-    private val watchingState = MutableStateFlow(false)
-    override val watching: StateFlow<Boolean> = watchingState.asStateFlow()
-
-    private val lastResultState = MutableStateFlow<String?>(null)
-    override val lastResult: StateFlow<String?> = lastResultState.asStateFlow()
 
     @Volatile
     private var running = false
@@ -82,7 +73,7 @@ class DesktopClipboardSyncPort(
             return
         }
         running = true
-        watchingState.value = true
+        setWatching(true)
 
         val eventDriven =
             ClipboardChangeMonitor.start(hwnd) {
@@ -93,7 +84,7 @@ class DesktopClipboardSyncPort(
 
         if (!eventDriven) {
             running = false
-            watchingState.value = false
+            setWatching(false)
             Logger.w(TAG, "剪贴板事件监听不可用（需 Windows 且窗口句柄有效）")
             return
         }
@@ -104,17 +95,16 @@ class DesktopClipboardSyncPort(
     fun stop() {
         running = false
         ClipboardChangeMonitor.stop()
-        watchingState.value = false
+        setWatching(false)
     }
 
-    override fun setEnabled(enabled: Boolean) {
-        enabledState.value = enabled
+    override fun persistEnabled(enabled: Boolean) {
         Storage.putBoolean(KEY_ENABLED, enabled)
     }
 
     override fun syncNow() {
-        if (!enabledState.value) {
-            lastResultState.value = "同步已关闭"
+        if (!enabled.value) {
+            setLastResult("同步已关闭")
             DesktopToastHost.show("剪贴板同步已关闭", DesktopToastHost.Duration.SHORT)
             return
         }
@@ -122,14 +112,14 @@ class DesktopClipboardSyncPort(
             .onSuccess {
                 handleClipboardChange(it, force = true, notify = true)
             }.onFailure {
-                lastResultState.value = "系统剪贴板不可用"
+                setLastResult("系统剪贴板不可用")
                 DesktopToastHost.show("系统剪贴板不可用", DesktopToastHost.Duration.LONG)
             }
     }
 
     /** 处理一条入站剪贴板报文，写回系统剪贴板。回灌由 Rust 在判定时按内容排除。 */
     fun onReceived(payload: String) {
-        if (!enabledState.value) return
+        if (!enabled.value) return
         val received =
             runCatching { NativeCore.clipboardOnReceived(payload, System.currentTimeMillis()) }
                 .getOrNull()
@@ -175,7 +165,7 @@ class DesktopClipboardSyncPort(
         force: Boolean = false,
         notify: Boolean = false,
     ) {
-        if (!enabledState.value) return
+        if (!enabled.value) return
 
         val captured = capture(clipboard) ?: return
         Logger.d(TAG, "剪贴板事件：" + describe(captured.first))
@@ -199,17 +189,18 @@ class DesktopClipboardSyncPort(
         // 回灌会得到"内容来自远程，跳过发送"
         val reason = (result as? ClipboardSendOutcome.Skipped)?.reason
         Logger.d(TAG, "Rust 判定：" + result + " reason=" + reason)
-        lastResultState.value =
+        setLastResult(
             when (result) {
                 ClipboardSendOutcome.Sent -> "已发送到 " + targets.size + " 台设备"
                 is ClipboardSendOutcome.FileTransfer -> "内容超过 2MB，转文件传输"
                 is ClipboardSendOutcome.Skipped -> "已跳过：" + reason.orEmpty().ifEmpty { "无变化" }
                 null -> null
-            }
+            },
+        )
         if (result == ClipboardSendOutcome.Sent) Logger.i(TAG, "剪贴板已发送，目标 " + targets.size + " 台")
         // 自动同步不打扰用户，仅手动触发时给出提示
         if (notify) {
-            val message = lastResultState.value
+            val message = lastResult.value
             if (!message.isNullOrBlank()) {
                 DesktopToastHost.show(message, DesktopToastHost.Duration.SHORT)
             }

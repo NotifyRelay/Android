@@ -2,7 +2,6 @@ package com.xzyht.notifyrelay.feature.notification
 
 import android.R
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -16,6 +15,7 @@ import com.xzyht.notifyrelay.base.util.image.toBitmapOrDefault
 import com.xzyht.notifyrelay.core.device.appsync.InboundNotificationProcessor
 import com.xzyht.notifyrelay.domain.feature.notification.chat.ChatMemory
 import com.xzyht.notifyrelay.feature.appslist.AppIconRepository
+import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.feature.notification.filter.BackendRemoteFilter
 import kotlinx.coroutines.delay
 import org.json.JSONObject
@@ -109,23 +109,20 @@ suspend fun replicateNotification(
                 null
             }
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "notifyrelay_remote"
-        if (notificationManager.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(channelId, "远程通知", NotificationManager.IMPORTANCE_HIGH)
-            channel.description = "远程设备转发通知"
-            channel.enableLights(true)
-            channel.lightColor = Color.GREEN
-            channel.enableVibration(false)
-            channel.setSound(null, null)
-            channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            channel.setShowBadge(false)
+        val channelId = NotificationChannels.REMOTE_NOTIFICATION
+        NotificationChannels.ensure(context, channelId, "远程通知", NotificationManager.IMPORTANCE_HIGH) {
+            description = "远程设备转发通知"
+            enableLights(true)
+            lightColor = Color.GREEN
+            enableVibration(false)
+            setSound(null, null)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setShowBadge(false)
             try {
-                channel.setBypassDnd(true)
+                setBypassDnd(true)
             } catch (e: Exception) {
                 Logger.w("NotifyRelay(狂鼠)", "setBypassDnd not supported", e)
             }
-            notificationManager.createNotificationChannel(channel)
-            // Logger.d("NotifyRelay(狂鼠)", "已创建通知渠道: $channelId")
         }
         val builder =
             Notification

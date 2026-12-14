@@ -22,8 +22,7 @@ import com.xzyht.notifyrelay.shared.ui.common.layout.SectionSmallTitle
 import com.xzyht.notifyrelay.shared.ui.common.theme.UiSpacing
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
-import com.xzyht.notifyrelay.shared.ui.pages.settings.ScrcpySettingsHost
-import com.xzyht.notifyrelay.shared.ui.pages.settings.rememberScrcpyDeviceSettings
+import com.xzyht.notifyrelay.shared.ui.pages.settings.ScrcpySettingsPageHost
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -43,8 +42,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 @Composable
 fun ScrcpySettingsPage() {
     val navigator = LocalNavigator.current
-    ScrcpySettingsHost(title = "屏幕镜像", onBack = { navigator.pop() }) { settingsPort ->
-        val deviceSettings = rememberScrcpyDeviceSettings(settingsPort)
+    ScrcpySettingsPageHost(title = "屏幕镜像") { deviceSettings, settingsPort ->
         val settings = deviceSettings.settings
         val update = deviceSettings.update
 

@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.core.device.appsync
 
 import com.xzyht.notifyrelay.data.database.entity.AppDeviceEntity
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
+import com.xzyht.notifyrelay.data.database.repository.AppEntityStore
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,38 +43,31 @@ object RemoteAppIconCache {
         deviceUuid: String,
         appName: String? = null,
     ) {
-        val repo = DatabaseRepository.getInstance()
         val now = System.currentTimeMillis()
-        val existing = repo.getAppByPackageName(packageName)
-        // 本次无图标时保留既有图标：采集/同步路径可能只有应用名与包名
-        val bytes = pngBytes ?: existing?.iconBytes
-        val entity =
-            if (existing != null) {
+        AppEntityStore.upsertWithDevice(
+            packageName = packageName,
+            deviceUuid = deviceUuid,
+            now = now,
+            update = { existing ->
+                // 本次无图标时保留既有图标：采集/同步路径可能只有应用名与包名
+                val bytes = pngBytes ?: existing.iconBytes
                 existing.copy(
                     appName = appName?.takeIf { it.isNotBlank() } ?: existing.appName,
                     iconBytes = bytes,
                     isIconMissing = bytes == null,
                     lastUpdated = now,
                 )
-            } else {
+            },
+            create = {
                 AppEntity(
                     packageName = packageName,
                     appName = appName?.takeIf { it.isNotBlank() } ?: packageName,
                     isSystemApp = false,
-                    iconBytes = bytes,
-                    isIconMissing = bytes == null,
+                    iconBytes = pngBytes,
+                    isIconMissing = pngBytes == null,
                     lastUpdated = now,
                 )
-            }
-        repo.saveApp(entity)
-        repo.saveAppDeviceAssociations(
-            listOf(
-                AppDeviceEntity(
-                    packageName = packageName,
-                    sourceDevice = deviceUuid,
-                    lastUpdated = now,
-                ),
-            ),
+            },
         )
         _iconUpdates.value = packageName to now
     }

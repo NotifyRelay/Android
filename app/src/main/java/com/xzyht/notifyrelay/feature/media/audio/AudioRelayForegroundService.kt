@@ -1,7 +1,6 @@
 package com.xzyht.notifyrelay.feature.media.audio
 
 import android.R
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -11,23 +10,17 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
 
 class AudioRelayForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
-        val channel =
-            NotificationChannel(
-                CHANNEL_ID,
-                "音频中继",
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                setShowBadge(false)
-                enableLights(false)
-                enableVibration(false)
-            }
-        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(channel)
+        NotificationChannels.ensure(this, CHANNEL_ID, "音频中继", NotificationManager.IMPORTANCE_LOW) {
+            setShowBadge(false)
+            enableLights(false)
+            enableVibration(false)
+        }
     }
 
     override fun onStartCommand(
@@ -95,7 +88,7 @@ class AudioRelayForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
-        private const val CHANNEL_ID = "audio_relay_fg"
+        private const val CHANNEL_ID = NotificationChannels.AUDIO_RELAY
         private const val NOTIFY_ID = 1003
         const val STOP_ACTION = "com.xzyht.notifyrelay.STOP_AUDIO_RELAY"
         const val EXTRA_DEVICE_NAME = "device_name"

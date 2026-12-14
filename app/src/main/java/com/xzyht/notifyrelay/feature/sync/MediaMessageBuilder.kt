@@ -2,11 +2,9 @@ package com.xzyht.notifyrelay.feature.sync
 
 import android.content.Context
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.base.util.PermissionHelper
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.device.SendGateway
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
-import org.json.JSONObject
 
 /**
  * 媒体消息构造与发送（抽取自 [MessageSender]）。
@@ -40,29 +38,27 @@ object MediaMessageBuilder {
         positionMs: Long = -1L,
         durationMs: Long = 0L,
         songKey: String? = null,
-    ): String {
-        val isLocked = PermissionHelper.isDeviceLocked(context)
-        return JSONObject()
-            .apply {
-                put("packageName", packageName)
-                put("appName", appName ?: packageName)
-                put("title", title ?: "")
-                put("text", text ?: "")
-                put("coverUrl", coverUrl ?: "")
-                put("time", time)
-                put("isLocked", isLocked)
-                put("isPlaying", isPlaying)
-                // 歌曲身份：歌词滚动只改展示文本，对端据此判定换曲与否
-                if (!songKey.isNullOrBlank()) put("songKey", songKey)
-                if (positionMs >= 0 && durationMs > 0) {
-                    val sampledAt = System.currentTimeMillis()
-                    put("timerType", if (isPlaying) 1 else 2)
-                    put("timerWhen", sampledAt - positionMs)
-                    put("timerTotal", durationMs)
-                    put("timerSystemCurrent", sampledAt)
-                }
-            }.toString()
-    }
+    ): String =
+        SyncContentEnvelope.build(
+            context = context,
+            packageName = packageName,
+            appName = appName,
+            title = title,
+            text = text,
+            time = time,
+        ) {
+            put("coverUrl", coverUrl ?: "")
+            put("isPlaying", isPlaying)
+            // 歌曲身份：歌词滚动只改展示文本，对端据此判定换曲与否
+            if (!songKey.isNullOrBlank()) put("songKey", songKey)
+            if (positionMs >= 0 && durationMs > 0) {
+                val sampledAt = System.currentTimeMillis()
+                put("timerType", if (isPlaying) 1 else 2)
+                put("timerWhen", sampledAt - positionMs)
+                put("timerTotal", durationMs)
+                put("timerSystemCurrent", sampledAt)
+            }
+        }
 
     /**
      * 发送媒体播放通知

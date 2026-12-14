@@ -1,7 +1,6 @@
 package com.xzyht.notifyrelay.feature.notification.service
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -18,6 +17,7 @@ import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceDiscov
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.list.SuperIslandListManager
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncManager
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncReceiver
+import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandConfigUtils
 
 /**
@@ -61,7 +61,7 @@ internal class ListenerForegroundController(
         }
     }
 
-    val channelId = "notifyrelay_foreground"
+    val channelId = NotificationChannels.FOREGROUND_SERVICE
     val notifyId = 1001
 
     private val notificationManager =
@@ -94,13 +94,7 @@ internal class ListenerForegroundController(
         }
 
     fun startForegroundService() {
-        val channel =
-            NotificationChannel(
-                channelId,
-                "通知转发后台服务",
-                NotificationManager.IMPORTANCE_HIGH,
-            )
-        notificationManager.createNotificationChannel(channel)
+        NotificationChannels.ensure(context, channelId, "通知转发后台服务", NotificationManager.IMPORTANCE_HIGH)
 
         val notification = buildNotification()
         startForeground(notifyId, notification)

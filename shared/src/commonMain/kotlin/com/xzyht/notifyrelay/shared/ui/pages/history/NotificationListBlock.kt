@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,8 +29,6 @@ import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedNotifica
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeResolver
-import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
-import com.xzyht.notifyrelay.shared.ui.pages.devicelist.bottomBarClearance
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Card
@@ -92,17 +89,7 @@ fun NotificationListBlock(
     onDeleteNotification: (String) -> Unit,
 ) {
     if (pagingItems.itemCount > 0) {
-        LazyColumn(
-            state = rememberLazyListStateForKey(scrollStateKey),
-            modifier = Modifier.fillMaxSize(),
-            // 顶栏过渡带的高度与底栏垫块都进 contentPadding：条目从过渡带下穿出，
-            // 末尾留出底栏等高垫块避免最后一条被遮住。
-            contentPadding =
-                PaddingValues(
-                    top = topAppBarScrollInset(),
-                    bottom = bottomBarClearance(),
-                ),
-        ) {
+        GroupedHistoryLazyColumn(state = rememberLazyListStateForKey(scrollStateKey)) {
             items(
                 count = pagingItems.itemCount,
                 key = { index -> pagingItems[index]?.packageName ?: "group-$index" },

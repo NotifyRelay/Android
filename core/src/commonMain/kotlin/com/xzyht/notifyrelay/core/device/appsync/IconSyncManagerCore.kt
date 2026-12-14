@@ -8,9 +8,6 @@ import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.appslist.InstalledPackagesPortRegistry
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -31,7 +28,7 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  */
 object IconSyncManagerCore {
     private const val TAG = "IconSyncManager"
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val syncScope = DeviceSyncScope()
 
     /** 检查并（必要时）请求单个图标。 */
     fun checkAndSyncIcon(
@@ -42,7 +39,7 @@ object IconSyncManagerCore {
         val installedPackages = InstalledPackagesPortRegistry.current?.installedPackagesSync() ?: emptySet()
         if (installedPackages.contains(packageName)) return
 
-        ioScope.launch {
+        syncScope.launch {
             try {
                 val databaseRepository = DatabaseRepository.getInstance()
                 val appDeviceUuids =
@@ -235,12 +232,12 @@ object IconSyncManagerCore {
         deviceManager: DeviceMessagePort,
         sourceDevice: DeviceInfo,
     ) {
-        ioScope.launch { handleIconRequest(payload, deviceManager, sourceDevice) }
+        syncScope.launch { handleIconRequest(payload, deviceManager, sourceDevice) }
     }
 
     /** 入站入口：处理图标响应（非挂起）。 */
     fun onInboundIconResponse(payload: String) {
-        ioScope.launch { handleIconResponse(payload) }
+        syncScope.launch { handleIconResponse(payload) }
     }
 
     /** 发送由 Rust 构造好的 ICON_REQUEST 报文；入队失败抛异常以触发调用方清理 pending。 */

@@ -8,13 +8,6 @@ import com.xzyht.notifyrelay.domain.feature.appslist.AppLabelPortRegistry
 import com.xzyht.notifyrelay.domain.feature.appslist.InstalledPackagesPortRegistry
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,7 +15,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import kotlin.coroutines.coroutineContext
 
 /**
  * 应用列表同步管理器。
@@ -38,28 +30,7 @@ object AppListSyncManagerCore {
     private const val DEFAULT_PORT = 23333
     private const val SCOPE_USER = "user"
 
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    /** 按设备 uuid 跟踪的在途同步任务；设备被移除时按 uuid 取消。 */
-    private val deviceJobs = mutableMapOf<String, MutableList<Job>>()
-    private val jobsLock = Mutex()
-
-    /** 在协程内部登记自身 Job，完成时移除。 */
-    private suspend fun trackCurrentJob(deviceUuid: String) {
-        val job = coroutineContext[Job] ?: return
-        jobsLock.withLock {
-            deviceJobs.getOrPut(deviceUuid) { mutableListOf() }.add(job)
-        }
-        job.invokeOnCompletion {
-            ioScope.launch {
-                jobsLock.withLock {
-                    val set = deviceJobs[deviceUuid] ?: return@withLock
-                    set.remove(job)
-                    if (set.isEmpty()) deviceJobs.remove(deviceUuid)
-                }
-            }
-        }
-    }
+    private val syncScope = DeviceSyncScope()
 
     /** 主动向目标设备请求其「用户应用」列表。 */
     fun requestAppList(
@@ -131,8 +102,7 @@ object AppListSyncManagerCore {
             val appsMap = valid.associate { it.packageName to it.appName }
             val packageNames = valid.map { it.packageName }
 
-            ioScope.launch {
-                trackCurrentJob(deviceUuid)
+            syncScope.launchTracked(deviceUuid) {
                 RemoteAppsCacheCore.cache(appsMap, deviceUuid)
                 // cache 已为每个包名写入 apps 父行；linkToDevice 再确保幂等并写关联
                 packageNames.forEach { RemoteAppIconCache.linkToDevice(it, deviceUuid) }
@@ -150,12 +120,11 @@ object AppListSyncManagerCore {
         deviceManager: DeviceMessagePort,
         sourceDevice: DeviceInfo,
     ) {
-        ioScope.launch {
-            trackCurrentJob(sourceDevice.uuid)
+        syncScope.launchTracked(sourceDevice.uuid) {
             val missingIcons = RemoteAppIconCache.missingOf(packageNames)
-            if (missingIcons.isEmpty()) return@launch
+            if (missingIcons.isEmpty()) return@launchTracked
             val needRequestIcons = filterOutLocalInstalled(missingIcons)
-            if (needRequestIcons.isEmpty()) return@launch
+            if (needRequestIcons.isEmpty()) return@launchTracked
             IconSyncManagerCore.requestIconsBatch(needRequestIcons, deviceManager, sourceDevice)
         }
     }
@@ -166,7 +135,7 @@ object AppListSyncManagerCore {
         deviceManager: DeviceMessagePort,
         sourceDevice: DeviceInfo,
     ) {
-        ioScope.launch { handleAppListRequest(payload, deviceManager, sourceDevice) }
+        syncScope.launch { handleAppListRequest(payload, deviceManager, sourceDevice) }
     }
 
     /** 入站入口：处理应用列表响应（非挂起）。 */

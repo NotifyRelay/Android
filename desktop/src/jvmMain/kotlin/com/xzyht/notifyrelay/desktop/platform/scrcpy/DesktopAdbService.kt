@@ -2,13 +2,12 @@ package com.xzyht.notifyrelay.desktop.platform.scrcpy
 
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.data.config.ScrcpySettingsStore
+import com.xzyht.notifyrelay.desktop.overlay.feature.DesktopPollingLoop
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.collections.iterator
@@ -36,10 +35,7 @@ internal object DesktopAdbService {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private var pollJob: Job? = null
-
-    @Volatile
-    private var running = false
+    private val poller = DesktopPollingLoop(TAG, POLL_INTERVAL_MS) { pollOnce() }
 
     /** 上一次轮询的设备表：序列号 → 设备。 */
     @Volatile
@@ -72,7 +68,7 @@ internal object DesktopAdbService {
     private var pairedStatus: Map<String, Boolean> = emptyMap()
 
     /** 服务是否在运行。 */
-    val isRunning: Boolean get() = running
+    val isRunning: Boolean get() = poller.isRunning
 
     /** 当前设备表快照。 */
     fun devices(): List<DesktopAdbRunner.Device> = lastDevices.values.toList()
@@ -102,28 +98,17 @@ internal object DesktopAdbService {
      * 轮询时会重新读取配置并尝试拉起 server。
      */
     fun start() {
-        if (running) return
-        running = true
+        if (isRunning) return
         Logger.i(TAG, "启动 adb 常驻服务")
         // tcpip 后的监控重建由解析器回调触发（对齐 Windows restartAdbClient 回调注入）
         DesktopAdbDeviceResolver.setRestartMonitor { restart() }
         startServer()
-        pollJob =
-            scope.launch {
-                while (isActive) {
-                    pollOnce()
-                    delay(POLL_INTERVAL_MS.milliseconds)
-                }
-            }
+        poller.start()
     }
 
     /** 停止常驻服务；不会关闭系统 adb server，避免影响同机其它 adb 使用者。 */
     fun stop() {
-        if (!running) return
-        running = false
-        pollJob?.cancel()
-        pollJob = null
-        Logger.i(TAG, "停止 adb 常驻服务")
+        poller.stop { Logger.i(TAG, "停止 adb 常驻服务") }
     }
 
     /** 登记 adb 状态回调；返回注销句柄。 */

@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.core.device.appsync
 
-import com.xzyht.notifyrelay.data.database.entity.AppDeviceEntity
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
+import com.xzyht.notifyrelay.data.database.repository.AppEntityStore
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.data.repository.applist.PinnedAppsRepository
 import com.xzyht.notifyrelay.domain.feature.appslist.model.RemoteAppInfo
@@ -20,38 +20,21 @@ object RemoteAppsCacheCore {
         apps: Map<String, String>,
         deviceUuid: String,
     ) {
-        val repo = DatabaseRepository.getInstance()
-        val now = System.currentTimeMillis()
-        val appEntities = mutableListOf<AppEntity>()
-        val appDeviceEntities = mutableListOf<AppDeviceEntity>()
-
-        apps.forEach { (packageName, appName) ->
-            val existingApp = repo.getAppByPackageName(packageName)
-            val appEntity =
-                if (existingApp != null) {
-                    existingApp.copy(appName = appName, lastUpdated = now)
-                } else {
-                    AppEntity(
-                        packageName = packageName,
-                        appName = appName,
-                        isSystemApp = false,
-                        iconBytes = null,
-                        isIconMissing = true,
-                        lastUpdated = now,
-                    )
-                }
-            appEntities.add(appEntity)
-            appDeviceEntities.add(
-                AppDeviceEntity(
+        AppEntityStore.upsertAllWithDevice(
+            apps = apps,
+            deviceUuid = deviceUuid,
+            update = { existingApp, appName -> existingApp.copy(appName = appName, lastUpdated = System.currentTimeMillis()) },
+            create = { packageName, appName ->
+                AppEntity(
                     packageName = packageName,
-                    sourceDevice = deviceUuid,
-                    lastUpdated = now,
-                ),
-            )
-        }
-
-        if (appEntities.isNotEmpty()) repo.saveApps(appEntities)
-        if (appDeviceEntities.isNotEmpty()) repo.saveAppDeviceAssociations(appDeviceEntities)
+                    appName = appName,
+                    isSystemApp = false,
+                    iconBytes = null,
+                    isIconMissing = true,
+                    lastUpdated = System.currentTimeMillis(),
+                )
+            },
+        )
     }
 
     /** 获取指定设备的远程应用列表（置顶优先，其次按应用名）。 */

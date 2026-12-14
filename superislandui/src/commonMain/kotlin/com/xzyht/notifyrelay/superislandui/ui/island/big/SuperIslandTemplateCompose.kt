@@ -25,6 +25,7 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.MediaSessionDa
 import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import com.xzyht.notifyrelay.superislandui.island.model.template.PicInfo
 import com.xzyht.notifyrelay.superislandui.ui.island.common.CommonImageCompose
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandGap
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
 import com.xzyht.notifyrelay.superislandui.ui.island.common.SuperIslandComposeRoot
 import com.xzyht.notifyrelay.superislandui.ui.island.common.rememberSuperIslandImagePainter
@@ -306,11 +307,11 @@ private fun TemplateCompose(
                 // IM 图文的主图块与右侧图块是同一图位，两者要在同一水平线上，
                 // 因此有 chatInfo 时整行改用居中对齐；其余情况识别图形仍贴顶对齐文本首行。
                 if (hasPicInfo && hasPrimaryContent) {
-                    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
+                    Spacer(modifier = Modifier.width(IslandGap.Icon))
                     PicInfoGraphic(picInfo = paramV2.picInfo, picMap = picMap)
                 }
                 if (!paramV2.actions.isNullOrEmpty()) {
-                    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
+                    Spacer(modifier = Modifier.width(IslandGap.Icon))
                     Box(modifier = if (paramV2.chatInfo != null) Modifier.align(Alignment.CenterVertically) else Modifier) {
                         ActionCompose(paramV2.actions, picMap, inline = true)
                     }

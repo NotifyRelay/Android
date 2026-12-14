@@ -21,9 +21,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils
-import com.xzyht.notifyrelay.base.util.text.ColorUtils
 import com.xzyht.notifyrelay.superislandui.island.model.template.BaseInfo
 import com.xzyht.notifyrelay.superislandui.ui.island.common.CommonImageCompose
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandColor
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandGap
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -43,7 +44,7 @@ fun BaseInfoCompose(
         light: String?,
         dark: String?,
         fallback: Int,
-    ): Color = Color((if (preferDark) ColorUtils.parseColor(dark) else ColorUtils.parseColor(light)) ?: fallback)
+    ): Color = IslandColor.pick(light, dark, preferDark, fallback)
 
     Column(
         modifier =
@@ -133,7 +134,7 @@ private fun MainTextRow(
 
         baseInfo.extraTitle?.let {
             if (baseInfo.subTitle != null) {
-                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+                Spacer(modifier = Modifier.width(IslandGap.Inline))
             }
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
@@ -148,7 +149,7 @@ private fun MainTextRow(
 
         baseInfo.specialTitle?.let {
             if (baseInfo.extraTitle != null || baseInfo.subTitle != null) {
-                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+                Spacer(modifier = Modifier.width(IslandGap.Inline))
             }
             Text(
                 text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
@@ -178,14 +179,14 @@ private fun MainTextRow(
  */
 @Composable
 private fun VerticalDivider(fontSize: TextUnit) {
-    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+    Spacer(modifier = Modifier.width(IslandGap.Inline))
     Text(
         text = "|",
         color = Color(0x66FFFFFF),
         fontSize = fontSize,
         modifier = Modifier.wrapContentWidth(),
     )
-    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+    Spacer(modifier = Modifier.width(IslandGap.Inline))
 }
 
 @Composable
@@ -218,7 +219,7 @@ private fun SecondaryTextRow(
                 if (baseInfo.showContentDivider == true) {
                     VerticalDivider(fontSize = IslandMetrics.BODY_FONT)
                 } else {
-                    Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+                    Spacer(modifier = Modifier.width(IslandGap.Inline))
                 }
             }
             Text(
@@ -233,7 +234,7 @@ private fun SecondaryTextRow(
 
         baseInfo.picFunction?.let {
             if (baseInfo.content != null || baseInfo.subContent != null) {
-                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+                Spacer(modifier = Modifier.width(IslandGap.Inline))
             }
             CommonImageCompose(
                 picKey = resolveFunctionIcon(baseInfo.picFunction, baseInfo.picFunctionDark, preferDark),
@@ -249,5 +250,5 @@ private fun SecondaryTextRow(
 /** 主要文本行与次要文本行之间的行距；两行之间不放分割线，间隔符号只出现在行内。 */
 @Composable
 private fun RowGap() {
-    Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.042f))
+    Spacer(modifier = Modifier.height(IslandGap.Row))
 }

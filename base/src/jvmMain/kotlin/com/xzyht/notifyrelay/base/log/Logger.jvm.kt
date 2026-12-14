@@ -18,25 +18,9 @@ private fun enabled(level: Logger.Level): Boolean =
         else -> level.ordinal >= Logger.currentLevel.ordinal
     }
 
-private fun formatLine(
-    letter: String,
-    tag: String,
-    message: String,
-    throwable: Throwable?,
-): String =
-    buildString {
-        append(fileStamp.format(Date()))
-        append(' ')
-        append(letter)
-        append('/')
-        append(tag)
-        append(": ")
-        append(message)
-        if (throwable != null) {
-            append('\n')
-            append(throwable.stackTraceToString())
-        }
-    }
+internal actual fun logTimestamp(): String = fileStamp.format(Date())
+
+internal actual fun logStackTrace(throwable: Throwable): String = throwable.stackTraceToString()
 
 /** 安装日志文件通道。应在应用启动最早阶段调用一次。 */
 fun installLoggerFileSink(directory: String) {
@@ -50,7 +34,7 @@ private fun emit(
     message: String,
     throwable: Throwable?,
 ) {
-    LogFileStore.write(formatLine(letter, tag, message, throwable))
+    LogFileStore.write(formatLogLine(letter, tag, message, throwable))
     if (!enabled(level)) return
     val stream = if (level.ordinal >= Logger.Level.WARN.ordinal) err else out
     stream.println(letter + "/" + tag + ": " + message)

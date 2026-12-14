@@ -2,12 +2,12 @@ package com.xzyht.notifyrelay.feature.notification.service
 
 import android.R
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.graphics.Color
 import android.os.Handler
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 
 /**
  * 本地高优先级悬浮通知（抽取自 [com.xzyht.notifyrelay.feature.sync.MessageSender]）。
@@ -32,23 +32,19 @@ object HighPriorityNotifier {
     ) {
         try {
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channelId = "notifyrelay_temp"
+            val channelId = NotificationChannels.TEMP_NOTIFICATION
 
             // 创建通知渠道（如果不存在）
-            if (notificationManager.getNotificationChannel(channelId) == null) {
-                val channel =
-                    NotificationChannel(channelId, "跳转通知", NotificationManager.IMPORTANCE_HIGH).apply {
-                        description = "应用内跳转指示通知"
-                        enableLights(true)
-                        lightColor = Color.BLUE
-                        enableVibration(false)
-                        setSound(null, null)
-                        lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                        setShowBadge(false)
-                        importance = NotificationManager.IMPORTANCE_HIGH
-                        setBypassDnd(true)
-                    }
-                notificationManager.createNotificationChannel(channel)
+            NotificationChannels.ensure(context, channelId, "跳转通知", NotificationManager.IMPORTANCE_HIGH) {
+                description = "应用内跳转指示通知"
+                enableLights(true)
+                lightColor = Color.BLUE
+                enableVibration(false)
+                setSound(null, null)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setShowBadge(false)
+                importance = NotificationManager.IMPORTANCE_HIGH
+                setBypassDnd(true)
             }
 
             // 构建通知

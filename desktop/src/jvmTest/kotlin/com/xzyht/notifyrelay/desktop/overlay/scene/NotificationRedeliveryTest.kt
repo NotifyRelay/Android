@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class NotificationRedeliveryTest {
     @AfterTest
     fun cleanup() {
-        DesktopOverlayStore.clearNotifications()
+        OverlaySceneTestFixtures.clearNotifications()
     }
 
     private fun entry() =

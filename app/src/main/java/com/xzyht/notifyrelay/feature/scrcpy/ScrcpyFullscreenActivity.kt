@@ -20,9 +20,8 @@ import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 import com.xzyht.notifyrelay.port.scrcpy.AndroidScrcpyFullscreenPorts
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.LocalScrcpyDisplayPort
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.LocalScrcpyFullscreenSessionPort
-import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayTheme
+import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayAppRoot
 import com.xzyht.notifyrelay.shared.ui.pages.scrcpy.ScrcpyFullscreenPage
-import top.yukonga.miuix.kmp.basic.Scaffold
 
 /**
  * 全屏投屏活动。
@@ -67,18 +66,16 @@ class ScrcpyFullscreenActivity : ComponentActivity() {
         val settings = ScrcpySettingsStore.load(deviceUuid.ifBlank { null })
 
         setContent {
-            NotifyRelayTheme(darkTheme = true) {
-                Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { padding ->
-                    Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                        CompositionLocalProvider(
-                            LocalScrcpyDisplayPort provides ports.displayPort,
-                            LocalScrcpyFullscreenSessionPort provides ports.sessionPort,
-                        ) {
-                            ScrcpyFullscreenPage(
-                                settings = settings,
-                                onExit = { finish() },
-                            )
-                        }
+            NotifyRelayAppRoot(darkTheme = true, contentInsets = WindowInsets(0, 0, 0, 0)) { padding ->
+                Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                    CompositionLocalProvider(
+                        LocalScrcpyDisplayPort provides ports.displayPort,
+                        LocalScrcpyFullscreenSessionPort provides ports.sessionPort,
+                    ) {
+                        ScrcpyFullscreenPage(
+                            settings = settings,
+                            onExit = { finish() },
+                        )
                     }
                 }
             }

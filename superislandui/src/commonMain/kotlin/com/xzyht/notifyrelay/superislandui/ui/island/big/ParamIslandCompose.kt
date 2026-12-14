@@ -19,6 +19,7 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.core.ParamIsland
 import com.xzyht.notifyrelay.superislandui.ui.island.common.CircularProgressCompose
 import com.xzyht.notifyrelay.superislandui.ui.island.common.CommonImageCompose
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandGap
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -160,7 +161,7 @@ fun ParamIslandCompose(
                             picMap = picMap,
                             size = IslandMetrics.ICON_SIZE * 1.7f,
                         )
-                        Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
+                        Spacer(modifier = Modifier.width(IslandGap.Icon))
                     }
 
                     Column(modifier = Modifier.weight(1f)) {
@@ -189,7 +190,7 @@ fun ParamIslandCompose(
                                 ?: ActionInfo(actionTitle = "复制")
                         val code = bigArea.verificationCode ?: bigArea.primaryText
                         if (!code.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+                            Spacer(modifier = Modifier.width(IslandGap.Inline))
                             TextButton(
                                 text = copyAction.actionTitle ?: "复制",
                                 onClick = { onCopyVerificationCode(code) },
@@ -198,7 +199,7 @@ fun ParamIslandCompose(
                     }
 
                     if (!bigArea.rightImage.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
+                        Spacer(modifier = Modifier.width(IslandGap.Icon))
                         CommonImageCompose(
                             picKey = bigArea.rightImage,
                             picMap = picMap,

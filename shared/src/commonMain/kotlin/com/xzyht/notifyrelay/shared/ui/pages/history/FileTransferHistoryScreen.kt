@@ -4,12 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,9 +27,7 @@ import com.xzyht.notifyrelay.shared.platform.port.file.TransferItem
 import com.xzyht.notifyrelay.shared.platform.port.file.TransferState
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.format.bytesToReadable
-import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.common.preference.ToolbarActionButton
-import com.xzyht.notifyrelay.shared.ui.pages.devicelist.bottomBarClearance
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import top.yukonga.miuix.kmp.basic.Card
@@ -131,14 +127,7 @@ fun FileTransferHistoryScreen() {
                     color = colorScheme.onSurfaceSecondary,
                 )
             } else if (history.isNotEmpty()) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding =
-                        PaddingValues(
-                            top = topAppBarScrollInset(),
-                            bottom = bottomBarClearance(),
-                        ),
-                ) {
+                GroupedHistoryLazyColumn {
                     items(items = history, key = { it.id }) { record ->
                         SwipeToDeleteContainer(
                             itemKey = record.id,

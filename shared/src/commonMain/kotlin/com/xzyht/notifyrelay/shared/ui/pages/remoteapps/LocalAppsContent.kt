@@ -1,15 +1,7 @@
 package com.xzyht.notifyrelay.shared.ui.pages.remoteapps
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.appslist.model.LocalAppInfo
 import com.xzyht.notifyrelay.domain.feature.appslist.model.appMatchesQuery
@@ -33,33 +25,22 @@ fun LocalAppsContent(
 ) {
     val appsPort = LocalAppsPortRegistry.current ?: error("LocalAppsPort 未注册")
     val apps = state.apps.filter { appMatchesQuery(it.appName, it.packageName, state.searchQuery) }
-    val iconCache = remember { mutableStateMapOf<String, ImageBitmap?>() }
-
-    LaunchedEffect(apps) {
-        apps.forEach { app ->
-            if (!iconCache.containsKey(app.packageName)) {
-                iconCache[app.packageName] =
-                    try {
-                        appsPort.iconFor(app.packageName)
-                    } catch (e: Exception) {
-                        Logger.e("LocalAppsContent", "Failed to load icon for " + app.packageName, e)
-                        null
-                    }
+    val iconCache =
+        rememberAppsIconCache(apps, { it.packageName }) { packageName ->
+            try {
+                appsPort.iconFor(packageName)
+            } catch (e: Exception) {
+                Logger.e("LocalAppsContent", "Failed to load icon for " + packageName, e)
+                null
             }
         }
-    }
 
     when {
         state.error != null -> AppsErrorState(state.error)
         state.isLoading -> AppsLoadingState()
         apps.isEmpty() -> AppsEmptyState("暂无应用")
         else ->
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 80.dp),
-                contentPadding = AppsGridContentPadding,
-                horizontalArrangement = Arrangement.spacedBy(AppsGridHorizontalSpacing),
-                verticalArrangement = Arrangement.spacedBy(AppsGridVerticalSpacing),
-            ) {
+            AppsGrid {
                 items(apps, key = { it.packageName }) { app ->
                     LocalAppItem(
                         app = app,

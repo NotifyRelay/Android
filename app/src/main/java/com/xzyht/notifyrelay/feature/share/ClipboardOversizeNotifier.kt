@@ -1,13 +1,13 @@
 package com.xzyht.notifyrelay.feature.share
 
 import android.R
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.shared.platform.port.file.ShareFile
 import com.xzyht.notifyrelay.shared.platform.port.file.ShareKind
 import com.xzyht.notifyrelay.ui.activity.MainActivity
@@ -21,7 +21,7 @@ import java.io.File
  */
 object ClipboardOversizeNotifier {
     private const val TAG = "FileShare"
-    private const val CHANNEL_ID = "clipboard_oversize"
+    private const val CHANNEL_ID = NotificationChannels.CLIPBOARD_OVERSIZE
 
     /** 与 [FileTransferService] 的通知 id 分开：两类提示语义不同，共用一个 id 会互相覆盖。 */
     private const val NOTIFICATION_ID = 0x4F4
@@ -59,13 +59,8 @@ object ClipboardOversizeNotifier {
     /** 发出一条待发送提示；重复调用覆盖同一条通知。 */
     private fun notifyPending(context: Context) {
         val appContext = context.applicationContext
-        val manager =
-            appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "剪贴板待发送", NotificationManager.IMPORTANCE_DEFAULT),
-            )
-        }
+        val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        NotificationChannels.ensure(appContext, CHANNEL_ID, "剪贴板待发送", NotificationManager.IMPORTANCE_DEFAULT)
         val openIntent =
             Intent(appContext, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

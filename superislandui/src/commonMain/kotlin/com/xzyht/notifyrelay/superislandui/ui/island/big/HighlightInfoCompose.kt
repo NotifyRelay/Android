@@ -20,6 +20,7 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.TimerInfo
 import com.xzyht.notifyrelay.superislandui.island.model.template.HighlightInfo
 import com.xzyht.notifyrelay.superislandui.island.model.template.pickTextColor
 import com.xzyht.notifyrelay.superislandui.ui.island.common.CommonImageCompose
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandGap
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
 import com.xzyht.notifyrelay.superislandui.ui.island.common.rememberSuperIslandImagePainter
 import com.xzyht.notifyrelay.superislandui.ui.island.common.rememberTimerText
@@ -91,7 +92,7 @@ fun HighlightInfoCompose(
 
         // 功能图标（picFunction）：与辅助文本之间留间隔，模板中两者不相贴
         if (hasIcon) {
-            Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.125f))
+            Spacer(modifier = Modifier.width(IslandGap.Icon))
             CommonImageCompose(
                 picKey = iconKey,
                 picMap = picMap,
@@ -126,7 +127,7 @@ fun HighlightInfoCompose(
             val leftImageUrl = highlightInfo.bigImageLeft?.let { picMap?.get(it) }
             val rightImageUrl = highlightInfo.bigImageRight?.let { picMap?.get(it) }
             if (leftImageUrl != null || rightImageUrl != null) {
-                Spacer(modifier = Modifier.width(IslandMetrics.BASE_UNIT * 0.083f))
+                Spacer(modifier = Modifier.width(IslandGap.Inline))
                 leftImageUrl?.let { rememberSuperIslandImagePainter(it) }?.let {
                     BigAreaImage(it)
                 }

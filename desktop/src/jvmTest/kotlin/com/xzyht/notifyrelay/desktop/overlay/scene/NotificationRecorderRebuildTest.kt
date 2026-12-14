@@ -8,7 +8,6 @@ import com.xzyht.notifyrelay.desktop.overlay.DesktopOverlayStore
 import com.xzyht.notifyrelay.desktop.overlay.NotificationCardsState
 import com.xzyht.notifyrelay.desktop.overlay.NotificationEntry
 import com.xzyht.notifyrelay.desktop.overlay.rememberNotificationCardsState
-import kotlinx.coroutines.Dispatchers
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -22,7 +21,7 @@ import kotlin.test.assertTrue
 class NotificationRecorderRebuildTest {
     @AfterTest
     fun cleanup() {
-        DesktopOverlayStore.clearNotifications()
+        OverlaySceneTestFixtures.clearNotifications()
     }
 
     @Test
@@ -40,11 +39,7 @@ class NotificationRecorderRebuildTest {
         var latest: NotificationCardsState? = null
 
         fun recorder() =
-            OverlaySceneRecorder(
-                widthDp = 420,
-                heightDp = 300,
-                coroutineContext = Dispatchers.Default,
-            ) {
+            OverlaySceneTestFixtures.recorder {
                 Box(Modifier.size(420.dp, 300.dp)) {
                     latest = rememberNotificationCardsState()
                 }
