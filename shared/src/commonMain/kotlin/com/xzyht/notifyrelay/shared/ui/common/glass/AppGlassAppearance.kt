@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.platform.port.system.PreferencePort
+import top.yukonga.miuix.kmp.material.GlassColorBlendMode
+import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdge
 import top.yukonga.miuix.kmp.material.GlassMaterial
@@ -82,56 +84,96 @@ private fun readAppearance(port: PreferencePort?): GlassAppearance =
     }
 
 /**
- * 按配置生成材质。
+ * 档位对应的材质。
  *
- * 档位决定基础预设，模糊半径由配置覆盖；alpha 由各组件自己的 alpha/surfaceAlpha 参数承担。
- * 参考 legado HazeLegado 的档位模式，底层仍为 miuix-material 的预设材质。
+ * 材质带模糊半径与三层颜色层，档位据此改变表面浓度：越薄的档位叠得越淡、背景透出越多，
+ * 常规档最浓。弹窗与抽屉在材质之上还要承托按钮与列表，因此在同一档位基础上再叠一层
+ * 表面色，避免内容与背后的页面混读。
  *
- * appearance 为当前玻璃外观配置。
- * @param dialog 对话框与抽屉用 dialogGlass，其余浮动表面用 puredThinGlass。
+ * @param dialog 对话框与抽屉；叠一层表面色提高可读性。
  */
 @Composable
 fun GlassAppearance.material(dialog: Boolean = false): GlassMaterial {
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val radius = blurRadius.dp
-    return when {
-        dialog -> GlassMaterials.dialogGlass(isDark).copy(blurRadius = radius)
-        tier == GlassTier.Regular || tier == GlassTier.Custom -> GlassMaterials.popupViewGlass(isDark).copy(blurRadius = radius)
-        tier == GlassTier.UltraThinPlus -> GlassMaterials.puredThinGlass(isDark).copy(blurRadius = radius)
-        else -> GlassMaterials.puredThinGlass(isDark).copy(blurRadius = radius)
-    }
+    val base =
+        when (tier) {
+            GlassTier.LiquidGlass -> GlassMaterials.popupViewGlass(isDark)
+            GlassTier.UltraThinPlus -> GlassMaterials.puredThinGlass(isDark)
+            GlassTier.UltraThin -> GlassMaterials.puredThinGlass(isDark)
+            GlassTier.Regular -> GlassMaterials.popupViewGlass(isDark)
+            GlassTier.Custom -> GlassMaterials.popupViewGlass(isDark)
+        }
+    val resolved =
+        if (!dialog) {
+            base
+        } else {
+            base.copy(third = GlassColorLayer(MiuixTheme.colorScheme.surfaceContainer, GlassColorBlendMode.SrcOver))
+        }
+    return resolved.copy(blurRadius = radius)
 }
 
 /**
- * 按配置生成光学样式。
+ * 档位对应的光学样式。
  *
- * 液态玻璃档位以 miuix 的 bionic 样式为基底，强化折射率、反射与边缘厚度，
- * 使表面呈现透镜般的折射与受光边缘。其余档位沿用主题默认样式。
+ * 四个档位各有自己的基底：液态玻璃用 bionic 晶体系列、超薄透亮用 low-contrast、超薄用 thin、
+ * 常规用 regular、自定义按强度插值。档位之间在折射率、反射强度、边缘厚度与表面亮度上都不同，
+ * 因此切换档位时表面的透镜感与受光边缘会一起变，而不只是模糊半径。
  *
  * @param isDark 是否深色主题。
  */
 @Composable
-fun GlassAppearance.style(isDark: Boolean): GlassStyle {
-    if (tier != GlassTier.LiquidGlass) return GlassDefaults.style(isDark)
-    val base = GlassStyles.BionicMediumDemiboldMotion
-    return base.copy(
-        refract = GlassRefract(ior = 1.5f),
-        reflect = GlassReflect(lighten = base.reflect.lighten, strength = base.reflect.strength * 1.15f),
-        edge =
-            GlassEdge(
-                width = base.edge.width,
-                pow = base.edge.pow,
-                thickness = base.edge.thickness * 1.2f,
-                reflectOffset = base.edge.reflectOffset,
-            ),
-    )
-}
+fun GlassAppearance.style(isDark: Boolean): GlassStyle =
+    when (tier) {
+        GlassTier.LiquidGlass -> LANE_LIQUID
+        GlassTier.UltraThinPlus ->
+            GlassStyles.forTheme(
+                isDark = isDark,
+                light = GlassStyles.CommonMediumThinLow,
+                dark = GlassStyles.CommonMediumThinLow,
+            )
+        GlassTier.UltraThin ->
+            GlassStyles.forTheme(
+                isDark = isDark,
+                light = GlassStyles.CommonSmallThin,
+                dark = GlassStyles.CommonSmallThin,
+            )
+        GlassTier.Regular -> GlassDefaults.style(isDark)
+        GlassTier.Custom ->
+            GlassStyles.forTheme(
+                isDark = isDark,
+                light = GlassStyles.CommonMediumRegularLowLight,
+                dark = GlassStyles.CommonMediumRegularDark,
+            )
+    }
 
-/** 档位对应的表面透明度倍率。 */
+/** 液态玻璃：bionic 基底强化折射、反射与边缘，呈透镜感。 */
+private val LANE_LIQUID: GlassStyle =
+    GlassStyles.BionicMediumDemiboldMotion.let { base ->
+        base.copy(
+            refract = GlassRefract(ior = 1.5f),
+            reflect = GlassReflect(lighten = base.reflect.lighten, strength = base.reflect.strength * 1.15f),
+            edge =
+                GlassEdge(
+                    width = base.edge.width,
+                    pow = base.edge.pow,
+                    thickness = base.edge.thickness * 1.2f,
+                    reflectOffset = base.edge.reflectOffset,
+                ),
+        )
+    }
+
+/**
+ * 档位对应的表面透明度倍率。
+ *
+ * 越薄的档位让更多背景透出来；常规与自定义由用户配置的表面不透明度决定。
+ */
 val GlassAppearance.surfaceAlphaMultiplier: Float
     get() =
         when (tier) {
-            GlassTier.LiquidGlass, GlassTier.UltraThinPlus -> 0.85f
-            GlassTier.UltraThin -> 1f
-            GlassTier.Regular, GlassTier.Custom -> surfaceAlpha.coerceIn(0, 100) / 100f
+            GlassTier.LiquidGlass -> 0.75f
+            GlassTier.UltraThinPlus -> 0.55f
+            GlassTier.UltraThin -> 0.4f
+            GlassTier.Regular -> 0.9f
+            GlassTier.Custom -> surfaceAlpha.coerceIn(0, 100) / 100f
         }

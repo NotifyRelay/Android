@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
@@ -18,6 +19,7 @@ import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassSource
 import com.xzyht.notifyrelay.shared.ui.common.glass.material
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppGlassBackdrop
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberGlassAppearance
+import com.xzyht.notifyrelay.shared.ui.common.glass.style
 import com.xzyht.notifyrelay.shared.ui.common.glass.surfaceAlphaMultiplier
 import com.xzyht.notifyrelay.shared.ui.common.preference.DoubleClickConfirmButton
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.BottomBarClearance
@@ -82,6 +84,7 @@ fun HistoryClearScaffold(
                         GlassFloatingToolbar(
                             backdrop = pageBackdrop,
                             cornerRadius = 20.dp,
+                            style = appearance.style(colorScheme.background.luminance() < 0.5f),
                             material = appearance.material(),
                             surfaceAlpha = appearance.surfaceAlphaMultiplier,
                         ) {

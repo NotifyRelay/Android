@@ -6,9 +6,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.material
+import com.xzyht.notifyrelay.shared.ui.common.glass.style
 import com.xzyht.notifyrelay.shared.ui.common.glass.surfaceAlphaMultiplier
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
@@ -74,6 +76,7 @@ internal fun MainBottomBar(
             selectedIndex = selectedTab,
             onSelect = onSelect,
             backdrop = backdrop,
+            style = appearance.style(MiuixTheme.colorScheme.background.luminance() < 0.5f),
             material = appearance.material(),
             alpha = appearance.surfaceAlphaMultiplier,
         )

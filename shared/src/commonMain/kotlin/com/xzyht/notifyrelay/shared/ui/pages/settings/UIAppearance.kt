@@ -40,6 +40,16 @@ private val GLASS_TIER_OPTIONS =
         "自定义" to GlassTier.Custom,
     )
 
+/** 档位的可读说明；文案描述的是该档位表面的实际观感。 */
+private val GLASS_TIER_SUMMARIES =
+    mapOf(
+        GlassTier.LiquidGlass to "强折射与受光边缘，透镜感最强",
+        GlassTier.UltraThinPlus to "低对比薄表面，背景透出最多",
+        GlassTier.UltraThin to "最薄的常规表面，几乎只用模糊",
+        GlassTier.Regular to "主题默认浓度，边缘与折射适中",
+        GlassTier.Custom to "按下方半径与不透明度自定",
+    )
+
 /**
  * 外观设置内容
  *
@@ -117,7 +127,7 @@ fun UIAppearance(
         )
         AppDropdownPreference(
             title = "玻璃材质",
-            summary = GLASS_TIER_OPTIONS.find { it.second == glassTier }?.first ?: "液态玻璃",
+            summary = GLASS_TIER_SUMMARIES[glassTier] ?: "液态玻璃",
             items = GLASS_TIER_OPTIONS.map { it.first },
             selectedIndex = GLASS_TIER_OPTIONS.indexOfFirst { it.second == glassTier }.coerceAtLeast(0),
             onSelectedIndexChange = { index ->
