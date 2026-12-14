@@ -33,32 +33,21 @@ import com.xzyht.notifyrelay.port.media.AndroidDisplayPort
 import com.xzyht.notifyrelay.port.notification.AndroidNotificationActionPort
 import com.xzyht.notifyrelay.port.superisland.AndroidSuperIslandDisplayPort
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
-import com.xzyht.notifyrelay.shared.platform.port.clipboard.LocalClipboardSyncPort
 import com.xzyht.notifyrelay.shared.platform.port.clipboard.LocalFcitxPairingPort
 import com.xzyht.notifyrelay.shared.platform.port.file.FilePickerPort
-import com.xzyht.notifyrelay.shared.platform.port.file.LocalFilePickerPort
-import com.xzyht.notifyrelay.shared.platform.port.file.LocalFileSharePort
-import com.xzyht.notifyrelay.shared.platform.port.file.LocalFileTransferHistoryPort
 import com.xzyht.notifyrelay.shared.platform.port.file.StoredFileTransferHistoryPort
 import com.xzyht.notifyrelay.shared.platform.port.system.BitmapPort
 import com.xzyht.notifyrelay.shared.platform.port.system.ClipboardPort
 import com.xzyht.notifyrelay.shared.platform.port.system.GlassRenderPortBase
 import com.xzyht.notifyrelay.shared.platform.port.system.IntentLaunchPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalBitmapPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalClipboardPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalGlassRenderPort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalImageDecodePort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalIntentLaunchPort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalSuperIslandDisplayPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalSystemBarPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalThemePort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
+import com.xzyht.notifyrelay.shared.platform.port.system.ProvideSharedUiPorts
+import com.xzyht.notifyrelay.shared.platform.port.system.SharedUiPorts
 import com.xzyht.notifyrelay.shared.platform.port.system.SystemBarPort
 import com.xzyht.notifyrelay.shared.platform.port.system.ThemePort
 import com.xzyht.notifyrelay.shared.platform.port.system.ToastPort
-import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
-import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppGlassEnabled
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.LocalDeviceListPort
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.LocalMainScreenPort
 import com.xzyht.notifyrelay.shared.ui.pages.history.LocalNotificationActionPort
@@ -175,30 +164,37 @@ fun ProvideAndroidUiPorts(
     val clipboardSync = remember(context) { AndroidClipboardSyncPort(context) }
     val fcitxPairing = remember(context) { AndroidFcitxPairingPort(context) }
     val glassRenderPort = remember(context) { AndroidGlassRenderPort(context) }
-    CompositionLocalProvider(
-        LocalToastPort provides AndroidToastPort(context),
-        LocalClipboardPort provides AndroidClipboardPort(context),
-        LocalIntentLaunchPort provides AndroidIntentLaunchPort(context),
-        LocalThemePort provides AndroidThemePort(context),
-        LocalGlassRenderPort provides glassRenderPort,
-        AppGlass.LocalEnabled provides rememberAppGlassEnabled(glassRenderPort),
-        LocalSystemBarPort provides AndroidSystemBarPort(view),
-        LocalBitmapPort provides AndroidBitmapPort,
-        LocalDisplayPort provides AndroidDisplayPort(context),
-        LocalAppLaunchPort provides AndroidAppLaunchPort(context),
-        LocalDeviceListPort provides AndroidDeviceListPort(context),
-        LocalDevicePortsProvider provides AndroidDevicePortsProvider(context),
-        LocalSettingsPort provides AndroidSettingsPort(),
-        LocalMainScreenPort provides AndroidMainScreenPort(context, LocalActivity.current as? MainActivity),
-        LocalPreferencePort provides AndroidPreferencePort,
-        LocalNotificationActionPort provides AndroidNotificationActionPort(context),
-        LocalImageDecodePort provides AndroidImageDecodePort(context),
-        LocalSuperIslandDisplayPort provides AndroidSuperIslandDisplayPort(context),
-        LocalFileSharePort provides (FileSharePortHolder.port ?: error("FileSharePort 未初始化")),
-        LocalFileTransferHistoryPort provides StoredFileTransferHistoryPort,
-        LocalFilePickerPort provides filePicker,
-        LocalClipboardSyncPort provides clipboardSync,
-        LocalFcitxPairingPort provides fcitxPairing,
+    ProvideSharedUiPorts(
+        ports =
+            SharedUiPorts(
+                toast = AndroidToastPort(context),
+                clipboard = AndroidClipboardPort(context),
+                intentLaunch = AndroidIntentLaunchPort(context),
+                theme = AndroidThemePort(context),
+                glassRender = glassRenderPort,
+                systemBar = AndroidSystemBarPort(view),
+                bitmap = AndroidBitmapPort,
+                clipboardSync = clipboardSync,
+                fileShare = FileSharePortHolder.port,
+                fileTransferHistory = StoredFileTransferHistoryPort,
+                filePicker = filePicker,
+            ),
+        platformPorts = { wrapped ->
+            CompositionLocalProvider(
+                LocalDisplayPort provides AndroidDisplayPort(context),
+                LocalAppLaunchPort provides AndroidAppLaunchPort(context),
+                LocalDeviceListPort provides AndroidDeviceListPort(context),
+                LocalDevicePortsProvider provides AndroidDevicePortsProvider(context),
+                LocalSettingsPort provides AndroidSettingsPort(),
+                LocalMainScreenPort provides AndroidMainScreenPort(context, LocalActivity.current as? MainActivity),
+                LocalPreferencePort provides AndroidPreferencePort,
+                LocalNotificationActionPort provides AndroidNotificationActionPort(context),
+                LocalImageDecodePort provides AndroidImageDecodePort(context),
+                LocalSuperIslandDisplayPort provides AndroidSuperIslandDisplayPort(context),
+                LocalFcitxPairingPort provides fcitxPairing,
+                content = wrapped,
+            )
+        },
         content = content,
     )
 }

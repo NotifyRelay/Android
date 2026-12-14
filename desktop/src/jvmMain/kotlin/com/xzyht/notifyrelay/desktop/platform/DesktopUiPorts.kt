@@ -12,10 +12,6 @@ import com.xzyht.notifyrelay.desktop.platform.file.DesktopFilePickerPort
 import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopScrcpySessionPort
 import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopScrcpySettingsPort
 import com.xzyht.notifyrelay.desktop.platform.window.DesktopToastHost
-import com.xzyht.notifyrelay.shared.platform.port.clipboard.LocalClipboardSyncPort
-import com.xzyht.notifyrelay.shared.platform.port.file.LocalFilePickerPort
-import com.xzyht.notifyrelay.shared.platform.port.file.LocalFileSharePort
-import com.xzyht.notifyrelay.shared.platform.port.file.LocalFileTransferHistoryPort
 import com.xzyht.notifyrelay.shared.platform.port.file.StoredFileTransferHistoryPort
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.LocalScrcpySessionPort
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.LocalScrcpySettingsPort
@@ -23,19 +19,12 @@ import com.xzyht.notifyrelay.shared.platform.port.system.BitmapPort
 import com.xzyht.notifyrelay.shared.platform.port.system.ClipboardPort
 import com.xzyht.notifyrelay.shared.platform.port.system.GlassRenderPortBase
 import com.xzyht.notifyrelay.shared.platform.port.system.IntentLaunchPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalBitmapPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalClipboardPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalGlassRenderPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalIntentLaunchPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalSystemBarPort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalThemePort
-import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
+import com.xzyht.notifyrelay.shared.platform.port.system.ProvideSharedUiPorts
+import com.xzyht.notifyrelay.shared.platform.port.system.SharedUiPorts
 import com.xzyht.notifyrelay.shared.platform.port.system.SystemBarPort
 import com.xzyht.notifyrelay.shared.platform.port.system.ThemeBaseIndex
 import com.xzyht.notifyrelay.shared.platform.port.system.ThemePort
 import com.xzyht.notifyrelay.shared.platform.port.system.ToastPort
-import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
-import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppGlassEnabled
 import java.awt.Desktop
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
@@ -173,21 +162,28 @@ fun ProvideDesktopUiPorts(
     content: @Composable () -> Unit,
 ) {
     val filePicker = remember(showWindow) { DesktopFilePickerPort(showWindow) }
-    CompositionLocalProvider(
-        LocalToastPort provides DesktopToastPort,
-        LocalClipboardPort provides DesktopClipboardPort,
-        LocalIntentLaunchPort provides DesktopIntentLaunchPort,
-        LocalThemePort provides DesktopThemePort,
-        LocalGlassRenderPort provides DesktopGlassRenderPort,
-        AppGlass.LocalEnabled provides rememberAppGlassEnabled(DesktopGlassRenderPort),
-        LocalSystemBarPort provides DesktopSystemBarPort,
-        LocalBitmapPort provides DesktopBitmapPort,
-        LocalClipboardSyncPort provides DataLayerDesktop.clipboardSync,
-        LocalFileSharePort provides DataLayerDesktop.fileShare,
-        LocalFileTransferHistoryPort provides StoredFileTransferHistoryPort,
-        LocalFilePickerPort provides filePicker,
-        LocalScrcpySettingsPort provides DesktopScrcpySettingsPort,
-        LocalScrcpySessionPort provides DesktopScrcpySessionPort,
+    ProvideSharedUiPorts(
+        ports =
+            SharedUiPorts(
+                toast = DesktopToastPort,
+                clipboard = DesktopClipboardPort,
+                intentLaunch = DesktopIntentLaunchPort,
+                theme = DesktopThemePort,
+                glassRender = DesktopGlassRenderPort,
+                systemBar = DesktopSystemBarPort,
+                bitmap = DesktopBitmapPort,
+                clipboardSync = DataLayerDesktop.clipboardSync,
+                fileShare = DataLayerDesktop.fileShare,
+                fileTransferHistory = StoredFileTransferHistoryPort,
+                filePicker = filePicker,
+            ),
+        platformPorts = { wrapped ->
+            CompositionLocalProvider(
+                LocalScrcpySettingsPort provides DesktopScrcpySettingsPort,
+                LocalScrcpySessionPort provides DesktopScrcpySessionPort,
+                content = wrapped,
+            )
+        },
         content = content,
     )
 }

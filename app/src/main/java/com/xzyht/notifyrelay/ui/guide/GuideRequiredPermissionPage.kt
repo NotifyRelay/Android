@@ -103,7 +103,7 @@ internal fun GuideRequiredPermissionPage(
         }
     val requiredGrantedCount = requiredChecks.count { it }
 
-    GuideScrollingPage(
+    GuidePermissionPage(
         stepLabel = stepLabel ?: if (reauth) "2 / 3" else "3 / 6",
         title = if (reauth) "重新授权必要权限" else "必要权限",
         subtitle =

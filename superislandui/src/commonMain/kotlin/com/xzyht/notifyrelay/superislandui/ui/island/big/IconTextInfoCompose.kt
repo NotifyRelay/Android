@@ -1,26 +1,23 @@
 package com.xzyht.notifyrelay.superislandui.ui.island.big
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils
 import com.xzyht.notifyrelay.superislandui.island.model.template.IconTextInfo
 import com.xzyht.notifyrelay.superislandui.island.model.template.pickTextColor
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandIcon
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
-import com.xzyht.notifyrelay.superislandui.ui.island.common.rememberSuperIslandImagePainter
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandText
 import com.xzyht.notifyrelay.superislandui.ui.island.common.resolveIconUrl
-import top.yukonga.miuix.kmp.basic.Text
 
 /**
  * 新图文组件（iconTextInfo）Compose 实现（OS3 模板 14 / 14-2 / 16 / 17 / 18 / 22）
@@ -50,17 +47,7 @@ fun IconTextInfoCompose(
         }
 
         if (!finalIconUrl.isNullOrEmpty()) {
-            val painter = rememberSuperIslandImagePainter(finalIconUrl)
-            painter?.let {
-                Image(
-                    painter = it,
-                    contentDescription = null,
-                    modifier =
-                        Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                )
-            }
+            IslandIcon(url = finalIconUrl, size = 48.dp, corner = 12.dp)
         }
 
         val textColumnModifier =
@@ -73,15 +60,14 @@ fun IconTextInfoCompose(
         Column(modifier = textColumnModifier) {
             // 主要文本
             iconTextInfo.title?.let { text ->
-                Text(
-                    text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
-                    fontSize = IslandMetrics.TITLE_FONT,
-                    fontWeight = FontWeight.Medium,
+                IslandText(
+                    text = text,
                     color =
                         Color(
                             pickTextColor(iconTextInfo.colors.title, iconTextInfo.colors.titleDark, preferDark, 0xFFFFFFFF.toInt()),
                         ),
-                    maxLines = 1,
+                    fontSize = IslandMetrics.TITLE_FONT,
+                    fontWeight = FontWeight.Medium,
                 )
             }
 
@@ -114,12 +100,6 @@ private fun ContentText(
     modifier: Modifier = Modifier,
 ) {
     text?.let {
-        Text(
-            text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-            fontSize = IslandMetrics.BODY_FONT,
-            color = color,
-            maxLines = 1,
-            modifier = modifier,
-        )
+        IslandText(text = it, color = color, fontSize = IslandMetrics.BODY_FONT, modifier = modifier)
     }
 }

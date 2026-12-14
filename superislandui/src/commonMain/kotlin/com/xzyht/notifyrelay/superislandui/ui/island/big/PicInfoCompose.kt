@@ -13,6 +13,7 @@ import com.xzyht.notifyrelay.base.util.text.ColorUtils
 import com.xzyht.notifyrelay.superislandui.island.model.template.PicInfo
 import com.xzyht.notifyrelay.superislandui.ui.island.common.CommonImageCompose
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandGap
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandImageTextRow
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -53,24 +54,23 @@ fun PicInfoCompose(
         return
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        CommonImageCompose(
-            picKey = picInfo.pic,
+    picInfo.title?.let { title ->
+        IslandImageTextRow(
+            iconKey = picInfo.pic,
+            text = title,
+            color = Color(ColorUtils.parseColor(picInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
+            iconSize = PLAIN_ICON_SIZE,
+            iconCorner = PLAIN_ICON_CORNER,
+            textFontSize = IslandMetrics.TITLE_FONT,
             picMap = picMap,
-            size = PLAIN_ICON_SIZE,
-            isFocusIcon = false,
-            contentDescription = null,
         )
-        picInfo.title?.let {
-            Spacer(modifier = Modifier.width(IslandGap.Inline))
-            Text(
-                text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
-                color = Color(ColorUtils.parseColor(picInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
-                fontSize = IslandMetrics.TITLE_FONT,
-                maxLines = 1,
-            )
-        }
-    }
+    } ?: CommonImageCompose(
+        picKey = picInfo.pic,
+        picMap = picMap,
+        size = PLAIN_ICON_SIZE,
+        isFocusIcon = false,
+        contentDescription = null,
+    )
 }
 
 /** 模板中倒计时带图组件的固定类型值。 */
@@ -81,3 +81,6 @@ private val COUNTDOWN_ICON_SIZE = 28.dp
 
 /** 单一图形组件的边长。 */
 private val PLAIN_ICON_SIZE = 48.dp
+
+/** 单一图形组件的圆角：边长的四分之一。 */
+private val PLAIN_ICON_CORNER = 12.dp

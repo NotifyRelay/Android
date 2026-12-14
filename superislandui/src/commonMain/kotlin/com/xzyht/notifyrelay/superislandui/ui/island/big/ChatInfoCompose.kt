@@ -1,27 +1,23 @@
 package com.xzyht.notifyrelay.superislandui.ui.island.big
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils
 import com.xzyht.notifyrelay.base.util.text.ColorUtils
 import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandIcon
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
-import com.xzyht.notifyrelay.superislandui.ui.island.common.rememberSuperIslandImagePainter
+import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandText
 import com.xzyht.notifyrelay.superislandui.ui.island.common.rememberTimerText
-import top.yukonga.miuix.kmp.basic.Text
 
 /** 头像边长：与右侧进度按钮共用同一图位尺寸。 */
 private val CHAT_AVATAR_SIZE = IslandMetrics.FIGURE_SIZE
@@ -62,29 +58,15 @@ fun ChatInfoCompose(
         if (!avatarUrl.isNullOrEmpty() || !badgeUrl.isNullOrEmpty()) {
             Box(modifier = Modifier.size(CHAT_AVATAR_SIZE)) {
                 if (!avatarUrl.isNullOrEmpty()) {
-                    rememberSuperIslandImagePainter(avatarUrl)?.let {
-                        Image(
-                            painter = it,
-                            contentDescription = null,
-                            modifier =
-                                Modifier
-                                    .size(CHAT_AVATAR_SIZE)
-                                    .clip(RoundedCornerShape(CHAT_AVATAR_CORNER)),
-                        )
-                    }
+                    IslandIcon(url = avatarUrl, size = CHAT_AVATAR_SIZE, corner = CHAT_AVATAR_CORNER)
                 }
                 if (!badgeUrl.isNullOrEmpty()) {
-                    rememberSuperIslandImagePainter(badgeUrl)?.let {
-                        Image(
-                            painter = it,
-                            contentDescription = null,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .size(CHAT_BADGE_SIZE)
-                                    .clip(RoundedCornerShape(CHAT_BADGE_CORNER)),
-                        )
-                    }
+                    IslandIcon(
+                        url = badgeUrl,
+                        size = CHAT_BADGE_SIZE,
+                        corner = CHAT_BADGE_CORNER,
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                    )
                 }
             }
         }
@@ -101,22 +83,20 @@ fun ChatInfoCompose(
                     chatInfo.title
                 }
             titleText?.let { text ->
-                Text(
-                    text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
+                IslandText(
+                    text = text,
                     color = Color(ColorUtils.parseColor(chatInfo.colorTitle) ?: 0xFFFFFFFF.toInt()),
                     fontSize = IslandMetrics.TITLE_FONT,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 1,
                     modifier = Modifier.padding(start = CHAT_TEXT_GAP),
                 )
             }
 
             chatInfo.content?.let {
-                Text(
-                    text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(it),
+                IslandText(
+                    text = it,
                     color = Color(ColorUtils.parseColor(chatInfo.colorContent) ?: 0xFFDDDDDD.toInt()),
                     fontSize = IslandMetrics.BODY_FONT,
-                    maxLines = 1,
                     modifier = Modifier.padding(start = CHAT_TEXT_GAP),
                 )
             }
