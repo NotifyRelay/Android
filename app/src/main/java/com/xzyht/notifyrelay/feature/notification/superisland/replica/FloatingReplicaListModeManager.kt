@@ -10,7 +10,8 @@ import com.xzyht.notifyrelay.feature.notification.service.ListenerForegroundCont
 import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandDisplayPipeline
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingWindowManager
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
-import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaSourceLifecycle
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaTimeoutRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -100,7 +101,7 @@ object FloatingReplicaListModeManager {
     }
 
     private fun scheduleListModeTimeoutFor(sourceId: String) {
-        SuperIslandSourceStore.cancelTimeoutJob(sourceId)
+        ReplicaTimeoutRegistry.timeoutJobs.remove(sourceId)?.cancel()
         val job =
             CoroutineScope(Dispatchers.Main).launch {
                 delay(30.seconds)
@@ -108,7 +109,7 @@ object FloatingReplicaListModeManager {
                     FloatingReplicaManager.dismissBySourceInternal(sourceId, FloatingWindowManager.RemovalReason.TIMEOUT)
                 }
             }
-        SuperIslandSourceStore.setTimeoutJob(sourceId, job)
+        ReplicaTimeoutRegistry.timeoutJobs[sourceId] = job
     }
 
     fun switchNotificationInList(context: Context) {
@@ -125,7 +126,7 @@ object FloatingReplicaListModeManager {
         context: Context,
         sourceId: String,
     ) {
-        SuperIslandSourceStore.removeSourceIdMappings(sourceId)
+        ReplicaSourceLifecycle.removeSource(sourceId)
         val next = SuperIslandListManager.remove(sourceId)
         ListenerForegroundController.onSuperIslandListChanged()
         if (next != null) {

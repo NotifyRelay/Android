@@ -34,7 +34,7 @@ class AndroidNotificationHistoryPort(
         installedPackages: Set<String>,
     ): PagingSource<Int, GroupedNotifications> =
         NotificationHistoryPagingSource(
-            repository = DatabaseRepository.getInstance(),
+            dao = DatabaseRepository.getInstance().notificationRecordDao,
             deviceUuid = deviceUuid,
             installedPackages = installedPackages,
         )
@@ -72,17 +72,17 @@ class AndroidNotificationHistoryPort(
      */
     override suspend fun groupEntries(packageName: String): List<NotificationHistoryEntry> =
         withContext(Dispatchers.IO) {
-            val repository = DatabaseRepository.getInstance()
+            val dao = DatabaseRepository.getInstance().notificationRecordDao
             val installed = installedPackages()
             val sourcePackages =
-                repository
+                dao
                     .getPackageCountByDevice(currentDevice)
                     .map { it.packageName }
                     .filter { it == packageName || RemoteFilterPortRegistry.current?.mapToLocalPackage(it, installed) == packageName }
                     .distinct()
             if (sourcePackages.isEmpty()) return@withContext emptyList()
-            repository
-                .getNotificationsByPackagesPage(currentDevice, sourcePackages, sourcePackages.size * PER_PACKAGE_LIMIT, 0)
+            dao
+                .getByDeviceAndPackagesPage(currentDevice, sourcePackages, sourcePackages.size * PER_PACKAGE_LIMIT, 0)
                 .map { record ->
                     NotificationHistoryEntry(
                         key = record.key,
@@ -97,19 +97,20 @@ class AndroidNotificationHistoryPort(
         }
 
     override suspend fun deleteNotification(key: String) {
-        DatabaseRepository.getInstance().deleteNotificationByKey(key)
+        DatabaseRepository.getInstance().notificationRecordDao.deleteByKey(key)
         bumpHistoryChanged()
     }
 
     override suspend fun deleteGroup(packageName: String) {
         DatabaseRepository
             .getInstance()
-            .deleteNotificationsByPackageAndDevice(packageName, currentDevice)
+            .notificationRecordDao
+            .deleteByPackageAndDevice(packageName, currentDevice)
         bumpHistoryChanged()
     }
 
     override suspend fun clearHistory() {
-        DatabaseRepository.getInstance().deleteNotificationsByDevice(currentDevice)
+        DatabaseRepository.getInstance().notificationRecordDao.deleteByDevice(currentDevice)
         bumpHistoryChanged()
     }
 

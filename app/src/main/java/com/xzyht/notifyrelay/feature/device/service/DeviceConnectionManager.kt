@@ -34,9 +34,9 @@ import com.xzyht.notifyrelay.feature.appslist.sync.AppListSyncManager
 import com.xzyht.notifyrelay.feature.device.service.system.LegacyDeviceMigrator
 import com.xzyht.notifyrelay.feature.device.service.system.SystemStateMonitor
 import com.xzyht.notifyrelay.feature.share.DownloadDirResolver
-import com.xzyht.notifyrelay.feature.sync.ConnectionDiscoveryManager
 import com.xzyht.notifyrelay.feature.sync.ConnectionKeepAlive
 import com.xzyht.notifyrelay.feature.sync.HeartbeatProcessor
+import com.xzyht.notifyrelay.feature.sync.LanDiscoveryStrategy
 import com.xzyht.notifyrelay.port.notification.AndroidDataMessagePort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -182,7 +182,7 @@ class DeviceConnectionManager(
     internal val listenPort: Int = 23333
     private val coroutineScope = CoroutineScope(Dispatchers.IO)
     private val keepAlive = ConnectionKeepAlive(context, this, coroutineScope)
-    private val discoveryManager = ConnectionDiscoveryManager(context, this, coroutineScope)
+    private val discoveryStrategy = LanDiscoveryStrategy(context, this, coroutineScope)
 
     /**
      * 系统状态广播监听：core 无主动拉取本机锁屏/电量能力，必须由平台采集后推送。
@@ -191,7 +191,7 @@ class DeviceConnectionManager(
         SystemStateMonitor(
             context = context,
             localDisplayName = { getLocalDisplayName() },
-            onLockStateChanged = { discoveryManager.syncHeartbeatMode() },
+            onLockStateChanged = { discoveryStrategy.syncHeartbeatMode() },
         )
 
     /** 在线且已配对设备列表的持久化缓存（供 scrcpy 等外部能力读取），由快照存储驱动。 */
@@ -302,7 +302,9 @@ class DeviceConnectionManager(
             stateQueryResponder = stateQueryResponder,
             incompatibleDeviceIds = incompatibleDeviceIds,
             authenticatedDeviceTable = authenticatedDevices,
-            repository = DatabaseRepository.getInstance(),
+            deviceMigrationRepository = DatabaseRepository.getInstance().deviceMigrationRepository,
+            notificationRecordDao = DatabaseRepository.getInstance().notificationRecordDao,
+            appDeviceDao = DatabaseRepository.getInstance().appDeviceDao,
         )
 
     // ==================== DeviceCallbackHost 实现（供 Rust 回调处理器使用） ====================
@@ -345,11 +347,11 @@ class DeviceConnectionManager(
     // === 以下为提供给内部组件使用的访问器（保持字段本身 private） ===
     internal fun lookupDevice(uuid: String): DeviceInfo? = getDeviceInfo(uuid)
 
-    /** 启动设备发现（转发到内部 [discoveryManager]，替代外部反射调用）。 */
-    override fun startDiscovery() = discoveryManager.startDiscovery()
+    /** 启动设备发现（转发到内部 [discoveryStrategy]）。 */
+    override fun startDiscovery() = discoveryStrategy.startDiscovery()
 
-    /** 停止设备发现（转发到内部 [discoveryManager]，替代外部反射调用）。 */
-    override fun stopDiscovery() = discoveryManager.stopDiscovery()
+    /** 停止设备发现（转发到内部 [discoveryStrategy]）。 */
+    override fun stopDiscovery() = discoveryStrategy.stopDiscovery()
 
     // UI全局开关：是否启用设备发现，使用内存缓存避免频繁数据库访问
     override var discoveryEnabled: Boolean
@@ -409,9 +411,9 @@ class DeviceConnectionManager(
         }
         // 电池/锁屏监听：电量与充电状态变化同步到 Rust 心跳调度器，锁屏变化切换心跳模式
         systemStateMonitor.register()
-        discoveryManager.registerNetworkCallback()
+        discoveryStrategy.networkMonitor.register()
         // 初始同步心跳模式（锁屏/WLAN直连 → TCP 备用，否则广播主用）
-        discoveryManager.syncHeartbeatMode()
+        discoveryStrategy.syncHeartbeatMode()
         // 自动重连已移交 Rust 重连状态机（loadAuthedDevices 中已登记认证设备）
     }
 

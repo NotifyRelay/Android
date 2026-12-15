@@ -53,7 +53,7 @@ object SuperIslandHistoryStore {
 
     /** 按 id 读取详情（含图片解析）。 */
     suspend fun loadEntryDetail(id: Long): SuperIslandHistoryEntry? {
-        val repo = DatabaseRepository.getInstance()
+        val repo = DatabaseRepository.getInstance().superIslandHistoryRepository
         val entity =
             try {
                 repo.getSuperIslandHistoryById(id)
@@ -87,7 +87,8 @@ object SuperIslandHistoryStore {
         val groupKey = packageLabel.takeIf { it != UNKNOWN_PACKAGE_LABEL }
         return DatabaseRepository
             .getInstance()
-            .getSuperIslandEntriesOfGroup(groupKey, limit)
+            .superIslandHistoryRepository
+            .getSuperIslandHistoryGroupPage(groupKey, limit, 0)
             .map { it.toDomainEntry(resolvePicMap(it.picMap)) }
     }
 
@@ -104,7 +105,8 @@ object SuperIslandHistoryStore {
     ) {
         scope.launch {
             try {
-                val repository = DatabaseRepository.getInstance()
+                val assembly = DatabaseRepository.getInstance()
+                val repository = assembly.superIslandHistoryRepository
                 val entity =
                     SuperIslandHistoryEntity(
                         id = entry.id,
@@ -139,7 +141,7 @@ object SuperIslandHistoryStore {
                 // picMap 是 @Ignore 的类体属性，不在 data class 构造参数里，copy 不携带它；
                 // 必须显式挂回，否则写入的图片映射为空，历史条目的图片与自带应用图标全部丢失。
                 val stored = entity.copy(contentFingerprint = fingerprint).apply { picMap = entity.picMap }
-                val existingId = repository.findSuperIslandHistoryIdByFingerprint(fingerprint)
+                val existingId = assembly.superIslandHistoryDao.findIdByFingerprint(fingerprint)
                 if (existingId != null && existingId != stored.id) {
                     repository.replaceSuperIslandHistory(existingId, stored)
                 } else {
@@ -157,7 +159,7 @@ object SuperIslandHistoryStore {
     fun clearAll() {
         scope.launch {
             try {
-                DatabaseRepository.getInstance().clearSuperIslandHistory()
+                DatabaseRepository.getInstance().superIslandHistoryRepository.clearSuperIslandHistory()
             } catch (e: IllegalStateException) {
                 Logger.w(TAG, "清空超级岛历史失败", e)
             }
@@ -165,12 +167,15 @@ object SuperIslandHistoryStore {
     }
 
     /** 把 `picMap` 中的数字图片 id 解析为图片原文；非数字或反查失败时保留原值。 */
-    suspend fun resolvePicMap(picMap: Map<String, String>): Map<String, String> = resolvePicMap(picMap) { imageId -> DatabaseRepository.getInstance().resolveSuperIslandImageById(imageId) }
+    suspend fun resolvePicMap(picMap: Map<String, String>): Map<String, String> {
+        val imageDao = DatabaseRepository.getInstance().superIslandImageDao
+        return resolvePicMap(picMap) { imageId -> imageDao.getImageDataById(imageId) }
+    }
 
     /**
      * 图片 id 反查原文的共享实现。
      *
-     * 反查入口由调用方给出：历史、分页源与图片存储读的是同一张绑定表，但取的仓储入口不同。
+     * 反查入口由调用方给出：历史、分页源与图片存储读的是同一张绑定表，按各自的图片 DAO 反查。
      *
      * @param picMap 图片键到「图片 id 或原文」的映射。
      * @param lookup 按图片 id 取原文；取不到时返回 null 或空串。

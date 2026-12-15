@@ -62,7 +62,7 @@ kotlin {
             // commonMain 的 JSON 解析/构建统一使用 kotlinx.serialization.json（替代 org.json）
             implementation(libs.kotlinx.serialization.json)
 
-            // BitmapUtils 缓存池使用 atomicfu 的同步原语
+            // BitmapPool 缓存池使用 atomicfu 的同步原语
             implementation(libs.atomicfu)
 
             // 基础设施层（Logger / ColorUtils / TextUtils / nowMillis / measureTime），

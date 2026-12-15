@@ -12,7 +12,7 @@ import com.xzyht.notifyrelay.feature.clipboard.ClipboardProcessor
 import com.xzyht.notifyrelay.feature.device.service.AudioRelayController
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
 import com.xzyht.notifyrelay.feature.media.session.MediaControlUtil
-import com.xzyht.notifyrelay.feature.media.session.RemoteMediaSessionManager
+import com.xzyht.notifyrelay.feature.media.session.RemoteMediaSessionStore
 import com.xzyht.notifyrelay.feature.sync.NotificationProcessor
 import com.xzyht.notifyrelay.feature.sync.StatusProcessor
 import com.xzyht.notifyrelay.feature.sync.SuperIslandProcessor
@@ -56,7 +56,7 @@ class AndroidDataMessagePort(
         device: DeviceInfo,
         payload: String,
     ) {
-        RemoteMediaSessionManager.onMediaMessageReceived(context, JSONObject(payload), device)
+        RemoteMediaSessionStore.onMediaMessageReceived(context, JSONObject(payload), device)
     }
 
     override fun onIconRequest(

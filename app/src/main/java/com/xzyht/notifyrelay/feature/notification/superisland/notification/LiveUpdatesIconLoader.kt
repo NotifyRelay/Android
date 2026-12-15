@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
  * 本项目实际解析到的 1.6.0 版本亦然。故不要为其再包一层全局锁，那只会无谓拖慢图标加载。
  */
 internal object LiveUpdatesIconLoader {
-    private const val TAG = LiveUpdatesNotificationManager.TAG
+    private const val TAG = LiveUpdatesNotificationPolicy.TAG
     private const val ICON_CACHE_SIZE = 10 // 最大缓存10个图标
 
     // 图标缓存，避免重复加载图标
@@ -207,7 +207,7 @@ internal object LiveUpdatesIconLoader {
     ) {
         try {
             // 构建基础通知
-            val updatedBuilder = LiveUpdatesNotificationManager.buildBaseNotification()
+            val updatedBuilder = LiveUpdatesNotificationBuilder.buildBaseNotification(LiveUpdatesNotificationManager.appContext)
 
             // 设置基础信息
             paramV2.baseInfo?.let {
@@ -215,7 +215,7 @@ internal object LiveUpdatesIconLoader {
                 val content = it.content ?: ""
 
                 // 处理HTML，使用LEGACY模式确保颜色标签被支持
-                val (processedTitle, processedContent) = LiveUpdatesNotificationManager.processHtmlText(title, content)
+                val (processedTitle, processedContent) = LiveUpdatesNotificationText.processHtmlText(title, content)
 
                 // 参考 NotificationGenerator.kt 的逻辑设置文本
                 updatedBuilder
@@ -235,7 +235,7 @@ internal object LiveUpdatesIconLoader {
 
             // 设置状态栏关键文本，与初始创建通知时保持一致
             val (processedTitle, processedContent) =
-                LiveUpdatesNotificationManager.processHtmlText(
+                LiveUpdatesNotificationText.processHtmlText(
                     paramV2.baseInfo?.title,
                     paramV2.baseInfo?.content,
                 )
@@ -308,7 +308,7 @@ internal object LiveUpdatesIconLoader {
             // 设置样式
             updatedBuilder.setStyle(progressStyle)
 
-            LiveUpdatesNotificationManager.notificationManager.notify(notificationId, updatedBuilder.build())
+            LiveUpdatesNotificationManager.requireChannel().notificationManager.notify(notificationId, updatedBuilder.build())
         } catch (e: Exception) {
             Logger.w(TAG, "更新通知所有图标失败: ${e.message}")
             e.printStackTrace()

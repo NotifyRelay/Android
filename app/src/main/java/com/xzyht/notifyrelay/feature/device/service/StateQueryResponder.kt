@@ -114,7 +114,7 @@ class StateQueryResponder(
                 } ?: continue
             val superPkg = superData.sourcePackage ?: continue
             // 重算 featureId：与 Rust 会话 key 及发送端严格一致（sbn.key 稳定值）
-            val computedId = listener.getNotificationKey(sbn, "")
+            val computedId = NotifyRelayNotificationListenerService.notificationKey(sbn, "")
             if (computedId != featureId) continue
             // 轻量比较键（不含图片资源）：未变化时跳过昂贵的 runBlocking/fullJson 构造与推送
             val lightKey = "$superPkg|${superData.appName}|${superData.title}|${superData.text}|${sbn.postTime}|${superData.paramV2Raw}"

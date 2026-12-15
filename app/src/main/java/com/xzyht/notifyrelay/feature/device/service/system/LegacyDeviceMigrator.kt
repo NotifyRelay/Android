@@ -35,7 +35,7 @@ object LegacyDeviceMigrator {
     ): String? {
         if (!NativeCore.isReady()) return null
         try {
-            val rows = DatabaseRepository.getInstance().queryDeviceMigrationRows()
+            val rows = DatabaseRepository.getInstance().deviceMigrationRepository.queryDeviceMigrationRows()
             var migratedAny = false
             var migrationFailed = false
             for (row in rows) {
@@ -99,7 +99,7 @@ object LegacyDeviceMigrator {
                 Storage.remove(PREF_LEGACY_STATE)
             }
             if (rows.isNotEmpty()) {
-                DatabaseRepository.getInstance().dropDeviceMigrationTable()
+                DatabaseRepository.getInstance().deviceMigrationRepository.dropDeviceMigrationTable()
             }
             if (migratedAny) {
                 Logger.i(TAG, "旧设备数据已迁移至 Rust 持久化")

@@ -42,8 +42,7 @@ internal fun MediaSessionData.toMediaProgress(): MediaProgress? {
 /**
  * 媒体全量状态的构建与下发。
  *
- * 按 plan.md「步骤 4」从 [com.xzyht.notifyrelay.feature.media.session.RemoteMediaSessionManager] 抽离。
- * 纯构造 + 写 Store + 调 [MediaCapsulePresenter.show]，无自有状态。
+ * 纯构造 + 写 Store + 调 [MediaCapsulePresenter.show]，无自有状态；由 [com.xzyht.notifyrelay.feature.media.session.RemoteMediaSessionStore] 与复传任务调用。
  *
  * 注释 452/468 说明「Rust 合并引擎已输出全量，本地无需 diff」—— 不引入 diff 逻辑。
  * [buildMediaState] 中 pics 的 key `miui.focus.pic_cover` 是超级岛契约，不可改名。

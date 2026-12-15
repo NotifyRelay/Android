@@ -3,13 +3,13 @@ package com.xzyht.notifyrelay.feature.notification.superisland.cache
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesIconLoader
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.ReplicaIconCache
-import com.xzyht.notifyrelay.superislandui.island.render.BitmapUtils
+import com.xzyht.notifyrelay.superislandui.island.render.BitmapPool
 import com.xzyht.notifyrelay.ui.pages.superisland.SuperIslandImageCache
 
 /**
  * 超级岛位图与图标缓存的统一回收入口。
  *
- * 覆盖 LiveUpdates 图标缓存、BitmapUtils 位图缓存池、[ReplicaIconCache] 与 [SuperIslandImageCache]。
+ * 覆盖 LiveUpdates 图标缓存、[BitmapPool] 位图缓存池、[ReplicaIconCache] 与 [SuperIslandImageCache]。
  */
 internal object SuperIslandBitmapCaches {
     private const val TAG = "SuperIslandBitmapCaches"
@@ -27,9 +27,9 @@ internal object SuperIslandBitmapCaches {
         }
 
         try {
-            BitmapUtils.clearCache()
+            BitmapPool.clear()
         } catch (e: RuntimeException) {
-            Logger.w(TAG, "清理 BitmapUtils 缓存失败", e)
+            Logger.w(TAG, "清理 BitmapPool 缓存失败", e)
         }
 
         try {

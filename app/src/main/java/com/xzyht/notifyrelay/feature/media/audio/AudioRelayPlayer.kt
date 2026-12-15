@@ -1,41 +1,33 @@
 package com.xzyht.notifyrelay.feature.media.audio
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioPlaybackCaptureConfiguration
-import android.media.AudioRecord
-import android.media.AudioTrack
-import android.media.projection.MediaProjection
-import androidx.core.content.ContextCompat
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.base.util.ToastUtils
 import com.xzyht.notifyrelay.core.NativeCore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * 音频中继会话控制器。
+ *
+ * 持有中继会话的运行状态与两个平台通道的生命周期：
+ * 接收方向由 [AudioRelayPlayback] 持有 [android.media.AudioTrack] 与音频数据回调，
+ * 发送方向的屏幕音频采集循环由 [AudioRelayCapture] 持有，由调用方在发送会话启动后直接驱动；
+ * 两个方向都通过 [NativeCore] 的 `audioStart("recv"/"send", 23335, ...)` 打开音频流，
+ * [stop] 统一结束采集、调用 `audioStop()` 并释放播放通道。
+ */
 class AudioRelayPlayer(
     private val context: Context,
 ) {
-    private var audioTrack: AudioTrack? = null
-    private var audioRecord: AudioRecord? = null
     private var isRunning = false
-    private var audioScope: CoroutineScope? = null
-    private var audioJob: Job? = null
-    private var captureJob: Job? = null
+    private val playback = AudioRelayPlayback()
 
-    private var callbackFrames = 0
-    private var totalEnergy = 0L
-    private var writeErrors = 0
+    /** 发送方向的屏幕音频采集器；只在 [start] 以 `"send"` 启动后运行。 */
+    internal val capture = AudioRelayCapture(context) { isRunning }
 
+    /**
+     * 启动中继会话。
+     *
+     * @param direction `"recv"` 打开播放通道，`"send"` 仅打开 Rust 发送流，随后由调用方经 [capture] 采集
+     * @return 已在运行、方向未知、core 未就绪或 `audioStart` 返回非 0 时返回 false，且不留下运行状态
+     */
     fun start(
         direction: String,
         sampleRate: Int = 48000,
@@ -44,9 +36,7 @@ class AudioRelayPlayer(
     ): Boolean {
         if (isRunning) return false
         isRunning = true
-        callbackFrames = 0
-        totalEnergy = 0L
-        writeErrors = 0
+        playback.resetStats()
 
         when (direction) {
             "recv" -> {
@@ -59,51 +49,7 @@ class AudioRelayPlayer(
                     isRunning = false
                     return false
                 }
-
-                val channelConfig =
-                    if (channels == 2) {
-                        AudioFormat.CHANNEL_OUT_STEREO
-                    } else {
-                        AudioFormat.CHANNEL_OUT_MONO
-                    }
-                val minBuffer =
-                    AudioTrack.getMinBufferSize(
-                        sampleRate,
-                        channelConfig,
-                        AudioFormat.ENCODING_PCM_16BIT,
-                    )
-                val bufferSize = (minBuffer * 4).coerceAtLeast(65536)
-                audioTrack =
-                    AudioTrack
-                        .Builder()
-                        .setAudioAttributes(
-                            AudioAttributes
-                                .Builder()
-                                .setUsage(AudioAttributes.USAGE_MEDIA)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                                .build(),
-                        ).setAudioFormat(
-                            AudioFormat
-                                .Builder()
-                                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                                .setSampleRate(sampleRate)
-                                .setChannelMask(channelConfig)
-                                .build(),
-                        ).setBufferSizeInBytes(bufferSize)
-                        .setTransferMode(AudioTrack.MODE_STREAM)
-                        .build()
-                audioTrack?.play()
-
-                NativeCore.registerAudioDataCallback { pcmData, _, _ ->
-                    callbackFrames++
-                    totalEnergy += pcmData.take(200).sumOf { abs(it.toInt()) }
-                    try {
-                        val ret = audioTrack?.write(pcmData, 0, pcmData.size)
-                        if (ret != null && ret < 0) writeErrors++
-                    } catch (_: Exception) {
-                        writeErrors++
-                    }
-                }
+                playback.open(sampleRate, channels)
             }
             "send" -> {
                 if (!NativeCore.isReady()) {
@@ -125,136 +71,15 @@ class AudioRelayPlayer(
         return true
     }
 
-    fun startSendCapture(
-        mediaProjection: MediaProjection,
-        sampleRate: Int = 48000,
-        channels: Int = 2,
-    ) {
-        if (!isRunning) return
-        if (captureJob?.isActive == true || audioRecord != null) {
-            Logger.w("AudioRelay", "屏幕音频捕获已在运行，忽略重复启动")
-            return
-        }
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            Logger.w("AudioRelay", "缺少 RECORD_AUDIO 权限，无法启动屏幕音频捕获")
-            ToastUtils.showShortToast(context, "缺少录音权限，无法捕获屏幕声音，请在系统设置中允许")
-            return
-        }
-        val channelConfig = if (channels == 2) AudioFormat.CHANNEL_IN_STEREO else AudioFormat.CHANNEL_IN_MONO
-        val minBuffer = AudioRecord.getMinBufferSize(sampleRate, channelConfig, AudioFormat.ENCODING_PCM_16BIT)
-        val bufferSize = (minBuffer * 2).coerceAtLeast(8192)
-
-        val config =
-            AudioPlaybackCaptureConfiguration
-                .Builder(mediaProjection)
-                .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-                .addMatchingUsage(AudioAttributes.USAGE_GAME)
-                .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                .build()
-
-        audioRecord =
-            AudioRecord
-                .Builder()
-                .setAudioPlaybackCaptureConfig(config)
-                .setAudioFormat(
-                    AudioFormat
-                        .Builder()
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(sampleRate)
-                        .setChannelMask(channelConfig)
-                        .build(),
-                ).setBufferSizeInBytes(bufferSize)
-                .build()
-
-        audioRecord?.startRecording()
-
-        // 静默时补发的静音 PCM 块大小（20ms，与 Opus 帧对齐），维持 RTP 流连续
-        val bytesPerFrame = sampleRate * channels * 2 * 20 / 1000
-        val silenceChunk = ByteArray(bytesPerFrame)
-        val buf = ByteArray(bytesPerFrame)
-        val frameIntervalMs = 20L
-        var nextFrameAt = 0L
-        captureJob =
-            CoroutineScope(Dispatchers.IO).launch {
-                val record = audioRecord ?: return@launch
-                try {
-                    while (isActive && isRunning) {
-                        // 按实时速率节流发送（50 帧/秒），避免积压突发导致对端 UDP 缓冲溢出丢包
-                        val now = System.currentTimeMillis()
-                        if (nextFrameAt > now) {
-                            delay((nextFrameAt - now).milliseconds)
-                        } else if (now - nextFrameAt > 200) {
-                            // 发送落后过多：重置节奏，避免积压导致突发
-                            nextFrameAt = now
-                        }
-                        nextFrameAt += frameIntervalMs
-
-                        val read = record.read(buf, 0, buf.size)
-                        if (read < 0) {
-                            Logger.w("AudioRelay", "屏幕音频捕获读取错误: $read")
-                            break
-                        }
-                        try {
-                            // AudioPlaybackCapture 在无音频源时 read 返回 0（正常静默），
-                            // 补发静音帧维持 RTP 流连续，等待而非终止
-                            val frame = if (read > 0) buf.copyOf(read) else silenceChunk
-                            NativeCore.audioWriteFrame(frame)
-                        } catch (_: Exception) {
-                        }
-                    }
-                } finally {
-                    try {
-                        record.stop()
-                    } catch (_: Exception) {
-                    }
-                    try {
-                        record.release()
-                    } catch (_: Exception) {
-                    }
-                    if (audioRecord === record) audioRecord = null
-                }
-            }
-    }
-
-    fun stopSendCapture() {
-        val record = audioRecord
-        audioRecord = null
-        try {
-            record?.stop()
-        } catch (_: Exception) {
-        }
-        captureJob?.cancel()
-        captureJob = null
-    }
-
+    /** 结束中继会话：停止采集、调用 `audioStop()`、释放播放通道并输出会话统计；可重复调用。 */
     fun stop() {
         isRunning = false
-        val record = audioRecord
-        audioRecord = null
-        try {
-            record?.stop()
-        } catch (_: Exception) {
-        }
-        captureJob?.cancel()
-        captureJob = null
-        audioJob?.cancel()
-        audioJob = null
-        audioScope = null
+        capture.stop()
         try {
             NativeCore.audioStop()
         } catch (_: Exception) {
         }
-        try {
-            audioTrack?.stop()
-        } catch (_: Exception) {
-        }
-        try {
-            audioTrack?.release()
-        } catch (_: Exception) {
-        }
-        audioTrack = null
-
-        val avgEnergy = if (callbackFrames > 0) totalEnergy / callbackFrames else 0L
-        Logger.i("AudioRelay", "会话结束: callbackFrames=$callbackFrames, avgEnergy=$avgEnergy, writeErrors=$writeErrors")
+        playback.release()
+        playback.logSessionStats()
     }
 }

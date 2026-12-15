@@ -38,7 +38,7 @@ internal object NotificationCacheCleaner {
     ) {
         try {
             Logger.i("NotifyRelay", "开始清理历史通知")
-            val repository = DatabaseRepository.getInstance()
+            val assembly = DatabaseRepository.getInstance()
 
             // 获取所有设备的列表
             val devices = deviceList
@@ -48,7 +48,7 @@ internal object NotificationCacheCleaner {
                 Logger.i("NotifyRelay", "清理设备 $device 的通知")
 
                 // 获取该设备的所有通知
-                val allNotifications = repository.getNotificationsByDevice(device)
+                val allNotifications = assembly.notificationRecordDao.getByDevice(device)
 
                 // 按包名分组通知
                 val packageNames = allNotifications.map { it.packageName }.distinct()
@@ -57,7 +57,7 @@ internal object NotificationCacheCleaner {
                 for (packageName in packageNames) {
                     Logger.i("NotifyRelay", "清理包名 $packageName 的通知")
                     // 使用数据库仓库的批量删除方法，保留最新的80条
-                    repository.deleteOldestNotificationsByPackageAndDevice(packageName, device, 80)
+                    assembly.notificationRepository.deleteOldestNotificationsByPackageAndDevice(packageName, device, 80)
                 }
             }
 

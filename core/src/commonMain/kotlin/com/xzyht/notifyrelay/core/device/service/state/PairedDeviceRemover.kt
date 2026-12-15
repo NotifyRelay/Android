@@ -4,7 +4,9 @@ import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.device.DeviceTargetRegistry
 import com.xzyht.notifyrelay.core.device.service.callback.StateQueryPort
-import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.data.database.dao.AppDeviceDao
+import com.xzyht.notifyrelay.data.database.dao.NotificationRecordDao
+import com.xzyht.notifyrelay.data.database.repository.DeviceMigrationRepository
 import com.xzyht.notifyrelay.domain.feature.device.model.AuthInfo
 
 /**
@@ -24,7 +26,9 @@ class PairedDeviceRemover(
     private val stateQueryResponder: StateQueryPort,
     private val incompatibleDeviceIds: MutableSet<String>,
     private val authenticatedDeviceTable: MutableMap<String, AuthInfo>,
-    private val repository: DatabaseRepository,
+    private val deviceMigrationRepository: DeviceMigrationRepository,
+    private val notificationRecordDao: NotificationRecordDao,
+    private val appDeviceDao: AppDeviceDao,
 ) {
     companion object {
         private const val TAG = "死神-NotifyRelay"
@@ -58,11 +62,10 @@ class PairedDeviceRemover(
                 // 先完成数据库清理（可等待）：迁移残留行与 deleteHistory=true 的通知/关联数据全部成功后，
                 // 才移除内存记录与快照投影，避免 db 失败时内存已删但库未同步（重启后经旧行复活）
                 try {
-                    val repository = this.repository
-                    repository.deleteDeviceMigrationByUuid(uuid)
+                    deviceMigrationRepository.deleteDeviceMigrationByUuid(uuid)
                     if (deleteHistory) {
-                        repository.deleteNotificationsByDevice(uuid)
-                        repository.deleteAppDeviceAssociationsByDeviceUuid(uuid)
+                        notificationRecordDao.deleteByDevice(uuid)
+                        appDeviceDao.deleteByDeviceUuid(uuid)
                     }
                 } catch (e: Exception) {
                     Logger.w(TAG, "removeAuthenticatedDevice 数据库清理失败，保留内存状态: ${e.message}")

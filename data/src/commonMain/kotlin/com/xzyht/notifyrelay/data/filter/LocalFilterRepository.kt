@@ -78,15 +78,15 @@ object LocalFilterRepository : LocalFilterPort {
         enabled: Boolean,
     ) {
         saveLock.withLock {
-            val repo = DatabaseRepository.getInstance()
-            val rows = repo.getLocalFilterEntries().toMutableList()
+            val repo = DatabaseRepository.getInstance().filterListDao
+            val rows = repo.getAllFilterEntries().toMutableList()
             val idx = rows.indexOfFirst { it.keyword == entry.keyword && it.packageName == entry.packageName }
             if (idx >= 0) {
                 rows[idx] = rows[idx].copy(enabled = enabled)
             } else {
                 rows.add(FilterEntryEntity(entry.keyword, entry.packageName, enabled))
             }
-            repo.replaceLocalFilterEntries(rows)
+            repo.replaceFilterEntries(rows)
             invalidateCache()
         }
     }
@@ -98,11 +98,11 @@ object LocalFilterRepository : LocalFilterPort {
     ) {
         saveLock.withLock {
             val entry = FilterEntry(keyword.trim(), packageName.trim())
-            val repo = DatabaseRepository.getInstance()
-            val rows = repo.getLocalFilterEntries().toMutableList()
+            val repo = DatabaseRepository.getInstance().filterListDao
+            val rows = repo.getAllFilterEntries().toMutableList()
             if (rows.none { it.keyword == entry.keyword && it.packageName == entry.packageName }) {
                 rows.add(FilterEntryEntity(entry.keyword, entry.packageName, true))
-                repo.replaceLocalFilterEntries(rows)
+                repo.replaceFilterEntries(rows)
             }
             invalidateCache()
         }
@@ -119,9 +119,9 @@ object LocalFilterRepository : LocalFilterPort {
             return
         }
         saveLock.withLock {
-            val repo = DatabaseRepository.getInstance()
-            val rows = repo.getLocalFilterEntries().filterNot { it.keyword == keyword && it.packageName == packageName }
-            repo.replaceLocalFilterEntries(rows)
+            val repo = DatabaseRepository.getInstance().filterListDao
+            val rows = repo.getAllFilterEntries().filterNot { it.keyword == keyword && it.packageName == packageName }
+            repo.replaceFilterEntries(rows)
             invalidateCache()
         }
     }
@@ -129,11 +129,11 @@ object LocalFilterRepository : LocalFilterPort {
     private suspend fun rowsCached(): List<FilterEntryEntity> =
         saveLock.withLock {
             cachedRows?.let { return@withLock it }
-            val repo = DatabaseRepository.getInstance()
-            val rows = repo.getLocalFilterEntries()
+            val repo = DatabaseRepository.getInstance().filterListDao
+            val rows = repo.getAllFilterEntries()
             if (rows.isEmpty()) {
                 val builtins = builtinFilterEntries.map { FilterEntryEntity(it.keyword, it.packageName, true) }
-                repo.replaceLocalFilterEntries(builtins)
+                repo.replaceFilterEntries(builtins)
                 builtins.also { cachedRows = it }
                 return@withLock builtins
             }

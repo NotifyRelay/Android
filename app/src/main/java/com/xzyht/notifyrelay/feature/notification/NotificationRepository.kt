@@ -156,10 +156,10 @@ object NotificationRepository {
             // 单独 try/catch：仅捕获数据库异常（SQLiteException），裁剪失败不应阻断下方的 notifyHistoryChanged——
             // 此时内存（notifications/syncToCache）已更新，若直接抛出会导致 UI 不刷新、内存与界面不一致。
             // 其他异常（包括 IllegalStateException）继续向上传播，交由调用方处置。
-            // 原有唯一调用方（NotifyRelayNotificationListenerService.commitToHistoryAndForward）本身
+            // 唯一调用方（NotificationListenerProcessor.commitToHistoryAndForward）本身
             // 已捕获并记录本方法的异常，故此处置为记录后继续，实际对外行为不变。
             try {
-                val repository = DatabaseRepository.getInstance()
+                val repository = DatabaseRepository.getInstance().notificationRepository
                 runBlocking {
                     repository.deleteOldestNotificationsByPackageAndDevice(packageName, device, 80)
                 }

@@ -22,11 +22,16 @@ object RemoteAppIconCache {
     val iconUpdates: StateFlow<Pair<String, Long>?> = _iconUpdates.asStateFlow()
 
     /** 读取单个外部应用图标的 PNG 字节。 */
-    suspend fun cachedBytes(packageName: String): ByteArray? = DatabaseRepository.getInstance().getAppByPackageName(packageName)?.iconBytes
+    suspend fun cachedBytes(packageName: String): ByteArray? =
+        DatabaseRepository
+            .getInstance()
+            .appDao
+            .getByPackageName(packageName)
+            ?.iconBytes
 
     /** 批量读取外部应用图标的 PNG 字节；缺失项为 null。 */
     suspend fun cachedBytes(packageNames: List<String>): Map<String, ByteArray?> {
-        val apps = DatabaseRepository.getInstance().getAppsByPackageNames(packageNames)
+        val apps = DatabaseRepository.getInstance().appDao.getByPackageNames(packageNames)
         val appMap = apps.associateBy { it.packageName }
         return packageNames.associateWith { packageName -> appMap[packageName]?.iconBytes }
     }
@@ -43,7 +48,7 @@ object RemoteAppIconCache {
         appName: String? = null,
     ) {
         val now = System.currentTimeMillis()
-        DatabaseRepository.getInstance().upsertAppWithDevice(
+        DatabaseRepository.getInstance().appRepository.upsertAppWithDevice(
             packageName = packageName,
             deviceUuid = deviceUuid,
             now = now,
@@ -79,10 +84,10 @@ object RemoteAppIconCache {
      */
     suspend fun ensureApp(packageName: String) {
         if (packageName.isBlank()) return
-        val repo = DatabaseRepository.getInstance()
-        if (repo.getAppByPackageName(packageName) != null) return
+        val assembly = DatabaseRepository.getInstance()
+        if (assembly.appDao.getByPackageName(packageName) != null) return
         val now = System.currentTimeMillis()
-        repo.saveApp(
+        assembly.appDao.insert(
             AppEntity(
                 packageName = packageName,
                 appName = packageName,
@@ -105,7 +110,7 @@ object RemoteAppIconCache {
     ) {
         ensureApp(packageName)
         if (deviceUuid.isBlank()) return
-        DatabaseRepository.getInstance().saveAppDeviceAssociations(
+        DatabaseRepository.getInstance().appDeviceDao.insertAll(
             listOf(
                 AppDeviceEntity(
                     packageName = packageName,
@@ -118,14 +123,14 @@ object RemoteAppIconCache {
 
     /** 标记图标缺失。 */
     suspend fun markMissing(packageName: String) {
-        DatabaseRepository.getInstance().markAppIconAsMissing(packageName)
+        DatabaseRepository.getInstance().appDao.markIconAsMissing(packageName, System.currentTimeMillis())
     }
 
     /** 从给定包名中筛出图标缺失的项。 */
     suspend fun missingOf(packageNames: List<String>): List<String> {
-        val repo = DatabaseRepository.getInstance()
+        val appDao = DatabaseRepository.getInstance().appDao
         return packageNames.filter { packageName ->
-            val app = repo.getAppByPackageName(packageName)
+            val app = appDao.getByPackageName(packageName)
             app?.isIconMissing ?: true
         }
     }

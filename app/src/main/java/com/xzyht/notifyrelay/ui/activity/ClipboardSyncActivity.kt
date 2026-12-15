@@ -4,7 +4,8 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncManager
+import com.xzyht.notifyrelay.feature.clipboard.ClipboardContentIo
+import com.xzyht.notifyrelay.feature.clipboard.ClipboardSender
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 
 /**
@@ -12,7 +13,7 @@ import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingl
  * 当应用不在前台时，通过启动此透明Activity获取焦点，从而能够访问剪贴板
  *
  * 读取必须在 UI 线程同步完成：本 Activity 一旦失去焦点就再也读不到剪贴板。
- * 读取与发送都走 [ClipboardSyncManager] 的同一实现，文本与图片同路径。
+ * 读取走 [ClipboardContentIo]，发送走 [ClipboardSender]，文本与图片同路径。
  */
 class ClipboardSyncActivity : AppCompatActivity() {
     private val tag = "ClipboardSyncActivity"
@@ -44,14 +45,14 @@ class ClipboardSyncActivity : AppCompatActivity() {
         runOnUiThread {
             try {
                 // 1. 在UI线程同步读取剪贴板内容
-                val clipboardData = ClipboardSyncManager.readPrimaryClip(this)
+                val clipboardData = ClipboardContentIo.readPrimaryClip(this)
 
                 if (clipboardData != null) {
                     // 2. 获取设备管理器实例
                     val deviceManager = DeviceConnectionManagerSingleton.getDeviceAdmin(this)
 
                     // 3. 交给统一发送入口（force=true 跳过内容未变检查）
-                    ClipboardSyncManager.sendClipboardData(
+                    ClipboardSender.send(
                         deviceManager,
                         clipboardData.first,
                         clipboardData.second,

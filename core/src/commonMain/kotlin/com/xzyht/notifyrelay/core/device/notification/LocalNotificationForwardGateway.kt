@@ -67,8 +67,13 @@ object LocalNotificationForwardGateway {
      */
     suspend fun resolvePackageName(appName: String): String? {
         if (appName.isBlank()) return null
-        return runCatching { DatabaseRepository.getInstance().getAppByAppName(appName)?.packageName }
-            .getOrNull()
+        return runCatching {
+            DatabaseRepository
+                .getInstance()
+                .appDao
+                .getByAppName(appName)
+                ?.packageName
+        }.getOrNull()
             ?.takeIf { it.isNotBlank() }
     }
 
@@ -196,7 +201,7 @@ object LocalNotificationForwardGateway {
                     text = root.stringOrEmpty("text"),
                     time = time,
                 )
-            DatabaseRepository.getInstance().saveNotificationWithLimit(record, InboundNotificationProcessor.MAX_COUNT_PER_PACKAGE)
+            DatabaseRepository.getInstance().notificationRepository.saveNotificationWithLimit(record, InboundNotificationProcessor.MAX_COUNT_PER_PACKAGE)
         }.onFailure { Logger.w(TAG, "本机通知落库失败", it) }
     }
 

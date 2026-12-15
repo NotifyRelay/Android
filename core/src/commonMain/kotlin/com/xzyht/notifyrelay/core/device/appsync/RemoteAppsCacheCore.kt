@@ -22,7 +22,7 @@ object RemoteAppsCacheCore {
         apps: Map<String, String>,
         deviceUuid: String,
     ) {
-        DatabaseRepository.getInstance().upsertAppsWithDevice(
+        DatabaseRepository.getInstance().appRepository.upsertAppsWithDevice(
             apps = apps,
             deviceUuid = deviceUuid,
             update = { existingApp, appName -> existingApp.copy(appName = appName, lastUpdated = System.currentTimeMillis()) },
@@ -41,11 +41,11 @@ object RemoteAppsCacheCore {
 
     /** 获取指定设备的远程应用列表（置顶优先，其次按应用名）。 */
     suspend fun list(deviceUuid: String): List<RemoteAppInfo> {
-        val repo = DatabaseRepository.getInstance()
-        val appDevices = repo.getAppDevicesByDeviceUuid(deviceUuid).first()
+        val assembly = DatabaseRepository.getInstance()
+        val appDevices = assembly.appDeviceDao.getByDeviceUuid(deviceUuid).first()
         val packageNames = appDevices.map { it.packageName }.distinct()
         if (packageNames.isEmpty()) return emptyList()
-        val apps = repo.getAppsByPackageNames(packageNames)
+        val apps = assembly.appDao.getByPackageNames(packageNames)
         return apps
             .map { entity ->
                 RemoteAppInfo(

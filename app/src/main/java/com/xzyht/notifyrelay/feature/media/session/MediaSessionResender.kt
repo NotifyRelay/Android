@@ -16,8 +16,8 @@ import java.util.concurrent.ConcurrentHashMap
  * [cancelResendTask] 依赖 `mediaSessionCache` 中 `deviceUuid` 对应的 `resendRunnable` 才能
  * `handler.removeCallbacks` 取消——因此 `mediaSessionCache` 与此处使用的 [Handler] 必须同源。
  *
- * 为保持「map 与 handler 同源」且不引入第二份会话缓存（[RemoteMediaSessionManager] 的
- * processMediaMessageOnHandler 还需读同一份缓存做 oldSession 兜底），`mediaSessionCache` 由 manager
+ * 为保持「map 与 handler 同源」且不引入第二份会话缓存（[RemoteMediaSessionStore] 的
+ * processMediaMessageOnHandler 还需读同一份缓存做 oldSession 兜底），`mediaSessionCache` 由 Store
  * 持有并传入，本对象不另持副本。本对象只持有复传相关的常量与逻辑。
  */
 internal object MediaSessionResender {
@@ -109,7 +109,7 @@ internal object MediaSessionResender {
 }
 
 /**
- * 媒体会话缓存数据类（复传用途），定义在文件顶层便于 [RemoteMediaSessionManager] 复用同一份缓存。
+ * 媒体会话缓存数据类（复传用途），定义在文件顶层便于 [RemoteMediaSessionStore] 复用同一份缓存。
  */
 internal data class MediaSessionCacheDataHolder(
     val context: Context,

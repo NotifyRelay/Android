@@ -1,17 +1,13 @@
 package com.xzyht.notifyrelay.desktop.platform.scrcpy
 
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.config.ScrcpySettingsStore
 import com.xzyht.notifyrelay.desktop.overlay.feature.DesktopPollingLoop
-import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.collections.iterator
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 桌面端常驻 adb 服务。
@@ -26,6 +22,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * 单个 adb 命令的执行、超时与输出回收全部委托 [DesktopAdbRunner]。
  * 与 `DesktopAdbDeviceResolver` 的分工：解析器按需为 scrcpy 选定序列号，
  * 本类只做后台维护，两者共用同一份失败冷却，避免相互抵消。
+ * 状态发布与监听器由 [DesktopAdbStatusTracker] 承担，自动建立无线 adb 由 [DesktopAdbAutoConnector] 承担，
+ * 调用方直接使用这两个协作者；已配对设备的 IP 提供者登记在 [DesktopAdbAutoConnector]。
  */
 internal object DesktopAdbService {
     private const val TAG = "DesktopAdbService"
@@ -44,37 +42,11 @@ internal object DesktopAdbService {
     /** 上一轮读到的 AndroidId：序列号 → 设备 UUID，仅在线设备保留。 */
     private val androidIdCache = ConcurrentHashMap<String, String>()
 
-    /** 已配对设备的 adb 状态回调：设备 UUID → 是否有在线 adb 连接。 */
-    private val listeners = ConcurrentHashMap.newKeySet<(Map<String, Boolean>) -> Unit>()
-
-    /** 握手触发无线 adb 前的观察窗口（毫秒），与 Windows 端 TryConnectTcp 同值。 */
-    private const val HANDSHAKE_OBSERVE_MS = 5_000L
-
-    /**
-     * 已配对设备的 IP 提供者：设备 UUID → IP。
-     *
-     * 由设备管理侧登记，取 core 快照里的设备 IP；未登记时自动连接直接跳过。
-     */
-    @Volatile
-    private var ipProvider: (String) -> String? = { null }
-
-    /** 登记已配对设备的 IP 提供者。 */
-    fun setIpProvider(provider: (String) -> String?) {
-        ipProvider = provider
-    }
-
-    /** 设备 UUID → 是否已有在线 adb 连接（AndroidId 精确匹配）。 */
-    @Volatile
-    private var pairedStatus: Map<String, Boolean> = emptyMap()
-
     /** 服务是否在运行。 */
     val isRunning: Boolean get() = poller.isRunning
 
     /** 当前设备表快照。 */
     fun devices(): List<DesktopAdbRunner.Device> = lastDevices.values.toList()
-
-    /** 已配对设备的 adb 连接状态快照：设备 UUID → 是否有在线 adb 连接。 */
-    fun pairedAdbStatus(): Map<String, Boolean> = pairedStatus
 
     /**
      * 已配对设备当前使用的在线 adb 序列号。
@@ -109,13 +81,6 @@ internal object DesktopAdbService {
     /** 停止常驻服务；不会关闭系统 adb server，避免影响同机其它 adb 使用者。 */
     fun stop() {
         poller.stop { Logger.i(TAG, "停止 adb 常驻服务") }
-    }
-
-    /** 登记 adb 状态回调；返回注销句柄。 */
-    fun observe(listener: (Map<String, Boolean>) -> Unit): AutoCloseable {
-        listeners.add(listener)
-        listener(pairedStatus)
-        return AutoCloseable { listeners.remove(listener) }
     }
 
     /**
@@ -181,9 +146,9 @@ internal object DesktopAdbService {
         val bySerial = current.associateBy { it.serial }
         lastDevices = bySerial
         val androidIds = resolveAndroidIds(adbPath, previous, bySerial)
-        handleAdded(adbPath, previous, bySerial, androidIds)
-        handleRemoved(previous, bySerial)
-        publishStatus(bySerial, androidIds)
+        DesktopAdbAutoConnector.handleAdded(adbPath, previous, bySerial, androidIds)
+        DesktopAdbAutoConnector.handleRemoved(previous, bySerial)
+        DesktopAdbStatusTracker.publish(bySerial, androidIds)
     }
 
     /**
@@ -209,142 +174,6 @@ internal object DesktopAdbService {
         return resolved
     }
 
-    /** 新上线设备：USB 清除冷却，按配置自动建立无线 adb。 */
-    private fun handleAdded(
-        adbPath: String,
-        previous: Map<String, DesktopAdbRunner.Device>,
-        current: Map<String, DesktopAdbRunner.Device>,
-        androidIds: Map<String, String>,
-    ) {
-        for ((serial, device) in current) {
-            if (!device.isOnline) continue
-            val before = previous[serial]
-            if (before != null && before.isOnline) continue
-            Logger.i(TAG, "adb 设备上线: " + serial + " (wireless=" + device.isWireless + ")")
-            if (device.isWireless) continue
-            // USB 上线：清除该设备的无线失败冷却，并按设备配置自动建立无线 adb
-            val uuid = androidIds[serial] ?: continue
-            DesktopAdbDeviceResolver.clearCooldown(uuid)
-            autoConnectForUsb(adbPath, uuid, serial)
-        }
-    }
-
-    /**
-     * 为刚上线的 USB 设备按配置自动建立无线 adb。
-     *
-     * 与 Windows 端 `WirelessAdbConnector.TryEnableForUsbDeviceAsync` 同口径：
-     * 仅在设备级「自动建立无线 adb」开启且能取得该设备的 IP 时动作；
-     * 建立过程幂等，失败进入冷却，由 USB 重新连接或手动解析清除。
-     */
-    private fun autoConnectForUsb(
-        adbPath: String,
-        deviceUuid: String,
-        usbSerial: String,
-    ) {
-        val settings = ScrcpySettingsStore.load(deviceUuid)
-        if (!settings.adbAutoConnect) {
-            Logger.d(TAG, "自动建立无线 adb 未开启: " + deviceUuid)
-            return
-        }
-        val host = ipProvider(deviceUuid).orEmpty().trim()
-        if (host.isBlank()) {
-            Logger.d(TAG, "未能取得设备 IP，跳过自动建立无线 adb: " + deviceUuid)
-            return
-        }
-        scope.launch {
-            // 观察窗口：握手与 adb 插入的时间差内设备可能已离线，延迟后再确认 USB 仍在线
-            delay(HANDSHAKE_OBSERVE_MS.milliseconds)
-            if (DesktopAdbDeviceResolver.isCoolingDown(deviceUuid)) return@launch
-            if (!DesktopAdbRunner.isOnline(adbPath, usbSerial)) {
-                Logger.d(TAG, "观察窗口内 USB 设备已离线，取消自动建立无线 adb: " + usbSerial)
-                return@launch
-            }
-            val ok =
-                DesktopAdbDeviceResolver.ensureWireless(
-                    adbPath = adbPath,
-                    deviceUuid = deviceUuid,
-                    host = host,
-                    tcpipEnabled = settings.adbTcpipModeEnabled,
-                )
-            Logger.i(TAG, "自动建立无线 adb: device=" + deviceUuid + ", host=" + host + ", ok=" + ok)
-        }
-    }
-
-    /**
-     * 握手触发：设备配对连接建立后按配置尝试无线 adb。
-     *
-     * 与 Windows 端 `AdbTcpReconnector.TryConnectTcp` 同口径：
-     * 先取该设备的 IP，已在线则跳过，延迟观察窗口后再次确认配置与冷却再建立。
-     *
-     * @param deviceUuid 已建立连接的设备 UUID
-     */
-    fun onDeviceConnected(deviceUuid: String) {
-        if (deviceUuid.isBlank()) return
-        val host = ipProvider(deviceUuid).orEmpty().trim()
-        if (host.isBlank()) {
-            Logger.d(TAG, "握手触发：设备无可用 IP，跳过无线 adb: " + deviceUuid)
-            return
-        }
-        if (!ScrcpySettingsStore.load(deviceUuid).adbAutoConnect) {
-            Logger.d(TAG, "握手触发：自动建立无线 adb 未开启，跳过: " + deviceUuid)
-            return
-        }
-        val adbPath = adbPath()
-        if (adbPath.isBlank()) return
-        scope.launch {
-            if (DesktopAdbRunner.isOnline(adbPath, host + ":" + ScrcpyDefaults.ADB_PORT)) {
-                Logger.d(TAG, "握手触发：无线 adb 已在线，跳过: " + host)
-                return@launch
-            }
-            delay(HANDSHAKE_OBSERVE_MS.milliseconds)
-            // 延迟期间可能已进入冷却或关闭开关，二次确认
-            if (DesktopAdbDeviceResolver.isCoolingDown(deviceUuid)) return@launch
-            if (!ScrcpySettingsStore.load(deviceUuid).adbAutoConnect) return@launch
-            val settings = ScrcpySettingsStore.load(deviceUuid)
-            DesktopAdbDeviceResolver.ensureWireless(
-                adbPath = adbPath,
-                deviceUuid = deviceUuid,
-                host = host,
-                tcpipEnabled = settings.adbTcpipModeEnabled,
-            )
-        }
-    }
-
-    /** 已下线设备：记录日志并从状态表移除。 */
-    private fun handleRemoved(
-        previous: Map<String, DesktopAdbRunner.Device>,
-        current: Map<String, DesktopAdbRunner.Device>,
-    ) {
-        for (serial in previous.keys) {
-            if (!current.containsKey(serial)) {
-                Logger.i(TAG, "adb 设备下线: " + serial)
-            }
-        }
-    }
-
-    /** 按设备 AndroidId 汇总 adb 连接状态并广播。 */
-    private fun publishStatus(
-        devices: Map<String, DesktopAdbRunner.Device>,
-        androidIds: Map<String, String>,
-    ) {
-        val status =
-            devices.values
-                .filter { it.isOnline }
-                .mapNotNull { device -> androidIds[device.serial]?.let { it to true } }
-                .toMap()
-        if (status == pairedStatus) return
-        pairedStatus = status
-        notifyListeners()
-    }
-
-    private fun notifyListeners() {
-        val snapshot = pairedStatus
-        listeners.forEach { listener ->
-            runCatching { listener(snapshot) }
-                .onFailure { Logger.w(TAG, "adb 状态回调失败", it) }
-        }
-    }
-
     /** 当前配置的 adb 路径；每次读取以便运行期改配置即时生效。 */
-    private fun adbPath(): String = DesktopScrcpyLauncher.adbPath()
+    private fun adbPath(): String = DesktopScrcpyToolPaths.adbPath()
 }

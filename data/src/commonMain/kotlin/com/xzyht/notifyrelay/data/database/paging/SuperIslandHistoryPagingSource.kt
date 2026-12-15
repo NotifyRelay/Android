@@ -2,7 +2,7 @@ package com.xzyht.notifyrelay.data.database.paging
 
 import com.xzyht.notifyrelay.data.database.history.SuperIslandHistoryStore
 import com.xzyht.notifyrelay.data.database.history.toDomainEntry
-import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.data.database.repository.SuperIslandHistoryRepository
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
 
@@ -17,7 +17,7 @@ import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHist
  * 展开后组内条目再经 [SuperIslandHistoryStore.loadGroupEntries] 解析，表现为「展开后才出现岛内图标」。
  */
 class SuperIslandHistoryPagingSource(
-    private val repository: DatabaseRepository,
+    private val repository: SuperIslandHistoryRepository,
 ) : GroupedPagingSource<GroupedSuperIslandHistory>() {
     /** 分组键到头部条目的映射，首次加载时建立。 */
     private var previews: Map<String, List<SuperIslandHistoryEntry>>? = null

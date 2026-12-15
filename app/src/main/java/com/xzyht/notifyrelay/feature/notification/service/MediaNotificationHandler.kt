@@ -1,12 +1,16 @@
 package com.xzyht.notifyrelay.feature.notification.service
 
 import android.app.Notification
+import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import android.service.notification.StatusBarNotification
 import android.util.Base64
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.AppListHelper
+import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
+import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.feature.media.sample.PlaybackStatePosition
 import com.xzyht.notifyrelay.feature.media.service.MediaSessionMonitorService
 import com.xzyht.notifyrelay.feature.notification.superisland.media.MediaCapsulePresenter
@@ -35,6 +39,10 @@ object MediaNotificationHandler {
 
     // 媒体会话数据缓存
     private val mediaSessionDataCache = ConcurrentHashMap<String, MediaSessionData>()
+
+    /** 最新的媒体播放通知（用于被外部工具查询并触发其 action）；媒体通知被移除且键匹配时清空。 */
+    @Volatile
+    var latestMediaSbn: StatusBarNotification? = null
 
     // 接收来自 MediaSessionMonitorService 的媒体会话数据
     fun onMediaSessionUpdated(
@@ -71,7 +79,7 @@ object MediaNotificationHandler {
         if (activeNotifications != null) {
             for (sbn in activeNotifications) {
                 if (sbn.packageName == packageName && sbn.notification.category == Notification.CATEGORY_TRANSPORT) {
-                    processMediaNotification(service, sbn)
+                    processMediaNotification(service.applicationContext, { DeviceConnectionManagerSingleton.getDeviceMessage(service.applicationContext) }, sbn)
                     break
                 }
             }
@@ -93,7 +101,7 @@ object MediaNotificationHandler {
         val activeNotifications = service.activeNotifications ?: return
         for (sbn in activeNotifications) {
             if (sbn.packageName == packageName && sbn.notification.category == Notification.CATEGORY_TRANSPORT) {
-                val sbnKey = service.getNotificationKey(sbn)
+                val sbnKey = NotificationListenerProcessor.notificationKey(sbn)
                 FloatingReplicaManager.dismissBySource(sbnKey)
                 Logger.i(TAG, "MediaSession 销毁，关闭胶囊歌词浮窗: pkg=$packageName, sbnKey=$sbnKey")
                 return
@@ -106,13 +114,14 @@ object MediaNotificationHandler {
      * 处理媒体播放通知
      */
     fun processMediaNotification(
-        service: NotifyRelayNotificationListenerService,
+        context: Context,
+        deviceManagerProvider: () -> DeviceMessagePort,
         sbn: StatusBarNotification,
     ) {
-        val sbnKey = service.getNotificationKey(sbn)
+        val sbnKey = NotificationListenerProcessor.notificationKey(sbn)
         // 更新全局持有的最新媒体通知，方便外部通过工具类触发操作
         try {
-            NotifyRelayNotificationListenerService.latestMediaSbn = sbn
+            latestMediaSbn = sbn
         } catch (_: Exception) {
         }
 
@@ -148,7 +157,7 @@ object MediaNotificationHandler {
         }
 
         // 检查胶囊歌词开关状态
-        val capsuleLyricsEnabled = service.getStorageBoolean("capsule_lyrics_enabled", false)
+        val capsuleLyricsEnabled = NotificationListenerProcessor.getStorageBoolean("capsule_lyrics_enabled", false)
 
         // 如果胶囊歌词开关开启，直接在本机内生成浮窗和通知
         if (capsuleLyricsEnabled) {
@@ -161,9 +170,9 @@ object MediaNotificationHandler {
                     picMap["miui.focus.pic_app_icon"] = finalCoverUrl
                 }
 
-                val appName = service.getAppName(sbn.packageName)
+                val appName = AppListHelper.getApplicationLabel(context.applicationContext, sbn.packageName)
                 MediaCapsulePresenter.show(
-                    context = service.applicationContext,
+                    context = context.applicationContext,
                     sourceId = sbnKey,
                     title = finalTitle,
                     text = finalText,
@@ -176,10 +185,10 @@ object MediaNotificationHandler {
             }
         }
 
-        if (!service.getStorageBoolean("send_media_notifications_enabled", true)) return
+        if (!NotificationListenerProcessor.getStorageBoolean("send_media_notifications_enabled", true)) return
 
         try {
-            val appName = service.getAppName(sbn.packageName)
+            val appName = AppListHelper.getApplicationLabel(context.applicationContext, sbn.packageName)
             // 进度与播放态在推送时刻现取：缓存里的位置停在元数据回调那一刻，
             // 用它配推送时刻会让接收端每轮把进度重置回旧位置。
             val controller = MediaSessionMonitorService.instance?.getPrimaryController()
@@ -198,14 +207,14 @@ object MediaNotificationHandler {
                     ?.getLong(MediaMetadata.METADATA_KEY_DURATION)
                     ?.takeIf { it > 0L } ?: mediaSessionData.duration
             MediaMessageBuilder.sendMediaPlayNotification(
-                service.applicationContext,
+                context.applicationContext,
                 sbn.packageName,
                 appName,
                 finalTitle,
                 finalText,
                 finalCoverUrl,
                 sbn.postTime,
-                service.deviceManager,
+                deviceManagerProvider(),
                 isPlaying = livePlaying,
                 positionMs = livePosition,
                 durationMs = liveDuration,

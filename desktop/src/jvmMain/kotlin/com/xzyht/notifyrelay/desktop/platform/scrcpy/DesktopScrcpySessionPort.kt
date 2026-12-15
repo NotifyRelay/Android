@@ -31,8 +31,9 @@ private val CAMERA_SIZE_REGEX = Regex("""\b([1-9][0-9]{1,4}x[1-9][0-9]{1,4})\b""
 /**
  * 桌面端投屏会话端口。
  *
- * 会话由外部 scrcpy 可执行文件承载，每台设备一个独立进程窗口，启停与进程登记委托
- * [DesktopScrcpyLauncher]；adb 连接由常驻的 [DesktopAdbService] 维护，页面不经此端口发起连接。
+ * 会话由外部 scrcpy 可执行文件承载，每台设备一个独立进程窗口：启动编排走 [DesktopScrcpyLauncher]，
+ * 进程查询与停止直连 [DesktopScrcpyProcessRegistry]，工具路径取 [DesktopScrcpyToolPaths]；
+ * adb 连接与在线状态取 [DesktopAdbService] 与 [DesktopAdbStatusTracker]，页面不经此端口发起连接。
  * 目标设备取 [GlobalSelectedDeviceHolder] 的当前选中项。
  *
  * 无线调试配对、全屏投屏页与桌面快捷方式在桌面端没有对应能力，保持端口默认行为。
@@ -72,7 +73,7 @@ internal object DesktopScrcpySessionPort : ScrcpySessionPort {
         Logger.i(TAG, "isAdbConnected 开始, thread=" + Thread.currentThread().name + ", serviceRunning=" + DesktopAdbService.isRunning)
         if (!DesktopAdbService.isRunning) return false
         val uuid = GlobalSelectedDeviceHolder.selectedDevice?.uuid
-        if (uuid != null) return DesktopAdbService.pairedAdbStatus()[uuid] == true
+        if (uuid != null) return DesktopAdbStatusTracker.pairedStatus()[uuid] == true
         return DesktopAdbService.devices().any { it.isOnline }
     }
 
@@ -124,7 +125,7 @@ internal object DesktopScrcpySessionPort : ScrcpySessionPort {
         if (!isAdbConnected()) return null
         val serial = DesktopAdbService.serialOf(device.uuid) ?: return null
         return withContext(Dispatchers.IO) {
-            val adbPath = DesktopScrcpyLauncher.adbPath()
+            val adbPath = DesktopScrcpyToolPaths.adbPath()
             val model = DesktopAdbRunner.shell(adbPath, serial, "getprop ro.product.model").orEmpty().trim()
             val sdk =
                 DesktopAdbRunner
@@ -154,13 +155,13 @@ internal object DesktopScrcpySessionPort : ScrcpySessionPort {
         // 启动前先解析序列号：进程表里可能残留该设备其它入口拉起的进程，按进程句柄反推不可靠
         val serial =
             DesktopAdbDeviceResolver.resolveOnlineSerial(
-                DesktopScrcpyLauncher.adbPath(),
+                DesktopScrcpyToolPaths.adbPath(),
                 device.uuid,
                 device.displayName,
             )
         if (!DesktopScrcpyLauncher.launch(device.uuid, device.displayName, device.ip)) return false
         activeDeviceName = device.displayName
-        activeSerial = serial?.takeIf { DesktopScrcpyLauncher.isRunning(it) }
+        activeSerial = serial?.takeIf { DesktopScrcpyProcessRegistry.isRunning(it) }
         return true
     }
 
@@ -168,7 +169,7 @@ internal object DesktopScrcpySessionPort : ScrcpySessionPort {
     override fun stopSession() {
         val serial = activeSerial
         if (serial != null) {
-            DesktopScrcpyLauncher.stop(serial)
+            DesktopScrcpyProcessRegistry.stop(serial)
             activeSerial = null
             return
         }
@@ -181,11 +182,11 @@ internal object DesktopScrcpySessionPort : ScrcpySessionPort {
         Logger.i(TAG, "isSessionRunning 开始, thread=" + Thread.currentThread().name)
         val serial = activeSerial
         if (serial != null) {
-            if (DesktopScrcpyLauncher.isRunning(serial)) return true
+            if (DesktopScrcpyProcessRegistry.isRunning(serial)) return true
             activeSerial = null
         }
         val uuid = GlobalSelectedDeviceHolder.selectedDevice?.uuid ?: return false
-        return DesktopScrcpyLauncher.registeredSerials(uuid).any { DesktopScrcpyLauncher.isRunning(it) }
+        return DesktopScrcpyProcessRegistry.registeredSerials(uuid).any { DesktopScrcpyProcessRegistry.isRunning(it) }
     }
 
     /**
@@ -262,7 +263,7 @@ internal object DesktopScrcpySessionPort : ScrcpySessionPort {
         val device = GlobalSelectedDeviceHolder.selectedDevice ?: throw IllegalStateException("未选中设备")
         if (!isAdbConnected()) throw IllegalStateException(disconnectedMessage)
         val serial = DesktopAdbService.serialOf(device.uuid) ?: throw IllegalStateException(disconnectedMessage)
-        val executable = DesktopScrcpyLauncher.requireScrcpy()
+        val executable = DesktopScrcpyToolPaths.requireScrcpy()
         val command = listOf(executable.absolutePath, "-s", serial, option)
         Logger.d(TAG, "scrcpy 列表查询: " + command.joinToString(" "))
         val process = ProcessBuilder(command).redirectErrorStream(true).start()

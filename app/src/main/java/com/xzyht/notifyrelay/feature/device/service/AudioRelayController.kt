@@ -43,7 +43,7 @@ import io.github.miuzarte.scrcpyforandroid.services.AudioForwardingService
  *     Host->>Core: 写入授权得到的 MediaProjection
  *     Host->>Ctrl: startPendingSend()
  *     Ctrl->>Player: start("send", remoteUuid)
- *     Ctrl->>Player: startSendCapture(projection)
+ *     Ctrl->>Player: capture.startIfIdle(projection)
  *     Ctrl->>Ctrl: showRelayNotification() + 注册停止广播
  *     Peer->>Ctrl: audioStop
  *     Ctrl->>Peer: DATA_MEDIA_CONTROL ack（可选）
@@ -66,7 +66,7 @@ class AudioRelayController(
         private const val ACTION_AUDIO_RESPONSE = "audioResponse"
     }
 
-    /** 音频播放/采集器（模块内部装配，对外仅暴露 `AudioRelayPort` 的行为）。 */
+    /** 音频中继会话控制器（模块内部装配，对外仅暴露 `AudioRelayPort` 的行为）。 */
     internal val player by lazy { AudioRelayPlayer(context) }
 
     /**
@@ -110,7 +110,7 @@ class AudioRelayController(
             cleanupMediaProjection()
             return
         }
-        player.startSendCapture(projection)
+        player.capture.startIfIdle(projection)
         showRelayNotification(pending.deviceName, direction = "send")
     }
 
@@ -200,7 +200,7 @@ class AudioRelayController(
 
     /** 停止发送侧采集。 */
     override fun stopSendCapture() {
-        player.stopSendCapture()
+        player.capture.stop()
     }
 
     // ==================== 前台通知与停止广播 ====================

@@ -7,7 +7,6 @@ import com.xzyht.notifyrelay.data.database.entity.NotificationRecordEntity
 import com.xzyht.notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import com.xzyht.notifyrelay.data.database.history.SuperIslandContentFingerprint
 import com.xzyht.notifyrelay.data.database.migration.execSQL
-import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -16,7 +15,7 @@ import kotlin.test.assertEquals
 /**
  * 历史列表的分组查询契约。
  *
- * 列表按分组展示时只需要每组头部条目与组内总数，因此仓储提供两类查询：
+ * 列表按分组展示时只需要每组头部条目与组内总数，因此 DAO 提供两类查询：
  * 一次性取回全部分组头部（含组内总数与组内序号），以及按分组取整组条目。
  * 本用例锁定键的选择、条目顺序与总数口径。
  */
@@ -24,8 +23,8 @@ class HistoryGroupedQueryTest {
     @Test
     fun notificationPreviewsCarryPackageTotalAndRowIndex() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
-            repository.saveNotifications(
+            val dao = NotificationRecordTestDb().dao
+            dao.insertAll(
                 listOf(
                     record(key = "a1", packageName = "com.a", time = 100),
                     record(key = "a2", packageName = "com.a", time = 200),
@@ -35,7 +34,7 @@ class HistoryGroupedQueryTest {
                 ),
             )
 
-            val previews = repository.getNotificationPreviewsByDevice(DEVICE, perPackageLimit = 2)
+            val previews = dao.getPreviewsByDevice(DEVICE, perPackageLimit = 2)
             val byPackage = previews.groupBy { it.record.packageName }
 
             // 每个包名最多返回头部条数，总条数由窗口函数给出
@@ -49,8 +48,8 @@ class HistoryGroupedQueryTest {
     @Test
     fun notificationGroupPageReturnsWholeGroupInTimeOrder() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
-            repository.saveNotifications(
+            val dao = NotificationRecordTestDb().dao
+            dao.insertAll(
                 listOf(
                     record(key = "a1", packageName = "com.a", time = 100),
                     record(key = "a2", packageName = "com.a", time = 300),
@@ -59,14 +58,14 @@ class HistoryGroupedQueryTest {
                 ),
             )
 
-            val entries = repository.getNotificationsByPackagesPage(DEVICE, listOf("com.a"), limit = 10, offset = 0)
+            val entries = dao.getByDeviceAndPackagesPage(DEVICE, listOf("com.a"), limit = 10, offset = 0)
             assertEquals(listOf("a2", "a3", "a1"), entries.map { it.key })
         }
 
     @Test
     fun superIslandGroupKeyPrefersMappedPackageAndFallsBackToUnknown() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val repository = SuperIslandHistoryTestDb().repository
             repository.saveSuperIslandHistory(history(id = 1, originalPackage = "com.raw", mappedPackage = "com.mapped"))
             repository.saveSuperIslandHistory(history(id = 2, originalPackage = "com.raw2", mappedPackage = null))
             repository.saveSuperIslandHistory(history(id = 3, originalPackage = null, mappedPackage = null))
@@ -82,7 +81,7 @@ class HistoryGroupedQueryTest {
     @Test
     fun superIslandGroupPageMatchesGroupKey() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val repository = SuperIslandHistoryTestDb().repository
             repository.saveSuperIslandHistory(history(id = 10, originalPackage = "com.raw", mappedPackage = "com.mapped"))
             repository.saveSuperIslandHistory(history(id = 11, originalPackage = "com.mapped", mappedPackage = null))
             repository.saveSuperIslandHistory(history(id = 12, originalPackage = "com.other", mappedPackage = "com.other"))
@@ -96,26 +95,27 @@ class HistoryGroupedQueryTest {
     @Test
     fun superIslandDeleteByGroupRemovesOnlyThatGroup() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val db = SuperIslandHistoryTestDb()
+            val repository = db.repository
             repository.saveSuperIslandHistory(history(id = 20, originalPackage = "com.keep", mappedPackage = null))
             repository.saveSuperIslandHistory(history(id = 21, originalPackage = null, mappedPackage = null))
 
             repository.deleteSuperIslandHistoryByGroup(null)
 
-            assertEquals(1, repository.getSuperIslandHistoryCount())
+            assertEquals(1, db.historyDao.getCount())
             assertEquals(20L, repository.getSuperIslandHistoryGroupPage("com.keep", limit = 10, offset = 0).single().id)
         }
 
     @Test
     fun notificationPreviewsKeepHeadPerPackageWithoutDuplicatingTotals() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
-            repository.saveNotifications(
+            val dao = NotificationRecordTestDb().dao
+            dao.insertAll(
                 (1..5).map { index -> record(key = "a$index", packageName = "com.a", time = index.toLong()) } +
                     (1..2).map { index -> record(key = "b$index", packageName = "com.b", time = 10L + index) },
             )
 
-            val previews = repository.getNotificationPreviewsByDevice(DEVICE, perPackageLimit = 3)
+            val previews = dao.getPreviewsByDevice(DEVICE, perPackageLimit = 3)
             val byPackage = previews.groupBy { it.record.packageName }
 
             // 头部条数与组内总数是两个口径：头部截断，总数为全量
@@ -142,38 +142,41 @@ class HistoryGroupedQueryTest {
     @Test
     fun sameEventReusesExistingHistoryRow() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val db = SuperIslandHistoryTestDb()
+            val repository = db.repository
             val original =
                 history(id = 1_000, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
                     .let { it.copy(contentFingerprint = fingerprintOf(it)) }
 
-            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(original.contentFingerprint!!))
+            assertEquals(null, db.historyDao.findIdByFingerprint(original.contentFingerprint!!))
             repository.saveSuperIslandHistory(original)
 
             // 只换了 id（新的上报时刻），事件身份不变：必须命中既有行
             val replayed = original.copy(id = 2_000)
-            assertEquals(1_000L, repository.findSuperIslandHistoryIdByFingerprint(replayed.contentFingerprint!!))
+            assertEquals(1_000L, db.historyDao.findIdByFingerprint(replayed.contentFingerprint!!))
         }
 
     @Test
     fun eventIdentityDistinguishesTitleTextAndFeatureId() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val db = SuperIslandHistoryTestDb()
+            val repository = db.repository
             val base = history(id = 1, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
             val baseFingerprint = fingerprintOf(base)
             repository.saveSuperIslandHistory(base.copy(contentFingerprint = baseFingerprint))
 
             // 内容任一部分变化都不算同一次事件
-            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(title = "另一个标题")))))
-            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(text = "另一段正文")))))
-            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(featureId = "other")))))
-            assertEquals(null, repository.findSuperIslandHistoryIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(originalPackage = "com.other")))))
+            assertEquals(null, db.historyDao.findIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(title = "另一个标题")))))
+            assertEquals(null, db.historyDao.findIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(text = "另一段正文")))))
+            assertEquals(null, db.historyDao.findIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(featureId = "other")))))
+            assertEquals(null, db.historyDao.findIdByFingerprint(fingerprintOf(base.copy(content = base.content.copy(originalPackage = "com.other")))))
         }
 
     @Test
     fun repeatedSameEventKeepsSingleRow() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val db = SuperIslandHistoryTestDb()
+            val repository = db.repository
             val base = history(id = 1_000, originalPackage = "com.miui.weather2", mappedPackage = "com.miui.weather2")
             val fingerprint = fingerprintOf(base)
 
@@ -182,7 +185,7 @@ class HistoryGroupedQueryTest {
             for (step in 0 until 20) {
                 val incoming = base.copy(id = 1_000L + step * 8_000L, contentFingerprint = fingerprint)
                 latest = incoming.id
-                val existingId = repository.findSuperIslandHistoryIdByFingerprint(fingerprint)
+                val existingId = db.historyDao.findIdByFingerprint(fingerprint)
                 if (existingId != null && existingId != incoming.id) {
                     repository.replaceSuperIslandHistory(existingId, incoming)
                 } else {
@@ -191,7 +194,7 @@ class HistoryGroupedQueryTest {
             }
 
             // 只剩一行，且时刻是最近一次
-            assertEquals(1, repository.getSuperIslandHistoryCount())
+            assertEquals(1, db.historyDao.getCount())
             assertEquals(
                 latest,
                 repository

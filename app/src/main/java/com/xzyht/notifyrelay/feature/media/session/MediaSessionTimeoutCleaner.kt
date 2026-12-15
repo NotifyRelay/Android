@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 媒体会话超时时间（毫秒），与发送端超时发送时间匹配并略长（16秒）。
- * 清理扫描（本文件）与复传守卫（[RemoteMediaSessionManager]）共用同一常量，避免两处脱钩。
+ * 清理扫描（本文件）与复传守卫（[MediaSessionResender]）共用同一常量，避免两处脱钩。
  */
 internal const val MEDIA_SESSION_TIMEOUT_MS = 16 * 1000L
 
@@ -18,14 +18,14 @@ internal const val MEDIA_SESSION_TIMEOUT_MS = 16 * 1000L
  *
  * 持有清理循环的状态（[cleanupRunnable] / [cleanupLoopRunning]）与超时扫描逻辑，但所有会话相关业务状态
  * （[MediaSessionCacheDataHolder] 缓存、featureId/lastUpdate 缓存、current 指针）仍由
- * [RemoteMediaSessionManager] 持有，清理时通过 [CleanupHost] 回调由其统一执行「关闭单设备会话」的拆卸，
+ * [RemoteMediaSessionStore] 持有，清理时通过 [CleanupHost] 回调由其统一执行「关闭单设备会话」的拆卸，
  * 避免在多个对象间复制同一段拆卸逻辑。
  *
  * 关键约束（plan.md 反复强调）：
  * - 全部状态读写串行在 main-looper handler 上。[cleanupLoopRunning] 只在本对象内由 handler 线程读写，
  *   保留基线 `@Volatile` 标注（防御性，虽实际仅在 handler 线程读写）。
  * - [ensureCleanupLoopOnHandler] 是直调版本（已在 handler 线程内调用，不可再 post，否则时序错误）。
- * - 传入的 [Handler] 与 [RemoteMediaSessionManager] 同源，保证 callback 调度与移除在同一线程。
+ * - 传入的 [Handler] 与 [RemoteMediaSessionStore] 同源，保证 callback 调度与移除在同一线程。
  */
 internal object MediaSessionTimeoutCleaner {
     // 定时检查超时会话的间隔（毫秒）
@@ -48,7 +48,7 @@ internal object MediaSessionTimeoutCleaner {
         val applicationContext: Context?
         val mediaLastUpdateTime: ConcurrentHashMap<String, Long>
 
-        // 关闭单个设备会话（移除 Store/浮窗/缓存/当前指针），由 manager 统一实现以保证单一来源
+        // 关闭单个设备会话（移除 Store/浮窗/缓存/当前指针），由会话 Store 统一实现以保证单一来源
         fun closeSessionByUuid(deviceUuid: String)
     }
 

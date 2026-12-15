@@ -21,7 +21,7 @@ import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
  * （节点位置避开 0%/100%），两者不得合并。
  */
 internal object LiveUpdatesProgressStyleBuilder {
-    private const val TAG = LiveUpdatesNotificationManager.TAG
+    private const val TAG = LiveUpdatesNotificationPolicy.TAG
 
     /**
      * 构建包含图标的进度样式通知，避免图标闪烁
@@ -50,7 +50,7 @@ internal object LiveUpdatesProgressStyleBuilder {
                 Logger.d(TAG, "原始内容HTML: $content")
 
                 // 处理HTML，使用LEGACY模式确保颜色标签被支持
-                val (processedTitle, processedContent) = LiveUpdatesNotificationManager.processHtmlText(title, content)
+                val (processedTitle, processedContent) = LiveUpdatesNotificationText.processHtmlText(title, content)
 
                 Logger.d(TAG, "处理后标题: $processedTitle")
                 Logger.d(TAG, "处理后内容: $processedContent")
@@ -152,7 +152,7 @@ internal object LiveUpdatesProgressStyleBuilder {
                 val content = it.content ?: ""
 
                 // 处理HTML，使用LEGACY模式确保颜色标签被支持
-                val (processedTitle, processedContent) = LiveUpdatesNotificationManager.processHtmlText(title, content)
+                val (processedTitle, processedContent) = LiveUpdatesNotificationText.processHtmlText(title, content)
 
                 // 参考 NotificationGenerator.kt 的逻辑设置文本
                 builder

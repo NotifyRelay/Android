@@ -6,7 +6,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
-import com.sun.jna.Pointer
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.desktop.overlay.DesktopOverlayStore
 import com.xzyht.notifyrelay.desktop.overlay.DesktopSuperIslandImages
@@ -23,7 +22,6 @@ import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.awt.Rectangle
-import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -49,8 +47,11 @@ internal class OverlaySceneBridge {
     /** 上一帧的像素摘要；用于跳过无变化的帧。 */
     private var lastPixelHash: Long = 0L
 
-    /** 摘要计算用的复用缓冲；按帧尺寸增长，不随帧数累积。 */
-    private var hashBuffer = ByteArray(0)
+    /** 静止场景的像素摘要计算。 */
+    private val pixelHasher = OverlayPixelHasher()
+
+    /** 录制帧率统计。 */
+    private val frameRateLogger = OverlayFrameRateLogger()
 
     /** 最近一次录制尺寸；订阅尺寸变化时重建录制场景。 */
     private var recordedWidth = 0
@@ -69,10 +70,6 @@ internal class OverlaySceneBridge {
      * 只要录制循环在跑，收起、滚动与进度就按墙钟逐帧重算。
      */
     private val frameTick = mutableLongStateOf(0L)
-
-    /** 上一统计窗口内的帧数与起始时刻，用于输出录制帧率。 */
-    private var statFrames = 0
-    private var statSince = System.currentTimeMillis()
 
     /** 启动服务端与录制循环。 */
     fun start() {
@@ -223,7 +220,7 @@ internal class OverlaySceneBridge {
 
         // 递增帧脉冲：组合树据此按新时刻重组，时间推进不依赖 Compose 帧时钟
         frameTick.longValue = frameTick.longValue + 1
-        statFrames += 1
+        frameRateLogger.record()
 
         // 像素地址只在回调内有效，写出必须在回调里完成
         recorder!!.render(System.nanoTime()) { frame ->
@@ -231,10 +228,7 @@ internal class OverlaySceneBridge {
             if (byteCount <= 0) return@render
 
             if (!animated) {
-                if (hashBuffer.size < byteCount) {
-                    hashBuffer = ByteArray(byteCount)
-                }
-                val digest = hashPixels(frame)
+                val digest = pixelHasher.hash(frame)
                 if (digest == lastPixelHash) return@render
                 lastPixelHash = digest
             }
@@ -246,50 +240,8 @@ internal class OverlaySceneBridge {
             if (!server.sendFrame(revision, frame.width, frame.height, visibleHeight, payload, frame)) {
                 Logger.w(TAG, "推送帧失败 revision=" + revision)
             }
-            logFrameRate(visibleHeight)
+            frameRateLogger.logFrameRate(visibleHeight)
         }
-    }
-
-    /**
-     * 每两秒输出一次录制帧率与内容高度。
-     *
-     * 位图路径按帧推进时间，帧率掉到个位数时收起与滚动会看着像静止，
-     * 该日志用于区分「组合没推进」与「帧没推出去」。
-     */
-    private fun logFrameRate(visibleHeight: Int) {
-        val now = System.currentTimeMillis()
-        val elapsed = now - statSince
-        if (elapsed < FRAME_STAT_INTERVAL_MS) return
-        val fps = statFrames * 1000f / elapsed
-        Logger.d(TAG, "录制帧率=" + String.format(Locale.ROOT, "%.1f", fps) + " fps 内容高度=" + visibleHeight)
-        statFrames = 0
-        statSince = now
-    }
-
-    /**
-     * 像素内容摘要。
-     *
-     * 静止场景不重复推送：不比较内容就只能按固定周期盲推，
-     * 画面完全静止时仍在白耗 CPU 与管道带宽。
-     *
-     * 必须整块参与：采样会漏掉时钟这类小范围变化。
-     * 本方法只在非动画态调用，此时推送周期本来就低。
-     */
-    private fun hashPixels(frame: RasterFrame): Long {
-        val size = frame.byteCount
-        var hash = FNV_OFFSET
-
-        // 分块读入复用缓冲：一次整块读回比逐字节跨 JNA 调用快得多
-        var offset = 0
-        while (offset < size) {
-            val chunk = minOf(HASH_CHUNK, size - offset)
-            Pointer(frame.address + offset).read(0, hashBuffer, 0, chunk)
-            for (i in 0 until chunk) {
-                hash = (hash xor (hashBuffer[i].toInt().and(0xFF)).toLong()) * FNV_PRIME
-            }
-            offset += chunk
-        }
-        return hash
     }
 
     /** 叠加层内容；与窗口共用同一份组合树。 */
@@ -344,15 +296,5 @@ internal class OverlaySceneBridge {
 
         private const val PHASE_UP = "up"
         private const val PHASE_DOWN = "down"
-
-        /** 像素摘要的装载基数与乘子（FNV-1a 64 位）。 */
-        private const val FNV_OFFSET = -3750763034362895579L
-        private const val FNV_PRIME = 1099511628211L
-
-        /** 摘要的分块长度。 */
-        private const val HASH_CHUNK = 64 * 1024
-
-        /** 帧率统计窗口。 */
-        private const val FRAME_STAT_INTERVAL_MS = 2_000L
     }
 }

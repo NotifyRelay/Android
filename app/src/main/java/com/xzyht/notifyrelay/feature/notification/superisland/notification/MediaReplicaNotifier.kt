@@ -9,21 +9,22 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandConfigUtils
-import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
+import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredPayloads
 import com.xzyht.notifyrelay.feature.notification.superisland.media.LyricsSplitter
 import com.xzyht.notifyrelay.superislandui.island.parse.bProgress
 import com.xzyht.notifyrelay.superislandui.island.parse.bProgressColorReach
 import com.xzyht.notifyrelay.superislandui.island.parse.bProgressColorUnReach
 import com.xzyht.notifyrelay.superislandui.island.parse.bProgressIsCCW
 import com.xzyht.notifyrelay.superislandui.island.parse.textToRender
-import com.xzyht.notifyrelay.superislandui.island.render.BitmapUtils
+import com.xzyht.notifyrelay.superislandui.island.render.ProgressBitmapRenderer
+import com.xzyht.notifyrelay.superislandui.island.render.TextBitmapRenderer
 import com.xzyht.notifyrelay.superislandui.island.text.CapsuleScrollManager
 
 /**
  * 媒体类型（business == "media"）复刻通知构建。
  *
  * 负责：歌词/图标文本拆分、胶囊滚动、结构化数据注入、滚动更新启动，
- * 以及按双开关（超级岛 / Live Updates）决定的小图标处理（clearSmallIcon 或 injectSmallIcon）。
+ * 以及按双开关（超级岛 / Live Updates）决定的小图标处理（[ReplicaSmallIconWriter.clearSmallIcon] 或 [ReplicaSmallIconWriter.injectSmallIcon]）。
  * 两个分支互斥，不可合并。
  */
 internal object MediaReplicaNotifier {
@@ -87,7 +88,7 @@ internal object MediaReplicaNotifier {
 
         // 仅超级岛模式时注入超级岛结构化数据
         if (isSuperIslandEnabled) {
-            SuperIslandStructuredDataHelper.addMediaSuperIslandStructuredData(
+            SuperIslandStructuredPayloads.writeMediaPayload(
                 builder = builder,
                 context = context,
                 title = title,
@@ -125,13 +126,13 @@ internal object MediaReplicaNotifier {
         if (isSuperIslandEnabled) {
             // 超级岛模式：不注入小图标（左岛由图文组件渲染专辑图，V3 模板不依赖小图标）
             // 清除 setSmallIcon 设置的默认图标（替换为透明占位），避免默认图抢占左岛专辑图展示
-            ReplicaSmallIconInjector.clearSmallIconForSuperIsland(notification)
+            ReplicaSmallIconWriter.clearSmallIcon(notification)
             Logger.i(TAG, "超级岛 超级岛注入模式：不注入小图标，左岛由图文组件渲染专辑图")
         } else if (iconText.isNotEmpty()) {
-            val albumBitmap = ReplicaSmallIconInjector.loadAlbumBitmapOrNull(context, picMap, iconText.length)
-            val iconBitmap = BitmapUtils.textToBitmap(iconText, BitmapTextMeasurer.get(context), albumBitmap = albumBitmap?.asImageBitmap())?.asAndroidBitmap()
+            val albumBitmap = ReplicaIconBitmapLoader.loadAlbumBitmapOrNull(context, picMap, iconText.length)
+            val iconBitmap = TextBitmapRenderer.textToBitmap(iconText, BitmapTextMeasurer.get(context), albumBitmap = albumBitmap?.asImageBitmap())?.asAndroidBitmap()
             if (iconBitmap != null) {
-                ReplicaSmallIconInjector.injectSmallIconWithCache(notification, iconBitmap, key)
+                ReplicaSmallIconWriter.injectSmallIcon(notification, iconBitmap, key)
             }
         } else {
             // 没有图标文本时，尝试使用专辑图作为小图标
@@ -140,9 +141,9 @@ internal object MediaReplicaNotifier {
                 val coverUrl = picMap[coverKey]
                 if (!coverUrl.isNullOrBlank()) {
                     // 同步下载专辑图
-                    val bitmap = ReplicaSmallIconInjector.downloadBitmap(context, coverUrl)
+                    val bitmap = ReplicaIconBitmapLoader.downloadBitmap(context, coverUrl)
                     if (bitmap != null) {
-                        ReplicaSmallIconInjector.injectSmallIconWithCache(notification, bitmap, key)
+                        ReplicaSmallIconWriter.injectSmallIcon(notification, bitmap, key)
                         // 专辑图已注入：短文本（iconText 为空）时左岛应展示专辑图，
                         // 不可再被下方 B 区文本位图覆盖成与右岛相同的文字
                         coverInjected = true
@@ -170,7 +171,7 @@ internal object MediaReplicaNotifier {
 
             // 处理进度数据，生成位图
             if (bProgress != null) {
-                smallIconBitmap = BitmapUtils.progressToBitmap(bProgress, bProgressColorReach, bProgressColorUnReach, bProgressIsCCW)?.asAndroidBitmap()
+                smallIconBitmap = ProgressBitmapRenderer.progressToBitmap(bProgress, bProgressColorReach, bProgressColorUnReach, bProgressIsCCW)?.asAndroidBitmap()
             }
 
             // 如果没有进度数据，尝试生成文本位图
@@ -179,19 +180,19 @@ internal object MediaReplicaNotifier {
                 val textToRender = bComponent.textToRender
 
                 if (!textToRender.isNullOrBlank()) {
-                    smallIconBitmap = BitmapUtils.textToBitmap(textToRender, BitmapTextMeasurer.get(context))?.asAndroidBitmap()
+                    smallIconBitmap = TextBitmapRenderer.textToBitmap(textToRender, BitmapTextMeasurer.get(context))?.asAndroidBitmap()
                 }
             }
 
             // 如果没有文本数据，尝试使用应用图标（逐字相同段已合并入 downloadAppIconBitmapOrNull，D4）
             if (smallIconBitmap == null) {
-                smallIconBitmap = ReplicaSmallIconInjector.downloadAppIconBitmapOrNull(context, picMap)
+                smallIconBitmap = ReplicaIconBitmapLoader.downloadAppIconBitmapOrNull(context, picMap)
             }
 
             // 注入小图标
             // 只有当smallIconBitmap不为null时才注入，否则保留之前的图标
             if (smallIconBitmap != null) {
-                ReplicaSmallIconInjector.injectSmallIconWithCache(notification, smallIconBitmap, key)
+                ReplicaSmallIconWriter.injectSmallIcon(notification, smallIconBitmap, key)
             } else {
                 // 保留之前的图标，不进行修改
             }

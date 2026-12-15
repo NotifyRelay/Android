@@ -9,14 +9,17 @@ import com.xzyht.notifyrelay.domain.feature.notification.superisland.replica.run
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingWindowManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator
-import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaNotificationState
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaSourceLifecycle
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaWindowContext
+import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandMappingStore
 
 /**
  * 超级岛复刻通道中**带副作用的关闭动作**。
  *
- * 由原 `FloatingReplicaMappingManager` 拆分而来：原实现在「状态对象」里直接持有 Context 并
+ * 由复刻状态登记与关闭动作组成：状态对象不直接持有 Context 或 cancel 系统通知，
  * cancel 系统通知（`migrateInjectionModeIfChanged` / `handleRemovalReason`），
- * 状态与副作用混杂。拆分后状态只留在 [SuperIslandSourceStore]，取消通知的副作用集中到本文件。
+ * 状态与副作用混杂。状态由复刻登记表持有，取消通知的副作用集中到本文件。
  *
  * 日志 TAG 沿用原值 `超级岛映射管理`，保证拆分前后日志逐字不变。
  */
@@ -78,16 +81,16 @@ internal object ReplicaNotificationCloser {
         sourceId: String,
         currentModeOrdinal: Int,
     ): Int {
-        val previous = SuperIslandSourceStore.getInjectionMode(sourceId)
+        val previous = ReplicaNotificationState.sourceIdToInjectionMode[sourceId]
         if (previous == null || previous == currentModeOrdinal) {
             // 首次发送或模式未变：仅确保记录存在
-            SuperIslandSourceStore.setInjectionMode(sourceId, currentModeOrdinal)
+            ReplicaNotificationState.sourceIdToInjectionMode[sourceId] = currentModeOrdinal
             return 0
         }
 
         // 取消旧通知：先按映射取实际通知 id，再兜底取消两个通道的推导 id，
         // 避免映射缺失时旧通知残留在通知栏
-        val mappedIds = SuperIslandSourceStore.removeNotificationIdsBySourceId(sourceId)
+        val mappedIds = SuperIslandMappingStore.removeNotificationIdsBySourceId(sourceId)
         // 兜底取消两个通道的推导 id，避免映射缺失时旧通知残留在通知栏。
         // 统一走 SuperIslandNotificationIds，保证与发送侧使用完全相同的推导公式。
         val fallbackIds =
@@ -103,9 +106,9 @@ internal object ReplicaNotificationCloser {
             )
 
         // 移除旧映射与旧指纹，保证后续按新模式重新建立映射、且不会被指纹跳过
-        SuperIslandSourceStore.removeSourceIdMappings(sourceId)
-        SuperIslandSourceStore.removeNotificationFingerprint(sourceId)
-        SuperIslandSourceStore.setInjectionMode(sourceId, currentModeOrdinal)
+        ReplicaSourceLifecycle.removeSource(sourceId)
+        ReplicaNotificationState.lastNotificationFingerprints.remove(sourceId)
+        ReplicaNotificationState.sourceIdToInjectionMode[sourceId] = currentModeOrdinal
 
         Logger.i(TAG, "注入模式变化($previous→$currentModeOrdinal)，已取消旧通知 $cancelled 条并清理旧映射: sourceId=$sourceId")
         return cancelled
@@ -115,7 +118,7 @@ internal object ReplicaNotificationCloser {
      * 浮窗条目被移除时的收尾：按原因做会话级屏蔽，并撤下对应的 Live Updates 复合通知。
      *
      * 取消 Live Updates 通知需要 Context，原实现从浮窗容器 View 的弱引用取（见
-     * [SuperIslandSourceStore.getOverlayContext]），此处保持同一来源。
+     * [ReplicaWindowContext.getOverlayContext]），此处保持同一来源。
      */
     fun handleRemovalReason(
         sourceId: String,
@@ -127,7 +130,7 @@ internal object ReplicaNotificationCloser {
 
         if (reason != FloatingWindowManager.RemovalReason.HIDDEN && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             runReplicaCatching(TAG, "关闭Live Updates复合通知") {
-                val context = SuperIslandSourceStore.getOverlayContext()
+                val context = ReplicaWindowContext.getOverlayContext()
                 if (context != null) {
                     LiveUpdatesNotificationManager.dismiss(sourceId, context)
                 } else {
@@ -138,16 +141,7 @@ internal object ReplicaNotificationCloser {
     }
 
     /** 取系统通知服务。 */
-    fun notificationManager(context: Context): NotificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-    /** 按通知 id 找所属 sourceId。 */
-    fun sourceIdOfNotificationId(notificationId: Int): String? = SuperIslandSourceStore.findSourceIdByNotificationId(notificationId)
-
-    /** 按通知 id 找浮窗条目键。 */
-    fun entryKeyOfNotificationId(notificationId: Int): String? = SuperIslandSourceStore.getEntryKeyByNotificationId(notificationId)
-
-    /** 按 sourceId 取关联的浮窗条目键。 */
-    fun entryKeysOfSourceId(sourceId: String): List<String>? = SuperIslandSourceStore.getSourceIdEntryKeys(sourceId)
+    private fun notificationManager(context: Context): NotificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     /**
      * 取消单个系统通知；失败只记日志不抛出。

@@ -11,7 +11,8 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.xzyht.notifyrelay.feature.notification.NotificationChannels
-import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
+import com.xzyht.notifyrelay.feature.notification.superisland.formatter.LocalNotificationAction
+import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandLocalNotificationInjector
 
 class AudioRelayForegroundService : Service() {
     override fun onCreate() {
@@ -58,13 +59,13 @@ class AudioRelayForegroundService : Service() {
                 .setOngoing(true)
                 .setShowWhen(false)
         // 按「设置 → 超级岛 → 规范信息注入方式」注入规范信息；按钮按模式互斥注册（超级岛走 miui.focus.actions，其余走原生 addAction）
-        SuperIslandStructuredDataHelper.applyLocalNotificationSpecInjection(
+        SuperIslandLocalNotificationInjector.writeLocalSpecInjection(
             builder = builder,
             context = this,
             title = title,
             text = text,
             action =
-                SuperIslandStructuredDataHelper.LocalNotificationAction(
+                LocalNotificationAction(
                     iconRes = R.drawable.ic_media_pause,
                     title = "停止",
                     pendingIntent = pendingIntent,

@@ -49,14 +49,14 @@ internal object DesktopMediaRemoteHandler {
         // 接收模式在报文入口判定：不接受时不再保留会话，界面回落为无媒体。
         val mediaControl = DataLayerDesktop.mediaControl
         if (mediaControl != null && !shouldReceive(mediaControl.receiveMode())) {
-            mediaControl.updateRemoteSession(device, null)
+            mediaControl.store.updateRemote(device, null)
             return
         }
 
         // 字段口径以 core 的 parse_media_inbound 为准：
         // 歌手在 text（无 artist 字段）；封面被重命名为 coverImage；isEnd 表示会话结束。
         if (parsed.isEnd) {
-            mediaControl?.updateRemoteSession(device, null)
+            mediaControl?.store?.updateRemote(device, null)
             Logger.d(TAG, "远端媒体会话已结束: device=" + device.displayName)
             return
         }
@@ -112,7 +112,7 @@ internal object DesktopMediaRemoteHandler {
                 isPlaying = timerType == 1,
                 sampledAtMs = base?.currentMs ?: 0L,
             )
-        mediaControl?.updateRemoteSession(device, snapshot)
+        mediaControl?.store?.updateRemote(device, snapshot)
         Logger.d(TAG, "收到远端媒体状态: device=" + device.displayName)
     }
 

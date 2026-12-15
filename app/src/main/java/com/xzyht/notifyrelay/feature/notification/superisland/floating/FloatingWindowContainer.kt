@@ -19,7 +19,7 @@ import com.xzyht.notifyrelay.base.util.ClipboardUtils
 import com.xzyht.notifyrelay.base.util.ToastUtils
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlPortRegistry
-import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncManager
+import com.xzyht.notifyrelay.feature.clipboard.ClipboardSender
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.superislandui.island.model.component.MediaProgress
 import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
@@ -145,7 +145,7 @@ fun FloatingWindowContainer(
                         ToastUtils.showShortToast(context, "复制失败")
                     } else {
                         runCatching {
-                            ClipboardSyncManager.syncTextDirectly(
+                            ClipboardSender.syncTextDirectly(
                                 DeviceConnectionManagerSingleton.getDeviceQuery(context),
                                 code,
                                 context,

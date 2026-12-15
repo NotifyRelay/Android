@@ -20,7 +20,7 @@ import com.xzyht.notifyrelay.superislandui.island.parse.bPicKey
  *
  * 负责：计时器判定与标题改写、chronometer 设置、进度类型分流。
  * 进度+LiveUpdates 分支走内联图标下载（不带胶囊字段注入），其余分支走
- * [ReplicaSmallIconInjector.buildCapsuleCompatibleNotificationWithIconInjection]（带胶囊字段注入）。
+ * [ReplicaCapsuleNotificationBuilder.buildCapsuleCompatibleNotificationWithIconInjection]（带胶囊字段注入）。
  * 两路图标逻辑重复但不可随意统一。
  */
 internal object GeneralReplicaNotifier {
@@ -164,7 +164,7 @@ internal object GeneralReplicaNotifier {
             if (!isProgressType || !liveUpdatesMode) {
                 // 非进度类型通知，或超级岛模式下（含进度类型）的通知：添加胶囊兼容字段并注入图标
                 val builtNotification =
-                    ReplicaSmallIconInjector.buildCapsuleCompatibleNotificationWithIconInjection(
+                    ReplicaCapsuleNotificationBuilder.buildCapsuleCompatibleNotificationWithIconInjection(
                         context = context,
                         builder = builder,
                         content = content,
@@ -192,7 +192,7 @@ internal object GeneralReplicaNotifier {
                     val picUrl = picMap[picKeyToUse]
                     if (!picUrl.isNullOrBlank()) {
                         // 异步下载图标
-                        val bitmap = ReplicaSmallIconInjector.downloadBitmap(context, picUrl)
+                        val bitmap = ReplicaIconBitmapLoader.downloadBitmap(context, picUrl)
                         if (bitmap != null) {
                             smallIconBitmap = bitmap
                         }
@@ -201,12 +201,12 @@ internal object GeneralReplicaNotifier {
 
                 // 如果没有 A 区图标或B区图标，再使用应用图标（逐字相同段已合并入 downloadAppIconBitmapOrNull，D4）
                 if (smallIconBitmap == null) {
-                    smallIconBitmap = ReplicaSmallIconInjector.downloadAppIconBitmapOrNull(context, picMap)
+                    smallIconBitmap = ReplicaIconBitmapLoader.downloadAppIconBitmapOrNull(context, picMap)
                 }
 
                 // 注入小图标
                 if (smallIconBitmap != null) {
-                    ReplicaSmallIconInjector.injectSmallIconWithoutCache(builtNotification, smallIconBitmap)
+                    ReplicaSmallIconWriter.injectSmallIcon(builtNotification, smallIconBitmap)
                 }
 
                 builtNotification

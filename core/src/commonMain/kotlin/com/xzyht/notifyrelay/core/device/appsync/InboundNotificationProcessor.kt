@@ -78,7 +78,7 @@ object InboundNotificationProcessor {
         val duplicate = isDuplicate(mappedPackage, appName, title, text)
 
         try {
-            DatabaseRepository.getInstance().saveNotificationWithLimit(record, MAX_COUNT_PER_PACKAGE)
+            DatabaseRepository.getInstance().notificationRepository.saveNotificationWithLimit(record, MAX_COUNT_PER_PACKAGE)
             Logger.i(TAG, "写入远端通知历史 device=" + remoteUuid + ", pkg=" + mappedPackage + ", 重复=" + duplicate)
         } catch (e: IllegalStateException) {
             Logger.e(TAG, "写入远端通知历史失败: device=" + remoteUuid, e)
@@ -131,12 +131,12 @@ object InboundNotificationProcessor {
         }
 
         val repository =
-            runCatching { DatabaseRepository.getInstance() }.getOrNull()
+            runCatching { DatabaseRepository.getInstance().notificationRecordDao }.getOrNull()
                 ?: return false
 
         val recent =
             runCatching {
-                repository.getRecentNotificationsByPackage(
+                repository.getRecentByPackage(
                     packageName = packageName,
                     sinceTime = 0L,
                     limit = SIMILARITY_CANDIDATE_LIMIT,

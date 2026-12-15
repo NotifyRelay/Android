@@ -5,7 +5,9 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncManager
+import com.xzyht.notifyrelay.feature.clipboard.CLIPBOARD_TYPE_IMAGE
+import com.xzyht.notifyrelay.feature.clipboard.CLIPBOARD_TYPE_TEXT
+import com.xzyht.notifyrelay.feature.clipboard.ClipboardSender
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.port.file.AndroidFileSharePort
 import com.xzyht.notifyrelay.shared.platform.port.file.LocalFileSharePort
@@ -107,9 +109,9 @@ class ShareIntakeRouter(
             Decision.None -> Unit
             is Decision.ClipboardText -> {
                 if (!hasOnlineDevice()) return
-                ClipboardSyncManager.sendClipboardData(
+                ClipboardSender.send(
                     DeviceConnectionManagerSingleton.getDeviceAdmin(appContext),
-                    ClipboardSyncManager.CLIPBOARD_TYPE_TEXT,
+                    CLIPBOARD_TYPE_TEXT,
                     decision.text,
                     appContext,
                     force = true,
@@ -117,9 +119,9 @@ class ShareIntakeRouter(
             }
             is Decision.ClipboardImage -> {
                 if (!hasOnlineDevice()) return
-                ClipboardSyncManager.sendClipboardData(
+                ClipboardSender.send(
                     DeviceConnectionManagerSingleton.getDeviceAdmin(appContext),
-                    ClipboardSyncManager.CLIPBOARD_TYPE_IMAGE,
+                    CLIPBOARD_TYPE_IMAGE,
                     decision.base64,
                     appContext,
                     force = true,

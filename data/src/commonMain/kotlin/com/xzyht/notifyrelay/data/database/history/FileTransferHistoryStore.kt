@@ -31,7 +31,7 @@ object FileTransferHistoryStore {
      */
     fun observe(): Flow<List<FileTransferHistoryEntity>> =
         if (DatabaseRepository.isInitialized()) {
-            DatabaseRepository.getInstance().observeFileTransferHistory()
+            DatabaseRepository.getInstance().fileTransferHistoryDao.observeAll()
         } else {
             emptyFlow()
         }
@@ -46,7 +46,8 @@ object FileTransferHistoryStore {
             try {
                 DatabaseRepository
                     .getInstance()
-                    .saveFileTransferHistory(record, MAX_ENTRIES)
+                    .fileTransferHistoryDao
+                    .insertAndTrim(record, MAX_ENTRIES)
             } catch (e: IllegalStateException) {
                 Logger.w(TAG, "写入文件传输历史失败: xid=" + record.xid, e)
             }
@@ -57,7 +58,7 @@ object FileTransferHistoryStore {
     fun delete(id: Long) {
         scope.launch {
             try {
-                DatabaseRepository.getInstance().deleteFileTransferHistory(id)
+                DatabaseRepository.getInstance().fileTransferHistoryDao.deleteById(id)
             } catch (e: IllegalStateException) {
                 Logger.w(TAG, "删除文件传输历史失败: id=" + id, e)
             }
@@ -68,7 +69,7 @@ object FileTransferHistoryStore {
     fun clearAll() {
         scope.launch {
             try {
-                DatabaseRepository.getInstance().clearFileTransferHistory()
+                DatabaseRepository.getInstance().fileTransferHistoryDao.clearAll()
             } catch (e: IllegalStateException) {
                 Logger.w(TAG, "清空文件传输历史失败", e)
             }

@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 
 class NotificationRecordStore private constructor() {
     // 数据库仓库实例
-    private val repository = DatabaseRepository.getInstance()
+    private val repository = DatabaseRepository.getInstance().notificationRecordDao
 
     // 转换方法：将旧的NotificationRecordDto转换为新的Room实体
     private fun convertToRoomEntity(
@@ -40,7 +40,7 @@ class NotificationRecordStore private constructor() {
     internal suspend fun readAll(device: String): MutableList<NotificationRecordDto> {
         val deviceUuid = if (device == "local") "本机" else device
         return withContext(Dispatchers.IO) {
-            repository.getNotificationsByDevice(deviceUuid)
+            repository.getByDevice(deviceUuid)
         }.map { convertFromRoomEntity(it) }.toMutableList()
     }
 
@@ -51,20 +51,20 @@ class NotificationRecordStore private constructor() {
         val deviceUuid = if (device == "local") "本机" else device
         withContext(Dispatchers.IO) {
             val roomEntities = list.map { convertToRoomEntity(it, deviceUuid) }
-            repository.saveNotifications(roomEntities)
+            repository.insertAll(roomEntities)
         }
     }
 
     suspend fun insert(record: NotificationRecordDto) {
         val deviceUuid = if (record.device == "local") "本机" else record.device
         val roomEntity = convertToRoomEntity(record, deviceUuid)
-        repository.saveNotification(roomEntity)
+        repository.insert(roomEntity)
     }
 
     suspend fun getAll(device: String): List<NotificationRecordDto> {
         val deviceUuid = if (device == "local") "本机" else device
         return repository
-            .getNotificationsByDevice(deviceUuid)
+            .getByDevice(deviceUuid)
             .map { convertFromRoomEntity(it) }
             .sortedByDescending { it.time }
     }

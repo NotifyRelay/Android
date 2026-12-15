@@ -14,9 +14,10 @@ import com.xzyht.notifyrelay.core.device.service.state.OnlineDeviceRecord
 import com.xzyht.notifyrelay.core.device.service.state.OnlineDevicesCache
 import com.xzyht.notifyrelay.desktop.platform.device.PowerStatusMonitor
 import com.xzyht.notifyrelay.desktop.platform.file.DesktopFileSharePort
+import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopAdbAutoConnector
 import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopAdbDeviceResolver
-import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopAdbService
-import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopScrcpyLauncher
+import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopAdbStatusTracker
+import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopScrcpyToolPaths
 import com.xzyht.notifyrelay.domain.feature.device.model.AuthInfo
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceSnapshot
@@ -121,10 +122,10 @@ class DesktopDeviceManager(
      * 可投屏设备：在线且非 PC 的安卓设备，附带 adb 连接状态。
      *
      * 设备集合取 [OnlineDevicesCache.mirrorTargets]，与安卓长按快捷菜单同源；
-     * adb 连接状态取 [DesktopAdbService.pairedAdbStatus]，未连接的设备仍然列出，由界面决定置灰。
+     * adb 连接状态取 [DesktopAdbStatusTracker.pairedStatus]，未连接的设备仍然列出，由界面决定置灰。
      */
     fun mirrorDevices(): List<MirrorDevice> {
-        val adbConnected = DesktopAdbService.pairedAdbStatus()
+        val adbConnected = DesktopAdbStatusTracker.pairedStatus()
         return onlineCache
             .mirrorTargets()
             .map { record ->
@@ -148,7 +149,7 @@ class DesktopDeviceManager(
         deviceIp: String,
     ) {
         DesktopAdbDeviceResolver.ensureWireless(
-            adbPath = DesktopScrcpyLauncher.adbPath(),
+            adbPath = DesktopScrcpyToolPaths.adbPath(),
             deviceUuid = deviceUuid,
             host = deviceIp,
             tcpipEnabled = true,
@@ -431,7 +432,7 @@ class DesktopDeviceManager(
                 .toSet()
         for (uuid in online) {
             if (!adbHandshakeTriggered.add(uuid)) continue
-            DesktopAdbService.onDeviceConnected(uuid)
+            DesktopAdbAutoConnector.onDeviceConnected(uuid)
         }
         // 已不在线的设备允许下次上线重新触发
         adbHandshakeTriggered.retainAll(online)

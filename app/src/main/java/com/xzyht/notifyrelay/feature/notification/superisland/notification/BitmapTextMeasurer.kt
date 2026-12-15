@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.LayoutDirection
 /**
  * 位图文本度量器。
  *
- * `BitmapUtils` 位于 commonMain、无法自建字体解析器（Android 上解析器需要 Context），
+ * `TextBitmapRenderer` 位于 commonMain、无法自建字体解析器（Android 上解析器需要 Context），
  * 故由本模块按固定密度（1x，位图以像素计）构造并缓存一个实例供其使用。
  *
  * 语言列表取系统当前值，位图文本的字体回退与界面文本一致。

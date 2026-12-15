@@ -148,7 +148,8 @@ object AppListSyncManager {
                     val now = System.currentTimeMillis()
                     DatabaseRepository
                         .getInstance()
-                        .saveAppDeviceAssociations(
+                        .appDeviceDao
+                        .insertAll(
                             apps.map {
                                 AppDeviceEntity(
                                     packageName = it.packageName,
@@ -184,10 +185,10 @@ object AppListSyncManager {
         val job =
             ioScope.launch {
                 // 检查缺失的图标（替代原 getMissingIconsForPackages 方法）
-                val databaseRepository = DatabaseRepository.getInstance()
+                val appDao = DatabaseRepository.getInstance().appDao
                 val missingIcons =
                     packageNames.filter { pkg ->
-                        val app = databaseRepository.getAppByPackageName(pkg)
+                        val app = appDao.getByPackageName(pkg)
                         app?.isIconMissing ?: true
                     }
                 if (missingIcons.isEmpty()) {

@@ -8,7 +8,7 @@ import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.feature.notification.NotificationChannels
-import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandStructuredDataHelper
+import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandLocalNotificationInjector
 
 class MediaProjectionForegroundService : Service() {
     private var foregroundStarted = false
@@ -31,7 +31,7 @@ class MediaProjectionForegroundService : Service() {
                 .setContentText(text)
                 .setSmallIcon(R.drawable.ic_menu_camera)
         // 按「设置 → 超级岛 → 规范信息注入方式」注入规范信息（超级岛 / Live Updates 二选一）
-        SuperIslandStructuredDataHelper.applyLocalNotificationSpecInjection(
+        SuperIslandLocalNotificationInjector.writeLocalSpecInjection(
             builder = builder,
             context = this,
             title = title,

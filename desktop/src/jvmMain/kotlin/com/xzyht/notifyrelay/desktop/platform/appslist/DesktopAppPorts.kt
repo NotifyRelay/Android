@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -102,13 +103,18 @@ class DesktopLocalAppsPort : LocalAppsPort {
     override suspend fun load() {
         val list =
             runCatching {
-                val repo = DatabaseRepository.getInstance()
+                val repository = DatabaseRepository.getInstance()
                 // 「历史出现过」= 关联表登记的来源设备应用 ∪ 现有通知历史中的包名
-                val linked = repo.getAppDeviceLinks(LOCAL_DEVICE).map { it.packageName }
-                val historical = repo.getNotificationsByDevice(LOCAL_DEVICE).map { it.packageName }
+                val linked =
+                    repository
+                        .appDeviceDao
+                        .getByDeviceUuid(LOCAL_DEVICE)
+                        .first()
+                        .map { it.packageName }
+                val historical = repository.notificationRecordDao.getByDevice(LOCAL_DEVICE).map { it.packageName }
                 val packages = (linked + historical).filter { it.isNotBlank() }.distinct()
-                repo
-                    .getAppsByPackageNames(packages)
+                repository.appDao
+                    .getByPackageNames(packages)
                     .filter { it.packageName.isNotBlank() }
                     .map { entity ->
                         LocalAppInfo(

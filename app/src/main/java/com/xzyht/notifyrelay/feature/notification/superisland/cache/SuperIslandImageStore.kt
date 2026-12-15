@@ -47,7 +47,7 @@ object SuperIslandImageStore {
     ): Map<String, String> {
         if (input.isNullOrEmpty()) return emptyMap()
         ensureMigrated(context)
-        val repo = DatabaseRepository.getInstance()
+        val repo = DatabaseRepository.getInstance().superIslandHistoryRepository
         val normalizedPackage = normalizePackageName(packageName)
         val now = System.currentTimeMillis()
         for ((key, value) in input) {
@@ -74,7 +74,7 @@ object SuperIslandImageStore {
         val imageId = resolveId(value) ?: return value
         if (imageId <= 0 || context == null) return value
         ensureMigrated(context)
-        return DatabaseRepository.getInstance().resolveSuperIslandImageById(imageId) ?: value
+        return DatabaseRepository.getInstance().superIslandImageDao.getImageDataById(imageId) ?: value
     }
 
     /**
@@ -149,7 +149,8 @@ object SuperIslandImageStore {
 
     private suspend fun migrateLegacyData(context: Context) {
         val legacyImages = readLegacyImageStore(context)
-        val repo = DatabaseRepository.getInstance()
+        val assembly = DatabaseRepository.getInstance()
+        val repo = assembly.superIslandHistoryRepository
         val now = System.currentTimeMillis()
 
         for ((hash, data) in legacyImages) {
@@ -157,7 +158,7 @@ object SuperIslandImageStore {
             repo.upsertSuperIslandImage(hash, data, now)
         }
 
-        val historyEntries = repo.getSuperIslandHistoryFull()
+        val historyEntries = assembly.superIslandHistoryDao.getAllHistory()
         for (entry in historyEntries) {
             val oldMap = entry.picMap
             if (oldMap.isEmpty()) continue

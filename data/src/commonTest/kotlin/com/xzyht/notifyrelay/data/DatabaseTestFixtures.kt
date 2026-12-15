@@ -5,6 +5,10 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.xzyht.notifyrelay.data.database.AppDatabase
 import com.xzyht.notifyrelay.data.database.AppDatabaseMigrations
+import com.xzyht.notifyrelay.data.database.dao.NotificationRecordDao
+import com.xzyht.notifyrelay.data.database.dao.SuperIslandHistoryDao
+import com.xzyht.notifyrelay.data.database.dao.SuperIslandImageDao
+import com.xzyht.notifyrelay.data.database.repository.SuperIslandHistoryRepository
 import kotlinx.coroutines.Dispatchers
 
 /*
@@ -23,6 +27,20 @@ fun newInMemoryDatabase(): AppDatabase =
         .addMigrations(*AppDatabaseMigrations.ALL)
         .setQueryCoroutineContext(Dispatchers.Unconfined)
         .build()
+
+/** 测试用通知记录 DAO 及其所属内存库。 */
+class NotificationRecordTestDb {
+    private val database = newInMemoryDatabase()
+    val dao: NotificationRecordDao = database.notificationRecordDao()
+}
+
+/** 测试用超级岛历史/图片 DAO、编排仓储及其所属内存库。 */
+class SuperIslandHistoryTestDb {
+    private val database = newInMemoryDatabase()
+    val historyDao: SuperIslandHistoryDao = database.superIslandHistoryDao()
+    val imageDao: SuperIslandImageDao = database.superIslandImageDao()
+    val repository = SuperIslandHistoryRepository(historyDao, imageDao)
+}
 
 /** 执行一条无返回值的 SQL。 */
 fun SQLiteConnection.exec(sql: String) {

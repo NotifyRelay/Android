@@ -162,8 +162,8 @@ object DataLayerDesktop {
                 { NativeFilterPortRegistry.install(NativeFilterBridge) },
                 { LocalForwardPortRegistry.install(LocalForwardBridge) },
                 { IconCodecPortRegistry.install(DesktopIconCodecPort) },
-                { NotificationHistoryPortRegistry.install(DesktopHistoryPort(repository)) },
-                { SuperIslandHistoryPortRegistry.install(DesktopSuperIslandHistoryPort(repository)) },
+                { NotificationHistoryPortRegistry.install(DesktopHistoryPort(repository.appDao, repository.notificationRecordDao)) },
+                { SuperIslandHistoryPortRegistry.install(DesktopSuperIslandHistoryPort(repository.appDao, repository.superIslandHistoryRepository)) },
                 // 与 Android 共用仓储的端口
                 { RemoteFilterPortRegistry.install(RemoteFilterRepository()) },
                 { LocalFilterPortRegistry.install(LocalFilterRepository) },
@@ -205,7 +205,7 @@ object DataLayerDesktop {
             MediaControlPortRegistry.install(mediaControl!!)
             // 系统媒体中心按设备取当前会话：中继播放时优先展示对端曲目信息
             DesktopSystemMediaControl.setSessionProvider { uuid ->
-                mediaControl?.sessionOf(uuid)
+                mediaControl?.store?.sessionOf(uuid)
             }
             // 媒体会话 → 叠加层状态：由叠加层窗口直接渲染，不经位图与进程转换
             overlayMediaObserver =

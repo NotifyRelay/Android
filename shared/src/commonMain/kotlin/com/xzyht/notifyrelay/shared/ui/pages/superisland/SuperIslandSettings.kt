@@ -110,7 +110,7 @@ fun UISuperIslandSettings(
         }
 
     suspend fun loadCustomPackages() {
-        customPackages = withContext(Dispatchers.IO) { DatabaseRepository.getInstance().getAllMirrorFilterPackages() }
+        customPackages = withContext(Dispatchers.IO) { DatabaseRepository.getInstance().superIslandMirrorFilterDao.getAllPackages() }
     }
 
     LaunchedEffect(Unit) {
@@ -215,7 +215,7 @@ fun UISuperIslandSettings(
                     onCheckedChange = { value ->
                         viewModel.viewModelScope.launch {
                             withContext(Dispatchers.IO) {
-                                DatabaseRepository.getInstance().upsertMirrorFilterPackage(
+                                DatabaseRepository.getInstance().superIslandMirrorFilterDao.upsert(
                                     SuperIslandMirrorFilterEntity(packageName, enabled = value),
                                 )
                             }
@@ -238,13 +238,13 @@ fun UISuperIslandSettings(
                         onCheckedChange = { value ->
                             packageEnabled = value
                             viewModel.viewModelScope.launch {
-                                withContext(Dispatchers.IO) { DatabaseRepository.getInstance().setMirrorFilterEnabled(packageName, value) }
+                                withContext(Dispatchers.IO) { DatabaseRepository.getInstance().superIslandMirrorFilterDao.setEnabled(packageName, value) }
                             }
                         },
                         endActions = {
                             IconButton(onClick = {
                                 viewModel.viewModelScope.launch {
-                                    withContext(Dispatchers.IO) { DatabaseRepository.getInstance().deleteMirrorFilterPackage(packageName) }
+                                    withContext(Dispatchers.IO) { DatabaseRepository.getInstance().superIslandMirrorFilterDao.delete(packageName) }
                                     loadCustomPackages()
                                 }
                             }) {
@@ -278,7 +278,7 @@ fun UISuperIslandSettings(
                 showAppPicker = false
                 viewModel.viewModelScope.launch {
                     withContext(Dispatchers.IO) {
-                        DatabaseRepository.getInstance().upsertMirrorFilterPackage(
+                        DatabaseRepository.getInstance().superIslandMirrorFilterDao.upsert(
                             SuperIslandMirrorFilterEntity(packageName, enabled = true),
                         )
                     }

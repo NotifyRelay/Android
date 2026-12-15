@@ -2,7 +2,7 @@ package com.xzyht.notifyrelay.feature.notification.superisland.replica
 
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
-import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaSourceLifecycle
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
  *   窗口必须覆盖来源刷新周期，否则关闭后的第一次刷新就把条目重新拉起；
  * - `blockedInstanceIds`：会话级屏蔽，窗口内被重复访问则续期，用于用户主动隐藏后的短期静默。
  *
- * 这两组状态在 [SuperIslandSourceStore.clearAllMappings] 中**刻意不被清理**：
+ * 这两组状态在 [ReplicaSourceLifecycle.clearAllMappings] 中**刻意不被清理**：
  * 通道切换不应解除用户刚刚表达过的关闭意图，两者仍按各自 TTL 自然过期。
  */
 internal object ReplicaTtlRegistry {

@@ -2,9 +2,10 @@ package com.xzyht.notifyrelay.desktop.platform.superisland
 
 import androidx.paging.PagingSource
 import com.xzyht.notifyrelay.core.device.appsync.RemoteAppIconCache
+import com.xzyht.notifyrelay.data.database.dao.AppDao
 import com.xzyht.notifyrelay.data.database.history.SuperIslandHistoryStore
 import com.xzyht.notifyrelay.data.database.paging.SuperIslandHistoryPagingSource
-import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.data.database.repository.SuperIslandHistoryRepository
 import com.xzyht.notifyrelay.desktop.platform.appslist.DesktopIconCodecPort
 import com.xzyht.notifyrelay.domain.feature.notification.history.AppIconInfo
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
@@ -20,17 +21,18 @@ import kotlinx.coroutines.flow.StateFlow
  * 与图标缓存（与通知历史、弹幕层同源）。
  */
 class DesktopSuperIslandHistoryPort(
-    private val repository: DatabaseRepository,
+    private val appDao: AppDao,
+    private val historyRepository: SuperIslandHistoryRepository,
 ) : HistoryChangeSignal(),
     SuperIslandHistoryPort {
     override val iconUpdates: StateFlow<Pair<String, Long>?> get() = RemoteAppIconCache.iconUpdates
 
-    override fun pagingSource(): PagingSource<Int, GroupedSuperIslandHistory> = SuperIslandHistoryPagingSource(repository)
+    override fun pagingSource(): PagingSource<Int, GroupedSuperIslandHistory> = SuperIslandHistoryPagingSource(historyRepository)
 
     override suspend fun appIcons(packageNames: List<String>): Map<String, AppIconInfo> =
         packageNames.associateWith { packageName ->
             AppIconInfo(
-                appName = repository.getAppByPackageName(packageName)?.appName?.takeIf { it.isNotBlank() } ?: packageName,
+                appName = appDao.getByPackageName(packageName)?.appName?.takeIf { it.isNotBlank() } ?: packageName,
                 icon = RemoteAppIconCache.cachedBytes(packageName)?.let { DesktopIconCodecPort.decodeToBitmap(it) },
             )
         }
@@ -40,17 +42,17 @@ class DesktopSuperIslandHistoryPort(
     override suspend fun loadEntryDetail(id: Long): SuperIslandHistoryEntry? = SuperIslandHistoryStore.loadEntryDetail(id)
 
     override suspend fun deleteEntry(id: Long) {
-        repository.deleteSuperIslandHistoryById(id)
+        historyRepository.deleteSuperIslandHistoryById(id)
         bumpHistoryChanged()
     }
 
     override suspend fun deleteGroup(packageName: String) {
-        repository.deleteSuperIslandHistoryByGroup(packageName.takeIf { it != SuperIslandHistoryStore.UNKNOWN_PACKAGE_LABEL })
+        historyRepository.deleteSuperIslandHistoryByGroup(packageName.takeIf { it != SuperIslandHistoryStore.UNKNOWN_PACKAGE_LABEL })
         bumpHistoryChanged()
     }
 
     override suspend fun clearHistory() {
-        repository.deleteOldSuperIslandHistory(0)
+        historyRepository.deleteOldSuperIslandHistory(0)
         bumpHistoryChanged()
     }
 

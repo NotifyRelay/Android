@@ -12,7 +12,7 @@ import javax.swing.SwingUtilities
 /**
  * 桌面端 scrcpy 配置端口。
  *
- * 配置读写委托 [ScrcpySettingsStore]；工具路径由 [DesktopScrcpyLauncher] 维护，
+ * 配置读写委托 [ScrcpySettingsStore]；工具路径由 [DesktopScrcpyToolPaths] 维护，
  * 文件选择经 Swing 的 COM 文件对话框完成。
  */
 internal object DesktopScrcpySettingsPort : ScrcpySettingsPort {
@@ -35,29 +35,29 @@ internal object DesktopScrcpySettingsPort : ScrcpySettingsPort {
     override fun scrcpyExecutablePath(): String {
         Logger
             .i("DesktopScrcpySettings", "scrcpyExecutablePath 开始, thread=" + Thread.currentThread().name)
-        val value = DesktopScrcpyLauncher.scrcpyPath()
+        val value = DesktopScrcpyToolPaths.scrcpyPath()
         Logger
             .i("DesktopScrcpySettings", "scrcpyExecutablePath 完成: " + value)
         return value
     }
 
-    override fun setScrcpyExecutablePath(path: String) = DesktopScrcpyLauncher.setScrcpyPath(path)
+    override fun setScrcpyExecutablePath(path: String) = DesktopScrcpyToolPaths.setScrcpyPath(path)
 
     override fun adbExecutablePath(): String {
         Logger
             .i("DesktopScrcpySettings", "adbExecutablePath 开始, thread=" + Thread.currentThread().name)
-        val value = DesktopScrcpyLauncher.adbPath()
+        val value = DesktopScrcpyToolPaths.adbPath()
         Logger
             .i("DesktopScrcpySettings", "adbExecutablePath 完成: " + value)
         return value
     }
 
-    override fun setAdbExecutablePath(path: String) = DesktopScrcpyLauncher.setAdbPath(path)
+    override fun setAdbExecutablePath(path: String) = DesktopScrcpyToolPaths.setAdbPath(path)
 
     override fun pickScrcpyExecutable(onPicked: (String?) -> Unit) {
-        chooseFile("选择 scrcpy 可执行文件", DesktopScrcpyLauncher.scrcpyPath()) { picked ->
+        chooseFile("选择 scrcpy 可执行文件", DesktopScrcpyToolPaths.scrcpyPath()) { picked ->
             picked?.let {
-                DesktopScrcpyLauncher.setScrcpyPath(it)
+                DesktopScrcpyToolPaths.setScrcpyPath(it)
                 DesktopToastHost.show("已设置 scrcpy 路径", DesktopToastHost.Duration.SHORT)
             }
             onPicked(picked)
@@ -65,9 +65,9 @@ internal object DesktopScrcpySettingsPort : ScrcpySettingsPort {
     }
 
     override fun pickAdbExecutable(onPicked: (String?) -> Unit) {
-        chooseFile("选择 adb 可执行文件", DesktopScrcpyLauncher.adbPath()) { picked ->
+        chooseFile("选择 adb 可执行文件", DesktopScrcpyToolPaths.adbPath()) { picked ->
             picked?.let {
-                DesktopScrcpyLauncher.setAdbPath(it)
+                DesktopScrcpyToolPaths.setAdbPath(it)
                 DesktopToastHost.show("已设置 adb 路径", DesktopToastHost.Duration.SHORT)
             }
             onPicked(picked)

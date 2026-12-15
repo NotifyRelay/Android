@@ -49,7 +49,7 @@ internal object AppIconRepository {
         }
 
         // 从数据库获取应用信息
-        val app = DatabaseRepository.getInstance().getAppByPackageName(packageName)
+        val app = DatabaseRepository.getInstance().appDao.getByPackageName(packageName)
         val iconBytes = app?.iconBytes
         if (iconBytes != null) {
             // 将字节数组转换为 Bitmap
@@ -75,7 +75,7 @@ internal object AppIconRepository {
         val iconBytes = icon?.toPngByteArray()
 
         val now = System.currentTimeMillis()
-        DatabaseRepository.getInstance().upsertAppWithDevice(
+        DatabaseRepository.getInstance().appRepository.upsertAppWithDevice(
             packageName = packageName,
             deviceUuid = deviceUuid,
             now = now,
@@ -114,7 +114,7 @@ internal object AppIconRepository {
         packageName: String,
     ): Bitmap? {
         // 从数据库获取应用信息
-        val app = DatabaseRepository.getInstance().getAppByPackageName(packageName)
+        val app = DatabaseRepository.getInstance().appDao.getByPackageName(packageName)
         val iconBytes = app?.iconBytes
         if (iconBytes != null) {
             // 将字节数组转换为 Bitmap
@@ -134,7 +134,7 @@ internal object AppIconRepository {
         packageNames: List<String>,
     ): Map<String, Bitmap?> {
         // 从数据库批量获取应用信息
-        val apps = DatabaseRepository.getInstance().getAppsByPackageNames(packageNames)
+        val apps = DatabaseRepository.getInstance().appDao.getByPackageNames(packageNames)
         val appMap = apps.associateBy { it.packageName }
 
         // 构建包名到图标的映射
@@ -170,7 +170,7 @@ internal object AppIconRepository {
             val iconBytes = bitmap.toPngByteArray()
 
             val now = System.currentTimeMillis()
-            DatabaseRepository.getInstance().upsertAppWithDevice(
+            DatabaseRepository.getInstance().appRepository.upsertAppWithDevice(
                 packageName = packageName,
                 deviceUuid = "local",
                 now = now,

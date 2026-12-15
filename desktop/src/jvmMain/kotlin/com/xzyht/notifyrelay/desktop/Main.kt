@@ -45,6 +45,7 @@ import com.xzyht.notifyrelay.desktop.platform.file.DesktopMsixUpdater
 import com.xzyht.notifyrelay.desktop.platform.file.DesktopShareActivation
 import com.xzyht.notifyrelay.desktop.platform.media.DesktopSystemMediaControl
 import com.xzyht.notifyrelay.desktop.platform.notification.DesktopNotificationActionPort
+import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopAdbAutoConnector
 import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopAdbService
 import com.xzyht.notifyrelay.desktop.platform.scrcpy.DesktopScrcpyLauncher
 import com.xzyht.notifyrelay.desktop.platform.ui.DesktopAboutAutoLaunch
@@ -219,7 +220,7 @@ fun main(args: Array<String>) {
     DataLayerDesktop.registerDeviceManager(deviceManager)
 
     // adb 自动无线连接按设备 UUID 取 IP：设备快照是桌面端唯一的寻址来源
-    DesktopAdbService.setIpProvider { uuid -> deviceManager.ipOf(uuid) }
+    DesktopAdbAutoConnector.setIpProvider { uuid -> deviceManager.ipOf(uuid) }
 
     // 窗口图标由 :shared 的矢量图标即时栅格化（与 Android 共用同一份资源）
     val iconImages =
@@ -249,7 +250,7 @@ fun main(args: Array<String>) {
                     deviceManager.stopPowerMonitor()
                     DesktopAdbService.stop()
                     DataLayerDesktop.clipboardSync?.stop()
-                    DataLayerDesktop.mediaControl?.stop()
+                    DataLayerDesktop.mediaControl?.poller?.stop()
                     DataLayerDesktop.localNotificationRelay?.stop()
                     DesktopSystemMediaControl
                         .stop()
@@ -473,7 +474,7 @@ fun main(args: Array<String>) {
                     // 剪贴板同步：默认开启；窗口就绪后才能取到 HWND 注册系统剪贴板事件
                     DataLayerDesktop.clipboardSync?.start(windowController.nativeHandle())
                     // 媒体会话读取：原生桥只提供读取接口，按固定间隔取快照
-                    DataLayerDesktop.mediaControl?.start()
+                    DataLayerDesktop.mediaControl?.poller?.start()
                     // 本机通知采集：WinRT 桥轮询，新增通知经公共网关转发
                     DataLayerDesktop.localNotificationRelay?.start()
                 }

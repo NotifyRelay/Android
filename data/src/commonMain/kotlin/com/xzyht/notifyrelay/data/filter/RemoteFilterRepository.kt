@@ -2,28 +2,18 @@ package com.xzyht.notifyrelay.data.filter
 
 import com.xzyht.notifyrelay.base.config.FilterConfigDefaults
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.base.util.json.appJson
-import com.xzyht.notifyrelay.data.Storage
-import com.xzyht.notifyrelay.data.database.entity.BlackListEntryEntity
-import com.xzyht.notifyrelay.data.database.entity.PackageGroupEntity
-import com.xzyht.notifyrelay.data.database.entity.WhiteListEntryEntity
-import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.appslist.InstalledPackagesPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.filter.NativeFilterPort
 import com.xzyht.notifyrelay.domain.feature.notification.filter.NativeFilterPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.filter.RemoteFilterPort
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /**
  * 远端过滤配置仓库。
  *
- * 承载过滤模式、智能去重、包名等价组与黑白名单的状态与持久化；
+ * 承载过滤模式、智能去重、包名等价组与黑白名单的内存状态；标量与名单的持久化映射由
+ * [RemoteFilterPersistence] 承担，Rust 配置报文由 [RemoteFilterConfigCodec] 编码。
  * Rust 过滤能力经 [NativeFilterPort] 注入，已安装包集合经 [InstalledPackagesPortRegistry] 注入。
  *
  * 名单类配置（黑白名单、包名组）存独立表，标量配置存 `app_config`。
@@ -36,16 +26,9 @@ class RemoteFilterRepository(
 ) : RemoteFilterPort {
     private companion object {
         const val TAG = "RemoteFilterConfig"
-        const val KEY_FILTER_MODE = "filter_mode"
-        const val KEY_ENABLE_DEDUP = "enable_dedup"
-        const val KEY_ENABLE_PEER = "enable_peer"
-        const val KEY_ENABLE_PACKAGE_GROUP_MAPPING = "enable_package_group_mapping"
-        const val KEY_ENABLE_LOCK_SCREEN_ONLY = "enable_lock_screen_only"
-
-        /** 过滤模式的持久化取值。 */
-        const val MODE_NONE = "none"
-        const val MODE_BLACK = "black"
-        const val MODE_WHITE = "white"
+        const val MODE_NONE = RemoteFilterConfigCodec.MODE_NONE
+        const val MODE_BLACK = RemoteFilterConfigCodec.MODE_BLACK
+        const val MODE_WHITE = RemoteFilterConfigCodec.MODE_WHITE
     }
 
     /**
@@ -89,26 +72,50 @@ class RemoteFilterRepository(
     override var enableLockScreenOnly: Boolean = true
 
     override suspend fun load() {
-        enablePackageGroupMapping = Storage.getBoolean(KEY_ENABLE_PACKAGE_GROUP_MAPPING, true, Storage.PrefsType.FILTER)
-        filterMode = Storage.getString(KEY_FILTER_MODE, MODE_NONE, Storage.PrefsType.FILTER)
-        enableDedup = Storage.getBoolean(KEY_ENABLE_DEDUP, true, Storage.PrefsType.FILTER)
-        enablePeerMode = Storage.getBoolean(KEY_ENABLE_PEER, false, Storage.PrefsType.FILTER)
-        enableLockScreenOnly = Storage.getBoolean(KEY_ENABLE_LOCK_SCREEN_ONLY, true, Storage.PrefsType.FILTER)
-        loadFilterLists()
-        loadPackageGroups()
+        val scalars = RemoteFilterPersistence.loadScalars()
+        enablePackageGroupMapping = scalars.enablePackageGroupMapping
+        filterMode = scalars.filterMode
+        enableDedup = scalars.enableDedup
+        enablePeerMode = scalars.enablePeerMode
+        enableLockScreenOnly = scalars.enableLockScreenOnly
+        val lists = RemoteFilterPersistence.loadFilterLists()
+        blackList = lists.blackList
+        blackListEnabled = lists.blackListEnabled
+        whiteList = lists.whiteList
+        whiteListEnabled = lists.whiteListEnabled
+        val groups = RemoteFilterPersistence.loadPackageGroups(defaultPackageGroups.size)
+        defaultGroupEnabled = groups.defaultGroupEnabled
+        customPackageGroups = groups.customPackageGroups
+        customGroupEnabled = groups.customGroupEnabled
         isLoaded = true
     }
 
     override suspend fun save() {
         // 并发串行化：保证保存按触发顺序完成，最终持久化结果与最新 UI 状态一致
         saveLock.withLock {
-            Storage.putBoolean(KEY_ENABLE_PACKAGE_GROUP_MAPPING, enablePackageGroupMapping, Storage.PrefsType.FILTER)
-            Storage.putString(KEY_FILTER_MODE, filterMode, Storage.PrefsType.FILTER)
-            Storage.putBoolean(KEY_ENABLE_DEDUP, enableDedup, Storage.PrefsType.FILTER)
-            Storage.putBoolean(KEY_ENABLE_PEER, enablePeerMode, Storage.PrefsType.FILTER)
-            Storage.putBoolean(KEY_ENABLE_LOCK_SCREEN_ONLY, enableLockScreenOnly, Storage.PrefsType.FILTER)
-            saveFilterLists()
-            savePackageGroups()
+            RemoteFilterPersistence.saveScalars(
+                RemoteFilterScalars(
+                    enablePackageGroupMapping = enablePackageGroupMapping,
+                    filterMode = filterMode,
+                    enableDedup = enableDedup,
+                    enablePeerMode = enablePeerMode,
+                    enableLockScreenOnly = enableLockScreenOnly,
+                ),
+            )
+            RemoteFilterPersistence.saveFilterLists(
+                RemoteFilterLists(
+                    blackList = blackList,
+                    blackListEnabled = blackListEnabled,
+                    whiteList = whiteList,
+                    whiteListEnabled = whiteListEnabled,
+                ),
+            )
+            RemoteFilterPersistence.savePackageGroups(
+                defaultPackageGroups = defaultPackageGroups,
+                defaultGroupEnabled = defaultGroupEnabled,
+                customPackageGroups = customPackageGroups,
+                customGroupEnabled = customGroupEnabled,
+            )
 
             // 保存后立即同步到 Rust 侧
             if (nativeFilter?.isReady() == true) {
@@ -220,155 +227,29 @@ class RemoteFilterRepository(
      * 字段名、`filterMode` 数值映射与 `pkg|keyword` 序列化均为 Rust 契约，不可改动。
      */
     fun buildRustConfigJson(installedPackages: Set<String>): String {
-        val packageGroupsArray = mutableListOf<JsonObject>()
-        val groupEnabled = mutableMapOf<String, Boolean>()
-        var groupIndex = 0
-
-        // 默认组与自定义组按同一规则编号，顺序即分组下标
-        val groupSources =
-            listOf(
-                defaultPackageGroups to defaultGroupEnabled,
-                customPackageGroups to customGroupEnabled,
-            )
-        for ((groups, enabledFlags) in groupSources) {
-            for ((index, group) in groups.withIndex()) {
-                val enabled = enabledFlags.getOrNull(index) ?: true
-                if (!enabled) continue
-                packageGroupsArray.add(
-                    buildJsonObject {
-                        put("groupName", "group_" + groupIndex)
-                        put("packages", JsonArray(group.map { JsonPrimitive(it) }))
-                    },
-                )
-                groupEnabled["group_" + groupIndex] = true
-                groupIndex++
-            }
-        }
-
-        val filterModeNumber =
-            when (filterMode) {
-                MODE_WHITE -> 1
-                MODE_BLACK -> 2
-                else -> 0
-            }
-
-        val activeList = activeFilterList()
         val activeEnabled =
             when (filterMode) {
                 MODE_BLACK -> blackListEnabled
                 MODE_WHITE -> whiteListEnabled
                 else -> emptySet()
             }
-        val filterListArray =
-            activeList
-                .filter { activeEnabled.contains(serializeFilterEntry(it.first, it.second)) }
-                .map { JsonPrimitive(serializeFilterEntry(it.first, it.second)) }
-
-        val root =
-            buildJsonObject {
-                put("enablePackageGroupMapping", enablePackageGroupMapping)
-                put("packageGroups", JsonArray(packageGroupsArray))
-                put(
-                    "groupEnabled",
-                    JsonObject(groupEnabled.mapValues { (_, value) -> JsonPrimitive(value) }),
-                )
-                put("filterMode", JsonPrimitive(filterModeNumber))
-                put("filterList", JsonArray(filterListArray))
-                put("enablePeerMode", enablePeerMode)
-                put("installedPackages", JsonArray(installedPackages.map { JsonPrimitive(it) }))
-            }
-        return appJson.encodeToString(JsonObject.serializer(), root)
+        return RemoteFilterConfigCodec.buildConfigJson(
+            filterMode = filterMode,
+            enablePackageGroupMapping = enablePackageGroupMapping,
+            enablePeerMode = enablePeerMode,
+            defaultPackageGroups = defaultPackageGroups,
+            defaultGroupEnabled = defaultGroupEnabled,
+            customPackageGroups = customPackageGroups,
+            customGroupEnabled = customGroupEnabled,
+            activeList = activeFilterList(),
+            activeEnabled = activeEnabled,
+            installedPackages = installedPackages,
+        )
     }
 
     /** 条目序列化：`包名` 或 `包名|关键词`。 */
     fun serializeFilterEntry(
         packageName: String,
         keyword: String?,
-    ): String = packageName + (keyword?.takeIf { it.isNotBlank() }?.let { "|$it" } ?: "")
-
-    private suspend fun loadFilterLists() {
-        val repo = DatabaseRepository.getInstance()
-        val blackRows = repo.getBlackList()
-        blackList = blackRows.map { it.packageName to it.keyword.takeIf { k -> k.isNotBlank() } }
-        blackListEnabled =
-            blackRows
-                .filter { it.enabled }
-                .map { serializeFilterEntry(it.packageName, it.keyword) }
-                .toSet()
-        val whiteRows = repo.getWhiteList()
-        whiteList = whiteRows.map { it.packageName to it.keyword.takeIf { k -> k.isNotBlank() } }
-        whiteListEnabled =
-            whiteRows
-                .filter { it.enabled }
-                .map { serializeFilterEntry(it.packageName, it.keyword) }
-                .toSet()
-    }
-
-    private suspend fun saveFilterLists() {
-        val repo = DatabaseRepository.getInstance()
-        repo.replaceBlackList(
-            blackList.map {
-                BlackListEntryEntity(
-                    packageName = it.first,
-                    keyword = it.second ?: "",
-                    enabled = blackListEnabled.contains(serializeFilterEntry(it.first, it.second)),
-                )
-            },
-        )
-        repo.replaceWhiteList(
-            whiteList.map {
-                WhiteListEntryEntity(
-                    packageName = it.first,
-                    keyword = it.second ?: "",
-                    enabled = whiteListEnabled.contains(serializeFilterEntry(it.first, it.second)),
-                )
-            },
-        )
-    }
-
-    private suspend fun loadPackageGroups() {
-        val repo = DatabaseRepository.getInstance()
-        val groups = repo.getPackageGroups()
-        val items =
-            repo
-                .getPackageGroupItems()
-                .groupBy { it.groupId }
-                .mapValues { (_, value) -> value.map { it.packageName } }
-        val defaultRows = groups.filter { it.isDefault }.sortedBy { it.id }
-        val defaultEnabled = MutableList(defaultPackageGroups.size) { true }
-        defaultRows.forEachIndexed { index, group ->
-            if (index < defaultEnabled.size) defaultEnabled[index] = group.enabled
-        }
-        defaultGroupEnabled = defaultEnabled
-        val customRows = groups.filter { !it.isDefault }.sortedBy { it.id }
-        customPackageGroups = customRows.map { (items[it.id] ?: emptyList()).toMutableList() }.toMutableList()
-        customGroupEnabled = customRows.map { it.enabled }.toMutableList()
-    }
-
-    private suspend fun savePackageGroups() {
-        val repo = DatabaseRepository.getInstance()
-        val groups = mutableListOf<PackageGroupEntity>()
-        val itemPackages = mutableListOf<List<String>>()
-        defaultPackageGroups.forEachIndexed { index, packages ->
-            groups.add(
-                PackageGroupEntity(
-                    groupName = "默认组" + (index + 1),
-                    enabled = defaultGroupEnabled.getOrNull(index) ?: true,
-                    isDefault = true,
-                ),
-            )
-            itemPackages.add(packages)
-        }
-        customPackageGroups.forEachIndexed { index, packages ->
-            groups.add(
-                PackageGroupEntity(
-                    groupName = "自定义组" + (index + 1),
-                    enabled = customGroupEnabled.getOrNull(index) ?: true,
-                    isDefault = false,
-                ),
-            )
-            itemPackages.add(packages)
-        }
-        repo.replacePackageGroups(groups, itemPackages)
-    }
+    ): String = RemoteFilterConfigCodec.serializeFilterEntry(packageName, keyword)
 }

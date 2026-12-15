@@ -15,7 +15,7 @@ import androidx.savedstate.SavedStateRegistryOwner
  *
  * **两套实现的唯一来源**：`FloatingComposeContainer` 内原先另有一个私有 `inner class`
  * 实现（同为 LifecycleOwner + SavedStateRegistryOwner），两者同时生效——
- * 包级实现供 `FloatingReplicaWindowManager.overlayLifecycleOwner` 使用（经
+ * 包级实现供 `FloatingOverlayHost.overlayLifecycleOwner` 使用（经
  * `CompositionLocalProvider(LocalLifecycleOwner)` 注入 Compose），
  * 内部类供 View 树（`setViewTreeLifecycleOwner`）使用。
  * 现已合并到本类，事件序按原内部类对齐：

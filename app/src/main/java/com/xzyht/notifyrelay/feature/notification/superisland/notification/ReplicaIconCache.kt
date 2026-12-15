@@ -5,7 +5,7 @@ import android.graphics.drawable.Icon
 /**
  * 共享的小图标缓存。
  *
- * 由 [ReplicaScrollUpdater]（滚动更新恢复图标）与 [ReplicaSmallIconInjector]（注入时缓存）
+ * 由 [ReplicaScrollUpdater]（滚动更新恢复图标）与 [ReplicaSmallIconWriter]（注入时缓存）
  * 共用同一份缓存，避免各建一份导致缓存泄漏或图标丢失。
  */
 internal object ReplicaIconCache {

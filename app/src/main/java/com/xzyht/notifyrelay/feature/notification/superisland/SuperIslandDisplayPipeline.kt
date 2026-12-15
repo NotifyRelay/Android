@@ -10,10 +10,11 @@ import com.xzyht.notifyrelay.feature.notification.superisland.formatter.Formatte
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator
-import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaWindowManager
+import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaOverlayController
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaNotificationCloser
-import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaNotificationState
+import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandMappingStore
 import com.xzyht.notifyrelay.superislandui.island.model.component.MediaProgress
 import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +23,7 @@ import kotlinx.coroutines.withContext
 /**
  * 超级岛三通道共享的「展示一跳」。
  *
- * **背景**：浮窗（原 `FloatingReplicaWindowManager.showFloatingInternal`）、
+ * **背景**：浮窗（由 `FloatingReplicaOverlayController.showFloatingInternal` 编排）、
  * 普通通知（原 `FloatingReplicaNotificationManager.sendNotification`）、列表模式
  * （原 `FloatingReplicaListModeManager.sendListModeNotification`）原先各有一份约 100 行、
  * 逐段重复的展示管线（版本守卫 → 图片入库 → 竞态双守卫 → formatForDisplay → 标题三级回退
@@ -90,7 +91,7 @@ internal object SuperIslandDisplayPipeline {
      * @param registerMappingOnSendFailure 复刻通知发送失败（返回 null）时是否仍登记 entryKey 映射
      *   （浮窗/普通通知为 true——原实现在这条分支上也无条件调用 `addSourceIdMapping`；列表为 false）。
      * @param registerLiveUpdateMappingRegardlessOfSuccess Live Updates 发送结果是否**不影响**映射登记
-     *   （浮窗/普通通知为 true：原实现无条件 `putNotificationId` + `addSourceIdMapping`；
+     *   （浮窗/普通通知为 true：原实现无条件登记条目键通知 id 与 `addSourceIdMapping`；
      *   列表为 false：仅在成功时登记，失败则清指纹）。
      */
     class DisplayRequest(
@@ -140,7 +141,7 @@ internal object SuperIslandDisplayPipeline {
         val sourceId = request.content.sourceId
 
         // ① 版本守卫的起点（原三份实现均在此调用 nextVersion）
-        val taskVersion = SuperIslandSourceStore.nextVersion(sourceId)
+        val taskVersion = ReplicaNotificationState.nextVersion(sourceId)
 
         // 列表模式的前置守卫之一：active 条目已不是本条目则中止（在图片入库前）
         if (request.preGuard?.invoke() == false) {
@@ -152,7 +153,7 @@ internal object SuperIslandDisplayPipeline {
                 SuperIslandImageStore.internAll(context, sourceId, request.content.picMap)
             }
 
-        if (!SuperIslandSourceStore.isLatestVersion(sourceId, taskVersion)) {
+        if (!ReplicaNotificationState.isLatestVersion(sourceId, taskVersion)) {
             return false
         }
         // 列表模式的前置守卫之二：与 isLatestVersion 合成 `active != x || !isLatest` 的原判定
@@ -205,10 +206,10 @@ internal object SuperIslandDisplayPipeline {
 
         // 内容已越过全部守卫：登记为「正在展示」，关闭时据此识别同一份内容的重复驱动。
         // 标识由调用方按入参算好并传下，保证与关闭时读取的口径一致
-        request.contentKey?.let { SuperIslandSourceStore.setLastShownContentKey(sourceId, it) }
+        request.contentKey?.let { ReplicaNotificationState.lastShownContentKeys[sourceId] = it }
 
         if (request.registerMappingBeforeSend) {
-            SuperIslandSourceStore.addSourceIdMapping(sourceId, sourceId)
+            SuperIslandMappingStore.addSourceIdMapping(sourceId, sourceId)
         }
 
         val isProgressType = SuperIslandDataFormatter.isProgressType(paramV2)
@@ -228,20 +229,20 @@ internal object SuperIslandDisplayPipeline {
             // （浮窗通道另由条目 addOrUpdateEntry 重置内部撤回计时器。）
             // 指纹包含注入模式：模式变化时指纹随之变化，不会被误判为「内容无变更」。
             val fingerprint =
-                SuperIslandSourceStore.computeNotificationFingerprint(
+                ReplicaNotificationState.computeNotificationFingerprint(
                     displayTitle,
                     displayText,
                     formattedData.paramV2Raw,
                     formattedData.resolvedPicMap,
                     injectionModeOrdinal,
                 )
-            val previousNotificationIds = SuperIslandSourceStore.getNotificationIdsBySourceId(sourceId)
+            val previousNotificationIds = SuperIslandMappingStore.getNotificationIdsBySourceId(sourceId)
             val canSkipRefresh =
                 !request.forceRefresh &&
                     (!request.requireEntryExistedBefore || entryExistedBefore) &&
                     !previousNotificationIds.isNullOrEmpty() &&
-                    SuperIslandSourceStore.isAnyNotificationActive(context, previousNotificationIds) &&
-                    fingerprint == SuperIslandSourceStore.getNotificationFingerprint(sourceId)
+                    ReplicaNotificationState.isAnyNotificationActive(context, previousNotificationIds) &&
+                    fingerprint == ReplicaNotificationState.lastNotificationFingerprints[sourceId]
 
             val overrideNotificationId = overrideNotificationId(request.channel)
 
@@ -262,15 +263,15 @@ internal object SuperIslandDisplayPipeline {
                         )
                     val liveUpdateNotificationId = overrideNotificationId ?: SuperIslandNotificationIds.liveUpdates(sourceId)
                     if (success) {
-                        SuperIslandSourceStore.putNotificationId(sourceId, liveUpdateNotificationId)
-                        SuperIslandSourceStore.addSourceIdMapping(sourceId, sourceId, liveUpdateNotificationId)
+                        SuperIslandMappingStore.entryKeyToNotificationId[sourceId] = liveUpdateNotificationId
+                        SuperIslandMappingStore.addSourceIdMapping(sourceId, sourceId, liveUpdateNotificationId)
                         // 仅在确认发出成功后记录指纹，发送异常被吞时留空，避免后续保活包被误跳过
-                        SuperIslandSourceStore.setNotificationFingerprint(sourceId, fingerprint)
+                        ReplicaNotificationState.lastNotificationFingerprints[sourceId] = fingerprint
                     } else if (request.registerLiveUpdateMappingRegardlessOfSuccess) {
-                        SuperIslandSourceStore.putNotificationId(sourceId, liveUpdateNotificationId)
-                        SuperIslandSourceStore.addSourceIdMapping(sourceId, sourceId, liveUpdateNotificationId)
+                        SuperIslandMappingStore.entryKeyToNotificationId[sourceId] = liveUpdateNotificationId
+                        SuperIslandMappingStore.addSourceIdMapping(sourceId, sourceId, liveUpdateNotificationId)
                     } else {
-                        SuperIslandSourceStore.removeNotificationFingerprint(sourceId)
+                        ReplicaNotificationState.lastNotificationFingerprints.remove(sourceId)
                     }
                 }
                 if (request.liveUpdateErrorsPropagate) {
@@ -292,15 +293,15 @@ internal object SuperIslandDisplayPipeline {
                         paramV2Raw = formattedData.paramV2Raw,
                         picMap = formattedData.resolvedPicMap,
                         sourceId = sourceId,
-                        floatingWindowManager = FloatingReplicaWindowManager.getFloatingWindowManager(),
+                        floatingWindowManager = FloatingReplicaOverlayController.floatingWindowManager,
                         overrideNotificationId = overrideNotificationId,
                     )
                 if (notificationId != null) {
-                    SuperIslandSourceStore.addSourceIdMapping(sourceId, sourceId, notificationId)
+                    SuperIslandMappingStore.addSourceIdMapping(sourceId, sourceId, notificationId)
                     // 仅在确认发出成功后记录指纹，失败时留空以便下次保活包重试
-                    SuperIslandSourceStore.setNotificationFingerprint(sourceId, fingerprint)
+                    ReplicaNotificationState.lastNotificationFingerprints[sourceId] = fingerprint
                 } else if (request.registerMappingOnSendFailure) {
-                    SuperIslandSourceStore.addSourceIdMapping(sourceId, sourceId, null)
+                    SuperIslandMappingStore.addSourceIdMapping(sourceId, sourceId, null)
                 }
             }
         }

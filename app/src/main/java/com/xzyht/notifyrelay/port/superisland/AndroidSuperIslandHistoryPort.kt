@@ -27,7 +27,7 @@ class AndroidSuperIslandHistoryPort(
     override val iconUpdates: StateFlow<Pair<String, Long>?>
         get() = AppIconRepository.iconUpdates
 
-    override fun pagingSource(): PagingSource<Int, GroupedSuperIslandHistory> = SuperIslandHistoryPagingSource(DatabaseRepository.getInstance())
+    override fun pagingSource(): PagingSource<Int, GroupedSuperIslandHistory> = SuperIslandHistoryPagingSource(DatabaseRepository.getInstance().superIslandHistoryRepository)
 
     override suspend fun appIcons(packageNames: List<String>): Map<String, AppIconInfo> =
         packageNames.associateWith { packageName ->
@@ -47,18 +47,18 @@ class AndroidSuperIslandHistoryPort(
     override suspend fun groupEntries(packageName: String): List<SuperIslandHistoryEntry> = SuperIslandHistoryStore.loadGroupEntries(packageName, GROUP_ENTRY_LIMIT)
 
     override suspend fun deleteEntry(id: Long) {
-        DatabaseRepository.getInstance().deleteSuperIslandHistoryById(id)
+        DatabaseRepository.getInstance().superIslandHistoryRepository.deleteSuperIslandHistoryById(id)
         bumpHistoryChanged()
     }
 
     override suspend fun deleteGroup(packageName: String) {
         val groupKey = packageName.takeIf { it != SuperIslandHistoryStore.UNKNOWN_PACKAGE_LABEL }
-        DatabaseRepository.getInstance().deleteSuperIslandHistoryByGroup(groupKey)
+        DatabaseRepository.getInstance().superIslandHistoryRepository.deleteSuperIslandHistoryByGroup(groupKey)
         bumpHistoryChanged()
     }
 
     override suspend fun clearHistory() {
-        DatabaseRepository.getInstance().deleteOldSuperIslandHistory(0)
+        DatabaseRepository.getInstance().superIslandHistoryRepository.deleteOldSuperIslandHistory(0)
         bumpHistoryChanged()
     }
 

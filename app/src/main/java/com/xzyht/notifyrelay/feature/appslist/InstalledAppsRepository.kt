@@ -101,7 +101,7 @@ internal object InstalledAppsRepository {
             }
 
             // 批量重建本机应用表并写入 local 关联；远程关联由落库入口保存与恢复
-            DatabaseRepository.getInstance().replaceLocalApps(appEntities, appDeviceEntities)
+            DatabaseRepository.getInstance().appRepository.replaceLocalApps(appEntities, appDeviceEntities)
 
             // Logger.d(TAG, "应用列表加载成功，共 ${apps.size} 个应用")
         } catch (e: Exception) {

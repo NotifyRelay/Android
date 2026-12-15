@@ -1,17 +1,30 @@
 package com.xzyht.notifyrelay.data
 
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.data.database.dao.AppConfigDao
+import com.xzyht.notifyrelay.data.database.entity.AppConfigEntity
 
 /**
  * 存储业务核心（commonMain）。
  *
- * 仅依赖 [DatabaseRepository] 与 shared 模块的 Logger；
+ * 偏好键值经 [AppConfigDao] 写入 app_config 表；只依赖 Logger 与 DAO。
  * Context 获取、阻塞调用与线程中断适配由平台侧的 Storage 入口负责。
  */
 class StorageCore(
-    private val repository: DatabaseRepository,
+    private val appConfigDao: AppConfigDao,
 ) {
+    private suspend fun readConfig(
+        key: String,
+        default: String,
+    ): String = appConfigDao.getValue(key) ?: default
+
+    private suspend fun writeConfig(
+        key: String,
+        value: String,
+    ) {
+        appConfigDao.insert(AppConfigEntity(key, value))
+    }
+
     /**
      * 根据 [Storage.PrefsType] 为键名添加前缀，避免不同类型的偏好键名冲突。
      */
@@ -31,7 +44,7 @@ class StorageCore(
         key: String,
         default: String = "",
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
-    ): String = repository.getConfig(getPrefixedKey(key, prefsType), default)
+    ): String = readConfig(getPrefixedKey(key, prefsType), default)
 
     /** 写入字符串值。 */
     suspend fun putString(
@@ -39,7 +52,7 @@ class StorageCore(
         value: String,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ) {
-        repository.setConfig(getPrefixedKey(key, prefsType), value)
+        writeConfig(getPrefixedKey(key, prefsType), value)
     }
 
     /** 读取布尔值，键不存在时返回 [default]。 */
@@ -47,7 +60,7 @@ class StorageCore(
         key: String,
         default: Boolean = false,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
-    ): Boolean = repository.getConfig(getPrefixedKey(key, prefsType), default.toString()).toBoolean()
+    ): Boolean = readConfig(getPrefixedKey(key, prefsType), default.toString()).toBoolean()
 
     /** 写入布尔值。 */
     suspend fun putBoolean(
@@ -55,7 +68,7 @@ class StorageCore(
         value: Boolean,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ) {
-        repository.setConfig(getPrefixedKey(key, prefsType), value.toString())
+        writeConfig(getPrefixedKey(key, prefsType), value.toString())
     }
 
     /** 读取整数，键不存在或无法解析时返回 [default]。 */
@@ -63,7 +76,7 @@ class StorageCore(
         key: String,
         default: Int = 0,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
-    ): Int = repository.getConfig(getPrefixedKey(key, prefsType), default.toString()).toInt()
+    ): Int = readConfig(getPrefixedKey(key, prefsType), default.toString()).toInt()
 
     /** 写入整数。 */
     suspend fun putInt(
@@ -71,7 +84,7 @@ class StorageCore(
         value: Int,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ) {
-        repository.setConfig(getPrefixedKey(key, prefsType), value.toString())
+        writeConfig(getPrefixedKey(key, prefsType), value.toString())
     }
 
     /** 读取浮点数，键不存在时返回 [default]。 */
@@ -79,7 +92,7 @@ class StorageCore(
         key: String,
         default: Float = 0f,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
-    ): Float = repository.getConfig(getPrefixedKey(key, prefsType), default.toString()).toFloat()
+    ): Float = readConfig(getPrefixedKey(key, prefsType), default.toString()).toFloat()
 
     /** 写入浮点数。 */
     suspend fun putFloat(
@@ -87,7 +100,7 @@ class StorageCore(
         value: Float,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ) {
-        repository.setConfig(getPrefixedKey(key, prefsType), value.toString())
+        writeConfig(getPrefixedKey(key, prefsType), value.toString())
     }
 
     /** 读取长整数，键不存在时返回 [default]。 */
@@ -95,7 +108,7 @@ class StorageCore(
         key: String,
         default: Long = 0L,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
-    ): Long = repository.getConfig(getPrefixedKey(key, prefsType), default.toString()).toLong()
+    ): Long = readConfig(getPrefixedKey(key, prefsType), default.toString()).toLong()
 
     /** 写入长整数。 */
     suspend fun putLong(
@@ -103,7 +116,7 @@ class StorageCore(
         value: Long,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ) {
-        repository.setConfig(getPrefixedKey(key, prefsType), value.toString())
+        writeConfig(getPrefixedKey(key, prefsType), value.toString())
     }
 
     /**
@@ -115,7 +128,7 @@ class StorageCore(
         default: Set<String> = emptySet(),
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ): Set<String> {
-        val json = repository.getConfig(getPrefixedKey(key, prefsType), "[]")
+        val json = readConfig(getPrefixedKey(key, prefsType), "[]")
         // 解析失败时由 androidMain 门面的异常分支记录日志并返回 default，与历史 Gson 解析异常行为一致
         return StringSetJsonCodec.decode(json) ?: default
     }
@@ -126,7 +139,7 @@ class StorageCore(
         value: Set<String>,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ) {
-        repository.setConfig(getPrefixedKey(key, prefsType), StringSetJsonCodec.encode(value))
+        writeConfig(getPrefixedKey(key, prefsType), StringSetJsonCodec.encode(value))
     }
 
     /** 移除指定键（写入空字符串表示删除）。 */
@@ -134,7 +147,7 @@ class StorageCore(
         key: String,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ) {
-        repository.setConfig(getPrefixedKey(key, prefsType), "")
+        writeConfig(getPrefixedKey(key, prefsType), "")
     }
 
     /**
@@ -142,7 +155,7 @@ class StorageCore(
      * 迁移步骤内部失败时记录警告并继续，线程中断异常向调用方抛出以恢复中断位。
      */
     suspend fun migrateData(toVersion: Int) {
-        val currentVersion = repository.getConfig("general_data_version", "0").toInt()
+        val currentVersion = readConfig("general_data_version", "0").toInt()
         if (currentVersion >= toVersion) {
             return
         }
@@ -154,7 +167,7 @@ class StorageCore(
                 removeSafely("old_key")
             }
         }
-        repository.setConfig("general_data_version", toVersion.toString())
+        writeConfig("general_data_version", toVersion.toString())
         Logger.i(TAG, "数据迁移完成")
     }
 

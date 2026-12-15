@@ -6,19 +6,17 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.DeadObjectException
 import android.os.IBinder
-import android.security.keystore.KeyProperties
-import android.security.keystore.KeyProtection
-import android.util.Base64
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.base.util.SecureKeyStorage
 import org.fcitx.fcitx5.android.common.ipc.IBroadcastPairingService
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
-object FcitxClipboardManager {
+/**
+ * Fcitx5 配对服务的绑定与配对事务。
+ *
+ * 按 `org.fcitx.fcitx5.android`（含 debug 包）的 `BroadcastPairingService` 组件绑定服务；
+ * 服务未连接时先登记一条待处理配对请求，连接成功后自动发起；服务死亡时解绑并重新登记重试。
+ * 配对成功后共享密钥交由 [FcitxClipboardCrypto] 保存，撤销时先尽力通知对端再清除本地状态。
+ */
+internal object FcitxPairingClient {
     private const val TAG = "Fcitx5广播剪切板"
     private const val FCITX5_PAIRING_ACTION = "org.fcitx.fcitx5.android.BROADCAST_PAIRING"
     private const val FCITX5_SERVICE_CLASS = "org.fcitx.fcitx5.android.BroadcastPairingService"
@@ -27,7 +25,6 @@ object FcitxClipboardManager {
             "org.fcitx.fcitx5.android",
             "org.fcitx.fcitx5.android.debug",
         )
-    private const val CLIPBOARD_KEY_ALIAS = "fcitx5_clipboard_key"
 
     var isPaired: Boolean = false
         private set
@@ -37,11 +34,6 @@ object FcitxClipboardManager {
     private var isBinding = false
 
     private var pendingPairingRequest: Pair<String, (Boolean) -> Unit>? = null
-
-    fun restorePairedState(context: Context) {
-        isPaired = SecureKeyStorage
-            .retrieveAndDecrypt(context, CLIPBOARD_KEY_ALIAS) != null
-    }
 
     private val serviceConnection =
         object : ServiceConnection {
@@ -66,6 +58,7 @@ object FcitxClipboardManager {
             }
         }
 
+    /** 绑定 Fcitx5 配对服务；已连接或正在绑定时直接返回 true，所有包名均不可用时返回 false。 */
     fun bindService(context: Context): Boolean {
         if (pairingService != null || isBinding) return true
         val appContext = context.applicationContext
@@ -91,6 +84,7 @@ object FcitxClipboardManager {
         return false
     }
 
+    /** 解绑服务并丢弃待处理的配对请求。 */
     fun unbindService() {
         pendingPairingRequest = null
         bindingContext?.let { ctx ->
@@ -105,6 +99,7 @@ object FcitxClipboardManager {
         isBinding = false
     }
 
+    /** 请求配对；服务尚未连接时先登记请求并绑定，绑定失败立即回调 false。 */
     fun requestPairing(
         context: Context,
         code: String,
@@ -137,8 +132,7 @@ object FcitxClipboardManager {
             if (success) {
                 val sharedKey = pairingService!!.getSharedKey(packageName)
                 if (!sharedKey.isNullOrBlank()) {
-                    SecureKeyStorage
-                        .encryptAndStore(ctx, CLIPBOARD_KEY_ALIAS, sharedKey)
+                    FcitxClipboardCrypto.storeSharedKey(ctx, sharedKey)
                     isPaired = true
                     Logger.d(TAG, "Fcitx5 配对成功，密钥已保存")
                 } else {
@@ -173,6 +167,7 @@ object FcitxClipboardManager {
         }
     }
 
+    /** 撤销配对：尽力通知对端，清除本地密钥并解绑；本地清除失败不阻止返回 true。 */
     fun revokePairing(context: Context): Boolean {
         try {
             if (pairingService == null) bindService(context)
@@ -181,16 +176,7 @@ object FcitxClipboardManager {
             Logger.e(TAG, "远程撤销失败，仅清除本地状态", e)
         }
         isPaired = false
-        SecureKeyStorage
-            .removeKey(context, CLIPBOARD_KEY_ALIAS)
-        try {
-            val ks = KeyStore.getInstance("AndroidKeyStore")
-            ks.load(null)
-            if (ks.containsAlias("fcitx5_clipboard_imported")) {
-                ks.deleteEntry("fcitx5_clipboard_imported")
-            }
-        } catch (_: Exception) {
-        }
+        FcitxClipboardCrypto.clearKeys(context)
         try {
             unbindService()
         } catch (_: Exception) {
@@ -199,55 +185,8 @@ object FcitxClipboardManager {
         return true
     }
 
-    fun decryptClipboardData(
-        context: Context,
-        encryptedData: ByteArray,
-    ): String? {
-        return try {
-            val secretKey =
-                SecureKeyStorage
-                    .retrieveAndDecrypt(context, "fcitx5_clipboard_key")
-                    ?: return null
-
-            if (encryptedData.size < 2) return null
-            val ivLength = encryptedData[0].toInt() and 0xFF
-            if (ivLength <= 0 || encryptedData.size <= 1 + ivLength) return null
-            val iv = encryptedData.copyOfRange(1, 1 + ivLength)
-            val ciphertext = encryptedData.copyOfRange(1 + ivLength, encryptedData.size)
-
-            val keystoreKey = ensureClipboardKeyInKeystore(secretKey)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            val spec = GCMParameterSpec(128, iv)
-            cipher.init(Cipher.DECRYPT_MODE, keystoreKey, spec)
-            String(cipher.doFinal(ciphertext), Charsets.UTF_8)
-        } catch (e: Exception) {
-            Logger.e(TAG, "解密 Fcitx5 剪贴板数据失败", e)
-            null
-        }
-    }
-
-    private fun ensureClipboardKeyInKeystore(secretKeyBase64: String): SecretKey {
-        val alias = "fcitx5_clipboard_imported"
-        val keyStore = KeyStore.getInstance("AndroidKeyStore")
-        keyStore.load(null)
-        val newKeyBytes = Base64.decode(secretKeyBase64, Base64.NO_WRAP)
-        // 检查现有 key 是否匹配，不匹配则替换
-        if (keyStore.containsAlias(alias)) {
-            val existingKey = keyStore.getKey(alias, null) as? SecretKey
-            if (existingKey != null && existingKey.encoded.contentEquals(newKeyBytes)) {
-                return existingKey
-            }
-            keyStore.deleteEntry(alias)
-        }
-        val originalKey = SecretKeySpec(newKeyBytes, "AES")
-        val protectionParams =
-            KeyProtection
-                .Builder(
-                    KeyProperties.PURPOSE_DECRYPT,
-                ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .build()
-        keyStore.setEntry(alias, KeyStore.SecretKeyEntry(originalKey), protectionParams)
-        return keyStore.getKey(alias, null) as SecretKey
+    /** 按本地保存的共享密钥刷新配对状态。 */
+    fun restorePairedState(context: Context) {
+        isPaired = FcitxClipboardCrypto.hasStoredKey(context)
     }
 }

@@ -1,10 +1,10 @@
 package com.xzyht.notifyrelay.feature.notification
 
+import com.xzyht.notifyrelay.data.database.dao.NotificationRecordDao
 import com.xzyht.notifyrelay.data.database.dao.NotificationRecordPreview
 import com.xzyht.notifyrelay.data.database.entity.NotificationRecordEntity
 import com.xzyht.notifyrelay.data.database.paging.GroupPreview
 import com.xzyht.notifyrelay.data.database.paging.GroupedPagingSource
-import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedNotifications
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
@@ -16,13 +16,13 @@ import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHis
  * 并把落在同一分组下的多个原包名合并成一个分组。
  */
 class NotificationHistoryPagingSource(
-    private val repository: DatabaseRepository,
+    private val dao: NotificationRecordDao,
     private val deviceUuid: String,
     private val installedPackages: Set<String>,
 ) : GroupedPagingSource<GroupedNotifications>() {
     override suspend fun loadGroups(): List<GroupPreview> {
         // 一次取回每包前 N 条与包内总数；映射后的分组由这些行就地聚合
-        val rows = repository.getNotificationPreviewsByDevice(deviceUuid, PREVIEW_SIZE)
+        val rows = dao.getPreviewsByDevice(deviceUuid, PREVIEW_SIZE)
         if (rows.isEmpty()) return emptyList()
         val accumulators = linkedMapOf<String, GroupAccumulator>()
         for (row in rows) {

@@ -13,7 +13,7 @@
 | `island/model/component` | 通用组件：`ActionInfo`、`ProgressInfo`、`MultiProgressInfo`、`TimerInfo`、媒体会话 |
 | `island/parse` | 摘要态 A/B 区解析：`AParser`、`BParser` 与 `AComponent`、`BComponent`、`BigIslandArea` |
 | `island/build` | 反向构建与 extras 约束：`SuperIslandParamBuilder`、各 `*Spec`、序列化器、`SuperIslandExtrasCore`、Android 门面 `SuperIslandManager` / `SuperIslandExtras` |
-| `island/render` | 绘制原语：`BitmapUtils`、`LocalSuperIslandClock`、`SuperIslandTextComponents` |
+| `island/render` | 绘制原语：`TextBitmapRenderer`、`ProgressBitmapRenderer` 与共用缓存池 `BitmapPool`，`LocalSuperIslandClock`、`SuperIslandTextComponents` |
 | `island/text` | 文本滚动与拆分：`CapsuleScrollManager`、`TextSplitter`、`DiffSystem` |
 | `island/preview` | 预览数据 `PreviewData` |
 | `ui/island/common` | 两态共用的绘制原语：`ActionInfoButton`、`SuperIslandExpandableCard`、`IslandMetrics`、图片加载 |

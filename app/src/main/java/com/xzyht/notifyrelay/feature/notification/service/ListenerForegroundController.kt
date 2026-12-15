@@ -15,8 +15,8 @@ import com.xzyht.notifyrelay.R
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceDiscoveryPort
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.list.SuperIslandListManager
-import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncManager
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncReceiver
+import com.xzyht.notifyrelay.feature.clipboard.FcitxPairingClient
 import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandConfigUtils
 
@@ -254,7 +254,8 @@ internal class ListenerForegroundController(
             }
         val fcitx5Paired =
             try {
-                ClipboardSyncManager.isFcitx5Paired(context)
+                FcitxPairingClient.restorePairedState(context)
+                FcitxPairingClient.isPaired
             } catch (_: Exception) {
                 false
             }

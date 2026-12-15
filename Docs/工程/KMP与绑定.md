@@ -12,7 +12,7 @@
 
 ## 源集组织
 
-commonMain 承载全部业务逻辑，平台差异经 `expect`/`actual` 或端口接口下移。已上移的组件：`:core` 的 `NativeCore`；`:superislandui` 的 `BitmapUtils`、`CapsuleScrollManager`、`TextSplitter`、`SuperIslandData`。
+commonMain 承载全部业务逻辑，平台差异经 `expect`/`actual` 或端口接口下移。已上移的组件：`:core` 的 `NativeCore`；`:superislandui` 的 `TextBitmapRenderer`、`ProgressBitmapRenderer`、`BitmapPool`、`CapsuleScrollManager`、`TextSplitter`、`SuperIslandData`。
 
 <a id="kmp-constraints"></a>
 

@@ -29,7 +29,8 @@ class SuperIslandHistoryImageBindingTest {
     fun picMapRoundTripsThroughBindingTable() =
         runBlocking {
             val database = newInMemoryDatabase()
-            val repository = DatabaseRepository(database)
+            val assembly = DatabaseRepository(database)
+            val repository = assembly.superIslandHistoryRepository
             repository.saveSuperIslandHistory(historyEntry(id = 1, picMap = mapOf("miui.focus.pic_cover" to "data:image/png;base64,AAA")))
 
             val loaded = repository.getSuperIslandHistoryById(1)
@@ -37,7 +38,7 @@ class SuperIslandHistoryImageBindingTest {
             assertEquals(1, loaded.picMap.size)
             val imageId = loaded.picMap.getValue("miui.focus.pic_cover").toLongOrNull()
             assertNotNull(imageId)
-            assertEquals("data:image/png;base64,AAA", repository.resolveSuperIslandImageById(imageId))
+            assertEquals("data:image/png;base64,AAA", assembly.superIslandImageDao.getImageDataById(imageId))
             database.close()
         }
 
@@ -45,7 +46,7 @@ class SuperIslandHistoryImageBindingTest {
     fun identicalImageIsStoredOnce() =
         runBlocking {
             val database = newInMemoryDatabase()
-            val repository = DatabaseRepository(database)
+            val repository = DatabaseRepository(database).superIslandHistoryRepository
             val same = "data:image/png;base64,SHARED"
 
             repository.saveSuperIslandHistory(historyEntry(id = 1, picMap = mapOf("a" to same)))
@@ -62,7 +63,7 @@ class SuperIslandHistoryImageBindingTest {
     fun savingWithoutImagesClearsPreviousBindings() =
         runBlocking {
             val database = newInMemoryDatabase()
-            val repository = DatabaseRepository(database)
+            val repository = DatabaseRepository(database).superIslandHistoryRepository
 
             repository.saveSuperIslandHistory(historyEntry(id = 1, picMap = mapOf("a" to "data:image/png;base64,OLD")))
             repository.saveSuperIslandHistory(historyEntry(id = 1, picMap = emptyMap()))
@@ -110,37 +111,39 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun imageIsReclaimedWhenNoHistoryReferencesIt() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val db = SuperIslandHistoryTestDb()
+            val repository = db.repository
             val shared = "data:image/png;base64,SHARED-ONLY"
 
             repository.saveSuperIslandHistory(singleImageHistory(id = 1, imageKey = "a", data = shared))
             // 同内容图片只有一行
-            assertEquals(1, repository.getSuperIslandImageRowCount())
+            assertEquals(1, db.imageDao.countImages())
 
             // 第二条历史复用同一张图：仍只有一行
             repository.saveSuperIslandHistory(singleImageHistory(id = 2, imageKey = "b", data = shared))
-            assertEquals(1, repository.getSuperIslandImageRowCount())
+            assertEquals(1, db.imageDao.countImages())
 
             // 删掉其中一条：另一条仍引用，图片保留
             repository.deleteSuperIslandHistoryById(1)
-            assertEquals(1, repository.getSuperIslandImageRowCount())
+            assertEquals(1, db.imageDao.countImages())
 
             // 删掉最后一条：图片随之回收
             repository.deleteSuperIslandHistoryById(2)
-            assertEquals(0, repository.getSuperIslandImageRowCount())
+            assertEquals(0, db.imageDao.countImages())
         }
 
     @Test
     fun truncationReclaimsOrphanedImages() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val db = SuperIslandHistoryTestDb()
+            val repository = db.repository
             repository.saveSuperIslandHistory(singleImageHistory(id = 1, imageKey = "a", data = "data:image/png;base64,ONE"))
             repository.saveSuperIslandHistory(singleImageHistory(id = 2, imageKey = "b", data = "data:image/png;base64,TWO"))
-            assertEquals(2, repository.getSuperIslandImageRowCount())
+            assertEquals(2, db.imageDao.countImages())
 
             // 只保留最新一条：被裁掉那条的图片回收
             repository.deleteOldSuperIslandHistory(keepCount = 1)
-            assertEquals(1, repository.getSuperIslandImageRowCount())
+            assertEquals(1, db.imageDao.countImages())
         }
 
     /**
@@ -151,7 +154,8 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun groupEntriesAndDetailResolveImageReferences() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val db = SuperIslandHistoryTestDb()
+            val repository = db.repository
             val imageData = "data:image/png;base64,GROUP"
             repository.saveSuperIslandHistory(
                 SuperIslandHistoryEntity(
@@ -171,7 +175,7 @@ class SuperIslandHistoryImageBindingTest {
 
             // 组内条目解析为原文
             // 解析路径：与 SuperIslandHistoryStore.loadGroupEntries / loadEntryDetail 同一反查
-            val lookup: suspend (Long) -> String? = { id -> repository.resolveSuperIslandImageById(id) }
+            val lookup: suspend (Long) -> String? = { id -> db.imageDao.getImageDataById(id) }
             val resolvedGroup = SuperIslandHistoryStore.resolvePicMap(raw.picMap, lookup)
             assertEquals(imageData, resolvedGroup.getValue("miui.focus.pic_cover"))
             val detailRaw = repository.getSuperIslandHistoryById(1)
@@ -231,7 +235,8 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun groupHeaderEntriesCarryResolvedIconData() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
+            val db = SuperIslandHistoryTestDb()
+            val repository = db.repository
             val icon = "data:image/png;base64,APP-ICON"
             repository.saveSuperIslandHistory(
                 SuperIslandHistoryEntity(
@@ -251,7 +256,7 @@ class SuperIslandHistoryImageBindingTest {
             val resolved =
                 SuperIslandHistoryStore.resolvePicMap(
                     headers.single().entity.picMap,
-                ) { id -> repository.resolveSuperIslandImageById(id) }
+                ) { id -> db.imageDao.getImageDataById(id) }
 
             assertEquals(icon, resolved.getValue("miui.focus.pic_app_icon"))
         }
@@ -265,8 +270,10 @@ class SuperIslandHistoryImageBindingTest {
     @Test
     fun appendKeepsImageBindings() =
         runBlocking {
-            val repository = DatabaseRepository(newInMemoryDatabase())
-            DatabaseRepository.initialize(repository)
+            val assembly = DatabaseRepository(newInMemoryDatabase())
+            DatabaseRepository.initialize(assembly)
+            val repository = assembly.superIslandHistoryRepository
+            val imageDao = assembly.superIslandImageDao
             val icon = "data:image/png;base64,APPENDING"
             val done = CompletableFuture<Void>()
 
@@ -288,7 +295,7 @@ class SuperIslandHistoryImageBindingTest {
             // 详情读取与分组头部两条路径都必须能反查回图片原文
             val detail = repository.getSuperIslandHistoryById(1)
             assertNotNull(detail)
-            val detailResolved = SuperIslandHistoryStore.resolvePicMap(detail.picMap) { id -> repository.resolveSuperIslandImageById(id) }
+            val detailResolved = SuperIslandHistoryStore.resolvePicMap(detail.picMap) { id -> imageDao.getImageDataById(id) }
             assertEquals(icon, detailResolved.getValue("miui.focus.pic_app_icon"))
 
             val headerPicMap =
@@ -296,7 +303,7 @@ class SuperIslandHistoryImageBindingTest {
                     .getSuperIslandHistoryPreviews(perGroupLimit = 3)
                     .single()
                     .entity.picMap
-            val headerResolved = SuperIslandHistoryStore.resolvePicMap(headerPicMap) { id -> repository.resolveSuperIslandImageById(id) }
+            val headerResolved = SuperIslandHistoryStore.resolvePicMap(headerPicMap) { id -> imageDao.getImageDataById(id) }
             assertEquals(icon, headerResolved.getValue("miui.focus.pic_app_icon"))
         }
 

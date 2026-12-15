@@ -41,10 +41,10 @@ object IconSyncManagerCore {
 
         syncScope.launch {
             try {
-                val databaseRepository = DatabaseRepository.getInstance()
+                val appDeviceDao = DatabaseRepository.getInstance().appDeviceDao
                 val appDeviceUuids =
-                    databaseRepository
-                        .getAppDevicesByPackageName(packageName)
+                    appDeviceDao
+                        .getByPackageName(packageName)
                         .first()
                         .map { it.sourceDevice }
 
@@ -84,8 +84,7 @@ object IconSyncManagerCore {
         val iconMap = RemoteAppIconCache.cachedBytes(packageNames)
         val cachedPackages = packageNames.filter { iconMap[it] != null }
 
-        val databaseRepository = DatabaseRepository.getInstance()
-        val appDevices = databaseRepository.getAppDevicesByPackageNames(packageNames)
+        val appDevices = DatabaseRepository.getInstance().appDeviceDao.getByPackageNames(packageNames)
         val appDeviceMap =
             appDevices
                 .groupBy { it.packageName }

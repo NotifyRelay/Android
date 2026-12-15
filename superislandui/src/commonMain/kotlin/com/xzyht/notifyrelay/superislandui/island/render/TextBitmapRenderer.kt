@@ -1,39 +1,29 @@
 package com.xzyht.notifyrelay.superislandui.island.render
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.base.util.text.ColorUtils
 import com.xzyht.notifyrelay.base.util.time.measureTime
-import kotlinx.atomicfu.locks.SynchronizedObject
-import kotlinx.atomicfu.locks.synchronized
 import kotlin.text.iterator
 
 /**
- * 位图工具：文本与环形进度转换为位图。
+ * 文本位图渲染器。
  *
- * 全部用 Compose 的 [ImageBitmap] 与 Canvas 绘制，不含平台分叉；
- * 结果为 [ImageBitmap]，Android 侧在需要系统位图时用 `asAndroidBitmap()` 转换。
+ * 位图尺寸与字号以像素计，结果由 [BitmapPool] 的缓存池复用；
+ * 空白文本、无效尺寸及绘制期的参数或状态异常返回 null，不抛出。
  */
-object BitmapUtils {
+object TextBitmapRenderer {
     private const val TAG = "BitmapUtils"
 
     private const val DEFAULT_FONT_SIZE = 40f
@@ -54,24 +44,6 @@ object BitmapUtils {
     private const val ALBUM_TEXT_SPACING = 15f
     private const val ALBUM_FIXED_PADDING = 20
     private const val ALBUM_FIXED_PADDING_F = 20f
-
-    private const val PROGRESS_SIZE = 100
-    private const val PROGRESS_STROKE_WIDTH = 10f
-
-    private const val MAX_CACHE_SIZE = 10
-
-    private const val DEFAULT_UNREACH_COLOR = "#888888"
-    private const val DEFAULT_REACH_COLOR = "#00FF00"
-    private const val FALLBACK_UNREACH_ARGB = 0xFF888888.toInt()
-    private const val FALLBACK_REACH_ARGB = 0xFF00FF00.toInt()
-
-    /** 绘制用的固定密度：位图尺寸与字号都以像素计，与设备无关。 */
-    private val bitmapDensity = Density(density = 1f, fontScale = 1f)
-
-    private val cacheLock = SynchronizedObject()
-
-    // Bitmap 缓存池，支持不同尺寸的 bitmap 复用
-    private val bitmapCache = mutableMapOf<Int, MutableList<ImageBitmap>>()
 
     /**
      * 将文本转换为位图。
@@ -163,8 +135,8 @@ object BitmapUtils {
                     textWidth = measurer.measureTextMetrics(text, currentFontSize, textScaleX).width
                 }
 
-                val image = getOrCreateBitmap(finalWidth, finalHeight)
-                Canvas(image).drawInto(finalWidth, finalHeight) {
+                val image = BitmapPool.acquire(finalWidth, finalHeight)
+                BitmapPool.drawBitmapContents(Canvas(image), finalWidth, finalHeight) {
                     if (shouldAddAlbum) {
                         drawImage(
                             image = albumBitmap,
@@ -211,64 +183,6 @@ object BitmapUtils {
             }
         }
 
-    /**
-     * 将进度数据转换为环形进度圈位图。
-     *
-     * @param progress 进度值 (0-100)
-     * @param colorReach 已达到部分的颜色
-     * @param colorUnReach 未达到部分的颜色
-     * @param isCCW 是否逆时针绘制
-     * @return 生成的位图，失败返回 null
-     */
-    fun progressToBitmap(
-        progress: Int,
-        colorReach: String? = null,
-        colorUnReach: String? = null,
-        isCCW: Boolean = false,
-    ): ImageBitmap? =
-        measureTime(TAG, "progressToBitmap") {
-            try {
-                if (progress !in 0..100) {
-                    Logger.w(TAG, "进度值无效，progress=$progress")
-                    return@measureTime null
-                }
-
-                val bitmap = getOrCreateBitmap(PROGRESS_SIZE, PROGRESS_SIZE)
-                val colorUnReachArg = resolveColor(colorUnReach, DEFAULT_UNREACH_COLOR, FALLBACK_UNREACH_ARGB, "未达到部分")
-                val colorReachArg = resolveColor(colorReach, DEFAULT_REACH_COLOR, FALLBACK_REACH_ARGB, "已达到部分")
-
-                Canvas(bitmap).drawInto(PROGRESS_SIZE, PROGRESS_SIZE) {
-                    val size = PROGRESS_SIZE.toFloat()
-                    val stroke = PROGRESS_STROKE_WIDTH
-                    val radius = (size - stroke) / 2f
-                    val sweepAngle = (progress / 100f) * 360f
-                    val startAngle = if (isCCW) 90f else -90f
-
-                    drawCircle(
-                        color = Color(colorUnReachArg),
-                        radius = radius,
-                        center = Offset(size / 2f, size / 2f),
-                        style = Stroke(width = stroke),
-                    )
-                    drawArc(
-                        color = Color(colorReachArg),
-                        startAngle = startAngle,
-                        sweepAngle = sweepAngle,
-                        useCenter = false,
-                        topLeft = Offset((size - radius * 2) / 2f, (size - radius * 2) / 2f),
-                        size = Size(radius * 2, radius * 2),
-                        style = Stroke(width = stroke),
-                    )
-                }
-
-                Logger.d(TAG, "生成进度位图成功，进度: $progress%")
-                return@measureTime bitmap
-            } catch (e: Exception) {
-                Logger.w(TAG, "生成进度位图失败: ${e.message}", e)
-                return@measureTime null
-            }
-        }
-
     /** 度量文本的 ascent / descent / width（像素）。 */
     private fun TextMeasurer.measureTextMetrics(
         text: String,
@@ -291,68 +205,9 @@ object BitmapUtils {
     }
 
     /** 文本度量结果。ascent 为负值（基线上方），descent 为正值。 */
-    data class TextMetrics(
+    private data class TextMetrics(
         val ascent: Float,
         val descent: Float,
         val width: Float,
     )
-
-    private fun resolveColor(
-        text: String?,
-        defaultText: String,
-        fallbackArgb: Int,
-        label: String,
-    ): Int {
-        if (text != null) {
-            val parsed = ColorUtils.parseColor(text)
-            if (parsed != null) return parsed
-            Logger.w(TAG, "解析$label 颜色失败: $text")
-        }
-        return ColorUtils.parseColor(defaultText) ?: fallbackArgb
-    }
-
-    private fun getOrCreateBitmap(
-        width: Int,
-        height: Int,
-    ): ImageBitmap =
-        synchronized(cacheLock) {
-            val key = width * 10000 + height
-            val cached = bitmapCache[key]
-            if (cached != null && cached.isNotEmpty()) {
-                return@synchronized cached.removeAt(cached.size - 1)
-            }
-            val newBitmap = ImageBitmap(width, height)
-            val list = bitmapCache.getOrPut(key) { mutableListOf() }
-            list.add(newBitmap)
-            if (list.size > MAX_CACHE_SIZE) {
-                list.removeAt(0)
-            }
-            newBitmap
-        }
-
-    /** 清理位图缓存池。 */
-    fun clearCache() {
-        synchronized(cacheLock) {
-            bitmapCache.clear()
-        }
-    }
-
-    /** 在画布上执行绘制；[width] / [height] 为位图尺寸。 */
-    private inline fun Canvas.drawInto(
-        width: Int,
-        height: Int,
-        block: DrawScope.() -> Unit,
-    ) {
-        CanvasDrawScope().draw(
-            density = bitmapDensity,
-            layoutDirection = LayoutDirection.Ltr,
-            canvas = this,
-            size = Size(width.toFloat(), height.toFloat()),
-            block = {
-                // 位图自复用池取出，先清空上一张的内容再绘制
-                drawRect(color = Color.Black, blendMode = BlendMode.Clear)
-                block()
-            },
-        )
-    }
 }

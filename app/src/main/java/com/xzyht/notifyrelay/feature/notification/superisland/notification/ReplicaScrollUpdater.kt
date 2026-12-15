@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap
  * 复刻通知胶囊文本的滚动更新管理。
  *
  * 负责在 Live Updates 模式下周期性刷新胶囊滚动文本并保留小图标。
- * [ReplicaIconCache] 中的图标缓存由本类与 [ReplicaSmallIconInjector] 共用。
+ * [ReplicaIconCache] 中的图标缓存由本类与 [ReplicaSmallIconWriter] 共用。
  */
 internal object ReplicaScrollUpdater {
     private const val TAG = "超级岛通知生成"

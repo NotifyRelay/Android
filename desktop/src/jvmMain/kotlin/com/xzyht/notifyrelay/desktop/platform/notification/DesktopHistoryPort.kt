@@ -3,10 +3,11 @@ package com.xzyht.notifyrelay.desktop.platform.notification
 import androidx.paging.PagingSource
 import com.xzyht.notifyrelay.core.device.appsync.InboundNotificationProcessor
 import com.xzyht.notifyrelay.core.device.appsync.RemoteAppIconCache
+import com.xzyht.notifyrelay.data.database.dao.AppDao
+import com.xzyht.notifyrelay.data.database.dao.NotificationRecordDao
 import com.xzyht.notifyrelay.data.database.entity.NotificationRecordEntity
 import com.xzyht.notifyrelay.data.database.paging.GroupPreview
 import com.xzyht.notifyrelay.data.database.paging.GroupedPagingSource
-import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.desktop.platform.appslist.DesktopIconCodecPort
 import com.xzyht.notifyrelay.domain.feature.notification.history.AppIconInfo
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedNotifications
@@ -25,7 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
  * 当前设备由页面经 [selectDevice] 指定；设备清单在界面层统一维护。
  */
 class DesktopHistoryPort(
-    private val repository: DatabaseRepository,
+    private val appDao: AppDao,
+    private val notificationRecordDao: NotificationRecordDao,
 ) : HistoryChangeSignal(),
     NotificationHistoryPort {
     private val iconUpdatesState = MutableStateFlow<Pair<String, Long>?>(null)
@@ -36,7 +38,7 @@ class DesktopHistoryPort(
     override fun pagingSource(
         deviceUuid: String,
         installedPackages: Set<String>,
-    ): PagingSource<Int, GroupedNotifications> = DesktopNotificationPagingSource(repository, deviceUuid)
+    ): PagingSource<Int, GroupedNotifications> = DesktopNotificationPagingSource(notificationRecordDao, deviceUuid)
 
     override fun selectDevice(device: String) {
         currentDevice = device
@@ -60,12 +62,12 @@ class DesktopHistoryPort(
         }
 
     /** 应用显示名：优先应用表里的名字，退回包名。 */
-    private suspend fun resolveAppName(packageName: String): String = repository.getAppByPackageName(packageName)?.appName?.takeIf { it.isNotBlank() } ?: packageName
+    private suspend fun resolveAppName(packageName: String): String = appDao.getByPackageName(packageName)?.appName?.takeIf { it.isNotBlank() } ?: packageName
 
     /** 组内全部条目：桌面端不做包名映射，分组键即原包名。 */
     override suspend fun groupEntries(packageName: String): List<NotificationHistoryEntry> =
-        repository
-            .getNotificationsByPackageAndDevice(packageName, currentDevice)
+        notificationRecordDao
+            .getByPackageAndDevice(packageName, currentDevice)
             .sortedByDescending { it.time }
             .map { record ->
                 NotificationHistoryEntry(
@@ -80,17 +82,17 @@ class DesktopHistoryPort(
             }
 
     override suspend fun deleteNotification(key: String) {
-        repository.deleteNotificationByKey(key)
+        notificationRecordDao.deleteByKey(key)
         bumpHistoryChanged()
     }
 
     override suspend fun deleteGroup(packageName: String) {
-        repository.deleteNotificationsByPackageAndDevice(packageName, currentDevice)
+        notificationRecordDao.deleteByPackageAndDevice(packageName, currentDevice)
         bumpHistoryChanged()
     }
 
     override suspend fun clearHistory() {
-        repository.deleteNotificationsByDevice(currentDevice)
+        notificationRecordDao.deleteByDevice(currentDevice)
         bumpHistoryChanged()
     }
 }
@@ -102,14 +104,14 @@ class DesktopHistoryPort(
  * 后续翻页只用缓存。桌面端不做包名等价映射（无已安装应用概念）。
  */
 private class DesktopNotificationPagingSource(
-    private val repository: DatabaseRepository,
+    private val repository: NotificationRecordDao,
     private val deviceUuid: String,
 ) : GroupedPagingSource<GroupedNotifications>() {
     /** 分组键到头部条目的映射，首次加载时建立。 */
     private var previews: Map<String, List<NotificationHistoryEntry>>? = null
 
     override suspend fun loadGroups(): List<GroupPreview> {
-        val rows = repository.getNotificationPreviewsByDevice(deviceUuid, PREVIEW_SIZE)
+        val rows = repository.getPreviewsByDevice(deviceUuid, PREVIEW_SIZE)
         if (rows.isEmpty()) return emptyList()
         previews =
             rows

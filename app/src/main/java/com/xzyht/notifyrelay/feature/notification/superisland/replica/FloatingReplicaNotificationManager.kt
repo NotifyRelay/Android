@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.replica
 
+import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import com.xzyht.notifyrelay.base.log.Logger
@@ -12,7 +13,10 @@ import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingW
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator
-import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaNotificationState
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaSourceLifecycle
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaTimeoutRegistry
+import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandMappingStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -54,7 +58,7 @@ object FloatingReplicaNotificationManager {
 
                 if (!dispatched) return@runReplicaCatchingSuspend
 
-                SuperIslandSourceStore.cancelTimeoutJob(content.sourceId)
+                ReplicaTimeoutRegistry.timeoutJobs.remove(content.sourceId)?.cancel()
                 val timeoutJob =
                     CoroutineScope(Dispatchers.Main).launch {
                         // 媒体撤回时限长于来源刷新周期：相等时每轮刷新前都先撤回一次，
@@ -64,7 +68,7 @@ object FloatingReplicaNotificationManager {
                             FloatingReplicaManager.dismissBySourceInternal(content.sourceId, FloatingWindowManager.RemovalReason.TIMEOUT)
                         }
                     }
-                SuperIslandSourceStore.setTimeoutJob(content.sourceId, timeoutJob)
+                ReplicaTimeoutRegistry.timeoutJobs[content.sourceId] = timeoutJob
             }
         }
     }
@@ -89,15 +93,15 @@ object FloatingReplicaNotificationManager {
             }
         } else {
             Logger.w(TAG, "超级岛: 无法获取上下文，无法关闭通知: sourceId=$sourceId")
-            SuperIslandSourceStore.removeSourceIdMappings(sourceId)
+            ReplicaSourceLifecycle.removeSource(sourceId)
             val keys = entryKeys ?: listOf(sourceId)
             keys.forEach { entryKey ->
-                SuperIslandSourceStore.removeNotificationId(entryKey)
+                SuperIslandMappingStore.entryKeyToNotificationId.remove(entryKey)
             }
         }
 
         // 通知已撤回，清理内容指纹，保证后续保活包（即使无变更）会重新发出通知
-        SuperIslandSourceStore.removeNotificationFingerprint(sourceId)
+        ReplicaNotificationState.lastNotificationFingerprints.remove(sourceId)
 
         if (reason == FloatingWindowManager.RemovalReason.REMOTE || reason == FloatingWindowManager.RemovalReason.TIMEOUT) {
             ReplicaTtlRegistry.removeBlockedInstance(sourceId)
@@ -108,7 +112,7 @@ object FloatingReplicaNotificationManager {
         context: Context,
         notificationId: Int,
     ) {
-        val sourceIdToStop = ReplicaNotificationCloser.sourceIdOfNotificationId(notificationId)
+        val sourceIdToStop = SuperIslandMappingStore.findSourceIdByNotificationId(notificationId)
 
         val isFloatingEnabled = SuperIslandConfigUtils.isFloatingWindowEnabled()
 
@@ -116,7 +120,7 @@ object FloatingReplicaNotificationManager {
             if (sourceIdToStop != null) {
                 FloatingReplicaManager.dismissBySourceInternal(sourceIdToStop, FloatingWindowManager.RemovalReason.MANUAL)
             } else {
-                ReplicaNotificationCloser.cancel(context, notificationId, "超级岛: 直接关闭通知失败")
+                cancelReplicaNotificationById(context, notificationId)
             }
             return
         }
@@ -125,12 +129,28 @@ object FloatingReplicaNotificationManager {
             NotificationGenerator.stopScrollUpdate(sourceIdToStop)
         }
 
-        val entryKey = ReplicaNotificationCloser.entryKeyOfNotificationId(notificationId)
+        val entryKey =
+            SuperIslandMappingStore.entryKeyToNotificationId.entries
+                .find { it.value == notificationId }
+                ?.key
 
         if (entryKey != null) {
-            FloatingReplicaWindowManager.getFloatingWindowManager().removeEntry(entryKey, FloatingWindowManager.RemovalReason.MANUAL)
+            FloatingReplicaOverlayController.floatingWindowManager.removeEntry(entryKey, FloatingWindowManager.RemovalReason.MANUAL)
         } else {
             Logger.w(TAG, "超级岛: 未找到通知ID对应的浮窗条目，notificationId=$notificationId")
+        }
+    }
+
+    /** 直接撤下无法归属到来源的系统通知；失败只记日志不抛出。 */
+    private fun cancelReplicaNotificationById(
+        context: Context,
+        notificationId: Int,
+    ) {
+        try {
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.cancel(notificationId)
+        } catch (e: Exception) {
+            Logger.w(TAG, "超级岛: 直接关闭通知失败: " + e.message)
         }
     }
 }

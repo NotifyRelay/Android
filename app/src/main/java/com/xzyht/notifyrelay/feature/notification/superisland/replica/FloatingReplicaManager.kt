@@ -11,7 +11,7 @@ import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandConfigU
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingWindowManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator
-import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
+import com.xzyht.notifyrelay.feature.notification.superisland.store.*
 import com.xzyht.notifyrelay.superislandui.island.model.component.MediaProgress
 
 object FloatingReplicaManager {
@@ -26,7 +26,7 @@ object FloatingReplicaManager {
         mediaProgress: MediaProgress? = null,
     ) {
         appContext = context.applicationContext
-        SuperIslandSourceStore.setAppContext(appContext)
+        ReplicaWindowContext.setAppContext(appContext)
 
         // 登记「当前展示内容」，供通道切换时按新通道重建。
         // 远端媒体胶囊传 false：媒体有独立开关，不参与超级岛通道迁移。
@@ -56,7 +56,7 @@ object FloatingReplicaManager {
         when {
             SuperIslandConfigUtils.isFloatingWindowEnabled() -> {
                 cacheDisplay()
-                FloatingReplicaWindowManager.showFloatingInternal(
+                FloatingReplicaOverlayController.showFloatingInternal(
                     context = context,
                     content = content,
                     isRestoring = false,
@@ -79,7 +79,7 @@ object FloatingReplicaManager {
         context: Context,
         content: ReplicaDisplayContent,
     ) {
-        FloatingReplicaWindowManager.toggleFloating(context, content)
+        FloatingReplicaOverlayController.toggleFloating(context, content)
     }
 
     fun closeByNotificationId(notificationId: Int) {
@@ -127,15 +127,15 @@ object FloatingReplicaManager {
                 // 换过内容说明来源重新开始
                 ReplicaTtlRegistry.markSourceClosed(
                     sourceId = sourceId,
-                    contentKey = SuperIslandSourceStore.lastShownContentKey(sourceId),
+                    contentKey = ReplicaNotificationState.lastShownContentKeys[sourceId],
                 )
             }
 
-            SuperIslandSourceStore.cancelTimeoutJob(sourceId)
+            ReplicaTimeoutRegistry.timeoutJobs.remove(sourceId)?.cancel()
 
             NotificationGenerator.stopScrollUpdate(sourceId)
 
-            val ctx = SuperIslandSourceStore.getAppContext()
+            val ctx = ReplicaWindowContext.getAppContext()
             // 列表模式通道：交由列表管理器摘除条目并切换下一条
             if (ctx != null && !SuperIslandConfigUtils.isFloatingWindowEnabled() && SuperIslandConfigUtils.isNotificationListMode()) {
                 FloatingReplicaListModeManager.dismissFromList(ctx, sourceId)
@@ -147,11 +147,11 @@ object FloatingReplicaManager {
 
             val floatingEnabled = ctx == null || SuperIslandConfigUtils.isFloatingWindowEnabled()
 
-            val entryKeys = ReplicaNotificationCloser.entryKeysOfSourceId(sourceId)
+            val entryKeys = SuperIslandMappingStore.getSourceIdEntryKeys(sourceId)
 
             // 浮窗通道：移除 overlay 条目（含映射清理）
             if (floatingEnabled) {
-                FloatingReplicaWindowManager.removeFloatingEntries(
+                FloatingReplicaOverlayController.removeFloatingEntries(
                     sourceId = sourceId,
                     reason = reason,
                     entryKeys = entryKeys,
@@ -178,7 +178,7 @@ object FloatingReplicaManager {
     fun dismissAllRemoteSuperIsland(context: Context) {
         runReplicaCatching(TAG, "关闭全部远端超级岛展示") {
             val ctx = context.applicationContext
-            val sourceIds = SuperIslandSourceStore.getAllSourceIds()
+            val sourceIds = SuperIslandMappingStore.getAllSourceIds()
 
             // Live Updates 通道（仅 Android 16+）：按 sourceId 关闭系统提升通知
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
@@ -199,12 +199,12 @@ object FloatingReplicaManager {
 
             // 普通复刻通道：先按映射撤下系统通知，再清空浮窗条目。
             // 顺序不可颠倒：清空浮窗条目会触发 onEntriesEmpty（移除浮窗容器并再清一次映射），
-            // 映射被清空后 getAllNotificationIds 为空，此处的系统通知就再也取消不掉了。
+            // 映射被清空后 entryKeyToNotificationId 为空，此处的系统通知就再也取消不掉了。
             NotificationGenerator.clearAllReplicaNotifications(ctx)
-            FloatingReplicaWindowManager.getFloatingWindowManager().clearAllEntries()
+            FloatingReplicaOverlayController.floatingWindowManager.clearAllEntries()
 
             // 清空全部通道映射与内容指纹，保证后续远端包按当前通道重新建立映射
-            SuperIslandSourceStore.clearAllMappings()
+            ReplicaSourceLifecycle.clearAllMappings()
 
             ReplicaDisplayCache.clear()
 
