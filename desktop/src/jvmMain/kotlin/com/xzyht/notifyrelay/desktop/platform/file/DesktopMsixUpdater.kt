@@ -6,7 +6,7 @@ import java.io.File
 /**
  * MSIX 包安装。
  *
- * 与 `gradlew :desktop:deployMsix` 同一顺序：停进程 → 卸载同标识旧包 → 安装新包。
+ * 远程更新的顺序：停进程 → 卸载同标识旧包 → 安装新包。
  * 同标识同版本的包会被 `Add-AppxPackage` 拒绝，因此必须先卸载。
  *
  * 安装由独立的 PowerShell 进程完成：本进程占用着应用镜像里的原生库，由它卸载会失败，

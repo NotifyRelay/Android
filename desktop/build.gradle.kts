@@ -2,6 +2,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.io.File
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -672,7 +673,27 @@ fun findTool(name: String): String {
 
 // ===== MSIX 分发 =====
 // 打包与签名由 de.stefan-oltmann.gradle-msix-plugin 完成，清单模板额外声明共享目标与启动任务。
-// MSIX 版本为四段且每段不超过 65535：前三段取自 versionName，第四段固定为 0。
+// MSIX 版本为四段且每段不超过 65535：前三段取自 versionName，第四段是修订号。
+// 构建前读取已有桌面端安装包：前三段与本次相同时修订号加 1，否则（含安装包不存在）从 0 开始。
+// 严格递增的版本让 Add-AppxPackage 按升级安装，本地部署不再先卸载旧包。
+
+/** 读取已有 MSIX 清单的四段版本号；文件不存在返回 null。 */
+fun readMsixVersion(file: File): List<Int>? {
+    if (!file.isFile) return null
+    val manifest =
+        ZipFile(file).use { zip ->
+            val entry = zip.getEntry("AppxManifest.xml") ?: error("MSIX 缺少 AppxManifest.xml：" + file.absolutePath)
+            zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }
+    val identity = Regex("<Identity\\b[^>]*>").find(manifest)?.value ?: error("MSIX 清单缺少 Identity：" + file.absolutePath)
+    val versionText =
+        Regex("\\bVersion\\s*=\\s*\"([^\"]+)\"").find(identity)?.groupValues?.get(1)
+            ?: error("MSIX 清单 Identity 缺少 Version：" + file.absolutePath)
+    val parts = versionText.split(".").map { it.toIntOrNull() ?: error("MSIX 版本段不是整数：" + versionText) }
+    require(parts.size == 4 && parts.all { it in 0..65535 }) { "MSIX 版本不是四段 0–65535：" + versionText }
+    return parts
+}
+
 val msixVersion: String by lazy {
     val props = Properties()
     rootProject.file("version.properties").inputStream().use { props.load(it) }
@@ -682,7 +703,24 @@ val msixVersion: String by lazy {
             .split(".")
             .mapNotNull { it.toIntOrNull() }
             .take(3)
-    (parts + List(3 - parts.size) { 0 }).joinToString(".") { it.coerceIn(0, 65535).toString() } + ".0"
+    val baseParts = (parts + List(3 - parts.size) { 0 }).map { it.coerceIn(0, 65535) }
+    val existing =
+        layout
+            .buildDirectory
+            .file("NotifyRelay.msix")
+            .get()
+            .asFile
+    val previousParts = readMsixVersion(existing)
+    val revision =
+        if (previousParts != null && previousParts.take(3) == baseParts) {
+            check(previousParts[3] < 65535) {
+                "已有 MSIX 的 Revision 为 65535，无法为 " + baseParts.joinToString(".") + " 生成更高版本；请提升 versionName"
+            }
+            previousParts[3] + 1
+        } else {
+            0
+        }
+    (baseParts + revision).joinToString(".")
 }
 
 msix {
@@ -718,14 +756,14 @@ msix {
 }
 
 // ===== 部署 =====
-// 同标识同版本的包会被 Add-AppxPackage 拒绝（0x80073CFB），而版本号取自 version.properties
-// 的前三段、开发期不会每次都改，因此部署一律先卸载再安装。
+// 每次构建的 MSIX 版本号高于已有安装包，Add-AppxPackage 按升级安装，不卸载旧包，
+// 应用数据、开机自启配置与系统权限得以保留。
 //
 // 只在 Windows 上成立：Linux CI 上既没有 pwsh 也没有 PowerShell 部署命令，
 // 非 Windows 平台直接跳过，不调用外部脚本。
 val deployMsix =
     tasks.register("deployMsix") {
-        description = "构建并安装 MSIX：先卸载同标识旧包，再安装新包（非 Windows 跳过）"
+        description = "构建并直接安装 MSIX：以更高版本升级旧包，不卸载（非 Windows 跳过）"
         group = "distribution"
         dependsOn("createMsix")
         val msixFile = layout.buildDirectory.file("NotifyRelay.msix")
@@ -738,33 +776,19 @@ val deployMsix =
             }
             val msix = msixFile.get().asFile
             require(msix.isFile) { "MSIX 产物缺失：" + msix.absolutePath }
-            // 运行中的进程会占用应用镜像里的原生库，卸载前先停掉
-            runProcess(listOf("taskkill", "/IM", "NotifyRelay.exe", "/F"), ignoreFailure = true)
-            // 卸载同标识旧包；未安装时 PowerShell 的管道为空，不产生动作
+            // 包进程仍占用镜像资源时部署会以 0x80073D02 失败；
+            // 由部署服务关闭目标包的应用进程，再按升级安装。
             runProcess(
                 listOf(
                     "powershell",
                     "-NoProfile",
                     "-Command",
-                    uninstallCommand,
+                    "Add-AppxPackage -Path '" + msix.absolutePath + "' -ForceTargetApplicationShutdown",
                 ),
-                ignoreFailure = true,
             )
-            // 卸载是异步完成的，紧接着安装会撞上「正在更新」错误
-            Thread.sleep(1200)
-            runProcess(listOf("powershell", "-NoProfile", "-Command", "Add-AppxPackage -Path '" + msix.absolutePath + "'"))
             logger.lifecycle("deployMsix: 已安装 " + msix.absolutePath)
         }
     }
-
-/**
- * 卸载同标识包的 PowerShell 命令。
- *
- * 只用不带变量的命令形式：Gradle 的 Kotlin 脚本模板会吞掉字面 `$`，
- * 而 `Get-AppxPackage` 的输出对象可直接作为参数传给 `Remove-AppxPackage`。
- */
-val uninstallCommand: String =
-    "Get-AppxPackage -Name 'NotifyRelay.Desktop' | Remove-AppxPackage -ErrorAction SilentlyContinue"
 
 /** 执行一条外部命令并返回标准输出；[ignoreFailure] 为 true 时忽略非零退出码。 */
 fun runProcess(
