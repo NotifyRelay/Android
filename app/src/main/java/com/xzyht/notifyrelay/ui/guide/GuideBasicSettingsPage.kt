@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.xzyht.notifyrelay.shared.ui.common.layout.AppCenteredWidth
 import com.xzyht.notifyrelay.shared.ui.guide.GuidePageFooter
 import com.xzyht.notifyrelay.shared.ui.guide.GuidePageHeader
 import com.xzyht.notifyrelay.shared.ui.guide.GuideSectionLabel
@@ -40,36 +39,34 @@ internal fun GuideSettingsPage(
     nextText: String = "下一步",
     content: @Composable BoxScope.() -> Unit,
 ) {
-    AppCenteredWidth {
-        Column(
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+    ) {
+        GuidePageHeader(
+            stepLabel = stepLabel,
+            title = title,
+            subtitle = subtitle,
+        )
+
+        Box(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding(),
+                    .weight(1f)
+                    .fillMaxWidth(),
         ) {
-            GuidePageHeader(
-                stepLabel = stepLabel,
-                title = title,
-                subtitle = subtitle,
-            )
-
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-            ) {
-                content()
-            }
-
-            GuidePageFooter(
-                hint = null,
-                nextText = nextText,
-                nextEnabled = true,
-                onBack = onBack,
-                onNext = onNext,
-            )
+            content()
         }
+
+        GuidePageFooter(
+            hint = null,
+            nextText = nextText,
+            nextEnabled = true,
+            onBack = onBack,
+            onNext = onNext,
+        )
     }
 }
 
@@ -103,37 +100,35 @@ internal fun GuideScrollingPage(
     hintColor: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    AppCenteredWidth {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+    ) {
+        GuidePageHeader(
+            stepLabel = stepLabel,
+            title = title,
+            subtitle = subtitle,
+        )
+
         Column(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding(),
-        ) {
-            GuidePageHeader(
-                stepLabel = stepLabel,
-                title = title,
-                subtitle = subtitle,
-            )
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+            content = content,
+        )
 
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp),
-                content = content,
-            )
-
-            GuidePageFooter(
-                hint = hint,
-                nextText = nextText,
-                nextEnabled = nextEnabled,
-                onBack = onBack,
-                onNext = onNext,
-                hintColor = hintColor,
-            )
-        }
+        GuidePageFooter(
+            hint = hint,
+            nextText = nextText,
+            nextEnabled = nextEnabled,
+            onBack = onBack,
+            onNext = onNext,
+            hintColor = hintColor,
+        )
     }
 }
 

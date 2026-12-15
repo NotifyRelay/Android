@@ -71,18 +71,16 @@ fun AppPageLazyColumn(
     val endInset = contentPadding.calculateEndPadding(layoutDirection) + horizontalPadding
     val topInset = contentPadding.calculateTopPadding() + verticalPadding + topBarInset
     val bottomInset = contentPadding.calculateBottomPadding() + verticalPadding
-    AppCenteredWidth {
-        LazyColumn(
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .then(focusClearModifier)
-                    .overScrollVertical()
-                    .then(nestedScrollModifier),
-            state = state,
-            contentPadding = PaddingValues(start = startInset, top = topInset, end = endInset, bottom = bottomInset),
-            verticalArrangement = Arrangement.spacedBy(itemSpacing),
-            content = content,
-        )
-    }
+    LazyColumn(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .then(focusClearModifier)
+                .overScrollVertical()
+                .then(nestedScrollModifier),
+        state = state,
+        contentPadding = PaddingValues(start = startInset, top = topInset, end = endInset, bottom = bottomInset),
+        verticalArrangement = Arrangement.spacedBy(itemSpacing),
+        content = content,
+    )
 }

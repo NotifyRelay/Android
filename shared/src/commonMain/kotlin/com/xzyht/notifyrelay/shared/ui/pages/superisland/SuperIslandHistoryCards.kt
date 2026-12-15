@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -34,10 +36,12 @@ import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils
 import com.xzyht.notifyrelay.base.util.time.TimestampFormatter
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedSuperIslandHistory
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
-import com.xzyht.notifyrelay.shared.ui.pages.history.GroupedHistoryLazyColumn
+import com.xzyht.notifyrelay.shared.ui.pages.history.GroupedHistoryLazyGrid
 import com.xzyht.notifyrelay.shared.ui.pages.history.SwipeToDeleteContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -70,10 +74,19 @@ fun SuperIslandHistoryListBlock(
     onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)?,
     onCopyEntry: (SuperIslandHistoryEntry) -> Unit,
 ) {
-    GroupedHistoryLazyColumn {
+    GroupedHistoryLazyGrid {
         items(
             count = pagingItems.itemCount,
             key = { index -> pagingItems[index]?.packageName ?: ("group-" + index) },
+            span = { index ->
+                val group = pagingItems.itemSnapshotList.items.getOrNull(index)
+                // 展开的分组占满整行，组内条目才不会被挤在单列宽里
+                if (group != null && expandedGroups.contains(group.packageName)) {
+                    GridItemSpan(maxLineSpan)
+                } else {
+                    GridItemSpan(1)
+                }
+            },
         ) { index ->
             val group = pagingItems[index] ?: return@items
             val groupKey = group.packageName
@@ -150,6 +163,9 @@ private fun SuperIslandHistoryGroupCard(
         remember(headerEntry?.id) {
             headerEntry?.let { TimestampFormatter.format(it.id) }
         }
+    // 收起态统一只显示一个子条目，角标条件与原「共 N 条，点击展开」底栏一致
+    val previewList = entries.take(PREVIEW_COUNT)
+    val showOverflowBadge = !isExpanded && group.totalCount > previewList.size
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -177,7 +193,20 @@ private fun SuperIslandHistoryGroupCard(
                         .clickable { onToggleExpand() },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SuperIslandAppIcon(appIconBitmap, iconPackage, 48.dp)
+                BadgedBox(
+                    badge = {
+                        if (showOverflowBadge) {
+                            Badge(
+                                containerColor = colorScheme.disabledOnSurface,
+                                contentColor = Color.White,
+                            ) {
+                                Text(text = group.totalCount.toString())
+                            }
+                        }
+                    },
+                ) {
+                    SuperIslandAppIcon(appIconBitmap, iconPackage, 48.dp)
+                }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(
                     modifier = Modifier.weight(1f),
@@ -237,20 +266,11 @@ private fun SuperIslandHistoryGroupCard(
                     }
                 }
             } else {
-                val previewList = entries.take(PREVIEW_COUNT)
                 previewList.forEachIndexed { index, entry ->
                     SuperIslandHistorySummaryRow(entry, entryUi)
                     if (index < previewList.lastIndex) {
                         Spacer(modifier = Modifier.height(8.dp))
                     }
-                }
-                if (group.totalCount > previewList.size) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "... 共" + group.totalCount + "条，点击展开",
-                        style = textStyles.body2,
-                        color = colorScheme.onSurfaceVariantSummary,
-                    )
                 }
             }
         }
@@ -524,4 +544,4 @@ private const val UNKNOWN_PACKAGE_LABEL = "(未知应用)"
 private val EXPANDED_GROUP_MAX_HEIGHT = 360.dp
 
 /** 收起态每组展示的条目数。 */
-private const val PREVIEW_COUNT = 3
+private const val PREVIEW_COUNT = 1

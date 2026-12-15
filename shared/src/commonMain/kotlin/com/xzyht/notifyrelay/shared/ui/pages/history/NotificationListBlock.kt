@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.shared.ui.pages.history
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,14 +13,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,6 +34,7 @@ import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedNotifica
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeResolver
+import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Card
@@ -51,7 +57,7 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
  * @returns 该键对应的列表状态。
  */
 @Composable
-private fun rememberLazyListStateForKey(stateKey: Any): LazyListState = rememberSaveable(stateKey, saver = LazyListState.Saver) { LazyListState() }
+private fun rememberLazyGridStateForKey(stateKey: Any): LazyGridState = rememberSaveable(stateKey, saver = LazyGridState.Saver) { LazyGridState() }
 
 /** 收起态每组展示的条目数。 */
 private const val PREVIEW_COUNT = 3
@@ -64,6 +70,34 @@ private const val GROUPED_ITEM = 1
 
 /** 展开后组内条目行的列表项类型。 */
 private const val ENTRY_ITEM = 2
+
+/**
+ * 折叠分组卡片占用的固定总高度（含外层上下留白）。
+ *
+ * 由头部图标与标题的单行高度、三条预览行与两条分隔线、卡片内外边距相加；
+ * 多列网格用同一高度约束单条通知卡片与折叠分组卡片。
+ */
+@Composable
+private fun rememberCollapsedGroupCardHeight(textStyles: TextStyles): Dp {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    return remember(density, textStyles, measurer) {
+        val titleHeight = measurer.measure("应用", style = textStyles.title3, maxLines = 1).size.height
+        val bodyHeight = measurer.measure("通知", style = textStyles.body2, maxLines = 1).size.height
+        with(density) {
+            val headerHeight = maxOf(32.dp.toPx(), titleHeight.toFloat(), bodyHeight.toFloat())
+            val dividerHeight = 1.dp.toPx() + 8.dp.toPx()
+            val totalPx =
+                headerHeight +
+                    8.dp.toPx() +
+                    bodyHeight * PREVIEW_COUNT +
+                    dividerHeight * (PREVIEW_COUNT - 1) +
+                    24.dp.toPx() +
+                    16.dp.toPx()
+            totalPx.toDp()
+        }
+    }
+}
 
 /**
  * 通知历史列表：按包名分组，分组与组内条目均可侧滑删除。
@@ -88,16 +122,27 @@ fun NotificationListBlock(
     onDeleteGroup: (String) -> Unit,
     onDeleteNotification: (String) -> Unit,
 ) {
+    val collapsedGroupCardHeight = rememberCollapsedGroupCardHeight(textStyles)
     if (pagingItems.itemCount > 0) {
-        GroupedHistoryLazyColumn(state = rememberLazyListStateForKey(scrollStateKey)) {
+        GroupedHistoryLazyGrid(state = rememberLazyGridStateForKey(scrollStateKey)) {
             items(
                 count = pagingItems.itemCount,
                 key = { index -> pagingItems[index]?.packageName ?: "group-$index" },
                 contentType = { index -> if (pagingItems[index]?.totalCount == 1) SINGLE_ITEM else GROUPED_ITEM },
+                span = { index ->
+                    val group = pagingItems.itemSnapshotList.items.getOrNull(index)
+                    // 展开的多条目分组占满整行，组内条目才不会被挤在单列宽里
+                    if (group != null && group.totalCount > 1 && expandedGroups.contains(group.packageName)) {
+                        GridItemSpan(maxLineSpan)
+                    } else {
+                        GridItemSpan(1)
+                    }
+                },
             ) { index ->
                 val group = pagingItems[index] ?: return@items
                 val groupKey = group.packageName
                 val sortedList = entriesOf(group)
+                val multiColumn = LocalHistoryGridColumns.current > 1
                 SwipeToDeleteContainer(
                     itemKey = groupKey,
                     deleteWidthPx = deleteWidthPx,
@@ -126,6 +171,7 @@ fun NotificationListBlock(
                             cardColor = colorScheme.surface,
                             contentColor = colorScheme.onSurface,
                             installedPackages = installedPackages,
+                            fixedHeight = if (multiColumn) collapsedGroupCardHeight else null,
                         )
                     } else {
                         NotificationGroupCard(
@@ -142,6 +188,7 @@ fun NotificationListBlock(
                             deleteWidth = deleteWidth,
                             onToggleGroup = onToggleGroup,
                             onDeleteNotification = onDeleteNotification,
+                            collapsedCardHeight = collapsedGroupCardHeight,
                         )
                     }
                 }
@@ -166,9 +213,11 @@ private fun NotificationGroupCard(
     deleteWidth: Dp,
     onToggleGroup: (String) -> Unit,
     onDeleteNotification: (String) -> Unit,
+    collapsedCardHeight: Dp,
 ) {
     val appInfo: Pair<String, ImageBitmap?> = getCachedAppInfo(groupKey)
     val (appName, appIcon) = appInfo
+    val multiColumn = LocalHistoryGridColumns.current > 1
     val groupTitle =
         when {
             group.appName.isNotBlank() -> group.appName
@@ -180,6 +229,7 @@ private fun NotificationGroupCard(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .then(if (multiColumn && !expanded) Modifier.height(collapsedCardHeight) else Modifier)
                 .padding(vertical = 8.dp),
         onClick = { onToggleGroup(groupKey) },
         cornerRadius = 12.dp,
@@ -222,19 +272,25 @@ private fun NotificationGroupCard(
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = groupTitle,
-                style = textStyles.title3.copy(color = colorScheme.onSurface),
-            )
+            // 应用名单行滚动：长名称不换行，卡片头部高度保持一致
+            Box(modifier = Modifier.weight(1f)) {
+                AutoScrollText(
+                    text = groupTitle,
+                    style = textStyles.title3,
+                    color = colorScheme.onSurface,
+                )
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = TimestampFormatter.format(group.latestTime),
                 style = textStyles.body2.copy(color = colorScheme.onSurfaceSecondary),
+                maxLines = 1,
             )
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = if (expanded) "收起" else "展开",
                 style = textStyles.body2.copy(color = colorScheme.primary),
+                maxLines = 1,
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -245,15 +301,13 @@ private fun NotificationGroupCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // 标题应为原始通知标题而非应用名
-                    Text(
-                        text = record.title ?: "(无标题)",
-                        style =
-                            textStyles.body2.copy(
-                                color = colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                        modifier = Modifier.weight(0.4f),
-                    )
+                    Box(modifier = Modifier.weight(0.4f)) {
+                        AutoScrollText(
+                            text = record.title ?: "(无标题)",
+                            style = textStyles.body2.copy(fontWeight = FontWeight.Bold),
+                            color = colorScheme.onSurface,
+                        )
+                    }
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = record.text ?: "(无内容)",
@@ -272,6 +326,37 @@ private fun NotificationGroupCard(
                         color = colorScheme.outline,
                         thickness = 1.dp,
                     )
+                }
+            }
+            // 多列时只折叠两条的分组补一条透明占位行，高度与三条预览一致；单列保持自然高度
+            if (multiColumn && showList.isNotEmpty() && showList.size < PREVIEW_COUNT) {
+                repeat(PREVIEW_COUNT - showList.size) {
+                    HorizontalDivider(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                        color = Color.Transparent,
+                        thickness = 1.dp,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = " ",
+                            style = textStyles.body2.copy(fontWeight = FontWeight.Bold, color = Color.Transparent),
+                            maxLines = 1,
+                            modifier = Modifier.weight(0.4f),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = " ",
+                            style = textStyles.body2.copy(color = Color.Transparent),
+                            maxLines = 1,
+                            modifier = Modifier.weight(0.6f),
+                        )
+                    }
                 }
             }
         } else {

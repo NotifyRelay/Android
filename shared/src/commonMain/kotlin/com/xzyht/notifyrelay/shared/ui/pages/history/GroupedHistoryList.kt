@@ -1,16 +1,23 @@
 package com.xzyht.notifyrelay.shared.ui.pages.history
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.GroupedHistoryViewModel
@@ -74,27 +81,49 @@ fun <TGroup : Any, TEntry : Any> rememberGroupedHistoryScreenState(
     )
 }
 
+/** 历史网格单列的最小宽度：窗口变宽时按可用宽度增列，窄窗口保持单列。 */
+private val HistoryGridMinCellWidth = 360.dp
+
+/** 历史网格的列间距与行间距。 */
+private val HistoryGridSpacing = 12.dp
+
+/** 当前历史网格的列数；不在 [GroupedHistoryLazyGrid] 内时按单列处理。 */
+val LocalHistoryGridColumns = compositionLocalOf { 1 }
+
+/** 按可用宽度计算历史网格列数，与 [GridCells.Adaptive] 的取整规则一致。 */
+private fun historyGridColumnsFor(width: Dp): Int = ((width + HistoryGridSpacing) / (HistoryGridMinCellWidth + HistoryGridSpacing)).toInt().coerceAtLeast(1)
+
 /**
- * 分组历史列表的统一装配：顶底内边距、可选滚动状态与列表内容。
+ * 分组历史列表的统一装配：顶底内边距、可选滚动状态与自适应多列网格。
  *
+ * 窗口宽度允许时按 [HistoryGridMinCellWidth] 增列，条目不再被整体限宽；展开的分组由调用方声明占满整行。
+ * 实测列数经 [LocalHistoryGridColumns] 下发，供条目按是否多列调整自身高度。
  * 顶栏过渡带高度与底栏垫块进入 contentPadding，条目从过渡带下穿出，末尾留出底栏等高垫块。
  *
- * @param state 列表滚动状态；null 时使用内部状态。
+ * @param state 网格滚动状态；null 时使用内部状态。
  * @param content 列表条目。
  */
 @Composable
-fun GroupedHistoryLazyColumn(
-    state: LazyListState? = null,
-    content: LazyListScope.() -> Unit,
+fun GroupedHistoryLazyGrid(
+    state: LazyGridState? = null,
+    content: LazyGridScope.() -> Unit,
 ) {
-    LazyColumn(
-        state = state ?: rememberSaveable(saver = LazyListState.Saver) { LazyListState() },
-        modifier = Modifier.fillMaxSize(),
-        contentPadding =
-            PaddingValues(
-                top = topAppBarScrollInset(),
-                bottom = bottomBarClearance(),
-            ),
-        content = content,
-    )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val columns = historyGridColumnsFor(maxWidth)
+        CompositionLocalProvider(LocalHistoryGridColumns provides columns) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                state = state ?: rememberLazyGridState(),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        top = topAppBarScrollInset(),
+                        bottom = bottomBarClearance(),
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(HistoryGridSpacing),
+                verticalArrangement = Arrangement.spacedBy(HistoryGridSpacing),
+                content = content,
+            )
+        }
+    }
 }

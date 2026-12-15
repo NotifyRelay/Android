@@ -121,7 +121,7 @@ fun ScrollableTopAppBarPage(
                         .nestedScroll(scrollBehavior.nestedScrollConnection),
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    AppCenteredWidth { content(this) }
+                    content(this)
                 }
             }
         }

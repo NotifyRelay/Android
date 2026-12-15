@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.xzyht.notifyrelay.shared.ui.common.layout.AppCenteredWidth
 import com.xzyht.notifyrelay.shared.ui.common.layout.ScrollableTopAppBarPage
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
@@ -47,71 +46,69 @@ fun SettingsScreen(showOverlayEntry: Boolean = false) {
         isDeveloperModeEnabled = settingsPort?.isDeveloperModeEnabled() ?: false
     }
 
-    AppCenteredWidth {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(colorScheme.background)
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = 12.dp),
-        ) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(colorScheme.background)
+                .verticalScroll(rememberScrollState())
+                .padding(top = 12.dp),
+    ) {
+        SettingsNavRow(
+            title = "远程过滤",
+            summary = "远程通知过滤与黑白名单",
+            onClick = { navigator.push(Route.SettingsRemoteFilter) },
+            transitionRoute = Route.SettingsRemoteFilter,
+        )
+        SettingsNavRow(
+            title = "本地过滤",
+            summary = "本机通知过滤设置",
+            onClick = { navigator.push(Route.SettingsLocalFilter) },
+            transitionRoute = Route.SettingsLocalFilter,
+        )
+        SettingsNavRow(
+            title = "超级岛",
+            summary = "超级岛读取、显示与镜像过滤",
+            onClick = { navigator.push(Route.SettingsSuperIsland) },
+            transitionRoute = Route.SettingsSuperIsland,
+        )
+        SettingsNavRow(
+            title = "屏幕镜像",
+            summary = "Scrcpy 屏幕镜像设置",
+            onClick = { navigator.push(Route.SettingsScrcpy) },
+            transitionRoute = Route.SettingsScrcpy,
+        )
+        SettingsNavRow(
+            title = "外观",
+            summary = "外观模式设置",
+            onClick = { navigator.push(Route.SettingsAppearance) },
+            transitionRoute = Route.SettingsAppearance,
+        )
+        // 叠加层为桌面端专有能力：Android 端不显示该入口
+        if (showOverlayEntry) {
             SettingsNavRow(
-                title = "远程过滤",
-                summary = "远程通知过滤与黑白名单",
-                onClick = { navigator.push(Route.SettingsRemoteFilter) },
-                transitionRoute = Route.SettingsRemoteFilter,
+                title = "叠加层",
+                summary = "媒体卡、超级岛与通知卡片的显示设置",
+                onClick = { navigator.push(Route.SettingsOverlay) },
+                transitionRoute = Route.SettingsOverlay,
             )
+        }
+        // 末行是否带分隔线取决于开发者选项是否可见
+        SettingsNavRow(
+            title = "关于",
+            summary = "版本、更新与下载设置",
+            onClick = { navigator.push(Route.SettingsAbout) },
+            transitionRoute = Route.SettingsAbout,
+            showDivider = isDeveloperModeEnabled,
+        )
+        if (isDeveloperModeEnabled) {
             SettingsNavRow(
-                title = "本地过滤",
-                summary = "本机通知过滤设置",
-                onClick = { navigator.push(Route.SettingsLocalFilter) },
-                transitionRoute = Route.SettingsLocalFilter,
+                title = "开发者选项",
+                summary = "开发者调试设置",
+                onClick = { navigator.push(Route.SettingsDeveloperMode) },
+                transitionRoute = Route.SettingsDeveloperMode,
+                showDivider = false,
             )
-            SettingsNavRow(
-                title = "超级岛",
-                summary = "超级岛读取、显示与镜像过滤",
-                onClick = { navigator.push(Route.SettingsSuperIsland) },
-                transitionRoute = Route.SettingsSuperIsland,
-            )
-            SettingsNavRow(
-                title = "屏幕镜像",
-                summary = "Scrcpy 屏幕镜像设置",
-                onClick = { navigator.push(Route.SettingsScrcpy) },
-                transitionRoute = Route.SettingsScrcpy,
-            )
-            SettingsNavRow(
-                title = "外观",
-                summary = "外观模式设置",
-                onClick = { navigator.push(Route.SettingsAppearance) },
-                transitionRoute = Route.SettingsAppearance,
-            )
-            // 叠加层为桌面端专有能力：Android 端不显示该入口
-            if (showOverlayEntry) {
-                SettingsNavRow(
-                    title = "叠加层",
-                    summary = "媒体卡、超级岛与通知卡片的显示设置",
-                    onClick = { navigator.push(Route.SettingsOverlay) },
-                    transitionRoute = Route.SettingsOverlay,
-                )
-            }
-            // 末行是否带分隔线取决于开发者选项是否可见
-            SettingsNavRow(
-                title = "关于",
-                summary = "版本、更新与下载设置",
-                onClick = { navigator.push(Route.SettingsAbout) },
-                transitionRoute = Route.SettingsAbout,
-                showDivider = isDeveloperModeEnabled,
-            )
-            if (isDeveloperModeEnabled) {
-                SettingsNavRow(
-                    title = "开发者选项",
-                    summary = "开发者调试设置",
-                    onClick = { navigator.push(Route.SettingsDeveloperMode) },
-                    transitionRoute = Route.SettingsDeveloperMode,
-                    showDivider = false,
-                )
-            }
         }
     }
 }

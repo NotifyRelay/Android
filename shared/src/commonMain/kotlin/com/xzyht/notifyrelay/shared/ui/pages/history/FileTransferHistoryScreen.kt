@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.shared.ui.pages.history
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +29,7 @@ import com.xzyht.notifyrelay.shared.platform.port.file.TransferState
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.format.bytesToReadable
 import com.xzyht.notifyrelay.shared.ui.common.preference.ToolbarActionButton
+import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import top.yukonga.miuix.kmp.basic.Card
@@ -127,7 +129,7 @@ fun FileTransferHistoryScreen() {
                     color = colorScheme.onSurfaceSecondary,
                 )
             } else if (history.isNotEmpty()) {
-                GroupedHistoryLazyColumn {
+                GroupedHistoryLazyGrid {
                     items(items = history, key = { it.id }) { record ->
                         SwipeToDeleteContainer(
                             itemKey = record.id,
@@ -203,22 +205,27 @@ private fun TransferCard(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = title,
-                        style = textStyles.title3,
-                        modifier = Modifier.weight(1f),
-                    )
+                    // 文件名单行滚动：长文件名不换行，卡片高度保持一致
+                    Box(modifier = Modifier.weight(1f)) {
+                        AutoScrollText(
+                            text = title,
+                            style = textStyles.title3,
+                            color = colorScheme.onSurface,
+                        )
+                    }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = stateLabel,
                             style = textStyles.body2,
                             color = stateColor,
+                            maxLines = 1,
                         )
                         timeLabel?.let {
                             Text(
                                 text = it,
                                 style = textStyles.body2,
                                 color = colorScheme.onSurfaceSecondary,
+                                maxLines = 1,
                             )
                         }
                     }

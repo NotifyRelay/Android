@@ -8,7 +8,7 @@ Status: implemented
 
 平板竖屏宽度在 800dp 左右，是横向宽裕的窗口，却拿到悬浮底栏，设备栏收进一个 64dp 的按钮后面。窄的横屏窗口与分屏里的一条，反而得到左侧 rail 加一列恒占 220dp 的设备栏，正文只剩四百多dp。桌面窗口可以任意缩放，宽高比与可用宽度也没有固定关系。
 
-宽度本身还决定了第二类问题：正文没有上限，设置行与历史卡片在 1200dp 宽的窗口上横跨整屏，左右两部分相距过远，读者无法把它们对应起来。
+宽度本身还决定第二类问题：宽窗口下内容的排布方式。页面需要铺满可用宽度，历史卡片若保持单列会被拉得过长，需要多列吸收横向空间。
 
 ## Decision
 
@@ -20,11 +20,13 @@ Status: implemented
 
 **设备栏宽度取窗格下限。** 常驻列与弹出面板共用 `DevicePanelBodyWidth`，由 220dp 提到 280dp，这是单窗格内容宽度的下限；收起态入口上限由 64dp 提到 96dp，设备名可用宽度由 28dp 提到 56dp，让名称在按钮里放得下两个词而不是两个汉字。
 
-**正文上限 760dp，收敛在外壳。** `AppContentMaxWidth` 取 760dp，等于 1200dp 窗口下 12 栏栅格缩进 4 栏后剩下的 8 栏。`AppCenteredWidth` 负责收拢，`ScrollableTopAppBarPage`、`HistoryClearScaffold`、`TabbedScreen`、`AppPageLazyColumn` 与引导页的四个外壳统一套用；页面正文不再各自限宽。
+**页面不设宽度上限。** `ScrollableTopAppBarPage`、`HistoryClearScaffold`、`TabbedScreen`、`AppPageLazyColumn`、设置页与引导页都铺满可用窗口宽度，不存在居中的最大宽度约束。
 
-**限宽必须落在录制层内侧。** 玻璃顶栏与底栏从 `AppGlassSource` 录制的内容里取景，录制层仍铺满窗口，只有内容被限宽，因此顶栏能取到身后被滚动经过的内容，两侧留白也不进入采样。
+**历史列表用多列吸收额外宽度。** 通知、超级岛与文件传输三类历史共用 `GroupedHistoryLazyGrid`：`LazyVerticalGrid` 配 `GridCells.Adaptive(minSize = 360.dp)`，窗口变宽时增列，窄窗口保持单列，列间距与行间距均为 12dp。展开的多条目分组通过 `GridItemSpan(maxLineSpan)` 占满整行，组内列表不被挤在单列宽度里。
 
-**跨重建保留的状态走 `rememberSaveable`。** 一级页签下标、通知历史的列表位置、设备栏展开态、未认证设备开关与转储页开关都在其中。列表位置按数据源键保存 `LazyListState.Saver`：换设备仍回顶部，同一设备内旋转保留位置。
+**采样层仍铺满窗口。** `AppGlassSource` 录制层铺满可用宽度，顶栏、底栏与页签栏才能取到身后被滚动经过的内容。
+
+**跨重建保留的状态走 `rememberSaveable`。** 一级页签下标、通知历史的列表位置、设备栏展开态、未认证设备开关与转储页开关都在其中。列表位置按数据源键保存 `LazyListState.Saver` 或 `LazyGridState.Saver`（历史网格）：换设备仍回顶部，同一设备内旋转保留位置。
 
 ## Alternatives considered
 
@@ -34,9 +36,11 @@ Status: implemented
 
 **在 `DeviceListPort` 上继续暴露宽度分级。** 分级是布局决策，两个平台未来若有差别也只应来自窗口宽度，端口多一处实现就多一处漂移；把判据收敛到 `MainScreen` 之后，端口只剩平台数据。
 
-**按 `Expanded` 直接做双窗格（列表加详情）。** 需要嵌套 `Navigator` 与二级 `NavDisplay`，返回语义、转场与玻璃采样都要重做；正文限宽与 rail 已经把可读性与横向利用率修到目标水平，双窗格留待有明确需求时再评估。
+**按 `Expanded` 直接做双窗格（列表加详情）。** 需要嵌套 `Navigator` 与二级 `NavDisplay`，返回语义、转场与玻璃采样都要重做；rail 与设备栏已把主界面切成多栏，双窗格留待有明确需求时再评估。
 
-**历史页在大屏上增列成多列网格。** 通知与文件传输按时间倒序，有明确顺序性，指南对这类列表给的是缩进而不是增列；应用网格已经用 `GridCells.Adaptive` 自适应列数。
+**页面统一收拢到 760dp 的居中上限（首版决定，已修正）。** 首版用 `AppCenteredWidth` 与 `AppContentMaxWidth = 760dp` 约束 `ScrollableTopAppBarPage`、`HistoryClearScaffold`、`TabbedScreen`、`AppPageLazyColumn`、设置页与引导页的正文宽度，并让历史列表保持单列。经评审修正：宽窗口下两侧留白浪费横向空间，改为页面铺满、历史列表以自适应多列吸收额外宽度，上限实现已删除。
+
+**历史列表保持单列。** 时间倒序列表若保持单列并铺满整屏，卡片会被拉长；继续限宽又会留下留白，因此改为自适应多列网格，窄窗口退回单列。
 
 ## Consequences
 
@@ -52,4 +56,4 @@ Status: implemented
 
 `WindowWidthClassTest` 覆盖 0、360、599、600、800、839、840、1200dp 的分级归属。`./gradlew :app:compileDebugKotlin --no-build-cache "-Pkotlin.incremental=false"`、`:desktop:compileKotlinJvm`、`:shared:jvmTest`、`ktlintCheck` 通过，`:app` 警告数不高于既有基线。`pnpm run verify-all` 覆盖文档门禁与重复代码门禁。
 
-宽度分级在真实设备上的形态变化（旋转、分屏、桌面缩放）没有自动化测试层，证据来自真机与桌面端手动验证。
+宽度分级在真实设备上的形态变化（旋转、分屏、桌面缩放）没有自动化测试层，证据来自真机与桌面端手动验证。历史网格的列数由可用宽度决定，窄窗口单列、宽窗口多列，需在真机与桌面端手动核对。

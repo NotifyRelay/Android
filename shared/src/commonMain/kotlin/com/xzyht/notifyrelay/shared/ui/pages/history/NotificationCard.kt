@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.shared.ui.pages.history
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.base.util.time.TimestampFormatter
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
@@ -21,6 +24,7 @@ import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewM
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.RemoteFilterViewModel
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeResolver
+import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -63,6 +67,12 @@ fun NotificationCard(
     /** 映射后包名的图标；调用方已按包名缓存时直接传入。 */
     mappedAppIcon: ImageBitmap? = null,
     viewModel: RemoteFilterViewModel? = null,
+    /**
+     * 卡片占用的固定总高度（含外层上下留白）。
+     *
+     * 多列网格里单条通知卡片传入与折叠分组卡片相同的高度；未指定时按内容自适应。
+     */
+    fixedHeight: Dp? = null,
 ) {
     val notificationTextStyles = MiuixTheme.textStyles
     val cardColorScheme = MiuixTheme.colorScheme
@@ -108,6 +118,7 @@ fun NotificationCard(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .then(if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier)
                 .padding(vertical = 4.dp),
         onClick = handleClick,
         onLongPress = onLongClick,
@@ -132,12 +143,14 @@ fun NotificationCard(
                 FileTypeIcon(type = FileTypeResolver.APK, iconSize = 32.dp)
             }
             Spacer(modifier = Modifier.width(8.dp))
-            // 标题显示为原始通知标题
-            Text(
-                text = displayTitle,
-                style = notificationTextStyles.body2.copy(color = cardColorScheme.onSurface),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
+            // 标题单行滚动，长标题不撑高单条通知卡片
+            Box(modifier = Modifier.weight(1f)) {
+                AutoScrollText(
+                    text = displayTitle,
+                    style = notificationTextStyles.body2,
+                    color = cardColorScheme.onSurface,
+                )
+            }
         }
         if (showPackageName) {
             // 转储页需要直接看到原始包名（未经等价映射），便于与通知结构比对
@@ -151,12 +164,15 @@ fun NotificationCard(
         Text(
             text = record.text ?: "(无内容)",
             style = notificationTextStyles.body1.copy(color = cardColorScheme.onSurface),
+            maxLines = if (fixedHeight != null) 2 else Int.MAX_VALUE,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text =
                 TimestampFormatter.format(record.time),
             style = notificationTextStyles.body2.copy(color = cardColorScheme.onSurfaceSecondary),
+            maxLines = 1,
         )
     }
 }
