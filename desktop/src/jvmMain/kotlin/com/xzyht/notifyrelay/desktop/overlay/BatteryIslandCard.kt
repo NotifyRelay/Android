@@ -35,7 +35,7 @@ import com.xzyht.notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
 import com.xzyht.notifyrelay.overlay.api.BatteryDevice
 import com.xzyht.notifyrelay.shared.ui.common.theme.deviceIconFontFamily
-import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
+import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
 import com.xzyht.notifyrelay.superislandui.ui.island.common.SUPER_ISLAND_CARD_CORNER_RADIUS
 import com.xzyht.notifyrelay.superislandui.ui.island.common.SuperIslandExpandableCard
@@ -284,7 +284,7 @@ private fun CollapsedBatteryName(
         }
     val maxNameWidth = BATTERY_NAME_MAX_WIDTH
     Box(modifier = modifier.widthIn(max = maxNameWidth)) {
-        AutoScrollText(
+        MarqueeText(
             text = device.deviceName,
             style = style,
             color = Color(0xE6FFFFFF),

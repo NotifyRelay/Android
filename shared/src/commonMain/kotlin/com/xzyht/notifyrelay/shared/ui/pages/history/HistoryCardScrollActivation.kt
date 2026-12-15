@@ -24,7 +24,7 @@ class HistoryCardScrollActivation internal constructor(
 /**
  * 收集一张历史卡片的文字滚动激活态。
  *
- * 只用于历史列表里的卡片：未悬停且未聚焦时卡片内的 AutoScrollText 停在起始位置并以省略号截断。
+ * 只用于历史列表里的卡片：未悬停且未聚焦时卡片内的 MarqueeText 停在起始位置并以省略号截断。
  */
 @Composable
 fun rememberHistoryCardScrollActivation(): HistoryCardScrollActivation {

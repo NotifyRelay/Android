@@ -34,7 +34,7 @@ import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedNotifica
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeResolver
-import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
+import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Card
@@ -277,7 +277,7 @@ private fun NotificationGroupCard(
             Spacer(modifier = Modifier.width(8.dp))
             // 应用名单行滚动：长名称不换行，卡片头部高度保持一致
             Box(modifier = Modifier.weight(1f)) {
-                AutoScrollText(
+                MarqueeText(
                     text = groupTitle,
                     style = textStyles.title3,
                     color = colorScheme.onSurface,
@@ -306,7 +306,7 @@ private fun NotificationGroupCard(
                 ) {
                     // 标题应为原始通知标题而非应用名
                     Box(modifier = Modifier.weight(0.4f)) {
-                        AutoScrollText(
+                        MarqueeText(
                             text = record.title ?: "(无标题)",
                             style = textStyles.body2.copy(fontWeight = FontWeight.Bold),
                             color = colorScheme.onSurface,

@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 174,
+  "count": 173,
   "fingerprints": [
     "app/src/main/java/com/xzyht/notifyrelay/NotifyRelayApplication.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/DataLayerDesktop.kt|11|228c25b21607e41e",
     "app/src/main/java/com/xzyht/notifyrelay/feature/clipboard/ClipboardSyncManager.kt|app/src/main/java/com/xzyht/notifyrelay/feature/share/ShareIntakeRouter.kt|7|4d1250c076fb97e8",
@@ -139,7 +139,6 @@
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/about/AboutHeader.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/common/ActionInfoButton.kt|9|9d689e41912efdbb",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/about/AboutScreen.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/history/FilterListSection.kt|7|390b209f6b39283f",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/about/AboutScreen.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/media/MusicControlPage.kt|6|a800e55a092e365c",
-    "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/about/DeveloperModeScreen.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/island/render/SuperIslandTextComponents.kt|7|276ecdf60f7b2cf6",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/appslist/RemoteAppsPage.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/settings/TabbedScreen.kt|7|4d2b3384c7c5af29",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/chat/ChatTest.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/clipboard/UILocalFilter.kt|6|c597b09e329d1db1",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/chat/ChatTest.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/settings/TabbedScreen.kt|6|9f6235e9e1221d8d",

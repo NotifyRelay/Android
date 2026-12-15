@@ -30,7 +30,7 @@ import com.xzyht.notifyrelay.shared.platform.port.file.TransferState
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.format.bytesToReadable
 import com.xzyht.notifyrelay.shared.ui.common.preference.ToolbarActionButton
-import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
+import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import top.yukonga.miuix.kmp.basic.Card
@@ -214,7 +214,7 @@ private fun TransferCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // 文件名单行滚动：长文件名不换行，卡片高度保持一致
                     Box(modifier = Modifier.weight(1f)) {
-                        AutoScrollText(
+                        MarqueeText(
                             text = title,
                             style = textStyles.title3,
                             color = colorScheme.onSurface,

@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.xzyht.notifyrelay.base.util.image.BatteryIconConverter
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.shared.ui.common.preference.DoubleClickConfirmButton
-import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
+import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -320,7 +320,7 @@ fun DeviceButton(
                             append(nameText)
                         }
                     Box(modifier = Modifier.widthIn(max = nameMaxWidth ?: Dp.Unspecified)) {
-                        AutoScrollText(
+                        MarqueeText(
                             text = content,
                             style = textStyles.body2.copy(color = nameColor),
                             color = nameColor,

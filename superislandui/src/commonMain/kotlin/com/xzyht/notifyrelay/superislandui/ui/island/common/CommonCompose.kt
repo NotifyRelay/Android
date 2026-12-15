@@ -39,8 +39,8 @@ import com.xzyht.notifyrelay.base.util.time.TimerClock
 import com.xzyht.notifyrelay.base.util.time.nowMillis
 import com.xzyht.notifyrelay.superislandui.island.model.component.TimerInfo
 import com.xzyht.notifyrelay.superislandui.island.model.formatDuration
-import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
 import com.xzyht.notifyrelay.superislandui.island.render.LocalSuperIslandReceivedAtMs
+import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -218,13 +218,13 @@ fun CommonTextBlockCompose(
     Column(
         modifier =
             Modifier
-                // 上限内自适应：短文本按内容宽，超宽文本进入 AutoScrollText 滚动
+                // 上限内自适应：短文本按内容宽，超宽文本进入 MarqueeText 滚动
                 .widthIn(max = maxWidth)
                 .padding(start = horizontalPadding),
     ) {
         // 前置标题
         frontTitle?.let {
-            AutoScrollText(
+            MarqueeText(
                 text = it,
                 style =
                     TextStyle(
@@ -239,7 +239,7 @@ fun CommonTextBlockCompose(
 
         // 主标题
         title?.let {
-            AutoScrollText(
+            MarqueeText(
                 text = it,
                 style =
                     TextStyle(
@@ -255,7 +255,7 @@ fun CommonTextBlockCompose(
 
         // 内容
         content?.let {
-            AutoScrollText(
+            MarqueeText(
                 text = it,
                 style =
                     TextStyle(

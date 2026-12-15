@@ -37,7 +37,7 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.MediaSessionData
 import com.xzyht.notifyrelay.superislandui.island.model.formatDuration
 import com.xzyht.notifyrelay.superislandui.island.render.AutoFitText
-import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
+import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
 import com.xzyht.notifyrelay.superislandui.ui.island.common.rememberSuperIslandImagePainter
 import kotlinx.coroutines.delay
@@ -142,7 +142,7 @@ private fun ExpandedMediaIsland(
             Column(
                 modifier = Modifier.weight(1f),
             ) {
-                AutoScrollText(
+                MarqueeText(
                     text = mediaSession.title.ifBlank { "未知" },
                     style = MiuixTheme.textStyles.title2.copy(fontWeight = FontWeight.Medium),
                     color = Color(0xFFFFFFFF.toInt()),

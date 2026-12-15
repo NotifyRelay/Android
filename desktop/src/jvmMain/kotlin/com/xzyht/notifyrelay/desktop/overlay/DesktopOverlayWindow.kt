@@ -40,7 +40,7 @@ import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
 import com.xzyht.notifyrelay.superislandui.island.model.component.MediaSessionData
-import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
+import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import com.xzyht.notifyrelay.superislandui.ui.island.big.MediaIslandCompose
 import com.xzyht.notifyrelay.superislandui.ui.island.common.SUPER_ISLAND_CARD_CORNER_RADIUS
 import com.xzyht.notifyrelay.superislandui.ui.island.common.SuperIslandExpandableCard
@@ -478,7 +478,7 @@ private fun CollapsedMediaCapsule(
             modifier = Modifier.weight(1f, fill = true),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            AutoScrollText(
+            MarqueeText(
                 text = title.orEmpty().ifBlank { "未在播放" },
                 style = TextStyle(fontSize = 12.sp),
                 color = Color.White,

@@ -24,7 +24,7 @@ import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewM
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.RemoteFilterViewModel
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeResolver
-import com.xzyht.notifyrelay.superislandui.island.render.AutoScrollText
+import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -150,7 +150,7 @@ fun NotificationCard(
             Spacer(modifier = Modifier.width(8.dp))
             // 标题单行滚动，长标题不撑高单条通知卡片
             Box(modifier = Modifier.weight(1f)) {
-                AutoScrollText(
+                MarqueeText(
                     text = displayTitle,
                     style = notificationTextStyles.body2,
                     color = cardColorScheme.onSurface,
