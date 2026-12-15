@@ -172,6 +172,7 @@ fun NotificationListBlock(
                             contentColor = colorScheme.onSurface,
                             installedPackages = installedPackages,
                             fixedHeight = if (multiColumn) collapsedGroupCardHeight else null,
+                            scrollOnFocus = true,
                         )
                     } else {
                         NotificationGroupCard(
@@ -218,6 +219,7 @@ private fun NotificationGroupCard(
     val appInfo: Pair<String, ImageBitmap?> = getCachedAppInfo(groupKey)
     val (appName, appIcon) = appInfo
     val multiColumn = LocalHistoryGridColumns.current > 1
+    val scrollActivation = rememberHistoryCardScrollActivation()
     val groupTitle =
         when {
             group.appName.isNotBlank() -> group.appName
@@ -230,7 +232,8 @@ private fun NotificationGroupCard(
             Modifier
                 .fillMaxWidth()
                 .then(if (multiColumn && !expanded) Modifier.height(collapsedCardHeight) else Modifier)
-                .padding(vertical = 8.dp),
+                .padding(vertical = 8.dp)
+                .then(scrollActivation.modifier),
         onClick = { onToggleGroup(groupKey) },
         cornerRadius = 12.dp,
         insideMargin = PaddingValues(12.dp),
@@ -278,6 +281,7 @@ private fun NotificationGroupCard(
                     text = groupTitle,
                     style = textStyles.title3,
                     color = colorScheme.onSurface,
+                    enabled = scrollActivation.active,
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -306,6 +310,7 @@ private fun NotificationGroupCard(
                             text = record.title ?: "(无标题)",
                             style = textStyles.body2.copy(fontWeight = FontWeight.Bold),
                             color = colorScheme.onSurface,
+                            enabled = scrollActivation.active,
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
@@ -391,6 +396,7 @@ private fun NotificationGroupCard(
                                 cardColor = colorScheme.surfaceContainer,
                                 contentColor = colorScheme.onSurface,
                                 installedPackages = installedPackages,
+                                scrollOnFocus = true,
                             )
                         }
                     }

@@ -73,9 +73,13 @@ fun NotificationCard(
      * 多列网格里单条通知卡片传入与折叠分组卡片相同的高度；未指定时按内容自适应。
      */
     fixedHeight: Dp? = null,
+    /** 历史列表传 true：标题只在卡片悬停或聚焦时滚动，其余调用处始终滚动。 */
+    scrollOnFocus: Boolean = false,
 ) {
     val notificationTextStyles = MiuixTheme.textStyles
     val cardColorScheme = MiuixTheme.colorScheme
+    val scrollActivation = rememberHistoryCardScrollActivation()
+    val titleScrollEnabled = !scrollOnFocus || scrollActivation.active
 
     // 映射结果与图标都可由调用方给出；未给出时才回落到组件内自取
     val mappedPkg =
@@ -119,7 +123,8 @@ fun NotificationCard(
             Modifier
                 .fillMaxWidth()
                 .then(if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier)
-                .padding(vertical = 4.dp),
+                .padding(vertical = 4.dp)
+                .then(if (scrollOnFocus) scrollActivation.modifier else Modifier),
         onClick = handleClick,
         onLongPress = onLongClick,
         cornerRadius = 8.dp,
@@ -149,6 +154,7 @@ fun NotificationCard(
                     text = displayTitle,
                     style = notificationTextStyles.body2,
                     color = cardColorScheme.onSurface,
+                    enabled = titleScrollEnabled,
                 )
             }
         }

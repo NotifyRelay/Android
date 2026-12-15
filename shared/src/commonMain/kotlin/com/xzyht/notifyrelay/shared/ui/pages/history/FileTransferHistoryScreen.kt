@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.shared.ui.pages.history
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -192,8 +193,14 @@ private fun TransferCard(
 ) {
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
+    val scrollActivation = rememberHistoryCardScrollActivation()
     Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .then(scrollActivation.modifier)
+                .focusable(),
         cornerRadius = 12.dp,
         insideMargin = PaddingValues(12.dp),
         // 与通知卡片同色：页面底色是 background，卡片必须用 surface 才浮得起来
@@ -211,6 +218,7 @@ private fun TransferCard(
                             text = title,
                             style = textStyles.title3,
                             color = colorScheme.onSurface,
+                            enabled = scrollActivation.active,
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {

@@ -83,6 +83,7 @@ fun AutoFitText(
  * @param pauseMillis 滚动开始前和滚动结束后的暂停时间，单位为毫秒，默认0
  * @param maxWidth 最大宽度限制，超过此宽度才会滚动，默认使用父容器宽度
  * @param endPauseMillis 滚动到达终点后的停留时间，单位为毫秒，默认300
+ * @param enabled 是否允许滚动；false 时停在起始位置并以省略号截断超长文本
  */
 @Composable
 fun AutoScrollText(
@@ -93,6 +94,7 @@ fun AutoScrollText(
     pauseMillis: Int = 0,
     maxWidth: Int? = null,
     endPauseMillis: Int = 300,
+    enabled: Boolean = true,
 ) {
     AutoScrollText(
         text = AnnotatedString(text),
@@ -102,6 +104,7 @@ fun AutoScrollText(
         pauseMillis = pauseMillis,
         maxWidth = maxWidth,
         endPauseMillis = endPauseMillis,
+        enabled = enabled,
     )
 }
 
@@ -118,6 +121,7 @@ fun AutoScrollText(
  * @param pauseMillis 滚动开始前和滚动结束后的暂停时间，单位为毫秒
  * @param maxWidth 最大宽度限制，超过此宽度才会滚动，默认使用父容器宽度
  * @param endPauseMillis 滚动到达终点后的停留时间，单位为毫秒
+ * @param enabled 是否允许滚动；false 时停在起始位置并以省略号截断超长文本
  */
 @Composable
 fun AutoScrollText(
@@ -128,6 +132,7 @@ fun AutoScrollText(
     pauseMillis: Int = 0,
     maxWidth: Int? = null,
     endPauseMillis: Int = 300,
+    enabled: Boolean = true,
 ) {
     // 预览模式下禁用动画，直接显示静态文本
     if (LocalInspectionMode.current) {
@@ -150,7 +155,7 @@ fun AutoScrollText(
     val intrinsicWidth = measured.size.width
 
     val actualMaxWidth = maxWidth ?: parentWidth
-    val canScroll = actualMaxWidth > 0 && intrinsicWidth > actualMaxWidth
+    val canScroll = enabled && actualMaxWidth > 0 && intrinsicWidth > actualMaxWidth
     val scrollRange = (intrinsicWidth - actualMaxWidth).coerceAtLeast(0)
     val speed = baseSpeedPxPerSec + (intrinsicWidth / 10f)
     val duration =
@@ -204,7 +209,7 @@ fun AutoScrollText(
         )
     }
 
-    LaunchedEffect(canScroll, intrinsicWidth, actualMaxWidth, duration, pauseMillis, endPauseMillis) {
+    LaunchedEffect(canScroll, enabled, intrinsicWidth, actualMaxWidth, duration, pauseMillis, endPauseMillis) {
         offset.snapTo(0f)
         if (!canScroll) return@LaunchedEffect
 
