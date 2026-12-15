@@ -71,7 +71,7 @@ object ImageUtils {
     /**
      * 把位图编码为**不带** data URI 前缀的 base64 字符串（PNG / quality 100 / [Base64.NO_WRAP]）。
      *
-     * 抛异常语义：本方法**不吞异常**（与 `IconSyncManager` 的私有实现一致），
+     * 抛异常语义：本方法**不吞异常**，
      * 编码失败时异常向上抛出；需要「失败返回空串」的宽容语义请使用 [bitmapToDataUri]。
      *
      * @param bitmap 待编码的位图。

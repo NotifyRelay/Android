@@ -46,7 +46,6 @@ import com.xzyht.notifyrelay.domain.platform.FormFactorPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.PinnedAppsPortRegistry
-import com.xzyht.notifyrelay.shared.platform.port.system.PlatformPortInstaller
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
 import com.xzyht.notifyrelay.shared.ui.pages.about.loadLogLevel
 import kotlinx.coroutines.CoroutineScope
@@ -157,23 +156,21 @@ object DataLayerDesktop {
             Storage.initialize(repository)
 
             // 平台能力端口与有数据源的端口：按声明顺序安装，通知历史与超级岛历史直接读 Room
-            PlatformPortInstaller(
-                listOf(
-                    { FormFactorPortRegistry.install(DesktopFormFactorPort) },
-                    { InstalledPackagesPortRegistry.install(DesktopInstalledPackagesPort) },
-                    { NativeFilterPortRegistry.install(NativeFilterBridge) },
-                    { LocalForwardPortRegistry.install(LocalForwardBridge) },
-                    { IconCodecPortRegistry.install(DesktopIconCodecPort) },
-                    { NotificationHistoryPortRegistry.install(DesktopHistoryPort(repository)) },
-                    { SuperIslandHistoryPortRegistry.install(DesktopSuperIslandHistoryPort(repository)) },
-                    // 与 Android 共用仓储的端口
-                    { RemoteFilterPortRegistry.install(RemoteFilterRepository()) },
-                    { LocalFilterPortRegistry.install(LocalFilterRepository) },
-                    { AppIconPortRegistry.install(DesktopAppIconPort { deviceMessagePort() }) },
-                    { LocalAppsPortRegistry.install(DesktopLocalAppsPort()) },
-                    { RemoteAppsPortRegistry.install(DesktopRemoteAppsPort { deviceMessagePort() }) },
-                ),
-            ).install()
+            listOf(
+                { FormFactorPortRegistry.install(DesktopFormFactorPort) },
+                { InstalledPackagesPortRegistry.install(DesktopInstalledPackagesPort) },
+                { NativeFilterPortRegistry.install(NativeFilterBridge) },
+                { LocalForwardPortRegistry.install(LocalForwardBridge) },
+                { IconCodecPortRegistry.install(DesktopIconCodecPort) },
+                { NotificationHistoryPortRegistry.install(DesktopHistoryPort(repository)) },
+                { SuperIslandHistoryPortRegistry.install(DesktopSuperIslandHistoryPort(repository)) },
+                // 与 Android 共用仓储的端口
+                { RemoteFilterPortRegistry.install(RemoteFilterRepository()) },
+                { LocalFilterPortRegistry.install(LocalFilterRepository) },
+                { AppIconPortRegistry.install(DesktopAppIconPort { deviceMessagePort() }) },
+                { LocalAppsPortRegistry.install(DesktopLocalAppsPort()) },
+                { RemoteAppsPortRegistry.install(DesktopRemoteAppsPort { deviceMessagePort() }) },
+            ).forEach { it() }
             // 控制报文发送：音频转发与系统媒体中心共用
             val sendMediaControl = { device: DeviceInfo, plaintext: String ->
                 val host = deviceCallbackHost()

@@ -3,10 +3,10 @@ package com.xzyht.notifyrelay.port.notification
 import android.content.Context
 import android.content.Intent
 import com.xzyht.notifyrelay.base.util.ToastUtils
-import com.xzyht.notifyrelay.feature.sync.MessageSender
+import com.xzyht.notifyrelay.feature.notification.service.HighPriorityNotifier
 import com.xzyht.notifyrelay.shared.ui.pages.history.NotificationActionPort
 
-/** 以 PackageManager / ToastUtils / MessageSender 实现 [NotificationActionPort]。 */
+/** 以 PackageManager / ToastUtils / HighPriorityNotifier 实现 [NotificationActionPort]。 */
 class AndroidNotificationActionPort(
     private val context: Context,
 ) : NotificationActionPort {
@@ -31,6 +31,6 @@ class AndroidNotificationActionPort(
         title: String?,
         text: String?,
     ) {
-        MessageSender.sendHighPriorityNotification(context, title, text)
+        HighPriorityNotifier.send(context, title, text)
     }
 }

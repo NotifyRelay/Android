@@ -3,11 +3,11 @@ package com.xzyht.notifyrelay.feature.sync
 import android.content.Context
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.PermissionHelper
+import com.xzyht.notifyrelay.core.device.appsync.IconSyncManagerCore
 import com.xzyht.notifyrelay.core.device.appsync.InboundNotificationProcessor
 import com.xzyht.notifyrelay.domain.feature.notification.chat.ChatMemory
 import com.xzyht.notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
-import com.xzyht.notifyrelay.feature.appslist.sync.IconSyncManager
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
 import com.xzyht.notifyrelay.feature.notification.NotificationRepository
 import com.xzyht.notifyrelay.feature.notification.filter.BackendRemoteFilter
@@ -117,7 +117,7 @@ object NotificationProcessor {
                     try {
                         val sourceDevice = manager.lookupDevice(remoteUuid)
                         if (sourceDevice != null) {
-                            IconSyncManager.checkAndSyncIcon(
+                            IconSyncManagerCore.checkAndSyncIcon(
                                 result.mappedPkg,
                                 manager,
                                 sourceDevice,

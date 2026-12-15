@@ -42,7 +42,6 @@ import com.xzyht.notifyrelay.port.superisland.AndroidSuperIslandHistoryPort
 import com.xzyht.notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.PinnedAppsPortRegistry
-import com.xzyht.notifyrelay.shared.platform.port.system.PlatformPortInstaller
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
 import com.xzyht.notifyrelay.shared.ui.pages.about.loadLogLevel
 
@@ -60,36 +59,34 @@ class NotifyRelayApplication : Application() {
 
     /** 注册公共端所需的能力端口。 */
     private fun installPorts() {
-        PlatformPortInstaller(
-            listOf(
-                { FormFactorPortRegistry.install(AndroidFormFactorPort(this)) },
-                { InstalledPackagesPortRegistry.install(AndroidInstalledPackagesPort(this)) },
-                { AppLabelPortRegistry.install(AndroidAppLabelPort(this)) },
-                { NativeFilterPortRegistry.install(NativeFilterBridge) },
-                { LocalForwardPortRegistry.install(LocalForwardBridge) },
-                { IconCodecPortRegistry.install(AndroidAppIconCodecPort(this)) },
-                { AppIconPortRegistry.install(AndroidAppIconPort(this)) },
-                { LocalAppsPortRegistry.install(AndroidLocalAppsPort(this)) },
-                { PinnedAppsPortRegistry.install(AndroidPinnedAppsPort) },
-                { RemoteAppsPortRegistry.install(AndroidRemoteAppsPort(this)) },
-                { LocalFilterPortRegistry.install(LocalFilterRepository) },
-                { RemoteFilterPortRegistry.install(RemoteFilterRepository()) },
-                { MediaControlPortRegistry.install(AndroidMediaControlPort(this)) },
-                { AudioRelayPortRegistry.install(AndroidAudioRelayPort(this)) },
-                { SuperIslandConfigPortRegistry.install(AndroidSuperIslandConfigPort(this)) },
-                { NotificationHistoryPortRegistry.install(AndroidNotificationHistoryPort(this)) },
-                { SuperIslandHistoryPortRegistry.install(AndroidSuperIslandHistoryPort(this)) },
-                // 文件通道：端口实例兼作 core 事件监听，落在进程级持有者上供剪贴板链路复用
-                {
-                    val fileSharePort =
-                        AndroidFileSharePort(this) { kind, path ->
-                            ShareClipboardWriter.write(this, kind, path)
-                        }
-                    FileSharePortHolder.install(fileSharePort)
-                    FileTransferEventListenerRegistry.install(fileSharePort)
-                },
-            ),
-        ).install()
+        listOf(
+            { FormFactorPortRegistry.install(AndroidFormFactorPort(this)) },
+            { InstalledPackagesPortRegistry.install(AndroidInstalledPackagesPort(this)) },
+            { AppLabelPortRegistry.install(AndroidAppLabelPort(this)) },
+            { NativeFilterPortRegistry.install(NativeFilterBridge) },
+            { LocalForwardPortRegistry.install(LocalForwardBridge) },
+            { IconCodecPortRegistry.install(AndroidAppIconCodecPort(this)) },
+            { AppIconPortRegistry.install(AndroidAppIconPort(this)) },
+            { LocalAppsPortRegistry.install(AndroidLocalAppsPort(this)) },
+            { PinnedAppsPortRegistry.install(AndroidPinnedAppsPort) },
+            { RemoteAppsPortRegistry.install(AndroidRemoteAppsPort(this)) },
+            { LocalFilterPortRegistry.install(LocalFilterRepository) },
+            { RemoteFilterPortRegistry.install(RemoteFilterRepository()) },
+            { MediaControlPortRegistry.install(AndroidMediaControlPort(this)) },
+            { AudioRelayPortRegistry.install(AndroidAudioRelayPort(this)) },
+            { SuperIslandConfigPortRegistry.install(AndroidSuperIslandConfigPort(this)) },
+            { NotificationHistoryPortRegistry.install(AndroidNotificationHistoryPort(this)) },
+            { SuperIslandHistoryPortRegistry.install(AndroidSuperIslandHistoryPort(this)) },
+            // 文件通道：端口实例兼作 core 事件监听，落在进程级持有者上供剪贴板链路复用
+            {
+                val fileSharePort =
+                    AndroidFileSharePort(this) { kind, path ->
+                        ShareClipboardWriter.write(this, kind, path)
+                    }
+                FileSharePortHolder.install(fileSharePort)
+                FileTransferEventListenerRegistry.install(fileSharePort)
+            },
+        ).forEach { it() }
     }
 
     /** 装载日志级别与调试开关初值。 */

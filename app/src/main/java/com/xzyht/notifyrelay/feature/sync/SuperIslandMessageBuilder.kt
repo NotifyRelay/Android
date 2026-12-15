@@ -13,9 +13,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 超级岛消息构造与发送（抽取自 [MessageSender]）。
+ * 超级岛消息构造与发送。
  *
- * 仅做搬移/抽取，逻辑与 [MessageSender] 原实现逐行保持一致。
  * JSON 字段名（`packageName`/`appName`/`title`/`text`/`param_v2_raw`/`time`/`isLocked`/`featureIdOverride`/`pics`）
  * 与 Rust 合并引擎对齐，不可改名。
  */

@@ -6,7 +6,7 @@ import com.xzyht.notifyrelay.core.device.appsync.RemoteAppIconCache
 import com.xzyht.notifyrelay.core.device.notification.LocalNotificationForwardGateway
 import com.xzyht.notifyrelay.desktop.overlay.DesktopOverlayStore
 import com.xzyht.notifyrelay.desktop.overlay.NotificationEntry
-import com.xzyht.notifyrelay.desktop.platform.device.DesktopSessionLock
+import com.xzyht.notifyrelay.desktop.platform.WinBridgeNative
 import com.xzyht.notifyrelay.desktop.platform.notification.DesktopNotificationCollector
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
 import kotlinx.coroutines.CoroutineScope
@@ -56,7 +56,7 @@ class DesktopLocalNotificationRelay(
                                 text = item.text,
                                 // 按显示名反查安卓包名：AUMID 与安卓包名不同域
                                 resolvePackage = true,
-                                isLocked = DesktopSessionLock.isLocked(),
+                                isLocked = WinBridgeNative.isSessionLocked(),
                             ),
                         deviceManager = manager,
                         persistLocally = true,

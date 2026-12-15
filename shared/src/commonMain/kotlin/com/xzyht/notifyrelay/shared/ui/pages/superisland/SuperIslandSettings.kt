@@ -26,7 +26,7 @@ import com.xzyht.notifyrelay.base.SuperIslandStorageKeys
 import com.xzyht.notifyrelay.base.config.FilterConfigDefaults
 import com.xzyht.notifyrelay.data.config.SuperIslandConfigPolicy
 import com.xzyht.notifyrelay.data.database.entity.SuperIslandMirrorFilterEntity
-import com.xzyht.notifyrelay.data.repository.MirrorFilterRepository
+import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.SpecInjectionMode
 import com.xzyht.notifyrelay.domain.platform.FormFactorPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.superIslandSettingsViewModel
@@ -37,7 +37,9 @@ import com.xzyht.notifyrelay.shared.ui.common.glass.AppDropdownPreference
 import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
 import com.xzyht.notifyrelay.shared.ui.dialog.AppPickerDialog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -108,7 +110,7 @@ fun UISuperIslandSettings(
         }
 
     suspend fun loadCustomPackages() {
-        customPackages = MirrorFilterRepository.getAll()
+        customPackages = withContext(Dispatchers.IO) { DatabaseRepository.getInstance().getAllMirrorFilterPackages() }
     }
 
     LaunchedEffect(Unit) {
@@ -212,7 +214,11 @@ fun UISuperIslandSettings(
                     checked = isEnabled,
                     onCheckedChange = { value ->
                         viewModel.viewModelScope.launch {
-                            MirrorFilterRepository.upsert(packageName, value)
+                            withContext(Dispatchers.IO) {
+                                DatabaseRepository.getInstance().upsertMirrorFilterPackage(
+                                    SuperIslandMirrorFilterEntity(packageName, enabled = value),
+                                )
+                            }
                             loadCustomPackages()
                         }
                     },
@@ -232,13 +238,13 @@ fun UISuperIslandSettings(
                         onCheckedChange = { value ->
                             packageEnabled = value
                             viewModel.viewModelScope.launch {
-                                MirrorFilterRepository.setEnabled(packageName, value)
+                                withContext(Dispatchers.IO) { DatabaseRepository.getInstance().setMirrorFilterEnabled(packageName, value) }
                             }
                         },
                         endActions = {
                             IconButton(onClick = {
                                 viewModel.viewModelScope.launch {
-                                    MirrorFilterRepository.delete(packageName)
+                                    withContext(Dispatchers.IO) { DatabaseRepository.getInstance().deleteMirrorFilterPackage(packageName) }
                                     loadCustomPackages()
                                 }
                             }) {
@@ -271,7 +277,11 @@ fun UISuperIslandSettings(
             onAppSelected = { packageName ->
                 showAppPicker = false
                 viewModel.viewModelScope.launch {
-                    MirrorFilterRepository.upsert(packageName, true)
+                    withContext(Dispatchers.IO) {
+                        DatabaseRepository.getInstance().upsertMirrorFilterPackage(
+                            SuperIslandMirrorFilterEntity(packageName, enabled = true),
+                        )
+                    }
                     loadCustomPackages()
                 }
             },

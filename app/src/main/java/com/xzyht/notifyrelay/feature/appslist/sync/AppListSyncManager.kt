@@ -5,12 +5,13 @@ import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.AppListHelper
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.device.ProtocolSender
+import com.xzyht.notifyrelay.core.device.appsync.IconSyncManagerCore
+import com.xzyht.notifyrelay.core.device.appsync.RemoteAppsCacheCore
 import com.xzyht.notifyrelay.data.database.entity.AppDeviceEntity
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 import com.xzyht.notifyrelay.feature.appslist.InstalledAppsRepository
-import com.xzyht.notifyrelay.feature.appslist.RemoteAppsCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -120,7 +121,7 @@ object AppListSyncManager {
 
     /**
      * 处理接收到的应用列表响应。
-     * 1. 解析响应数据，将应用列表缓存到 RemoteAppsCache
+     * 1. 解析响应数据，将应用列表缓存到 RemoteAppsCacheCore
      * 2. 将应用包名与来源设备关联
      * 3. 检查并批量请求缺失的图标
      */
@@ -138,9 +139,9 @@ object AppListSyncManager {
             val apps = parsed.apps.filter { it.packageName.isNotEmpty() && it.appName.isNotEmpty() }
             val job =
                 ioScope.launch {
-                    RemoteAppsCache.cacheRemoteAppList(
-                        apps.associate { it.packageName to it.appName },
-                        deviceUuid,
+                    RemoteAppsCacheCore.cache(
+                        apps = apps.associate { it.packageName to it.appName },
+                        deviceUuid = deviceUuid,
                     )
 
                     // 关联应用包名与设备（替代原 associateAppsWithDevice 方法）
@@ -204,7 +205,7 @@ object AppListSyncManager {
                 }
 
                 // 批量请求缺失的图标
-                IconSyncManager.requestIconsBatch(needRequestIcons, deviceManager, sourceDevice)
+                IconSyncManagerCore.requestIconsBatch(needRequestIcons, deviceManager, sourceDevice)
                 // Logger.d(TAG, "批量请求缺失图标：${needRequestIcons.size} 个")
             }
         trackJob(sourceDevice.uuid, job)

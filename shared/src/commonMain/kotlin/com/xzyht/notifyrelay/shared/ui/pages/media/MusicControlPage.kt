@@ -21,12 +21,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.xzyht.notifyrelay.domain.feature.media.AudioOperationResult
+import com.xzyht.notifyrelay.domain.feature.media.AudioRelayPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.LOCAL_SESSION_KEY
+import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MediaControlPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MediaMessageReceiveMode
-import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.audioRelayViewModel
-import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.mediaControlViewModel
-import com.xzyht.notifyrelay.shared.feature.media.viewmodel.AudioRelayViewModel
-import com.xzyht.notifyrelay.shared.feature.media.viewmodel.MediaControlViewModel
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
 import com.xzyht.notifyrelay.shared.ui.common.preference.MiuixSpinnerPreference
@@ -44,11 +44,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 音乐控制功能页面
  */
 @Composable
-fun MusicControlPage(
-    audioViewModel: AudioRelayViewModel = audioRelayViewModel(),
-    mediaViewModel: MediaControlViewModel = mediaControlViewModel(),
-) {
+fun MusicControlPage() {
     val prefPort = LocalPreferencePort.current ?: error("LocalPreferencePort 未提供")
+    val audioPort = AudioRelayPortRegistry.current ?: error("AudioRelayPort 未注册")
+    val mediaPort = MediaControlPortRegistry.current ?: error("MediaControlPort 未注册")
 
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
@@ -61,7 +60,7 @@ fun MusicControlPage(
     val scrollState = rememberScrollState()
 
     var mediaMessageReceiveMode by remember {
-        mutableStateOf(mediaViewModel.receiveMode())
+        mutableStateOf(mediaPort.receiveMode())
     }
 
     // 胶囊歌词开关状态
@@ -129,7 +128,7 @@ fun MusicControlPage(
                         toastPort.short("当前选中的是本机，无法接收本机音频")
                         return@Button
                     }
-                    toastPort.short(audioViewModel.requestSendAudio(selectedDevice))
+                    toastPort.short(audioPort.requestSendAudio(selectedDevice).message())
                 },
                 modifier = Modifier.weight(1f),
             ) {
@@ -143,7 +142,7 @@ fun MusicControlPage(
                         toastPort.short("当前选中的是本机，无法播放本机音频")
                         return@Button
                     }
-                    toastPort.short(audioViewModel.requestReceiveAudio(selectedDevice))
+                    toastPort.short(audioPort.requestReceiveAudio(selectedDevice).message())
                 },
                 modifier = Modifier.weight(1f),
             ) {
@@ -154,7 +153,7 @@ fun MusicControlPage(
         // 停止音频转发按钮
         Button(
             onClick = {
-                audioViewModel.stopAudio()
+                audioPort.stopAudio()
                 toastPort.short("已停止音频转发")
             },
             modifier = Modifier.fillMaxWidth(),
@@ -201,7 +200,7 @@ fun MusicControlPage(
                         else -> MediaMessageReceiveMode.On
                     }
                 mediaMessageReceiveMode = mode
-                mediaViewModel.setReceiveMode(mode)
+                mediaPort.setReceiveMode(mode)
             },
         )
 
@@ -248,7 +247,7 @@ fun MusicControlPage(
 
         // 媒体浮窗：复用 :superislandui 的媒体卡片，替换原三键文本按钮区。
         // 会话按「选中设备」各自取用，避免多台设备的媒体状态互相覆盖。
-        val allSessions by mediaViewModel.sessionsFlow().collectAsState()
+        val allSessions by mediaPort.sessionsFlow().collectAsState()
         val sessionSnapshot = allSessions[selectedDevice?.uuid ?: LOCAL_SESSION_KEY]
         val deviceName = selectedDevice?.displayName ?: "本机"
         // 无会话时仍保留媒体块，以「暂无正在播放」占位，避免区域塌陷
@@ -288,13 +287,13 @@ fun MusicControlPage(
                 MediaIslandCompose(
                     mediaSession = mediaSession,
                     onPlayPause = {
-                        if (selectedDevice == null) mediaViewModel.playPauseLocal() else mediaViewModel.sendMediaCommand(selectedDevice, "playPause")
+                        if (selectedDevice == null) mediaPort.localControl(MediaControlAction.PLAY_PAUSE) else mediaPort.sendToRemote(selectedDevice, MediaControlAction.PLAY_PAUSE)
                     },
                     onPrevious = {
-                        if (selectedDevice == null) mediaViewModel.previousLocal() else mediaViewModel.sendMediaCommand(selectedDevice, "previous")
+                        if (selectedDevice == null) mediaPort.localControl(MediaControlAction.PREVIOUS) else mediaPort.sendToRemote(selectedDevice, MediaControlAction.PREVIOUS)
                     },
                     onNext = {
-                        if (selectedDevice == null) mediaViewModel.nextLocal() else mediaViewModel.sendMediaCommand(selectedDevice, "next")
+                        if (selectedDevice == null) mediaPort.localControl(MediaControlAction.NEXT) else mediaPort.sendToRemote(selectedDevice, MediaControlAction.NEXT)
                     },
                 )
             }
@@ -320,3 +319,9 @@ fun MusicControlPage(
         Spacer(modifier = Modifier.height(16.dp))
     }
 }
+
+private fun AudioOperationResult.message(): String =
+    when (this) {
+        is AudioOperationResult.Success -> message
+        is AudioOperationResult.Failure -> message
+    }

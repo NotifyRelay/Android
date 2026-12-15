@@ -41,7 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandler
-import com.xzyht.notifyrelay.shared.feature.device.viewmodel.devicePortsViewModel
+import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassHost
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassSource
@@ -87,14 +87,14 @@ fun MainScreen(
     val entryNameMaxWidth = DevicePanelEntryNameWidth
     val localChargingState = deviceListPort?.localChargingState() ?: '0'
     // 设备在线状态与设备列表同一来源；收起态入口只在设备在线时显示电量图标
-    val deviceMap by devicePortsViewModel().queryPort().devices.collectAsState(initial = emptyMap())
+    val devicePortsProvider = LocalDevicePortsProvider.current ?: error("LocalDevicePortsProvider 未提供")
+    val deviceMap by devicePortsProvider.query().devices.collectAsState(initial = emptyMap())
     val deviceStates = remember(deviceMap) { deviceMap.mapValues { it.value.second } }
     val showBanner = mainPort.showAutoStartBanner().value
     val bannerMsg = mainPort.bannerMessage().value
     val deviceListState = rememberDeviceListScreenState()
     // 配对码弹窗挂在页面层，需要的设备管理端口在此取一次；与设备列表内的同一端口同源
-    val devicePortsViewModel = devicePortsViewModel()
-    val pairingDeviceManager = remember(devicePortsViewModel) { devicePortsViewModel.adminPort() }
+    val pairingDeviceManager = remember(devicePortsProvider) { devicePortsProvider.admin() }
     val pageCoroutineScope = rememberCoroutineScope()
     // 对端发起配对时的接收入口挂在页面层：设备列表在竖屏下位于侧面面板的 content 内，
     // 面板收起时该页面不组合，挂在那里会让配对请求在面板未展开时无人接收、弹窗不出现。

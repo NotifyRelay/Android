@@ -10,9 +10,8 @@ import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 
 /**
- * 本地高优先级悬浮通知（抽取自 [com.xzyht.notifyrelay.feature.sync.MessageSender]）。
+ * 本地高优先级悬浮通知。
  *
- * 仅做搬移/抽取，逻辑与 [com.xzyht.notifyrelay.feature.sync.MessageSender] 原实现逐行保持一致：
  * - 本地悬浮通知 + 5s 自动取消（主线程依赖：[Handler] postDelayed 不可改）。
  * - 无 JSON 契约。
  */

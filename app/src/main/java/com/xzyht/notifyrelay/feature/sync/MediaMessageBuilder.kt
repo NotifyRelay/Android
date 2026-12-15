@@ -7,9 +7,8 @@ import com.xzyht.notifyrelay.core.device.SendGateway
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
 
 /**
- * 媒体消息构造与发送（抽取自 [MessageSender]）。
+ * 媒体消息构造与发送。
  *
- * 仅做搬移/抽取，逻辑与 [MessageSender] 原实现逐行保持一致。
  * JSON 字段名（`packageName`/`appName`/`title`/`text`/`time`/`isLocked`/`coverUrl`/`isPlaying`）
  * 与 Rust 合并引擎对齐，不可改名。
  */

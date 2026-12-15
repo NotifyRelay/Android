@@ -17,10 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.ClipboardUtils
 import com.xzyht.notifyrelay.base.util.ToastUtils
+import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MediaControlPortRegistry
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncManager
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
-import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.mediaControlViewModel
-import com.xzyht.notifyrelay.shared.feature.media.viewmodel.MediaControlViewModel
 import com.xzyht.notifyrelay.superislandui.island.model.component.MediaProgress
 import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import com.xzyht.notifyrelay.superislandui.island.render.LocalSuperIslandReceivedAtMs
@@ -68,8 +68,8 @@ fun FloatingWindowContainer(
     modifier: Modifier = Modifier,
     onUpdateEntryHeight: ((String, Int) -> Unit)? = null,
     isContainerDragging: Boolean = false,
-    mediaViewModel: MediaControlViewModel = mediaControlViewModel(),
 ) {
+    val mediaPort = MediaControlPortRegistry.current ?: error("MediaControlPort 未注册")
     // 当entries列表为空时，不渲染任何内容，避免拦截触摸事件
     if (entries.isEmpty()) {
         return
@@ -205,9 +205,9 @@ fun FloatingWindowContainer(
                                     mediaProgress = entry.mediaProgress,
                                     isOverlapping = entry.isOverlapping,
                                     onCopyVerificationCode = onCopyVerificationCode,
-                                    onPlayPause = { mediaViewModel.playPauseLocal() },
-                                    onPrevious = { mediaViewModel.previousLocal() },
-                                    onNext = { mediaViewModel.nextLocal() },
+                                    onPlayPause = { mediaPort.localControl(MediaControlAction.PLAY_PAUSE) },
+                                    onPrevious = { mediaPort.localControl(MediaControlAction.PREVIOUS) },
+                                    onNext = { mediaPort.localControl(MediaControlAction.NEXT) },
                                     onCollapseClick = { onEntryClick(entry.key) },
                                     drawSurface = false,
                                 )

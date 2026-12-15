@@ -4,14 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xzyht.notifyrelay.domain.feature.appslist.RemoteAppsPortRegistry
-import com.xzyht.notifyrelay.domain.feature.media.AudioRelayPortRegistry
-import com.xzyht.notifyrelay.domain.feature.media.MediaControlPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.SuperIslandConfigPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
-import com.xzyht.notifyrelay.shared.feature.media.viewmodel.AudioRelayViewModel
-import com.xzyht.notifyrelay.shared.feature.media.viewmodel.MediaControlViewModel
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.SuperIslandSettingsViewModel
 import com.xzyht.notifyrelay.shared.feature.superisland.viewmodel.SuperIslandHistoryViewModel
 
@@ -73,18 +69,4 @@ fun appPickerViewModel(): AppPickerViewModel =
             LocalAppsPortRegistry.current ?: error("LocalAppsPort 未注册"),
             AppIconPortRegistry.current ?: error("AppIconPort 未注册"),
         )
-    }
-
-/** 音频转发承载。 */
-@Composable
-fun audioRelayViewModel(): AudioRelayViewModel =
-    registryViewModel {
-        AudioRelayViewModel(AudioRelayPortRegistry.current ?: error("AudioRelayPort 未注册"))
-    }
-
-/** 媒体控制承载。 */
-@Composable
-fun mediaControlViewModel(): MediaControlViewModel =
-    registryViewModel {
-        MediaControlViewModel(MediaControlPortRegistry.current ?: error("MediaControlPort 未注册"))
     }

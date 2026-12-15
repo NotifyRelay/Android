@@ -10,8 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.domain.feature.device.model.SelectedDeviceInfo
-import com.xzyht.notifyrelay.shared.feature.device.viewmodel.DevicePortsViewModel
-import com.xzyht.notifyrelay.shared.feature.device.viewmodel.devicePortsViewModel
+import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.RemoteFilterViewModel
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
@@ -20,7 +19,6 @@ import com.xzyht.notifyrelay.shared.ui.pages.settings.TabbedScreen
 
 @Composable
 fun DeviceForwardScreen(
-    portsViewModel: DevicePortsViewModel = devicePortsViewModel(),
     filterViewModel: RemoteFilterViewModel,
     clipboardSync: @Composable () -> Unit,
     musicControl: @Composable () -> Unit,
@@ -36,7 +34,8 @@ fun DeviceForwardScreen(
 
     val tabTitles = listOf("剪贴板与文件", "音乐控制", "屏幕镜像", "应用列表")
 
-    val deviceManager = remember { portsViewModel.adminPort() }
+    val provider = LocalDevicePortsProvider.current ?: error("LocalDevicePortsProvider 未提供")
+    val deviceManager = remember(provider) { provider.admin() }
     val selectedDeviceState = GlobalSelectedDeviceHolder.current()
     val selectedDevice = selectedDeviceState.value
 

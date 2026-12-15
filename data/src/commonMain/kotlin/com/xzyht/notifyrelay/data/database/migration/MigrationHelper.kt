@@ -1,7 +1,6 @@
 package com.xzyht.notifyrelay.data.database.migration
 
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.PersistenceManager
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.data.database.dao.AppDao
 import com.xzyht.notifyrelay.data.database.dao.AppDeviceDao
@@ -32,7 +31,7 @@ object MigrationHelper {
 
     /** 迁移通知记录。 */
     suspend fun migrateNotifications(notificationRecordDao: NotificationRecordDao) {
-        val files = PersistenceManager.getAllNotificationFiles()
+        val files = LegacyStoragePortRegistry.current?.listNotificationRecordFiles() ?: emptyList()
         val entities = mutableListOf<NotificationRecordEntity>()
 
         for (fileName in files) {
@@ -155,7 +154,7 @@ object MigrationHelper {
     /** 清理旧的存储文件并标记迁移完成。 */
     fun cleanupLegacyStorage() {
         val port = LegacyStoragePortRegistry.current ?: return
-        PersistenceManager.getAllNotificationFiles().forEach { port.deleteFile(it) }
+        port.listNotificationRecordFiles().forEach { port.deleteFile(it) }
         Storage.putBoolean("migration_completed", true)
     }
 

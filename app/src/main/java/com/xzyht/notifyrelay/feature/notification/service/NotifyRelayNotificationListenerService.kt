@@ -22,7 +22,9 @@ import com.xzyht.notifyrelay.feature.notification.NotificationTextReader
 import com.xzyht.notifyrelay.feature.notification.filter.BackendLocalFilter
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
 import com.xzyht.notifyrelay.feature.notification.superisland.store.LocalSuperIslandTracker
-import com.xzyht.notifyrelay.feature.sync.MessageSender
+import com.xzyht.notifyrelay.feature.sync.MediaMessageBuilder
+import com.xzyht.notifyrelay.feature.sync.MessageBuilder
+import com.xzyht.notifyrelay.feature.sync.SuperIslandMessageBuilder
 import com.xzyht.notifyrelay.superislandui.island.build.SuperIslandManager
 import com.xzyht.notifyrelay.ui.activity.GuideActivity
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -102,7 +104,7 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
                 // 媒体通知被移除，发送媒体结束包
                 Logger.i(TAG, "媒体通知被移除，发送结束包: pkg=${sbn.packageName}")
                 // 发送媒体结束包
-                MessageSender.sendMediaPlayEndNotification(deviceManager)
+                MediaMessageBuilder.sendMediaPlayEndNotification(deviceManager)
                 // 更新全局最新媒体通知
                 if (latestMediaSbn?.key == sbn.key) {
                     latestMediaSbn = null
@@ -124,7 +126,7 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
                         val deviceManager = this.deviceManager
                         val superPkg = superData.sourcePackage ?: "unknown"
                         LocalSuperIslandTracker.markInactive(superPkg)
-                        MessageSender.sendSuperIslandEnd(
+                        SuperIslandMessageBuilder.sendSuperIslandEnd(
                             superPkg,
                             try {
                                 applicationContext.packageName
@@ -324,7 +326,7 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
                             // sendSuperIslandData 内部已捕获全部异常
                             sendScope.launch {
                                 sendMutex.withLock {
-                                    MessageSender.sendSuperIslandData(
+                                    SuperIslandMessageBuilder.sendSuperIslandData(
                                         applicationContext,
                                         superPkg,
                                         superData.appName ?: "超级岛",
@@ -424,7 +426,7 @@ class NotifyRelayNotificationListenerService : NotificationListenerService() {
         val appName = getAppName(sbn.packageName)
 
         // 使用整合的消息发送工具
-        MessageSender.sendNotificationMessage(
+        MessageBuilder.sendNotificationMessage(
             applicationContext,
             sbn.packageName,
             appName,

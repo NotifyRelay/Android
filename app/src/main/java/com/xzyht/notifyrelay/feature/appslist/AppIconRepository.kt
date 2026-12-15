@@ -8,10 +8,10 @@ import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.AppListHelper
 import com.xzyht.notifyrelay.base.util.image.toBitmapOrDefault
 import com.xzyht.notifyrelay.base.util.image.toPngByteArray
+import com.xzyht.notifyrelay.core.device.appsync.IconSyncManagerCore
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
-import com.xzyht.notifyrelay.feature.appslist.sync.IconSyncManager
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -229,7 +229,7 @@ internal object AppIconRepository {
 
             // 3. 自动请求缺失的图标
             if (deviceManager != null && sourceDevice != null) {
-                IconSyncManager.checkAndSyncIcon(
+                IconSyncManagerCore.checkAndSyncIcon(
                     packageName,
                     deviceManager,
                     sourceDevice,

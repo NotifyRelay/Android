@@ -8,19 +8,13 @@ import com.xzyht.notifyrelay.core.device.notification.LocalNotificationForwardGa
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 
 /**
- * 聊天/通知消息构造与发送。
+ * 聊天与普通通知报文的构造与发送。
  *
- * 聊天测试的报文构造见公共端 [ChatSendGateway]；本机通知转发统一委托公共端
- * [LocalNotificationForwardGateway]，本类只补 Android 侧的 `Context` 取值（锁屏状态）。
+ * 聊天报文经 [ChatSendGateway] 构造；普通通知经 [LocalNotificationForwardGateway] 转发，
+ * 本对象只补 Android 侧的本机包名与锁屏状态。
  */
-object ChatMessageBuilder {
-    /**
-     * 发送聊天测试消息。
-     *
-     * @param context 上下文（仅用于取本机包名）。
-     * @param message 消息内容。
-     * @param deviceManager 设备管理器。
-     */
+object MessageBuilder {
+    /** 发送聊天测试消息；[context] 仅用于取本机包名。 */
     fun sendChatMessage(
         context: Context,
         message: String,

@@ -2,12 +2,12 @@ package com.xzyht.notifyrelay.port.notification
 
 import android.content.Context
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.core.device.appsync.IconSyncManagerCore
 import com.xzyht.notifyrelay.core.device.service.callback.DataMessagePort
 import com.xzyht.notifyrelay.core.device.service.callback.DeviceCallbackHost
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.feature.appslist.AppLaunchManager
 import com.xzyht.notifyrelay.feature.appslist.sync.AppListSyncManager
-import com.xzyht.notifyrelay.feature.appslist.sync.IconSyncManager
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardProcessor
 import com.xzyht.notifyrelay.feature.device.service.AudioRelayController
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
@@ -63,11 +63,11 @@ class AndroidDataMessagePort(
         device: DeviceInfo,
         payload: String,
     ) {
-        IconSyncManager.handleIconRequest(payload, deviceManager, device)
+        IconSyncManagerCore.onInboundIconRequest(payload, deviceManager, device)
     }
 
     override fun onIconResponse(payload: String) {
-        IconSyncManager.handleIconResponse(payload)
+        IconSyncManagerCore.onInboundIconResponse(payload)
     }
 
     override fun onAppListRequest(

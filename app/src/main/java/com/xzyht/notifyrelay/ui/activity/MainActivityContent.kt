@@ -14,10 +14,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.base.util.IntentUtils
 import com.xzyht.notifyrelay.base.util.ThemeSettingsManager
-import com.xzyht.notifyrelay.feature.sync.MessageSender
+import com.xzyht.notifyrelay.feature.sync.MessageBuilder
 import com.xzyht.notifyrelay.port.ProvideGuideResources
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewModel
-import com.xzyht.notifyrelay.shared.feature.device.viewmodel.devicePortsViewModel
+import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.ui.common.layout.ScrollableTopAppBarPage
 import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayAppRoot
 import com.xzyht.notifyrelay.shared.ui.dialog.ShareTargetDialogHost
@@ -84,8 +84,9 @@ internal fun MainActivityContent(navigator: Navigator) {
         contentInsets = WindowInsets(0, 0, 0, 0),
     ) {
         val filterViewModel = remoteFilterViewModel()
-        // chatPort 在组合期取一次，发送回调内复用（ViewModel 取用本身是 @Composable）
-        val chatPort = devicePortsViewModel().chatPort()
+        val devicePortsProvider = LocalDevicePortsProvider.current ?: error("LocalDevicePortsProvider 未提供")
+        // chatPort 在组合期取一次，发送回调内复用
+        val chatPort = devicePortsProvider.chat()
 
         CompositionLocalProvider(
             LocalNavigator provides navigator,
@@ -95,7 +96,7 @@ internal fun MainActivityContent(navigator: Navigator) {
                 // overlay 系弹窗依赖 Scaffold 提供的 popup host：分享目标选择弹窗
                 // 需在 Scaffold 内承载，否则弹窗内容不渲染。
                 ShareTargetDialogHost(
-                    queryPort = devicePortsViewModel().queryPort(),
+                    queryPort = devicePortsProvider.query(),
                 )
                 AppNavDisplay(navigator = navigator) {
                     entry<Route.Main> {
@@ -107,7 +108,7 @@ internal fun MainActivityContent(navigator: Navigator) {
                                     UIChatTest(
                                         deviceManager = chatPort,
                                         onSendMessage = { input ->
-                                            MessageSender.sendChatMessage(
+                                            MessageBuilder.sendChatMessage(
                                                 context,
                                                 input,
                                                 chatPort,

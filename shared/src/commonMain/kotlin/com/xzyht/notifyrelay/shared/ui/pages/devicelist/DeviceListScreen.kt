@@ -16,8 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import com.xzyht.notifyrelay.base.util.image.BatteryIconConverter
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
-import com.xzyht.notifyrelay.shared.feature.device.viewmodel.DevicePortsViewModel
-import com.xzyht.notifyrelay.shared.feature.device.viewmodel.devicePortsViewModel
+import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.ui.common.theme.deviceIconFontFamily
 import com.xzyht.notifyrelay.shared.ui.dialog.PairingMode
 import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
@@ -47,11 +46,11 @@ data class DeviceListContentArgs(
 @Composable
 fun DeviceListScreen(
     state: DeviceListScreenState = rememberDeviceListScreenState(),
-    viewModel: DevicePortsViewModel = devicePortsViewModel(),
     content: @Composable (DeviceListContentArgs) -> Unit,
 ) {
     val deviceListPort = LocalDeviceListPort.current
-    val deviceManager = remember { viewModel.adminPort() }
+    val provider = LocalDevicePortsProvider.current ?: error("LocalDevicePortsProvider 未提供")
+    val deviceManager = remember(provider) { provider.admin() }
     var authedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
     var rejectedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
     var discoveryEnabled by rememberSaveable { mutableStateOf(true) }

@@ -7,9 +7,8 @@ import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceAuthTa
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
 
 /**
- * 发送网关（抽取自 `MessageSender`）。
+ * 发送网关。
  *
- * 仅做搬移/抽取，逻辑与 `MessageSender` 原实现逐行保持一致：
  * - [getAuthenticatedDevices]：经 `DeviceConnectionManager` 的 `internal` 访问器读取已认证设备（已去除反射）。
  * - [enqueue]：报文入队（经 Rust 发送队列：加密、限流、重试、去重由 Rust 统一处理）。
  */
