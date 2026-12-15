@@ -17,6 +17,7 @@ object NotificationChannels {
     const val REMOTE_NOTIFICATION = "notifyrelay_remote"
     const val TEMP_NOTIFICATION = "notifyrelay_temp"
     const val FOREGROUND_SERVICE = "notifyrelay_foreground"
+    const val SUPER_ISLAND_REPLICA = "super_island_replica"
 
     /**
      * 确保指定渠道存在，不存在时用 [configure] 配置并创建。

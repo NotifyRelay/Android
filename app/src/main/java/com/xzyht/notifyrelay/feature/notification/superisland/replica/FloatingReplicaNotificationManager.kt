@@ -85,7 +85,7 @@ object FloatingReplicaNotificationManager {
             }
 
             runReplicaCatching(TAG, "关闭传统复刻通知") {
-                ReplicaNotificationIndex.cancelReplicaNotifications(context, sourceId, entryKeys)
+                ReplicaNotificationCloser.cancelReplicaNotifications(context, sourceId, entryKeys)
             }
         } else {
             Logger.w(TAG, "超级岛: 无法获取上下文，无法关闭通知: sourceId=$sourceId")
@@ -108,7 +108,7 @@ object FloatingReplicaNotificationManager {
         context: Context,
         notificationId: Int,
     ) {
-        val sourceIdToStop = ReplicaNotificationIndex.sourceIdOfNotificationId(notificationId)
+        val sourceIdToStop = ReplicaNotificationCloser.sourceIdOfNotificationId(notificationId)
 
         val isFloatingEnabled = SuperIslandConfigUtils.isFloatingWindowEnabled()
 
@@ -116,7 +116,7 @@ object FloatingReplicaNotificationManager {
             if (sourceIdToStop != null) {
                 FloatingReplicaManager.dismissBySourceInternal(sourceIdToStop, FloatingWindowManager.RemovalReason.MANUAL)
             } else {
-                ReplicaNotificationIndex.cancel(context, notificationId, "超级岛: 直接关闭通知失败")
+                ReplicaNotificationCloser.cancel(context, notificationId, "超级岛: 直接关闭通知失败")
             }
             return
         }
@@ -125,7 +125,7 @@ object FloatingReplicaNotificationManager {
             NotificationGenerator.stopScrollUpdate(sourceIdToStop)
         }
 
-        val entryKey = ReplicaNotificationIndex.entryKeyOfNotificationId(notificationId)
+        val entryKey = ReplicaNotificationCloser.entryKeyOfNotificationId(notificationId)
 
         if (entryKey != null) {
             FloatingReplicaWindowManager.getFloatingWindowManager().removeEntry(entryKey, FloatingWindowManager.RemovalReason.MANUAL)

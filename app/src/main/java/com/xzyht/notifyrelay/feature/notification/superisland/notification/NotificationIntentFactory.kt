@@ -1,7 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -26,20 +24,6 @@ import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingW
  * 配置类回归纯配置读写。
  */
 object NotificationIntentFactory {
-    /**
-     * 创建并注册「超级岛复刻」通知渠道（幂等）
-     */
-    fun ensureChannel(notificationManager: NotificationManager) {
-        // 统一使用"超级岛复刻"通知渠道
-        val channel =
-            NotificationChannel(
-                NotificationGenerator.NOTIFICATION_CHANNEL_ID,
-                "超级岛复刻",
-                NotificationManager.IMPORTANCE_HIGH,
-            )
-        notificationManager.createNotificationChannel(channel)
-    }
-
     /**
      * 创建通知移除时的删除意图（用于用户移除通知时关闭浮窗）。
      *

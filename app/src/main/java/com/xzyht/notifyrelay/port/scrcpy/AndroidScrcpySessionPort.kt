@@ -2,12 +2,16 @@ package com.xzyht.notifyrelay.port.scrcpy
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyFullscreenActivity
 import com.xzyht.notifyrelay.feature.scrcpy.ScrcpyShortcuts
+import com.xzyht.notifyrelay.shared.platform.port.scrcpy.LocalScrcpySessionPort
+import com.xzyht.notifyrelay.shared.platform.port.scrcpy.LocalScrcpySettingsPort
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpyConnectedTarget
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpyDeviceCapabilities
 import com.xzyht.notifyrelay.shared.platform.port.scrcpy.ScrcpyEncoderLists
@@ -241,3 +245,22 @@ object AndroidScrcpySessionHolder {
 /** 读取应用级会话端口；仅供 Compose 页面使用。 */
 @Composable
 fun rememberAndroidScrcpySessionPort(context: Context): AndroidScrcpySessionPort = remember(context) { AndroidScrcpySessionHolder.get(context) }
+
+/**
+ * 为屏幕镜像页面提供安卓端设置与会话端口。
+ *
+ * 设置端口按页面记忆，会话端口取应用级单例：旋转或重建页面不销毁正在运行的投屏会话。
+ *
+ * @param content 需要读取上述端口的页面内容。
+ */
+@Composable
+fun ProvideAndroidScrcpyPorts(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val settingsPort = remember { AndroidScrcpySettingsPort { it(null) } }
+    val sessionPort = rememberAndroidScrcpySessionPort(context)
+    CompositionLocalProvider(
+        LocalScrcpySettingsPort provides settingsPort,
+        LocalScrcpySessionPort provides sessionPort,
+        content = content,
+    )
+}

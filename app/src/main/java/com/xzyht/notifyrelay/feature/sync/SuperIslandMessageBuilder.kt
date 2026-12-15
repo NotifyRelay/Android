@@ -10,7 +10,6 @@ import com.xzyht.notifyrelay.core.device.SendGateway
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceAuthTablePort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.File
 
 /**
@@ -91,7 +90,7 @@ object SuperIslandMessageBuilder {
         val finalPics: Map<String, String> = if (processedPics.isNotEmpty()) processedPics.toMap() else (picMap?.toMap() ?: emptyMap())
         val isLocked = PermissionHelper.isDeviceLocked(context)
 
-        return buildStatePayload(superPkg, appName, title, text, paramV2Raw, time, featureIdOverride, isLocked, finalPics)
+        return buildSuperIslandStatePayload(superPkg, appName, title, text, paramV2Raw, time, featureIdOverride, isLocked, finalPics)
     }
 
     /**
@@ -163,7 +162,7 @@ object SuperIslandMessageBuilder {
             if (!NativeCore.isReady()) return
             if (!NativeCore.senderQueueReady) return
 
-            val content = buildStatePayload(superPkg, appName, title, text, paramV2Raw, time, featureIdOverride)
+            val content = buildSuperIslandStatePayload(superPkg, appName, title, text, paramV2Raw, time, featureIdOverride)
 
             SendGateway.getAuthenticatedDevices(deviceManager).forEach { device ->
                 try {
@@ -177,44 +176,3 @@ object SuperIslandMessageBuilder {
         }
     }
 }
-
-/**
- * 构造超级岛状态报文。
- *
- * 字段名与 Rust 合并引擎对齐，不可改名。`isLocked` 与 `pics` 只在需要完整状态时出现，
- * 结束标记报文不带这两项。
- *
- * @param superPkg 超级岛包名。
- * @param appName 应用名；为空时用包名。
- * @param title 标题。
- * @param text 正文。
- * @param paramV2Raw 原始 param_v2。
- * @param time 事件时间。
- * @param featureIdOverride 覆盖用的特征 id。
- * @param isLocked 设备是否锁屏；null 时不写入该字段。
- * @param pics 图片映射；null 时不写入该字段。
- * @returns 报文的 JSON 文本。
- */
-private fun buildStatePayload(
-    superPkg: String,
-    appName: String?,
-    title: String?,
-    text: String?,
-    paramV2Raw: String?,
-    time: Long,
-    featureIdOverride: String?,
-    isLocked: Boolean? = null,
-    pics: Map<String, String>? = null,
-): String =
-    SyncContentEnvelope.buildRaw(
-        packageName = superPkg,
-        appName = appName,
-        title = title,
-        text = text,
-        time = time,
-        isLocked = isLocked,
-    ) {
-        put("param_v2_raw", paramV2Raw ?: "")
-        put("featureIdOverride", featureIdOverride ?: "")
-        pics?.let { put("pics", JSONObject(it)) }
-    }

@@ -46,7 +46,7 @@ import com.xzyht.notifyrelay.domain.platform.FormFactorPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.PinnedAppsPortRegistry
-import com.xzyht.notifyrelay.shared.platform.port.PlatformPortInstaller
+import com.xzyht.notifyrelay.shared.platform.port.system.PlatformPortInstaller
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
 import com.xzyht.notifyrelay.shared.ui.pages.about.loadLogLevel
 import kotlinx.coroutines.CoroutineScope

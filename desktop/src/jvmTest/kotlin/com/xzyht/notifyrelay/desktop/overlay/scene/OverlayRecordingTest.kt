@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sun.jna.Pointer
+import com.xzyht.notifyrelay.desktop.overlay.DesktopOverlayStore
+import com.xzyht.notifyrelay.desktop.overlay.NotificationEntry
 import kotlinx.coroutines.Dispatchers
 import top.yukonga.miuix.kmp.basic.Text
 import kotlin.test.Test
@@ -71,4 +74,41 @@ class OverlayRecordingTest {
         assertTrue(stride >= width * 4, "行距应至少容纳一行像素")
         assertTrue(nonZero > 0, "画面应有内容，不能是空白帧")
     }
+}
+
+/** 桌面叠加层场景测试的公共夹具。 */
+internal object OverlaySceneTestFixtures {
+    /** 每个场景结束后清空通知。 */
+    fun clearNotifications() {
+        DesktopOverlayStore.clearNotifications()
+    }
+
+    /** 构造一条标准测试通知。 */
+    fun notificationEntry(
+        id: Long = 42L,
+        title: String = "标题",
+        text: String = "正文",
+    ) = NotificationEntry(
+        id = id,
+        appName = "QQ",
+        title = title,
+        text = text,
+        deviceName = "手机",
+    )
+
+    /** 写入一条标准测试通知并返回。 */
+    fun addNotification(id: Long = 42L): NotificationEntry {
+        val entry = notificationEntry(id)
+        DesktopOverlayStore.addNotification(entry)
+        return entry
+    }
+
+    /** 以固定尺寸与默认协程上下文构造录制器。 */
+    fun recorder(content: @Composable () -> Unit): OverlaySceneRecorder =
+        OverlaySceneRecorder(
+            widthDp = 420,
+            heightDp = 300,
+            coroutineContext = Dispatchers.Default,
+            content = content,
+        )
 }

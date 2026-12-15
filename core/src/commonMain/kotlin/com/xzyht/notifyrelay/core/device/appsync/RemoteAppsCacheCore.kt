@@ -1,10 +1,12 @@
 package com.xzyht.notifyrelay.core.device.appsync
 
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
-import com.xzyht.notifyrelay.data.database.repository.AppEntityStore
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.data.repository.applist.PinnedAppsRepository
+import com.xzyht.notifyrelay.domain.feature.appslist.RemoteAppsPort
 import com.xzyht.notifyrelay.domain.feature.appslist.model.RemoteAppInfo
+import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
+import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 import kotlinx.coroutines.flow.first
 
 /**
@@ -20,7 +22,7 @@ object RemoteAppsCacheCore {
         apps: Map<String, String>,
         deviceUuid: String,
     ) {
-        AppEntityStore.upsertAllWithDevice(
+        DatabaseRepository.getInstance().upsertAppsWithDevice(
             apps = apps,
             deviceUuid = deviceUuid,
             update = { existingApp, appName -> existingApp.copy(appName = appName, lastUpdated = System.currentTimeMillis()) },
@@ -55,4 +57,29 @@ object RemoteAppsCacheCore {
                 )
             }.sortedWith(compareByDescending<RemoteAppInfo> { it.isPinned }.thenBy { it.appName })
     }
+}
+
+/**
+ * 基于设备消息端口的远端应用端口基类。
+ *
+ * 统一列表读取、应用列表刷新请求与在线设备解析；子类只提供设备消息端口、
+ * 图标更新信号、置顶状态与应用拉起实现。
+ */
+abstract class DeviceMessageRemoteAppsPort : RemoteAppsPort {
+    /** 取当前设备消息端口；未就绪时返回 null。 */
+    protected abstract fun deviceMessagePort(): DeviceMessagePort?
+
+    /** 读取指定设备的远端应用列表。 */
+    override suspend fun remoteApps(deviceUuid: String): List<RemoteAppInfo> = RemoteAppsCacheCore.list(deviceUuid)
+
+    /** 向设备请求最新应用列表；设备消息端口为空或设备不在线时返回 false。 */
+    override suspend fun requestAppList(deviceUuid: String): Boolean {
+        val manager = deviceMessagePort() ?: return false
+        val deviceInfo = findOnlineDevice(deviceUuid) ?: return false
+        AppListSyncManagerCore.requestAppList(manager, deviceInfo)
+        return true
+    }
+
+    /** 从设备消息端口解析在线设备信息；不存在返回 null。 */
+    override fun findOnlineDevice(deviceUuid: String): DeviceInfo? = deviceMessagePort()?.getAuthenticatedOnlineDevices()?.find { it.uuid == deviceUuid }
 }

@@ -2,7 +2,6 @@ package com.xzyht.notifyrelay.core.device.appsync
 
 import com.xzyht.notifyrelay.data.database.entity.AppDeviceEntity
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
-import com.xzyht.notifyrelay.data.database.repository.AppEntityStore
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,7 +43,7 @@ object RemoteAppIconCache {
         appName: String? = null,
     ) {
         val now = System.currentTimeMillis()
-        AppEntityStore.upsertWithDevice(
+        DatabaseRepository.getInstance().upsertAppWithDevice(
             packageName = packageName,
             deviceUuid = deviceUuid,
             now = now,

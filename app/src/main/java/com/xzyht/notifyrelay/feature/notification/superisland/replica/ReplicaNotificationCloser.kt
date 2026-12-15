@@ -8,6 +8,7 @@ import com.xzyht.notifyrelay.domain.feature.notification.superisland.notificatio
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.replica.runReplicaCatching
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingWindowManager
 import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
+import com.xzyht.notifyrelay.feature.notification.superisland.notification.NotificationGenerator
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
 
 /**
@@ -21,6 +22,9 @@ import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandS
  */
 internal object ReplicaNotificationCloser {
     private const val TAG = "超级岛映射管理"
+
+    /** 副本通知取消失败日志的 TAG，沿用通知管理侧原值。 */
+    private const val TAG_REPLICA_NOTIFICATION = "超级岛通知管理"
 
     /**
      * 按通知 id 逐个撤下（失败只记日志，不抛出）。
@@ -130,6 +134,51 @@ internal object ReplicaNotificationCloser {
                     Logger.w(TAG, "无法关闭Live Updates复合通知，上下文为空")
                 }
             }
+        }
+    }
+
+    /** 取系统通知服务。 */
+    fun notificationManager(context: Context): NotificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    /** 按通知 id 找所属 sourceId。 */
+    fun sourceIdOfNotificationId(notificationId: Int): String? = SuperIslandSourceStore.findSourceIdByNotificationId(notificationId)
+
+    /** 按通知 id 找浮窗条目键。 */
+    fun entryKeyOfNotificationId(notificationId: Int): String? = SuperIslandSourceStore.getEntryKeyByNotificationId(notificationId)
+
+    /** 按 sourceId 取关联的浮窗条目键。 */
+    fun entryKeysOfSourceId(sourceId: String): List<String>? = SuperIslandSourceStore.getSourceIdEntryKeys(sourceId)
+
+    /**
+     * 取消单个系统通知；失败只记日志不抛出。
+     *
+     * @param failureMessage 失败日志前缀，保留各调用点原有文案。
+     */
+    fun cancel(
+        context: Context,
+        notificationId: Int,
+        failureMessage: String,
+    ) {
+        try {
+            notificationManager(context).cancel(notificationId)
+        } catch (e: Exception) {
+            Logger.w(TAG_REPLICA_NOTIFICATION, failureMessage + ": " + e.message)
+        }
+    }
+
+    /** 按固定复刻通知 id 取消并清理指定条目键的通知。 */
+    fun cancelReplicaNotifications(
+        context: Context,
+        sourceId: String,
+        entryKeys: List<String>?,
+    ) {
+        cancel(context, SuperIslandNotificationIds.replica(sourceId), "直接关闭传统复刻通知失败")
+        val keys = entryKeys ?: listOf(sourceId)
+        keys.forEach { entryKey ->
+            NotificationGenerator.cancelReplicaNotification(context, entryKey)
+        }
+        if (keys.isEmpty()) {
+            NotificationGenerator.clearAllReplicaNotifications(context)
         }
     }
 }

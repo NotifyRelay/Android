@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.notification.SuperIslandNotificationIds
+import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingWindowManager
 import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
@@ -35,7 +36,7 @@ object NotificationGenerator {
     private const val TAG = "超级岛通知生成"
 
     // 通知渠道ID
-    internal const val NOTIFICATION_CHANNEL_ID = "super_island_replica"
+    internal const val NOTIFICATION_CHANNEL_ID = NotificationChannels.SUPER_ISLAND_REPLICA
 
     /**
      * 停止滚动更新（委托给 [ReplicaScrollUpdater]）
@@ -146,7 +147,7 @@ object NotificationGenerator {
                 }
 
             // 统一使用"超级岛复刻"通知渠道
-            NotificationIntentFactory.ensureChannel(notificationManager)
+            NotificationChannels.ensure(context, NOTIFICATION_CHANNEL_ID, "超级岛复刻", NotificationManager.IMPORTANCE_HIGH)
 
             if (isMediaType) {
                 // 检查规范信息注入模式

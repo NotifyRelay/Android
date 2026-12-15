@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 173,
+  "count": 169,
   "fingerprints": [
     "app/src/main/java/com/xzyht/notifyrelay/NotifyRelayApplication.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/DataLayerDesktop.kt|11|228c25b21607e41e",
     "app/src/main/java/com/xzyht/notifyrelay/feature/clipboard/ClipboardSyncManager.kt|app/src/main/java/com/xzyht/notifyrelay/feature/share/ShareIntakeRouter.kt|7|4d1250c076fb97e8",
@@ -13,7 +13,6 @@
     "app/src/main/java/com/xzyht/notifyrelay/port/superisland/AndroidSuperIslandHistoryPort.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/superisland/DesktopSuperIslandHistoryPort.kt|6|6858fdd2232544f9",
     "app/src/main/java/com/xzyht/notifyrelay/ui/activity/MainActivityContent.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/Main.kt|6|cc12c16b5cb511b1",
     "app/src/main/java/com/xzyht/notifyrelay/ui/activity/MainActivityContent.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/Main.kt|7|201c04e132e3cc83",
-    "app/src/main/java/com/xzyht/notifyrelay/ui/guide/GuideBasicSettingsPage.kt|app/src/main/java/com/xzyht/notifyrelay/ui/guide/GuideOptionalPermissionPage.kt|11|e0c9204b4fc1e231",
     "app/src/main/java/com/xzyht/notifyrelay/ui/guide/GuideOptionalPermissionPage.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/SuperIslandTemplateCompose.kt|6|6511dc2d15186b34",
     "base/src/commonTest/kotlin/com/xzyht/notifyrelay/base/util/PlaybackPositionTest.kt|base/src/commonTest/kotlin/com/xzyht/notifyrelay/base/util/PlaybackSeekTest.kt|8|e06bbfaf52cb2d11",
     "checkupdata/src/androidMain/kotlin/github/xzynine/checkupdata/internal/Platform.android.kt|checkupdata/src/jvmMain/kotlin/github/xzynine/checkupdata/internal/Platform.jvm.kt|83|1efe95065de50315",
@@ -144,7 +143,6 @@
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/chat/ChatTest.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/settings/TabbedScreen.kt|6|9f6235e9e1221d8d",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/clipboard/UILocalFilter.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/devicelist/DeviceForwardScreen.kt|7|3dcfe6cce72114ea",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/devicelist/DeviceListButtons.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/common/CommonCompose.kt|6|9f4183d381966748",
-    "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/history/FilterListSection.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/HintInfoCompose.kt|9|8fe51dcbbddd511f",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/history/NotificationCard.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/MediaIslandCompose.kt|6|1f8d214e36127968",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/history/NotificationCard.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/ParamIslandCompose.kt|8|2358ebb30b0fc7ad",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/media/MusicControlPage.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/settings/TabbedScreen.kt|6|a6cc20606f02b008",
@@ -170,13 +168,11 @@
     "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/BaseInfoCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/SuperIslandTemplateCompose.kt|8|958179e67c6da1aa",
     "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/BaseInfoCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/small/BigIslandCollapsedCompose.kt|6|a06db52e13a33149",
     "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/HintInfoCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/MediaIslandCompose.kt|6|d33f1b733268c592",
-    "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/HintInfoCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/ParamIslandCompose.kt|8|710731cb561da984",
     "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/MediaIslandCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/SuperIslandTemplateCompose.kt|8|4cbf6f0bec64ed99",
     "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/MultiProgressCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/PicInfoCompose.kt|6|eb901cc9b83c3e48",
     "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/MultiProgressCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/TextButtonCompose.kt|8|76b622db7ba2c6b7",
     "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/ParamIslandCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/PicInfoCompose.kt|6|b1a1a8bf2a5fc58d",
-    "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/ParamIslandCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/SuperIslandTemplateCompose.kt|6|2470b39d0e7db0d4",
-    "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/ParamIslandCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/common/CommonCompose.kt|6|47229a19cf528ca4"
+    "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/ParamIslandCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/SuperIslandTemplateCompose.kt|6|2470b39d0e7db0d4"
   ],
   "acceptedLayers": [
     "p3"

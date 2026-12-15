@@ -9,7 +9,6 @@ import com.xzyht.notifyrelay.base.util.AppListHelper
 import com.xzyht.notifyrelay.base.util.image.toBitmapOrDefault
 import com.xzyht.notifyrelay.base.util.image.toPngByteArray
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
-import com.xzyht.notifyrelay.data.database.repository.AppEntityStore
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.feature.appslist.sync.IconSyncManager
@@ -76,7 +75,7 @@ internal object AppIconRepository {
         val iconBytes = icon?.toPngByteArray()
 
         val now = System.currentTimeMillis()
-        AppEntityStore.upsertWithDevice(
+        DatabaseRepository.getInstance().upsertAppWithDevice(
             packageName = packageName,
             deviceUuid = deviceUuid,
             now = now,
@@ -171,7 +170,7 @@ internal object AppIconRepository {
             val iconBytes = bitmap.toPngByteArray()
 
             val now = System.currentTimeMillis()
-            AppEntityStore.upsertWithDevice(
+            DatabaseRepository.getInstance().upsertAppWithDevice(
                 packageName = packageName,
                 deviceUuid = "local",
                 now = now,

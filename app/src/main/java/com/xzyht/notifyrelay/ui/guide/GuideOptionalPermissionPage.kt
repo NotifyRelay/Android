@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -30,50 +29,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/**
- * 权限引导页外壳：统一装配 [GuideScrollingPage]。
- *
- * 写在可选权限页文件中，供必要权限页复用；两页只声明标题、文案与权限项。
- *
- * @param stepLabel 步骤标识。
- * @param title 页标题。
- * @param subtitle 页副标题。
- * @param onBack 上一步动作。
- * @param onNext 下一步动作。
- * @param nextText 下一步按钮文案。
- * @param nextEnabled 下一步是否可点击。
- * @param hint 页脚提示；null 时不显示。
- * @param hintColor 页脚提示的颜色。
- * @param content 权限项内容。
- */
-@Composable
-internal fun GuidePermissionPage(
-    stepLabel: String,
-    title: String,
-    subtitle: String,
-    onBack: () -> Unit,
-    onNext: () -> Unit,
-    nextText: String = "下一步",
-    nextEnabled: Boolean = true,
-    hint: String? = null,
-    hintColor: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-    content: @Composable () -> Unit,
-) {
-    GuideScrollingPage(
-        stepLabel = stepLabel,
-        title = title,
-        subtitle = subtitle,
-        onBack = onBack,
-        onNext = onNext,
-        nextText = nextText,
-        nextEnabled = nextEnabled,
-        hint = hint,
-        hintColor = hintColor,
-    ) {
-        content()
-    }
-}
-
 @Composable
 internal fun GuideOptionalPermissionPage(
     permissionRequester: GuidePermissionRequester,
@@ -87,7 +42,7 @@ internal fun GuideOptionalPermissionPage(
         ToastUtils.showShortToast(context, message)
     }
 
-    GuidePermissionPage(
+    GuideScrollingPage(
         stepLabel = "4 / 6",
         title = "可选权限",
         subtitle = "以下权限建议开启，也可以稍后在系统设置或应用内设置中开启",

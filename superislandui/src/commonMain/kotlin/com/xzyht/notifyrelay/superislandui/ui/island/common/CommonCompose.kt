@@ -12,14 +12,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -34,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils
 import com.xzyht.notifyrelay.base.util.text.ColorUtils
 import com.xzyht.notifyrelay.base.util.time.TimerClock
 import com.xzyht.notifyrelay.base.util.time.nowMillis
@@ -471,4 +475,82 @@ fun rememberTimerText(timerInfo: TimerInfo): String {
         }
     }
     return displayState.value
+}
+
+/** 大岛模板的统一单行文本：解析简单 HTML 后按给定配色与字号渲染。 */
+@Composable
+fun IslandText(
+    text: String,
+    color: Color,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    fontWeight: FontWeight? = null,
+    maxLines: Int = 1,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
+    Text(
+        text = SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString(text),
+        color = color,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        maxLines = maxLines,
+        overflow = overflow,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 大岛模板的统一图标：按 url 加载位图并裁圆角；url 为空或解码失败时不渲染。
+ *
+ * @param url 图片地址；为空时不渲染。
+ * @param size 图标边长。
+ * @param corner 圆角半径。
+ * @param modifier 施加于图标的修饰符。
+ */
+@Composable
+fun IslandIcon(
+    url: String?,
+    size: Dp,
+    corner: Dp,
+    modifier: Modifier = Modifier,
+) {
+    if (url.isNullOrEmpty()) return
+    rememberSuperIslandImagePainter(url)?.let { painter ->
+        Image(
+            painter = painter,
+            contentDescription = null,
+            modifier = modifier.size(size).clip(RoundedCornerShape(corner)),
+        )
+    }
+}
+
+/**
+ * 大岛模板的图文行：图标在左、文本在右，图标缺失时文本不缩进。
+ *
+ * @param iconKey 图片键；由调用方经 [resolveIconUrl] 解析后的 url 传入。
+ * @param text 右侧文本。
+ * @param color 文本颜色。
+ * @param iconSize 图标边长。
+ * @param iconCorner 图标圆角。
+ * @param textFontSize 文本字号。
+ * @param picMap 图片键值表；为空时不渲染图标。
+ * @param modifier 施加于行的修饰符。
+ */
+@Composable
+fun IslandImageTextRow(
+    iconKey: String?,
+    text: String,
+    color: Color,
+    iconSize: Dp,
+    iconCorner: Dp,
+    textFontSize: TextUnit,
+    picMap: Map<String, String>?,
+    modifier: Modifier = Modifier,
+) {
+    val url = iconKey?.let { resolveIconUrl(picMap, it) }
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        IslandIcon(url = url, size = iconSize, corner = iconCorner)
+        if (!url.isNullOrEmpty()) Spacer(modifier = Modifier.width(IslandGap.Inline))
+        IslandText(text = text, color = color, fontSize = textFontSize)
+    }
 }

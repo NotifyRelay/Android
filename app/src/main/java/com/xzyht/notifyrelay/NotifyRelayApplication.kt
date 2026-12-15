@@ -42,7 +42,7 @@ import com.xzyht.notifyrelay.port.superisland.AndroidSuperIslandHistoryPort
 import com.xzyht.notifyrelay.shared.feature.appslist.AppIconPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.LocalAppsPortRegistry
 import com.xzyht.notifyrelay.shared.feature.appslist.PinnedAppsPortRegistry
-import com.xzyht.notifyrelay.shared.platform.port.PlatformPortInstaller
+import com.xzyht.notifyrelay.shared.platform.port.system.PlatformPortInstaller
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
 import com.xzyht.notifyrelay.shared.ui.pages.about.loadLogLevel
 
