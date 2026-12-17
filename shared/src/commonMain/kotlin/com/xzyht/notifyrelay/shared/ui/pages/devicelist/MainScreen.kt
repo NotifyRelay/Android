@@ -150,7 +150,7 @@ fun MainScreen(
     }
     val layoutDirection = LocalLayoutDirection.current
     AppGlassHost(backgroundColor = colorScheme.background) {
-        val barBackdrop = AppGlass.LocalBackdrop.current
+        val barBackdrop = AppGlass.samplingBackdrop()
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             // 布局按窗口宽度分级：屏幕方向只反映握持方式，分屏窗口的宽度由窗口自身决定
             val widthClass = windowWidthClassOf(maxWidth)

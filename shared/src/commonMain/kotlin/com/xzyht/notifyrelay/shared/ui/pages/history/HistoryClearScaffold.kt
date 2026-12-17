@@ -58,6 +58,7 @@ fun HistoryClearScaffold(
 ) {
     val enabled = AppGlass.LocalEnabled.current
     val pageBackdrop = rememberAppGlassBackdrop(enabled, backgroundColor = colorScheme.background)
+    val toolbarBackdrop = AppGlass.resolveBackdrop(pageBackdrop)
     val clearButton: @Composable () -> Unit = {
         Row(
             modifier = Modifier.padding(8.dp),
@@ -86,7 +87,7 @@ fun HistoryClearScaffold(
                 Box(modifier = Modifier.padding(bottom = bottomBarClearance())) {
                     if (enabled) {
                         AppFloatingToolbar(
-                            backdrop = pageBackdrop,
+                            backdrop = toolbarBackdrop,
                             cornerRadius = 20.dp,
                         ) {
                             clearButton()

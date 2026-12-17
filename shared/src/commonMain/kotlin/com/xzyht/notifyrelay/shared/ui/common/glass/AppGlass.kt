@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.xzyht.notifyrelay.shared.platform.port.system.GlassRenderPort
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -20,8 +21,8 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
  * 玻璃界面统一入口。
  *
  * 参考 legado-with-MD3 的 `AppScaffold`：开关状态全局分发，采样源由页面外壳创建并向下分发，
- * 玻璃表面作为采样录制层的兄弟节点取景。开关打开时宿主恒有采样源，不为任何子树把源置空——
- * 置空会让该子树的玻璃表面全部回落到不透明填充。
+ * 玻璃表面作为采样录制层的兄弟节点取景。常态下各玻璃表面均按所属采样源取景；只有表面位于
+ * 自己将要读取的那个录制层内部（自采样）时，[samplingBackdrop] 返回 null，表面走不采样回退。
  */
 object AppGlass {
     /** 玻璃开关是否开启；由两端根组合提供，随端口通知变化触发重组。 */
@@ -32,7 +33,24 @@ object AppGlass {
 
     /** 当前玻璃外观配置；由两端根组合提供。 */
     val LocalAppearance = compositionLocalOf { GlassAppearance.DEFAULT }
+
+    /** 当前组合所在的各录制层所用采样源（由外到内）；由 [AppGlassSource] 维护。 */
+    val LocalRecordingBackdrops = compositionLocalOf<List<Backdrop>> { emptyList() }
+
+    /** 当前玻璃表面实际取景的采样源；自采样时返回 null。 */
+    @Composable
+    fun samplingBackdrop(): LayerBackdrop? = samplingBackdropOf(LocalBackdrop.current, LocalRecordingBackdrops.current)
+
+    /** 显式传入的采样源在当前录制上下文中实际取景的源；请求的源正在录制时返回 null。 */
+    @Composable
+    fun resolveBackdrop(requested: Backdrop?): Backdrop? = samplingBackdropOf(requested, LocalRecordingBackdrops.current)
 }
+
+/** 玻璃表面实际取景的源：请求的源出现在录制栈中时返回 null，否则原样返回。 */
+internal fun <T : Backdrop> samplingBackdropOf(
+    requested: T?,
+    recording: List<Backdrop>,
+): T? = requested?.takeUnless { recording.any { layer -> layer === it } }
 
 /**
  * 读取玻璃开关，并在端口通知变化时更新状态。
@@ -93,8 +111,9 @@ fun AppGlassHost(
 /**
  * 把 [content] 录进当前页面的采样源，供玻璃表面取景。
  *
- * 玻璃表面必须写在 [content] 之外：录制层在里面读自己时会让同一次绘制既写图层又读图层，
- * 桌面端栈溢出退出、Android 端 RenderThread 收到 SIGSEGV。没有采样源时只转发内容。
+ * 玻璃表面应写在 [content] 之外：录制层在里面读自己时会让同一次绘制既写图层又读图层，
+ * 桌面端栈溢出退出、Android 端 RenderThread 收到 SIGSEGV。落在录制层内且读取该源的表面由
+ * [AppGlass.resolveBackdrop] 降级为不采样；没有采样源时只转发内容。
  *
  * @param modifier 应用于录制容器的修饰符。
  * @param content 要录制的内容。
@@ -109,5 +128,8 @@ fun AppGlassSource(
         Box(modifier = modifier, content = { content() })
         return
     }
-    Box(modifier = modifier.layerBackdrop(backdrop), content = { content() })
+    val recording = AppGlass.LocalRecordingBackdrops.current
+    CompositionLocalProvider(AppGlass.LocalRecordingBackdrops provides (recording + backdrop)) {
+        Box(modifier = modifier.layerBackdrop(backdrop), content = { content() })
+    }
 }

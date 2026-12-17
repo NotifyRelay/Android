@@ -43,7 +43,7 @@ fun AppGlassTopFade(
     blurRadius: Float = 18f,
     tintAlpha: Float = 0.35f,
 ) {
-    val backdrop = AppGlass.LocalBackdrop.current
+    val backdrop = AppGlass.samplingBackdrop()
     val surface = MiuixTheme.colorScheme.background
     val scrim =
         remember(surface) {

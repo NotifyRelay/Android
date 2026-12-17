@@ -12,6 +12,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -77,6 +78,8 @@ fun TabbedScreen(
     // 玻璃页签栏要求 backdrop 非空：本组件自建并录制分页内容。背景色随录制一同落盘，
     // 采样区域保持不透明。
     val tabBackdrop = rememberAppGlassBackdrop(AppGlass.LocalEnabled.current, backgroundColor = colorScheme.background)
+    // 页签栏读自己的采样源；它若落在自己的录制层内（自采样）则不取景，回落普通形态。
+    val effectiveTabBackdrop = AppGlass.resolveBackdrop(tabBackdrop)
     // 页签栏实测高度：分页内容按此高度下移，页签栏浮在内容之上。
     var tabBarHeight by remember { mutableIntStateOf(0) }
     val tabBarPadding = with(density) { tabBarHeight.toDp() }
@@ -90,25 +93,29 @@ fun TabbedScreen(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // 录制层：只含分页内容。页签栏不在此层内，读取 tabBackdrop 取景。
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .then(if (tabBackdrop != null) Modifier.layerBackdrop(tabBackdrop) else Modifier),
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    flingBehavior = pagerFling,
-                    key = { it },
-                ) { page ->
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(top = tabBarPadding),
-                    ) {
-                        content(page)
+            val outerRecording = AppGlass.LocalRecordingBackdrops.current
+            val tabRecording = if (tabBackdrop != null) outerRecording + tabBackdrop else outerRecording
+            CompositionLocalProvider(AppGlass.LocalRecordingBackdrops provides tabRecording) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (tabBackdrop != null) Modifier.layerBackdrop(tabBackdrop) else Modifier),
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                        flingBehavior = pagerFling,
+                        key = { it },
+                    ) { page ->
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(top = tabBarPadding),
+                        ) {
+                            content(page)
+                        }
                     }
                 }
             }
@@ -130,13 +137,13 @@ fun TabbedScreen(
                         pagerState.springAnimateToPage(index)
                     }
                 }
-                if (AppGlass.LocalEnabled.current && tabBackdrop != null) {
+                if (AppGlass.LocalEnabled.current && effectiveTabBackdrop != null) {
                     // 相连轨道与滑动指示器形态，与普通形态的 TabRowWithContour 对应。
                     GlassSegmentedTabRow(
                         tabs = tabTitles,
                         selectedIndex = selectedTabIndex,
                         onSelect = selectTab,
-                        backdrop = tabBackdrop,
+                        backdrop = effectiveTabBackdrop,
                         modifier = Modifier.weight(1f),
                     )
                 } else {

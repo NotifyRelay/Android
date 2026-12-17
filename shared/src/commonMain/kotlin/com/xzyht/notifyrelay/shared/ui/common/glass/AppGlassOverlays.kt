@@ -49,7 +49,10 @@ fun AppDialog(
             summary = summary,
             material = appearance.material(dialog = true),
             content = {
-                CompositionLocalProvider(AppGlass.LocalBackdrop provides backdrop) {
+                CompositionLocalProvider(
+                    AppGlass.LocalBackdrop provides backdrop,
+                    AppGlass.LocalRecordingBackdrops provides emptyList(),
+                ) {
                     content()
                 }
             },
@@ -112,7 +115,14 @@ fun AppBottomSheet(
             progressiveBlur = progressiveBlur || appearance.progressiveBlur,
             headerBottomContent = headerBottomContent,
             scrollOffset = scrollOffset,
-            content = { padding -> CompositionLocalProvider(AppGlass.LocalBackdrop provides backdrop) { content(padding) } },
+            content = { padding ->
+                CompositionLocalProvider(
+                    AppGlass.LocalBackdrop provides backdrop,
+                    AppGlass.LocalRecordingBackdrops provides emptyList(),
+                ) {
+                    content(padding)
+                }
+            },
         )
     } else {
         OverlayBottomSheet(

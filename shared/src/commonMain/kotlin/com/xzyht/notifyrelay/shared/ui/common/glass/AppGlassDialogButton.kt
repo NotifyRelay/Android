@@ -51,7 +51,7 @@ fun AppDialogButton(
         )
         return
     }
-    val backdrop = AppGlass.LocalBackdrop.current
+    val backdrop = AppGlass.samplingBackdrop()
     if (backdrop == null) {
         GlassDialogButton(
             onClick = onClick,

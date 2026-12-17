@@ -63,6 +63,7 @@ fun ScrollableTopAppBarPage(
     val colorScheme = MiuixTheme.colorScheme
     val enabled = AppGlass.LocalEnabled.current
     val pageBackdrop = rememberAppGlassBackdrop(enabled, backgroundColor = colorScheme.background)
+    val barBackdrop = AppGlass.resolveBackdrop(pageBackdrop)
     val appearance = rememberGlassAppearance()
     var topInset = 0.dp
 
@@ -74,9 +75,9 @@ fun ScrollableTopAppBarPage(
                 GlassTopAppBar(
                     title = title,
                     largeTitle = title,
-                    backdrop = pageBackdrop,
+                    backdrop = barBackdrop,
                     // 顶栏本体取景：不开渐进模糊时顶栏只剩圆角按钮取样，条带本身不绘制。
-                    progressiveBlur = pageBackdrop != null,
+                    progressiveBlur = barBackdrop != null,
                     // 条带只出模糊、不叠表面色；悬停增量由按钮材质承担。
                     bandBrush = SolidColor(Color.Transparent),
                     bandOverhang = 0.dp,

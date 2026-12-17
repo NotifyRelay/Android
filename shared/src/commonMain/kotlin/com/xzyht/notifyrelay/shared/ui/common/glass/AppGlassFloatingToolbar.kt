@@ -47,6 +47,7 @@ fun AppFloatingToolbar(
     val appearance = AppGlass.LocalAppearance.current
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val shape = remember(cornerRadius) { GlassShape(cornerRadius) }
+    val effectiveBackdrop = AppGlass.resolveBackdrop(backdrop)
     val style =
         appearance.style(isDark).let { base ->
             base.copy(blur = base.blur.copy(small = appearance.blurRadius * GlassDefaults.SourceDensity))
@@ -56,7 +57,7 @@ fun AppFloatingToolbar(
             modifier
                 .padding(ToolbarOutsidePadding)
                 .glassPanel(
-                    backdrop = backdrop,
+                    backdrop = effectiveBackdrop,
                     shape = shape,
                     style = style,
                     alpha = appearance.surfaceAlphaMultiplier,
@@ -65,7 +66,7 @@ fun AppFloatingToolbar(
                     shadow = GlassShadows.Regular,
                     shading = false,
                     fallback =
-                        if (backdrop == null) {
+                        if (effectiveBackdrop == null) {
                             Modifier.clip(shape).background(MiuixTheme.colorScheme.surfaceContainer)
                         } else {
                             null

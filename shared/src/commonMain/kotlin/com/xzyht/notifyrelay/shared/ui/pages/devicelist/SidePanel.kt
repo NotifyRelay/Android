@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -138,7 +139,9 @@ internal fun SidePanel(
             ) {
                 // 面板自身吃掉点击，避免冒泡到外层触发收起。
                 Box(modifier = Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})) {
-                    content()
+                    CompositionLocalProvider(AppGlass.LocalRecordingBackdrops provides emptyList()) {
+                        content()
+                    }
                 }
             }
         }
