@@ -57,6 +57,8 @@
 
 上限是护栏，不是压缩目标。处于或低于目标时保留至少 5% 余量；高于目标时冻结上限，直到搬迁或压缩把文档带回目标以下。文档仍有空间时才下调上限。
 
+`verify-comment-prose` 拒绝 scripts/ 中新增的解释性注释（豁免与存量见散文标准），`verify-duplication` 拒绝基线外的新增重复；两份基线在 `baselines/`，模板交付时为空，自身触发即纠正模板。
+
 <a id="the-slop-checklist"></a>
 
 ## 赘余清单
@@ -77,4 +79,4 @@
 
 ## 仓库内引用
 
-当前文件用相对 Markdown 链接，历史引用用 tag 或 pull request 编号。`verify-md-links` 检查本地目标与标题片段。
+当前文件用不带源码行号的相对 Markdown 链接，历史引用用 tag 或 pull request 编号。`verify-md-links` 检查本地目标与标题片段，并拒绝 `#L10` 片段与 `file.ts:10` 链接文本。

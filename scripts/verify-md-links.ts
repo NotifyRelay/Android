@@ -1,8 +1,10 @@
 /**
  * 校验相对 Markdown 链接、图片与定义可解析——目标文件必须存在，且指向
  * Markdown 目标的 `#fragment`（包括同文件 `#anchor`）必须命名真实标题
- * slug 或显式 `<a id>`。URL 目标与根绝对目标被排除；查询字符串不影响
- * 相对源文件的解析。检查器从不改写；符号链接形式的指令文件会被去重。
+ * slug 或显式 `<a id>`。相对链接不得携带源码行号（目标的 `#L10`
+ * fragment，或链接文本中的 `file.ts:10`）。URL 目标与根绝对目标被排除；
+ * 查询字符串不影响相对源文件的解析。检查器从不改写；符号链接形式的指令
+ * 文件会被去重。
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -26,14 +28,14 @@ export function markdownLinkSourcePaths(scanRoot: string = root): string[] {
     .map(file => relative(scanRoot, file.abs).replaceAll('\\', '/'))
 }
 
-/** 一处失效的相对链接：目标路径缺失（或大小写与实际名字不符），或目标上缺少锚点。 */
+/** 一处失效或被禁止的相对链接：目标缺失、锚点缺失，或携带源码行号。 */
 interface Violation {
   file: string
   /** 链接/图片/定义节点起始处的 1 基行号。 */
   line: number
   url: string
-  /** 失败对象：目标文件（含大小写不符）或其上的 fragment。 */
-  reason: 'target' | 'anchor'
+  /** 失败对象：目标文件、其上的 fragment，或被禁止的源码行号。 */
+  reason: 'target' | 'anchor' | 'line-reference'
 }
 
 /**
@@ -128,8 +130,8 @@ export function documentAnchors(source: string, tree: Nodes = parseMarkdown(sour
 
 /** 单个 Markdown 文件的链接输入与暴露锚点，由一次解析收集。 */
 export interface MarkdownLinkDocument {
-  /** 链接、图片与定义目标及其 1 基起始行号，按文档顺序排列。 */
-  destinations: { url: string; line: number }[]
+  /** 链接、图片与定义目标、1 基起始行号与链接文本，按文档顺序排列。 */
+  destinations: { url: string; line: number; text: string }[]
   /** 指向本文档的链接可命名的 fragment。 */
   anchors: Set<string>
 }
@@ -181,12 +183,27 @@ function isCaseExact(absPath: string): boolean {
   return true
 }
 
+/** 取链接的可读文本，用于识别 `file.ts:10` 形式的行号标签。 */
+function linkText(node: Nodes): string {
+  const parts: string[] = []
+  visitMarkdown(node, (child: Nodes): void => {
+    if ((child.type === 'text' || child.type === 'inlineCode') && 'value' in child) {
+      parts.push(child.value)
+    }
+  })
+  return parts.join('').trim()
+}
+
 function markdownLinkDocument(source: string): MarkdownLinkDocument {
   const tree = parseMarkdown(source)
   const destinations: MarkdownLinkDocument['destinations'] = []
   visitMarkdown(tree, (node: Nodes): void => {
     if ((node.type === 'link' || node.type === 'image' || node.type === 'definition') && 'url' in node) {
-      destinations.push({ url: node.url, line: node.position?.start.line ?? 0 })
+      destinations.push({
+        url: node.url,
+        line: node.position?.start.line ?? 0,
+        text: node.type === 'link' ? linkText(node) : '',
+      })
     }
   })
   return { destinations, anchors: documentAnchors(source, tree) }
@@ -227,14 +244,15 @@ export function markdownLinkCache(): MarkdownLinkCache {
 }
 
 /**
- * 经由 AST 找出单个 Markdown 文件中每处失效的相对交叉链接：不存在的相对
- * 目标，或指向 Markdown 文件（含同文件 `#anchor` 链接）却未命名该文件中
- * 任何标题 slug 或显式 `<a id>` 的 fragment。指向非 Markdown 目标
- * （`file.ts#L10`）的 fragment 由渲染器拥有其语义，不作判定。
+ * 经由 AST 找出单个 Markdown 文件中每处失效或被禁止的相对交叉链接：
+ * 不存在的相对目标，指向 Markdown 文件（含同文件 `#anchor` 链接）却未命名
+ * 任何标题 slug 或显式 `<a id>` 的 fragment，或携带源码行号（非 Markdown
+ * 目标的 `#L10` fragment，或链接文本的 `file.ts:10` 标签）。非行号的
+ * fragment 指向非 Markdown 目标时由渲染器拥有其语义，不作判定。
  * @param absPath - 待扫描 Markdown 源的绝对路径。
  * @param cache - 跨文件共享以支持交叉链接检查的解析与目标探测。
  * @param scanRoot - 违规路径所相对报告的仓库根路径。
- * @returns 每处失效链接一条条目，按文档顺序排列。
+ * @returns 每处失效或被禁止链接一条条目，按文档顺序排列。
  */
 export function findViolations(
   absPath: string,
@@ -244,7 +262,7 @@ export function findViolations(
   const file = relative(scanRoot, absPath)
   const dir = dirname(absPath)
   const out: Violation[] = []
-  for (const { url, line } of cache.document(absPath).destinations) {
+  for (const { url, line, text } of cache.document(absPath).destinations) {
     if (isExternal(url)) continue
     const target = pathPart(url)
     const resolved = target === '' ? absPath : resolve(dir, target)
@@ -254,12 +272,31 @@ export function findViolations(
       continue
     }
     const fragment = fragmentPart(url)
+    // 指向非 Markdown 目标的 `#L10` fragment 会随源码行号漂移，拒绝。
+    if (fragment !== null && !resolved.endsWith('.md') && /^L\d+(?:-L?\d+)?$/u.test(fragment)) {
+      out.push({ file, line, url, reason: 'line-reference' })
+      continue
+    }
+    // 链接文本里的 `file.ts:10` 形式同样把行号写进文档，拒绝。
+    if (text !== '' && /(?:^|\/)[^/\s:]+\.[A-Za-z0-9]+:\d+(?:-\d+)?(?::\d+)?$/u.test(text)) {
+      out.push({ file, line, url, reason: 'line-reference' })
+      continue
+    }
     if (fragment === null || !resolved.endsWith('.md')) continue
     if (!cache.document(resolved).anchors.has(fragment)) {
       out.push({ file, line, url, reason: 'anchor' })
     }
   }
   return out
+}
+
+/** 把违规原因翻译成面向用户的诊断消息。 */
+function violationMessage(reason: Violation['reason']): string {
+  switch (reason) {
+    case 'target': return 'target does not exist'
+    case 'anchor': return 'no such anchor in target'
+    case 'line-reference': return 'local links must omit source line numbers'
+  }
 }
 
 if (process.argv[1] && import.meta.filename === resolve(process.argv[1])) {
@@ -273,9 +310,9 @@ if (process.argv[1] && import.meta.filename === resolve(process.argv[1])) {
     process.exit(0)
   }
 
-  console.error('verify-md-links: broken relative cross-links found:')
+  console.error('verify-md-links: broken or disallowed relative cross-links found:')
   for (const v of all) {
-    console.error(`  ${v.file}:${v.line}  ${v.url}  (${v.reason === 'target' ? 'target does not exist' : 'no such anchor in target'})`)
+    console.error(`  ${v.file}:${v.line}  ${v.url}  (${violationMessage(v.reason)})`)
   }
   console.error(gateHint('verify-md-links'))
   process.exit(1)

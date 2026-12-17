@@ -4,8 +4,8 @@
  * 扫描口径、语料来源、合并规则与分层判定见 `scripts/duplication-report.ts` 的模块注释。
  *
  * 基线记的是已接受的重复指纹（文件对 + 片段长度 + 片段内容摘要）及其出现次数，另记整层接受
- * 的层标识。已接受条目只允许调低：每次运行先把当前扫描里不再出现的已接受指纹删掉并回写基线，
- * 使基线随代码收敛保持最新；新增仍须人工处理，确实无法消除的才调高，并在提交信息里说明理由。
+ * 的层标识。已接受条目只允许调低：基线只保留扫描中仍出现的指纹，随代码收敛保持最新；
+ * 新增仍须人工处理，确实无法消除的才调高，并在提交信息里说明理由。
  *
  * 同一指纹在基线与当前各出现 N 次时视为未新增：jscpd 会把一处重复按相邻窗口合并成多条
  * 克隆，只比对实例存在与否会让基线随首处重复的条数变化而失效。
@@ -15,7 +15,7 @@
  * 用法：tsx scripts/verify-duplication.ts [--update | --accept <layer> | --pin <layer> | --report]
  *   --update         按当前扫描结果整体重写基线，并清空整层接受记录。
  *   --accept <layer> 把该层整层接受进基线（记层标识而非逐条指纹），其余层仍按原基线判定。
- *                    该层此后新出现的重复同样不再拦截，因此接受须在提交信息里说明理由。
+ *                    整层接受覆盖该层此后出现的任何重复，因此接受须在提交信息里说明理由。
  *   --pin <layer>    把该层当前的克隆逐条固定进基线。用于「这一层确实是无法消除的结构重复，
  *                    但同类新重复仍须拦截」的情形：整层接受会放过该层今后出现的任何重复。
  *   --report         按当前扫描结果重写 `duplication-report.md`；清单不参与门禁判定，门禁也
@@ -32,7 +32,7 @@ import { repoRoot } from './doc-system.config.ts'
 import { gateHint } from './gate-hint.ts'
 
 const root = repoRoot
-const baselinePath = resolve(root, 'duplication-baseline.json')
+const baselinePath = resolve(root, 'baselines', 'duplication-baseline.json')
 const reportPath = resolve(root, 'duplication-report.md')
 
 /** 失败时逐条列出的指纹上限；全量数百条会把真正的第一条挤出视野。 */
@@ -57,8 +57,8 @@ interface Baseline {
 /**
  * 计算片段内容摘要。
  *
- * 先归一化行尾再摘要：同一份片段在检出为 CRLF 与 LF 的机器上文本不同，不归一化会让基线
- * 只在某一侧通过。摘要取两侧片段中字节序较小的一侧，使指纹与 A/B 侧归属无关。
+ * 摘要基于行尾归一化的片段：CRLF 与 LF 检出上的同一片段文本相同，基线在两种检出上都成立。
+ * 摘要取两侧片段中字节序较小的一侧，使指纹与 A/B 侧归属无关。
  *
  * @param a - 第一侧片段文本。
  * @param b - 第二侧片段文本。
@@ -227,7 +227,7 @@ const accepted = read.baseline.fingerprints
 const acceptedLayers = new Set(read.baseline.acceptedLayers ?? [])
 const seen = countByFingerprint(current)
 
-// 已被消除的条目当场出局：指纹在本次扫描里一次都不出现，说明对应重复已删或被改写。
+// 扫描结果里零次出现的指纹不进入保留集合；对应重复已删或被改写。
 // 只做减法，新增条目不会因此被自动接受；同指纹出现次数下降时按多重集各减一次。
 const remaining = new Map(seen)
 const kept: string[] = []
@@ -242,7 +242,7 @@ let baselineEntries = accepted
 if (kept.length < accepted.length) {
   writeBaseline(kept, [...acceptedLayers])
   console.log(`verify-duplication: baseline lowered from ${accepted.length} to ${kept.length} fingerprint(s); ${accepted.length - kept.length} eliminated clone(s) pruned.`)
-  console.log('verify-duplication: commit the smaller duplication-baseline.json so the repository tracks the lower baseline.')
+  console.log('verify-duplication: commit the smaller baselines/duplication-baseline.json so the repository tracks the lower baseline.')
   baselineEntries = kept
 }
 const known = countByFingerprint(baselineEntries)
