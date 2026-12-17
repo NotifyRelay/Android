@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppCard
-import com.xzyht.notifyrelay.shared.ui.common.preference.NotifyRelayDialog
+import com.xzyht.notifyrelay.shared.ui.common.glass.AppDialog
 import github.xzynine.checkupdata.model.ReleaseInfo
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -52,7 +52,7 @@ fun UpdateDialog(
         expandedGroups[releaseInfo.version] = true
     }
 
-    NotifyRelayDialog(
+    AppDialog(
         show = showDialog.value,
         title = "版本检查结果",
         summary = "当前版本: $currentVersion | 远端版本: $remoteVersion",

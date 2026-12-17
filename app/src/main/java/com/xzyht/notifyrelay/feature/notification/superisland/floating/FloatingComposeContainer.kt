@@ -17,8 +17,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.darkColorScheme
+import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayTheme
 import kotlin.math.abs
 
 /**
@@ -183,7 +182,7 @@ class FloatingComposeContainer
                 }
                 val contentBlock: @Composable () -> Unit = {
                     // 悬浮窗为黑底深色设计，固定使用深色主题，避免Miuix组件恒取默认浅色样式
-                    MiuixTheme(colors = darkColorScheme()) {
+                    NotifyRelayTheme(darkTheme = true) {
                         CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
                             FloatingWindowContainer(
                                 entries = floatingWindowManager.entriesList,

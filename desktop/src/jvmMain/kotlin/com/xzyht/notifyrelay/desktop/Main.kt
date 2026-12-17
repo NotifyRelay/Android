@@ -2,13 +2,11 @@
 
 package com.xzyht.notifyrelay.desktop
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -69,8 +67,10 @@ import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceChatPo
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewModel
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.platform.port.file.TransferState
-import com.xzyht.notifyrelay.shared.platform.port.system.ThemeBaseIndex
 import com.xzyht.notifyrelay.shared.ui.common.runtime.UpdatePlatform
+import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayAppRoot
+import com.xzyht.notifyrelay.shared.ui.common.theme.isDarkTheme
+import com.xzyht.notifyrelay.shared.ui.common.theme.rememberThemeBaseIndex
 import com.xzyht.notifyrelay.shared.ui.dialog.ShareTargetDialogHost
 import com.xzyht.notifyrelay.shared.ui.navigation.AppNavDisplay
 import com.xzyht.notifyrelay.shared.ui.navigation.HistoryTabRequest
@@ -78,6 +78,7 @@ import com.xzyht.notifyrelay.shared.ui.navigation.LocalHistoryTabRequest
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
+import com.xzyht.notifyrelay.shared.ui.navigation.commonSettingsRoutes
 import com.xzyht.notifyrelay.shared.ui.navigation.rememberNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.superIslandRoutes
 import com.xzyht.notifyrelay.shared.ui.pages.about.AboutScreen
@@ -94,17 +95,13 @@ import com.xzyht.notifyrelay.shared.ui.pages.media.MusicControlPage
 import com.xzyht.notifyrelay.shared.ui.pages.scrcpy.ScrcpyAdvancedPage
 import com.xzyht.notifyrelay.shared.ui.pages.scrcpy.ScrcpySettingsPage
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsAboutScreen
-import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsAppearanceScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsDeveloperModeScreen
-import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsLicensesScreen
-import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsLocalFilterScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsOverlayBalanceScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsOverlayBatteryScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsOverlayClockScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsOverlayKeyboardScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsOverlayNotificationsScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsOverlayScreen
-import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsRemoteFilterScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsScreen
 import dev.nucleusframework.darkmodedetector.isSystemInDarkMode
 import github.xzynine.checkupdata.CheckUpdateManager
@@ -115,11 +112,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.awt.Frame
 import java.awt.Window
 import java.io.ByteArrayOutputStream
@@ -376,20 +371,8 @@ fun main(args: Array<String>) {
 
         // 主题：索引经 ThemePort 持久化，跟随系统时读取系统深浅色
         val themePort = DesktopThemePort
-        val themeIndex = remember { mutableIntStateOf(themePort.currentIndex()) }
-
-        DisposableEffect(themePort) {
-            val listener: (Int) -> Unit = { themeIndex.intValue = it }
-            themePort.addListener(listener)
-            onDispose { themePort.removeListener(listener) }
-        }
-
-        val darkTheme =
-            when (themeIndex.intValue) {
-                ThemeBaseIndex.LIGHT -> false
-                ThemeBaseIndex.DARK -> true
-                else -> isSystemInDarkMode()
-            }
+        val themeIndex = rememberThemeBaseIndex(themePort)
+        val darkTheme = isDarkTheme(themeIndex, isSystemInDarkMode())
 
         // 还原上次的窗口矩形（裁剪到屏幕内）；没有记录时首次启动居中
         val restoredBounds = remember { savedBounds?.let { DesktopWindowPlacement.clampToScreen(it) } }
@@ -561,6 +544,7 @@ fun main(args: Array<String>) {
                                         DesktopRoot(
                                             navigator = navigator,
                                             devicePortsProvider = devicePortsProvider,
+                                            darkTheme = darkTheme,
                                             onQuit = { windowController.exit() },
                                         )
                                     }
@@ -584,6 +568,7 @@ fun main(args: Array<String>) {
 private fun DesktopRoot(
     navigator: Navigator,
     devicePortsProvider: DesktopDevicePortsProvider,
+    darkTheme: Boolean,
     onQuit: () -> Unit,
 ) {
     // 全局提示承载：桌面端 Toast 经此 Snackbar 展示（任意线程入队）
@@ -602,9 +587,8 @@ private fun DesktopRoot(
         }
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MiuixTheme.colorScheme.background,
+    NotifyRelayAppRoot(
+        darkTheme = darkTheme,
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { paddingValues ->
         ShareTargetDialogHost(
@@ -637,8 +621,7 @@ private fun DesktopRoot(
                     settingsContent = { SettingsScreen(showOverlayEntry = true) },
                 )
             }
-            entry<Route.SettingsRemoteFilter> { SettingsRemoteFilterScreen() }
-            entry<Route.SettingsLocalFilter> { SettingsLocalFilterScreen() }
+            commonSettingsRoutes()
             superIslandRoutes(navigator)
             entry<Route.SettingsDeveloperMode> {
                 SettingsDeveloperModeScreen {
@@ -700,8 +683,6 @@ private fun DesktopRoot(
                     )
                 }
             }
-            entry<Route.SettingsLicenses> { SettingsLicensesScreen() }
-            entry<Route.SettingsAppearance> { SettingsAppearanceScreen() }
             entry<Route.SettingsOverlay> {
                 SettingsOverlayScreen { DesktopOverlaySettingsContent() }
             }

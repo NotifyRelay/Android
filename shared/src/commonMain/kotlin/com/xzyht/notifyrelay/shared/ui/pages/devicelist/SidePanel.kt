@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -21,15 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
-import com.xzyht.notifyrelay.shared.ui.common.glass.material
-import com.xzyht.notifyrelay.shared.ui.common.glass.style
-import top.yukonga.miuix.kmp.glass.glassPanel
+import com.xzyht.notifyrelay.shared.ui.common.glass.appPanelSurface
 import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
 
 /**
@@ -73,7 +68,6 @@ internal fun SidePanel(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = MiuixTheme.colorScheme
     val panelBackdrop = AppGlass.LocalBackdrop.current
     val enterTransition: EnterTransition =
         slideInHorizontally(
@@ -121,21 +115,7 @@ internal fun SidePanel(
                         .width(width)
                         .fillMaxHeight()
                         .clip(panelShape)
-                        .then(
-                            if (AppGlass.LocalEnabled.current) {
-                                val appearance = AppGlass.LocalAppearance.current
-                                Modifier.glassPanel(
-                                    backdrop = panelBackdrop,
-                                    shape = panelShape,
-                                    style = appearance.style(isDark = colorScheme.background.luminance() < 0.5f),
-                                    material = appearance.material(),
-                                    shading = false,
-                                    fallback = Modifier.background(colorScheme.background),
-                                )
-                            } else {
-                                Modifier.background(colorScheme.background)
-                            },
-                        ),
+                        .appPanelSurface(backdrop = panelBackdrop, shape = panelShape),
             ) {
                 // 面板自身吃掉点击，避免冒泡到外层触发收起。
                 Box(modifier = Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})) {

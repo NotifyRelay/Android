@@ -4,27 +4,26 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.xzyht.notifyrelay.base.util.IntentUtils
-import com.xzyht.notifyrelay.base.util.ThemeSettingsManager
 import com.xzyht.notifyrelay.feature.sync.MessageBuilder
 import com.xzyht.notifyrelay.port.ProvideGuideResources
 import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewModel
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.ui.common.layout.ScrollableTopAppBarPage
 import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayAppRoot
+import com.xzyht.notifyrelay.shared.ui.common.theme.isDarkTheme
+import com.xzyht.notifyrelay.shared.ui.common.theme.rememberThemeBaseIndex
 import com.xzyht.notifyrelay.shared.ui.dialog.ShareTargetDialogHost
 import com.xzyht.notifyrelay.shared.ui.navigation.AppNavDisplay
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
+import com.xzyht.notifyrelay.shared.ui.navigation.commonSettingsRoutes
 import com.xzyht.notifyrelay.shared.ui.navigation.superIslandRoutes
 import com.xzyht.notifyrelay.shared.ui.pages.about.DeveloperModeScreen
 import com.xzyht.notifyrelay.shared.ui.pages.chat.UIChatTest
@@ -35,11 +34,7 @@ import com.xzyht.notifyrelay.shared.ui.pages.devicelist.HistoryTabContent
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.MainScreen
 import com.xzyht.notifyrelay.shared.ui.pages.media.MusicControlPage
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsAboutScreen
-import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsAppearanceScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsDeveloperModeScreen
-import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsLicensesScreen
-import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsLocalFilterScreen
-import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsRemoteFilterScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsScreen
 import com.xzyht.notifyrelay.ui.devtools.NotificationFieldDumpPage
 import com.xzyht.notifyrelay.ui.pages.about.SetupSystemBars
@@ -58,25 +53,8 @@ import com.xzyht.notifyrelay.ui.pages.scrcpy.SettingsScrcpyVirtualButtonsScreen
 internal fun MainActivityContent(navigator: Navigator) {
     val context = LocalContext.current
     val systemDarkTheme = isSystemInDarkTheme()
-    val themeBaseIndex = remember { mutableIntStateOf(ThemeSettingsManager.getThemeBaseIndex(context)) }
-
-    val isDarkTheme =
-        when (themeBaseIndex.intValue) {
-            ThemeSettingsManager.THEME_LIGHT -> false
-            ThemeSettingsManager.THEME_DARK -> true
-            else -> systemDarkTheme
-        }
-
-    DisposableEffect(context) {
-        val listener =
-            ThemeSettingsManager.ThemeChangeListener { newBaseIndex ->
-                themeBaseIndex.intValue = newBaseIndex
-            }
-        ThemeSettingsManager.addThemeChangeListener(context, listener)
-        onDispose {
-            ThemeSettingsManager.removeThemeChangeListener(context, listener)
-        }
-    }
+    val themeBaseIndex = rememberThemeBaseIndex()
+    val isDarkTheme = isDarkTheme(themeBaseIndex, systemDarkTheme)
 
     NotifyRelayAppRoot(
         darkTheme = isDarkTheme,
@@ -122,12 +100,7 @@ internal fun MainActivityContent(navigator: Navigator) {
                         )
                     }
                     entry<Route.ScrcpyAdvanced> { ScrcpyAdvancedScreen() }
-                    entry<Route.SettingsRemoteFilter> {
-                        SettingsRemoteFilterScreen()
-                    }
-                    entry<Route.SettingsLocalFilter> {
-                        SettingsLocalFilterScreen()
-                    }
+                    commonSettingsRoutes()
                     superIslandRoutes(navigator)
                     entry<Route.SettingsDeveloperMode> {
                         // 通知字段转储为 Android 专有页面：经本地状态在开发者选项内切换显示
@@ -168,10 +141,6 @@ internal fun MainActivityContent(navigator: Navigator) {
                                 onOpenLicenses = { navigator.push(Route.SettingsLicenses) },
                             )
                         }
-                    }
-                    entry<Route.SettingsLicenses> { SettingsLicensesScreen() }
-                    entry<Route.SettingsAppearance> {
-                        SettingsAppearanceScreen()
                     }
                 }
             }

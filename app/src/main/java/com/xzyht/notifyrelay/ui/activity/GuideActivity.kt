@@ -20,6 +20,7 @@ import com.xzyht.notifyrelay.base.util.ThemeSettingsManager
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.port.ProvideAndroidUiPorts
 import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayAppRoot
+import com.xzyht.notifyrelay.shared.ui.common.theme.isDarkTheme
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.rememberNavigator
 import com.xzyht.notifyrelay.ui.guide.GuideScreen
@@ -93,12 +94,7 @@ class GuideActivity : ComponentActivity() {
             var themeBaseIndex by remember {
                 mutableIntStateOf(ThemeSettingsManager.getThemeBaseIndex(appContext))
             }
-            val isDarkTheme =
-                when (themeBaseIndex) {
-                    ThemeSettingsManager.THEME_LIGHT -> false
-                    ThemeSettingsManager.THEME_DARK -> true
-                    else -> systemDarkTheme
-                }
+            val isDarkTheme = isDarkTheme(themeBaseIndex, systemDarkTheme)
 
             NotifyRelayAppRoot(
                 darkTheme = isDarkTheme,

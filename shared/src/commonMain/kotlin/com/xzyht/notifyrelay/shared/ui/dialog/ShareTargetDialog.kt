@@ -26,7 +26,7 @@ import com.xzyht.notifyrelay.shared.platform.port.file.ShareFile
 import com.xzyht.notifyrelay.shared.ui.common.format.bytesToReadable
 import com.xzyht.notifyrelay.shared.ui.common.format.deviceOnlineText
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppCard
-import com.xzyht.notifyrelay.shared.ui.common.preference.NotifyRelayDialog
+import com.xzyht.notifyrelay.shared.ui.common.glass.AppDialog
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -54,7 +54,7 @@ fun ShareTargetDialog(
     val share = pending ?: return
     val rows = pairedRows(queryPort, devices)
 
-    NotifyRelayDialog(
+    AppDialog(
         show = true,
         title = "选择目标设备",
         summary = null,
