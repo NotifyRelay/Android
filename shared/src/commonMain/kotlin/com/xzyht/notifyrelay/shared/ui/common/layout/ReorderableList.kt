@@ -27,7 +27,8 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Sort
+import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -198,8 +199,8 @@ class ReorderableList(
     @Composable
     private fun DragHandle(handle: Modifier) {
         IconButton(onClick = {}, modifier = handle) {
-            Icon(
-                MiuixIcons.Sort,
+            Symbol(
+                symbol = MiuixIcons.Symbol.Sort1,
                 contentDescription = "拖动排序",
                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )

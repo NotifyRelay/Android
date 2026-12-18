@@ -24,15 +24,16 @@ import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
 import com.xzyht.notifyrelay.shared.ui.pages.settings.ScrcpySettingsPageHost
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 
 /**
  * 屏幕镜像设置页。
@@ -210,10 +211,18 @@ private fun ServerUriField(
                 .padding(bottom = UiSpacing.CardContent),
         trailingIcon = {
             IconButton(onClick = { if (uri != null) onClear() else settingsPort.pickServerJar(onPicked) }) {
-                Icon(MiuixIcons.Clear, contentDescription = "清空")
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Clear,
+                    contentDescription = "清空",
+                    tint = LocalContentColor.current,
+                )
             }
             IconButton(onClick = { settingsPort.pickServerJar(onPicked) }) {
-                Icon(MiuixIcons.Folder, contentDescription = "选择文件")
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Folder,
+                    contentDescription = "选择文件",
+                    tint = LocalContentColor.current,
+                )
             }
         },
     )
@@ -247,8 +256,20 @@ private fun ToolPathField(
                 .padding(horizontal = UiSpacing.CardContent)
                 .padding(bottom = UiSpacing.CardContent),
         trailingIcon = {
-            IconButton(onClick = onClear) { Icon(MiuixIcons.Clear, contentDescription = "清空") }
-            IconButton(onClick = onPick) { Icon(MiuixIcons.Folder, contentDescription = "选择文件") }
+            IconButton(onClick = onClear) {
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Clear,
+                    contentDescription = "清空",
+                    tint = LocalContentColor.current,
+                )
+            }
+            IconButton(onClick = onPick) {
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Folder,
+                    contentDescription = "选择文件",
+                    tint = LocalContentColor.current,
+                )
+            }
         },
     )
 }

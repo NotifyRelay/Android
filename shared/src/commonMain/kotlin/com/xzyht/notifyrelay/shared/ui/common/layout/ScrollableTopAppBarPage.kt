@@ -18,7 +18,6 @@ import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassSource
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppGlassBackdrop
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberGlassAppearance
 import com.xzyht.notifyrelay.shared.ui.common.glass.style
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -26,7 +25,9 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -85,9 +86,10 @@ fun ScrollableTopAppBarPage(
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {
                         GlassIconButton(onClick = onBack, style = appearance.style(isDark)) {
-                            Icon(
-                                imageVector = MiuixIcons.Back,
+                            Symbol(
+                                symbol = MiuixIcons.Symbol.Back,
                                 contentDescription = "返回",
+                                tint = LocalContentColor.current,
                             )
                         }
                     },
@@ -98,9 +100,10 @@ fun ScrollableTopAppBarPage(
                     largeTitle = title,
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = MiuixIcons.Back,
+                            Symbol(
+                                symbol = MiuixIcons.Symbol.Back,
                                 contentDescription = "返回",
+                                tint = LocalContentColor.current,
                             )
                         }
                     },

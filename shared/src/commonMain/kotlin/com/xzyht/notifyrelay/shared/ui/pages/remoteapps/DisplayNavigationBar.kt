@@ -21,11 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ScreenMirroring
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.ScreenMirroring
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -66,8 +66,8 @@ fun DisplayNavigationBar(
                             .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(
-                        imageVector = if (display.isBuiltIn) MiuixIcons.Settings else MiuixIcons.ScreenMirroring,
+                    Symbol(
+                        symbol = if (display.isBuiltIn) MiuixIcons.Symbol.Settings else MiuixIcons.Symbol.ScreenMirroring,
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                         tint = if (isSelected) colorScheme.primary else colorScheme.onSurfaceSecondary,

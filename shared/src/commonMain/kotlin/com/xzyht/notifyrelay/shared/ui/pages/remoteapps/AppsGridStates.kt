@@ -23,10 +23,10 @@ import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeIcon
 import com.xzyht.notifyrelay.shared.ui.common.filetype.FileTypeResolver
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 应用网格的三类空态共用的垂直排布：图标、间距、说明文字或操作。 */
@@ -53,8 +53,8 @@ fun AppsErrorState(
 ) {
     val colorScheme = MiuixTheme.colorScheme
     CenteredNotice {
-        Icon(
-            imageVector = MiuixIcons.Delete,
+        Symbol(
+            symbol = MiuixIcons.Symbol.Delete,
             contentDescription = null,
             modifier = Modifier.size(48.dp),
             tint = colorScheme.error,

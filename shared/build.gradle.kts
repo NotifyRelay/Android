@@ -35,13 +35,13 @@ kotlin {
             implementation(libs.miuix.ui.kmp)
             // preference 组件的 KMP 坐标（MiuixSpinnerPreference 使用）
             implementation(libs.miuix.preference.kmp)
-            // 扩展图标（ScrollableTopAppBarPage / DeleteButton 等使用 MiuixIcons.Extended）
-            implementation(libs.miuix.icons)
+            // 可变字重符号图标库（MiuixIcons.Symbol.*）
+            implementation(libs.miuix.icons.symbol)
             // 玻璃材质组件（悬浮底栏的玻璃形态）。传递引入 miuix-blur，其 AAR 要求 minSdk 33，
             // :shared 与 :app 的 minSdk 因此取 33。
             implementation(libs.miuix.glass.kmp)
-            // 玻璃风格图标集（MiuixIcons.Glass.*），供玻璃底栏与弹窗使用。
-            implementation(libs.miuix.glass.icons)
+            // 玻璃材质与着色器（GlassStyle / GlassShape / EdgeStroke 等）。
+            implementation(libs.miuix.material)
             implementation(libs.kotlinx.serialization.json)
             // 虚拟按钮排序页的拖拽排序容器（KMP 多平台发布，jvm/android 均有变体）
             implementation(libs.reorderable)

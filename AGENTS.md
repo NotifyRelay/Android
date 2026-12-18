@@ -31,7 +31,7 @@ pnpm run test:docs     # 快速文档门禁
 
 **模块**：`:core` 的 Gradle 名与源码目录不同名（`nativecore/`，由 `settings.gradle.kts` 重定向）；`:checkupdata` 与 `:scrcpy` 是 git 子模块，在各自仓库修改。清单、依赖与各模块文件用途见[模块清单](./Docs/模块/README.md)。
 
-**工具链**：AGP 9.4.0、Kotlin 2.4.21、compileSdk 37.2（`settings.gradle.kts` 统一声明）、targetSdk 37。`:app` 与 `:shared` minSdk 33，其余库模块 29（`libs.versions.minSdk`），`:scrcpy` 26。不要为低于模块声明 minSdk 的版本写兼容代码。代码风格遵循 `kotlin.code.style=official`。
+**工具链**：AGP 9.5.3、Kotlin 2.5.0、compileSdk 37.2（`settings.gradle.kts` 统一声明）、targetSdk 37。`:app` 与 `:shared` minSdk 33，其余库模块 29（`libs.versions.minSdk`），`:scrcpy` 26。不要为低于模块声明 minSdk 的版本写兼容代码。代码风格遵循 `kotlin.code.style=official`。
 
 **构建前提**：Gradle 需写 `C:\Users\WINDOWS\.gradle`，`workspace-write` 沙箱下会被拒；原生产物约 17GB，多工作树用目录联接复用且构建全局串行。命令与警告基线见[构建与验证](./Docs/工程/构建与验证.md)。
 

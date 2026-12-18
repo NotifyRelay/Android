@@ -19,10 +19,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import kotlin.math.roundToInt
 
 /**
@@ -47,7 +47,7 @@ fun SwipeToDeleteContainer(
     deleteWidthPx: Float,
     deleteWidth: Dp,
     onDelete: () -> Unit,
-    icon: ImageVector,
+    icon: VariableSymbol,
     actionLabel: String,
     actionColor: Color,
     content: @Composable BoxScope.() -> Unit,

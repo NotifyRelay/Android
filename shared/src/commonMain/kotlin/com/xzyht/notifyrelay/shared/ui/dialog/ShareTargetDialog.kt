@@ -28,12 +28,13 @@ import com.xzyht.notifyrelay.shared.ui.common.format.deviceOnlineText
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppCard
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppDialog
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close2
-import top.yukonga.miuix.kmp.icon.extended.Forward
+import top.yukonga.miuix.kmp.icon.symbol.Close2
+import top.yukonga.miuix.kmp.icon.symbol.Forward
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -140,10 +141,11 @@ private fun DialogBody(
                 onClick = onCancel,
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Close2,
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Close2,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
+                    tint = LocalContentColor.current,
                 )
                 Text(
                     text = "取消",
@@ -156,10 +158,11 @@ private fun DialogBody(
                 enabled = selected != null,
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Forward,
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Forward,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
+                    tint = LocalContentColor.current,
                 )
                 Text(
                     text = "发送",

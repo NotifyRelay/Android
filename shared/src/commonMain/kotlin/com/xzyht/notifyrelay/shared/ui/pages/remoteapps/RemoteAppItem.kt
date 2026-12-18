@@ -16,9 +16,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.domain.feature.appslist.model.RemoteAppInfo
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Pin
+import top.yukonga.miuix.kmp.icon.symbol.Pin
+import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 远端应用网格单元；加载中与已置顶各有额外视觉层。 */
@@ -57,8 +57,8 @@ fun AppItem(
         },
         badge = {
             if (app.isPinned) {
-                Icon(
-                    imageVector = MiuixIcons.Pin,
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Pin,
                     contentDescription = "已置顶",
                     modifier =
                         Modifier

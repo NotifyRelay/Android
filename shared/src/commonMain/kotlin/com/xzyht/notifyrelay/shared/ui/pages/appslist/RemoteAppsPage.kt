@@ -29,10 +29,11 @@ import com.xzyht.notifyrelay.shared.ui.pages.remoteapps.RemoteAppsContent
 import com.xzyht.notifyrelay.shared.ui.pages.remoteapps.RemoteAppsMenuHost
 import com.xzyht.notifyrelay.shared.ui.pages.remoteapps.rememberRemoteAppsPageState
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Replace
+import top.yukonga.miuix.kmp.icon.symbol.Replace
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 
 @Composable
 fun RemoteAppsPage(
@@ -114,9 +115,10 @@ fun RemoteAppsPage(
                             strokeWidth = 2.dp,
                         )
                     } else {
-                        Icon(
-                            imageVector = MiuixIcons.Replace,
+                        Symbol(
+                            symbol = MiuixIcons.Symbol.Replace,
                             contentDescription = "刷新",
+                            tint = LocalContentColor.current,
                         )
                     }
                 }

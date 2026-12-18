@@ -38,8 +38,8 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close2
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Close2
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -100,7 +100,7 @@ fun FileTransferHistoryScreen() {
                         deleteWidthPx = deleteWidthPx,
                         deleteWidth = deleteWidth,
                         onDelete = { sharePort?.cancelTransfer(item.xid) },
-                        icon = MiuixIcons.Close2,
+                        icon = MiuixIcons.Symbol.Close2,
                         actionLabel = "取消",
                         actionColor = colorScheme.secondaryVariant,
                     ) {
@@ -137,7 +137,7 @@ fun FileTransferHistoryScreen() {
                             deleteWidthPx = deleteWidthPx,
                             deleteWidth = deleteWidth,
                             onDelete = { historyPort?.delete(record.id) },
-                            icon = MiuixIcons.Delete,
+                            icon = MiuixIcons.Symbol.Delete,
                             actionLabel = "删除",
                             actionColor = colorScheme.error,
                         ) {

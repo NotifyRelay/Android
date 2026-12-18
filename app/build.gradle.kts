@@ -231,7 +231,7 @@ dependencies {
     // kotlinx-serialization-json：Route 的 @Serializable 序列化
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
 
     // DataStore 持久化（设备名、规则设置）
     implementation(libs.bundles.datastore)

@@ -25,11 +25,11 @@ import com.xzyht.notifyrelay.shared.ui.common.runtime.rememberAppHaptics
 import com.xzyht.notifyrelay.shared.ui.common.theme.UiSpacing
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.MoreCircle
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
+import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -133,7 +133,11 @@ fun ScrcpyStatusCard(
             Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.primaryContainer)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(UiSpacing.CardContent)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(MiuixIcons.MoreCircle, contentDescription = null, tint = MiuixTheme.colorScheme.primary)
+                        Symbol(
+                            symbol = MiuixIcons.Symbol.MoreCircle,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.primary,
+                        )
                         Spacer(Modifier.width(UiSpacing.Medium))
                         Text(
                             "投屏中",

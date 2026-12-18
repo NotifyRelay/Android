@@ -16,13 +16,14 @@ import com.xzyht.notifyrelay.shared.ui.common.preference.MiuixSpinnerPreference
 import com.xzyht.notifyrelay.shared.ui.common.theme.UiSpacing
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ScreenMirroring
+import top.yukonga.miuix.kmp.icon.symbol.ScreenMirroring
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import kotlin.math.roundToInt
 
 /**
@@ -158,7 +159,11 @@ fun ScrcpyConfigPanel(
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = UiSpacing.CardContent, vertical = UiSpacing.CardContent),
             ) {
-                Icon(MiuixIcons.ScreenMirroring, contentDescription = null)
+                Symbol(
+                    symbol = MiuixIcons.Symbol.ScreenMirroring,
+                    contentDescription = null,
+                    tint = LocalContentColor.current,
+                )
                 Spacer(Modifier.width(UiSpacing.SectionTitleBottom))
                 Text(if (hasFullscreen) "全屏启动" else "启动投屏")
             }

@@ -4,8 +4,8 @@
 # 规则：同名 key 的取值必须完全一致（取两项目较高者，并在上游有更新时升到最新稳定版）。
 # 修改此文件时请同步修改另一个，避免两边再次漂移。
 # ============================================================================
-agp = "9.4.0"
-kotlin = "2.4.21"
+agp = "9.5.3"
+kotlin = "2.5.0"
 ksp = "2.3.12"
 coreKtx = "1.19.0"
 junit = "4.13.2"
@@ -13,14 +13,14 @@ junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 appcompat = "1.8.0"
 material = "1.14.0"
-miuix = "0.9.5-rc02"
+miuix = "0.9.5-rc06"
 lifecycle = "2.11.0"
 uiText = "1.13.0"
 foundationLayout = "1.13.0"
 runtime = "1.13.0"
 remoteCreationCompose = "1.0.0-alpha19"
 runtimeVersion = "1.13.0"
-kotlinPluginCompose = "2.4.21"
+kotlinPluginCompose = "2.5.0"
 composeBom = "2026.11.01"
 accompanistPager = "0.36.0"
 lifecycleRuntime = "2.11.0"
@@ -65,12 +65,12 @@ ktlint = "14.2.0"
 # 开源许可：构建期扫描 Gradle 依赖并生成 aboutlibraries.json，运行时只解析随产物分发的 JSON
 aboutlibraries = "14.2.1"
 # KMP 公共端（:shared）来源
-kotlinMultiplatform = "2.4.21"
-agpKmpLibrary = "9.4.1"
-composeMultiplatform = "1.13.0-rc01"
+kotlinMultiplatform = "2.5.0"
+agpKmpLibrary = "9.5.3"
+composeMultiplatform = "1.13.0"
 # MSIX 打包插件：渲染图标、写清单、makeappx 打包并签名
 gradleMsix = "0.3.0"
-# 声明值为下限；miuix-nav 0.9.5-rc02 传递要求 1.13.0，实际解析结果即 1.13.0（不加 constraint）
+# 声明值为下限；miuix-nav 0.9.5-rc06 传递要求 1.13.0，实际解析结果即 1.13.0（不加 constraint）
 kotlinxSerialization = "1.13.0"
 # AndroidX Compose 1.13.0 系列（对应 compose-bom 2026.11.01 的 ui/foundation/runtime 锁定版本）
 composeFoundation = "1.13.0"
@@ -97,15 +97,17 @@ androidx-foundation-layout = { group = "androidx.compose.foundation", name = "fo
 androidx-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "runtime" }
 androidx-remote-creation-compose = { group = "androidx.compose.remote", name = "remote-creation-compose", version.ref = "remoteCreationCompose" }
 runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "runtimeVersion" }
-miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons", version.ref = "miuix" }
+# miuix-icons-symbol：rc03 起三库合一后的唯一图标库（MiuixIcons.Symbol.*）；
+# miuix-icons 与 miuix-glass-icons 在 rc06 已移除。
+miuix-icons-symbol = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-symbol", version.ref = "miuix" }
 # miuix-nav：KMP 导航运行时，为 :app、:desktop、:shared 与 :scrcpy 提供统一返回栈与路由 DSL。
 # 依赖：navigationevent-compose、foundation、lifecycle-*, kotlinx-serialization-json。
 miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref = "miuix" }
 # miuix-glass：OS4 玻璃材质组件。传递依赖 miuix-blur（minSdk 33），因此仅 :shared 与 :app 可使用。
 miuix-glass-kmp = { group = "top.yukonga.miuix.kmp", name = "miuix-glass", version.ref = "miuix" }
+# miuix-material：材质与着色器（GlassStyle / GlassShape / EdgeStroke / RuntimeShader）。
+miuix-material = { group = "top.yukonga.miuix.kmp", name = "miuix-material", version.ref = "miuix" }
 # miuix-window：桌面 JVM 窗口与标题栏（MiuixWindow / WindowDraggableArea / MiuixCaptionBar）。
-# miuix-glass-icons：玻璃风格图标集（MiuixIcons.Glass.*），与 miuix-glass 同版本线。
-miuix-glass-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-glass-icons", version.ref = "miuix" }
 miuix-window = { group = "top.yukonga.miuix.kmp", name = "miuix-window", version.ref = "miuix" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastorePreferences" }
 androidx-datastore = { group = "androidx.datastore", name = "datastore", version.ref = "datastore" }

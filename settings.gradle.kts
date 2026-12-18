@@ -14,7 +14,7 @@ pluginManagement {
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     // AGP 的设置层扩展：compileSdk 在此统一声明，各模块不再重复。
-    id("com.android.settings") version "9.4.0"
+    id("com.android.settings") version "9.5.3"
 }
 
 /**

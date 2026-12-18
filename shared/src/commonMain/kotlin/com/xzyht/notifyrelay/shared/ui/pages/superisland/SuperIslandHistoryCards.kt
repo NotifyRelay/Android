@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -96,7 +96,7 @@ fun SuperIslandHistoryListBlock(
                 deleteWidthPx = deleteWidthPx,
                 deleteWidth = deleteWidth,
                 onDelete = { onDeleteGroup(groupKey) },
-                icon = MiuixIcons.Delete,
+                icon = MiuixIcons.Symbol.Delete,
                 actionLabel = "删除",
                 actionColor = MiuixTheme.colorScheme.error,
             ) {
@@ -257,7 +257,7 @@ private fun SuperIslandHistoryGroupCard(
                             deleteWidthPx = deleteWidthPx,
                             deleteWidth = deleteWidth,
                             onDelete = { onDeleteEntry(entry.id) },
-                            icon = MiuixIcons.Delete,
+                            icon = MiuixIcons.Symbol.Delete,
                             actionLabel = "删除",
                             actionColor = colorScheme.error,
                         ) {

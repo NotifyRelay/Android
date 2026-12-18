@@ -51,7 +51,7 @@ kotlin {
             implementation(libs.miuix.ui.kmp)
             implementation(libs.miuix.preference.kmp)
             implementation(libs.miuix.nav)
-            implementation(libs.miuix.icons)
+            implementation(libs.miuix.icons.symbol)
             // 桌面窗口与标题栏：MiuixWindow / MiuixCaptionBar / WindowDraggableArea
             implementation(libs.miuix.window)
 

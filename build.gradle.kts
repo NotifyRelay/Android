@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.ktlint) apply false
-    // 固定 Kotlin Gradle 插件版本为 2.4.21，以读取 miuix (Kotlin 2.4.21) 编译的元数据。
+    // 固定 Kotlin Gradle 插件版本为 2.5.0，以读取 miuix (Kotlin 2.5.0) 编译的元数据。
     // 声明在 plugins 块而非 buildscript { classpath(...) }：后者拿不到版本目录；
     // apply false 只把 KGP 放进构建脚本 classpath，不应用插件。
     alias(libs.plugins.kotlin.android) apply false

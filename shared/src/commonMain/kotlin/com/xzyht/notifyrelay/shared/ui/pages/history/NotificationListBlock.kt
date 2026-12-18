@@ -42,7 +42,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.TextStyles
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -156,7 +156,7 @@ fun NotificationListBlock(
                             onDeleteGroup(groupKey)
                         }
                     },
-                    icon = MiuixIcons.Delete,
+                    icon = MiuixIcons.Symbol.Delete,
                     actionLabel = "删除",
                     actionColor = colorScheme.error,
                 ) {
@@ -382,7 +382,7 @@ private fun NotificationGroupCard(
                         deleteWidthPx = deleteWidthPx,
                         deleteWidth = deleteWidth,
                         onDelete = { onDeleteNotification(record.key) },
-                        icon = MiuixIcons.Delete,
+                        icon = MiuixIcons.Symbol.Delete,
                         actionLabel = "删除",
                         actionColor = colorScheme.error,
                     ) {

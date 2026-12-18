@@ -43,14 +43,15 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 镜像应用的默认过滤包名。 */
@@ -248,10 +249,11 @@ fun UISuperIslandSettings(
                                     loadCustomPackages()
                                 }
                             }) {
-                                Icon(
-                                    imageVector = MiuixIcons.Delete,
+                                Symbol(
+                                    symbol = MiuixIcons.Symbol.Delete,
                                     contentDescription = "删除",
                                     modifier = Modifier.size(16.dp),
+                                    tint = LocalContentColor.current,
                                 )
                             }
                         },

@@ -23,9 +23,10 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Community
-import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
-import top.yukonga.miuix.kmp.icon.glass.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Community
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -54,9 +55,9 @@ fun bottomBarClearance(): Dp =
 /** 一级导航的三个目的地，索引即页下标。 */
 private val MAIN_NAV_ITEMS =
     listOf(
-        Triple("历史", MiuixIcons.Glass.Community, 0),
-        Triple("设备互联与增强", MiuixIcons.Glass.SettingsOutline, 1),
-        Triple("设置", MiuixIcons.Glass.Tune, 2),
+        Triple("历史", MiuixIcons.Symbol.Community.toImageVector(), 0),
+        Triple("设备互联与增强", MiuixIcons.Symbol.Settings.toImageVector(), 1),
+        Triple("设置", MiuixIcons.Symbol.Tune.toImageVector(), 2),
     )
 
 /** 左侧 NavigationRail 的宽度。 */
