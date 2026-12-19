@@ -14,19 +14,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.xzyht.notifyrelay.desktop.overlay.batteryPercentLabel
 import com.xzyht.notifyrelay.desktop.overlay.batterySummaryColor
-import com.xzyht.notifyrelay.desktop.overlay.batterySummaryGlyph
+import com.xzyht.notifyrelay.desktop.overlay.batterySummarySymbol
 import com.xzyht.notifyrelay.desktop.overlay.feature.DesktopOverlayFeatures
 import com.xzyht.notifyrelay.overlay.api.BatteryDevice
 import com.xzyht.notifyrelay.overlay.api.KeyMapping
 import com.xzyht.notifyrelay.overlay.api.KeyboardSource
+import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIcon
 import com.xzyht.notifyrelay.shared.ui.common.format.deviceOnlineText
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
-import com.xzyht.notifyrelay.shared.ui.common.theme.deviceIconFontFamily
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
@@ -194,7 +192,6 @@ private fun BatteryDeviceListSection(features: DesktopOverlayFeatures?) {
     )
 
     if (devices.isNotEmpty()) {
-        val iconFontFamily = deviceIconFontFamily()
         devices.forEach { device ->
             ArrowPreference(
                 title = device.deviceName,
@@ -204,11 +201,10 @@ private fun BatteryDeviceListSection(features: DesktopOverlayFeatures?) {
                     editText = device.deviceName
                 },
                 endActions = {
-                    Text(
-                        text = batterySummaryGlyph(device),
+                    BatteryIcon(
+                        symbol = batterySummarySymbol(device),
                         color = batterySummaryColor(device),
-                        fontSize = 20.sp,
-                        fontFamily = iconFontFamily,
+                        size = 30.dp,
                     )
                 },
             )

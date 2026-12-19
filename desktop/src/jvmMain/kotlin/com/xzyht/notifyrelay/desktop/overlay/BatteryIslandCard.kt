@@ -27,14 +27,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.xzyht.notifyrelay.base.util.image.BatteryIconConverter
 import com.xzyht.notifyrelay.desktop.platform.ui.DesktopOverlaySettings
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.replica.ReplicaTiming
 import com.xzyht.notifyrelay.overlay.api.BatteryDevice
-import com.xzyht.notifyrelay.shared.ui.common.theme.deviceIconFontFamily
+import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIcon
+import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIconConverter
 import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import com.xzyht.notifyrelay.superislandui.ui.island.common.IslandMetrics
 import com.xzyht.notifyrelay.superislandui.ui.island.common.SUPER_ISLAND_CARD_CORNER_RADIUS
@@ -43,6 +43,7 @@ import com.xzyht.notifyrelay.superislandui.ui.island.common.superIslandCardColor
 import com.xzyht.notifyrelay.superislandui.ui.island.small.collapsedCapsuleColor
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import java.awt.Rectangle
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -77,8 +78,8 @@ private val BATTERY_CAPSULE_MAX_WIDTH = IslandMetrics.BASE_UNIT * 3.2f
 /** 收起态设备名宽度上限相对基准的比例：短名按内容宽，超过此值才滚动。 */
 private val BATTERY_NAME_MAX_WIDTH = IslandMetrics.BASE_UNIT * 0.9f
 
-/** 电量图标相对字号的放大倍数：字形比文本高，需相应放大才与文本等高。 */
-private const val GLYPH_SCALE = 1.35f
+/** 电量图标相对字号的放大倍数：符号图标需相应放大才与文本等高。 */
+private const val BATTERY_ICON_SCALE = 2.025f
 
 /** 汇总岛在可交互区域集合中的键。 */
 private const val BATTERY_REGION_KEY = "battery-island"
@@ -87,7 +88,7 @@ private const val BATTERY_REGION_KEY = "battery-island"
  * 设备电池汇总岛。
  *
  * 所有电池设备合并为一条与超级岛同形的卡片。折叠态以设备名与电量图标为外显内容、
- * 不给具体电量值，设备名超宽时滚动显示；展开态补上电量值。充电状态由电量图标的字形
+ * 不给具体电量值，设备名超宽时滚动显示；展开态补上电量值。充电状态由电量图标的符号
  * 与颜色表达，不再单列文本。
  * 电量、充电状态或在线状态变化时展开 [BATTERY_EXPAND_MS]，无可用设备时不绘制。
  *
@@ -185,7 +186,7 @@ internal fun BatteryIslandCard(
                     // 单台：图标在 A，名字在 B，中间留一个胶囊头直径
                     1 -> {
                         val only = devices.first()
-                        CollapsedBatteryGlyph(only)
+                        CollapsedBatteryIcon(only)
                         Spacer(modifier = Modifier.widthIn(min = capsuleHead))
                         CollapsedBatteryName(only)
                     }
@@ -230,11 +231,10 @@ private fun ExpandedBatteryDeviceItem(device: BatteryDevice) {
             horizontalArrangement = Arrangement.spacedBy(IslandMetrics.BODY_FONT.value.dp * 0.3f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = batterySummaryGlyph(device),
+            BatteryIcon(
+                symbol = batterySummarySymbol(device),
                 color = batterySummaryColor(device),
-                fontSize = glyphFontSize(IslandMetrics.BODY_FONT),
-                fontFamily = deviceIconFontFamily(),
+                size = batteryIconSize(IslandMetrics.BODY_FONT),
             )
             Text(
                 text = batteryPercentLabel(device),
@@ -247,14 +247,13 @@ private fun ExpandedBatteryDeviceItem(device: BatteryDevice) {
     }
 }
 
-/** 收起态电量图标：只画字形，供需要把图标与名字分置两端的场合使用。 */
+/** 收起态电量图标：只画图标，供需要把图标与名字分置两端的场合使用。 */
 @Composable
-private fun CollapsedBatteryGlyph(device: BatteryDevice) {
-    Text(
-        text = batterySummaryGlyph(device),
+private fun CollapsedBatteryIcon(device: BatteryDevice) {
+    BatteryIcon(
+        symbol = batterySummarySymbol(device),
         color = batterySummaryColor(device),
-        fontSize = glyphFontSize(IslandMetrics.BODY_FONT),
-        fontFamily = deviceIconFontFamily(),
+        size = batteryIconSize(IslandMetrics.BODY_FONT),
     )
 }
 
@@ -309,13 +308,13 @@ private fun CollapsedBatteryDeviceItem(device: BatteryDevice) {
         horizontalArrangement = Arrangement.spacedBy(IslandMetrics.BODY_FONT.value.dp * 0.3f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CollapsedBatteryGlyph(device)
+        CollapsedBatteryIcon(device)
         CollapsedBatteryName(device)
     }
 }
 
-/** 电量字形字号：字形本身比文本高，放大后才与文本等高。 */
-private fun glyphFontSize(textSize: TextUnit): TextUnit = (textSize.value * GLYPH_SCALE).sp
+/** 电量图标边长：按基准字号等比放大，保持与相邻文本等高。 */
+private fun batteryIconSize(textSize: TextUnit): Dp = (textSize.value * BATTERY_ICON_SCALE).dp
 
 /**
  * 汇总岛当前要显示的设备。
@@ -341,18 +340,18 @@ internal fun visibleBatteryDevices(hideDisconnected: Boolean): List<BatteryDevic
 internal fun batteryPercentLabel(device: BatteryDevice): String = if (device.batteryPercent >= 0) device.batteryPercent.toString() + "%" else "--"
 
 /**
- * 电池设备的电量字形与颜色。
+ * 电池设备的电量符号与颜色。
  *
- * 无电量数据时由转换器给出满格未充电字形与未知色；充电中颜色恒为绿色。
+ * 无电量数据时由转换器给出满格未充电符号与未知色；充电中颜色恒为绿色。
  */
-private fun batterySummary(device: BatteryDevice): Pair<String, Color> =
-    BatteryIconConverter.glyphAndColor(
+private fun batterySummary(device: BatteryDevice): Pair<VariableSymbol, Color> =
+    BatteryIconConverter.symbolAndColor(
         batteryLevel = if (device.hasBattery) device.batteryPercent else -1,
         charging = device.isCharging,
     )
 
-/** 电池设备电量图标；无电量数据时用满格未充电字形。 */
-internal fun batterySummaryGlyph(device: BatteryDevice): String = batterySummary(device).first
+/** 电池设备电量图标；无电量数据时用满格未充电符号。 */
+internal fun batterySummarySymbol(device: BatteryDevice): VariableSymbol = batterySummary(device).first
 
 /** 电池设备电量图标与电量文本的颜色：无电量固定灰色，其余按电量分档，充电中恒为绿色。 */
 internal fun batterySummaryColor(device: BatteryDevice): Color = batterySummary(device).second

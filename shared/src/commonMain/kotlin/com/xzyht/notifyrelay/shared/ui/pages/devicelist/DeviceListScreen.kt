@@ -13,11 +13,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import com.xzyht.notifyrelay.base.util.image.BatteryIconConverter
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
-import com.xzyht.notifyrelay.shared.ui.common.theme.deviceIconFontFamily
+import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIconConverter
 import com.xzyht.notifyrelay.shared.ui.dialog.PairingMode
 import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
 import com.xzyht.notifyrelay.shared.ui.pages.history.HistoryScreen
@@ -275,7 +273,7 @@ fun rememberDeviceListScreenState(): DeviceListScreenState = rememberSaveable(sa
 /**
  * 设备列表页所需的本机信息。
  *
- * 电量、充电状态与电池图标字形均属平台能力，由宿主实现后注入；
+ * 电量与充电状态属平台能力，由宿主实现后注入；电池图标与颜色由 `:shared` 的电池组件渲染，
  * 页面本身只做展示。
  */
 interface DeviceListPort {
@@ -294,10 +292,6 @@ interface DeviceListPort {
         level: Int,
         charging: Boolean,
     ): Color = BatteryIconConverter.color(level, charging)
-
-    /** 列表使用的图标字体族；字体由 `:shared` 提供，两平台同源。 */
-    @Composable
-    fun iconFontFamily(): FontFamily? = deviceIconFontFamily()
 }
 
 /** 由宿主提供实现。 */

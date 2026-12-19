@@ -38,8 +38,7 @@ kotlin {
 
         commonMain.dependencies {
 
-            // BatteryIconConverter 返回 Compose Color（CMP 公共端坐标）；
-            // SuperIslandImageUtils 的公开签名含 AnnotatedString，故须 api 传递
+            // ImageDecoding 与 SuperIslandImageUtils 的公开签名含 ImageBitmap、Color、AnnotatedString（CMP 公共端坐标），故须 api 传递
             api(libs.compose.multiplatform.ui)
             // appJson 是 public 的 Json 实例，消费方直接使用该类型，故须 api 传递
             api(libs.kotlinx.serialization.json)
@@ -53,7 +52,7 @@ kotlin {
             // 日志通道：DebugTree 输出与级别过滤（原 :shared androidMain）
             implementation(libs.timber)
 
-            // BatteryIconConverter.getBatteryColor 返回 Compose Color
+            // ImageDecoding.android.kt 直接使用 androidMain 的 androidx.compose.ui 类型
             implementation(libs.androidx.compose.ui)
             // ImageUtils.loadBitmap 基于 Coil（同时传递 kotlinx-coroutines）
             implementation(libs.bundles.coil)

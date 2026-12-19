@@ -25,15 +25,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.xzyht.notifyrelay.base.util.image.BatteryIconConverter
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
+import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIcon
+import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIconConverter
 import com.xzyht.notifyrelay.shared.ui.common.preference.DoubleClickConfirmButton
 import com.xzyht.notifyrelay.superislandui.island.render.MarqueeText
 import top.yukonga.miuix.kmp.basic.Badge
@@ -270,7 +267,7 @@ fun DeviceButton(
     }
 
     val isCharging = BatteryIconConverter.isCharging(charging.value)
-    val (batteryIcon, batteryColor) = BatteryIconConverter.glyphAndColor(level.intValue, isCharging)
+    val (batteryIcon, batteryColor) = BatteryIconConverter.symbolAndColor(level.intValue, isCharging)
 
     Row(
         verticalAlignment = Alignment.Top,
@@ -297,34 +294,28 @@ fun DeviceButton(
                             ButtonDefaults.buttonColors()
                         },
                 ) {
-                    // 电量图标与设备名合成同一段富文本：图标是字体字符，与正文一起测量、一起滚动。
-                    // 宽度上限由容器约束，测量给出不受约束影响的固有宽度。
+                    // 电量图标是独立矢量符号，与设备名并排：在线时图标在前，设备名超出上限时滚动。
                     val nameText = device?.displayName ?: LocalDeviceDisplayName
                     val nameColor = if (selected) colorScheme.onPrimary else colorScheme.primary
-                    val iconFamily = port?.iconFontFamily()
                     val iconColor = port?.localBatteryColor(level.intValue, isCharging) ?: batteryColor
-                    val content =
-                        buildAnnotatedString {
-                            if (isOnline) {
-                                withStyle(
-                                    SpanStyle(
-                                        fontFamily = iconFamily,
-                                        fontSize = 16.sp,
-                                        color = iconColor,
-                                    ),
-                                ) {
-                                    append(batteryIcon)
-                                    append(" ")
-                                }
-                            }
-                            append(nameText)
-                        }
                     Box(modifier = Modifier.widthIn(max = nameMaxWidth ?: Dp.Unspecified)) {
-                        MarqueeText(
-                            text = content,
-                            style = textStyles.body2.copy(color = nameColor),
-                            color = nameColor,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            if (isOnline) {
+                                BatteryIcon(
+                                    symbol = batteryIcon,
+                                    color = iconColor,
+                                    size = 24.dp,
+                                )
+                            }
+                            MarqueeText(
+                                text = nameText,
+                                style = textStyles.body2.copy(color = nameColor),
+                                color = nameColor,
+                            )
+                        }
                     }
                 }
                 if (!isOnline) {
@@ -414,7 +405,7 @@ fun RejectedDevicesButton(
         onClick = onShowRejectedDialog,
         modifier = Modifier.deviceButtonLayout(fillRow),
         insideMargin = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-        colors = ButtonDefaults.buttonColors(color = colorScheme.secondaryContainer),
+        colors = ButtonDefaults.buttonColors(color = colorScheme.surface),
     ) {
         Text(
             "查看已拒绝设备",
