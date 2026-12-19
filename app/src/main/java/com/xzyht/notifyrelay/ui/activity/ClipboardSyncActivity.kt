@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.ToastUtils
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardContentIo
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardSender
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
@@ -23,6 +24,21 @@ class ClipboardSyncActivity : AppCompatActivity() {
 
         // 设置透明主题（在AndroidManifest.xml中配置）
         Logger.d(tag, "透明Activity创建，准备获取剪贴板数据")
+
+        // 无在线设备时直接结束，避免读取后无处发送
+        val onlineDevices =
+            try {
+                DeviceConnectionManagerSingleton.getDeviceQuery(this).getAuthenticatedOnlineCount()
+            } catch (_: Exception) {
+                0
+            }
+        if (onlineDevices == 0) {
+            Logger.d(tag, "没有已连接的设备，跳过同步")
+            ToastUtils.showShortToast(this, "没有已连接的设备，无法同步剪贴板")
+            finish()
+            return
+        }
+        ToastUtils.showShortToast(this, "正在同步剪贴板")
 
         // 移除 setContentView 和 viewTreeObserver 监听，减少UI渲染
         // 直接设置不可触摸标志

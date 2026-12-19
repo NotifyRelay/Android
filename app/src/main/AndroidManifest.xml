@@ -110,16 +110,6 @@
             android:name=".feature.device.receiver.RemoteNotificationClickReceiver"
             android:exported="false" />
         
-        <!-- 剪贴板同步广播接收器 -->
-        <receiver
-            android:name=".feature.clipboard.ClipboardSyncReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.xzyht.notifyrelay.CLIPBOARD_MANUAL_SYNC" />
-                <action android:name="com.xzyht.notifyrelay.CLIPBOARD_OPEN_SETTINGS" />
-            </intent-filter>
-        </receiver>
-        
         <!-- Fcitx5 剪贴板广播接收器 -->
         <receiver
             android:name=".feature.clipboard.FcitxClipboardReceiver"

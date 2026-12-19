@@ -15,10 +15,10 @@ import com.xzyht.notifyrelay.R
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceDiscoveryPort
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.list.SuperIslandListManager
-import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncReceiver
 import com.xzyht.notifyrelay.feature.clipboard.FcitxPairingClient
 import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandConfigUtils
+import com.xzyht.notifyrelay.ui.activity.ClipboardSyncActivity
 
 /**
  * 通知监听服务的前台常驻通知与 WakeLock 控制器。
@@ -208,20 +208,12 @@ internal class ListenerForegroundController(
                 .setOnlyAlertOnce(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
 
-        // 为通知主体添加点击事件，实现剪贴板同步功能。
-        //
-        // **为什么点击走广播而非 Activity**（有意保留，勿改为 getActivity）：
-        // - 该动作是「立即把本机剪贴板同步到其他设备」，在进程内直接调用发送链路即可，
-        //   不需要拉起任何界面；改成 Activity 会闪一次界面再关闭；
-        // - Intent 以 ClipboardSyncReceiver 的类名构造，属显式投递，action 只供接收方分支；
-        // - 该接收器在清单里声明 exported=false，不对外暴露。
+        // 为通知主体添加点击事件：拉起透明 Activity 读取本机剪贴板并同步到其他设备。
+        // 读取要求窗口处于焦点，故必须经 Activity，不能在服务内直接读。
         try {
-            val syncIntent =
-                Intent(context, ClipboardSyncReceiver::class.java).apply {
-                    action = ClipboardSyncReceiver.ACTION_MANUAL_SYNC
-                }
+            val syncIntent = Intent(context, ClipboardSyncActivity::class.java)
             val syncPendingIntent =
-                PendingIntent.getBroadcast(
+                PendingIntent.getActivity(
                     context,
                     0,
                     syncIntent,
