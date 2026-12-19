@@ -3,7 +3,6 @@ package com.xzyht.notifyrelay.desktop.overlay.scene
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
-import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -31,7 +30,7 @@ import kotlin.coroutines.CoroutineContext
  *
  * 像素缓冲按尺寸分配一次后复用：位图路径的每帧分配会成为主要开销。
  */
-@OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 internal class OverlaySceneRecorder(
     widthDp: Int,
     heightDp: Int,

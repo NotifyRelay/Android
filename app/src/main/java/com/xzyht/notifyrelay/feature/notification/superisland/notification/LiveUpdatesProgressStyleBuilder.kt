@@ -99,7 +99,7 @@ internal object LiveUpdatesProgressStyleBuilder {
             }
 
             // 尝试直接设置进度跟踪器图标，避免闪烁
-            if (picMap != null && picMap.isNotEmpty()) {
+            if (!picMap.isNullOrEmpty()) {
                 // 找到有效的前进图标作为进度指示点
                 val possibleIconKeys =
                     listOf(

@@ -219,7 +219,6 @@ object BackendRemoteFilter {
      * 被动匹配：当本机通知入队（已完成本地过滤并写入历史/内存）时调用。
      * 如果与待撤回队列命中，则立即撤回对应通知并移除待监控项，进入被动撤回模式，减少轮询与IO。
      */
-    @Suppress("UNUSED_PARAMETER")
     fun onLocalNotificationEnqueued(
         title: String?,
         text: String?,

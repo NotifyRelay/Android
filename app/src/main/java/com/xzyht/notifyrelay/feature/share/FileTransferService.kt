@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.share
 
-import android.R
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -96,7 +95,7 @@ class FileTransferService : Service() {
             val notification =
                 NotificationCompat
                     .Builder(appContext, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.stat_sys_download_done)
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle("文件传输失败")
                     .setContentText(reason)
                     .setAutoCancel(true)
@@ -178,9 +177,9 @@ class FileTransferService : Service() {
                 .Builder(this, CHANNEL_ID)
                 .setSmallIcon(
                     if (item?.direction == TransferDirection.INBOUND) {
-                        R.drawable.stat_sys_download_done
+                        android.R.drawable.stat_sys_download_done
                     } else {
-                        R.drawable.stat_sys_upload_done
+                        android.R.drawable.stat_sys_upload_done
                     },
                 ).setContentIntent(contentIntentOf(item))
                 .setOngoing(running)

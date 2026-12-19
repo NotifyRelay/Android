@@ -109,7 +109,7 @@ abstract class GroupedHistoryViewModel<TGroup : Any, TEntry : Any>(
     /** 丢弃组内条目缓存并重建分页流。 */
     protected fun refresh() {
         groupEntries.clear()
-        refreshSignal.value = refreshSignal.value + 1
+        refreshSignal.value += 1
     }
 
     /** 构造分页源。 */

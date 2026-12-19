@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.R
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
@@ -160,7 +159,7 @@ object NotificationGenerator {
                     NotificationCompat
                         .Builder(context, NOTIFICATION_CHANNEL_ID)
                         .setContentText(title ?: "未知")
-                        .setSmallIcon(R.drawable.stat_notify_more) // 使用系统默认图标
+                        .setSmallIcon(android.R.drawable.stat_notify_more) // 使用系统默认图标
                         // 调整为不可被一键清除的属性，只能手动划去
                         .setOngoing(true) // 不允许通知被一键清除
                         .setPriority(NotificationCompat.PRIORITY_MAX)

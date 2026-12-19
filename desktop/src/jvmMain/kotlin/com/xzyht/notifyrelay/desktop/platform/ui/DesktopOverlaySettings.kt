@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.desktop.platform.ui
 
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.desktop.platform.device.BatteryDeviceNameStore
@@ -21,11 +22,11 @@ object DesktopOverlaySettings {
      *
      * 渲染侧不逐帧读设置（读存储是阻塞调用），只在版本号变化时重取快照。
      */
-    val revision = mutableStateOf(0)
+    val revision = mutableIntStateOf(0)
 
     /** 通知渲染侧设置已变更。 */
     fun notifyChanged() {
-        revision.value = revision.value + 1
+        revision.value += 1
     }
 
     private const val KEY_ENABLED = "desktop_overlay_enabled"
@@ -161,9 +162,9 @@ object DesktopOverlaySettings {
 
         /** 缩放倍数。 */
         var scale: Float
-            get() = _scale.value
+            get() = _scale.floatValue
             set(value) {
-                _scale.value = value.coerceIn(0.5f, 4f)
+                _scale.floatValue = value.coerceIn(0.5f, 4f)
             }
 
         /** 文本颜色，`#RRGGBB`。 */
@@ -175,16 +176,16 @@ object DesktopOverlaySettings {
 
         /** 文本描边宽度（像素）。 */
         var outlineWidth: Float
-            get() = _outlineWidth.value
+            get() = _outlineWidth.floatValue
             set(value) {
-                _outlineWidth.value = value.coerceIn(0f, 8f)
+                _outlineWidth.floatValue = value.coerceIn(0f, 8f)
             }
 
         /** 把当前背景态落盘；拖动结束后调用。 */
         fun persist() {
-            Storage.putFloat(prefix + "_scale", _scale.value)
+            Storage.putFloat(prefix + "_scale", _scale.floatValue)
             Storage.putString(prefix + "_color", _colorHex.value)
-            Storage.putFloat(prefix + "_outline_width", _outlineWidth.value)
+            Storage.putFloat(prefix + "_outline_width", _outlineWidth.floatValue)
         }
 
         /** 当前外观快照。 */

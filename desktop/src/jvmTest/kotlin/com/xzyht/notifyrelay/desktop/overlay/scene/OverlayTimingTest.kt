@@ -41,7 +41,7 @@ class OverlayTimingTest {
         val deadline = System.currentTimeMillis() + 3_000
         var frames = 0
         while (System.currentTimeMillis() < deadline && ticks < 5) {
-            frameTick.longValue = frameTick.longValue + 1
+            frameTick.longValue += 1
             recorder.render(System.nanoTime()) {}
             frames++
             Thread.sleep(16)

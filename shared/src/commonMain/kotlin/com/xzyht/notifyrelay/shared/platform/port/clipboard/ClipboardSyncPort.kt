@@ -39,7 +39,8 @@ val LocalClipboardSyncPort = staticCompositionLocalOf<ClipboardSyncPort?> { null
  *
  * @param initialEnabled 开关初始值。
  * @param initialWatching 监听初始状态。
- * @param persistEnabled 持久化开关值。
+ *
+ * 持久化由子类实现 [persistEnabled]。
  */
 abstract class ClipboardSyncPortBase(
     initialEnabled: Boolean,

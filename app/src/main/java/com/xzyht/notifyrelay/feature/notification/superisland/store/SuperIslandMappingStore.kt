@@ -60,11 +60,7 @@ internal object SuperIslandMappingStore {
             sourceIdToNotificationIds.remove(it)
         }
 
-        return if (sourceIdsToRemove.isNotEmpty()) {
-            sourceIdsToRemove
-        } else {
-            null
-        }
+        return sourceIdsToRemove.ifEmpty { null }
     }
 
     fun getSourceIdEntryKeys(sourceId: String): List<String>? = sourceIdToEntryKeyMap[sourceId]?.toList()

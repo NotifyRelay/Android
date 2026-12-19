@@ -21,7 +21,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 分节条目页：小节标题加条目卡片，可点击时进入详情。
  *
  * 权限说明与开源许可共用本页，两者的差异只在数据与是否可点击：
- * 传入 [onEntryClick] 时条目可点进详情，传 null 时按编号只读展示。
+ * [clickable] 为 true 时条目可点进详情，false 时按编号只读展示。
  *
  * @param title 页面标题
  * @param onBack 返回动作

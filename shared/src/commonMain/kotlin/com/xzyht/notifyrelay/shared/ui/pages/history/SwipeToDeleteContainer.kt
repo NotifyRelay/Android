@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.shared.ui.pages.history
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -40,7 +39,6 @@ import kotlin.math.roundToInt
  * @param actionColor 动作按钮底色。
  * @param content 条目内容。
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SwipeToDeleteContainer(
     itemKey: Any,
@@ -95,7 +93,6 @@ fun SwipeToDeleteContainer(
 }
 
 /** 同步拖动锚点并计算内容偏移量。 */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun rememberSwipeOffset(
     state: AnchoredDraggableState<DragValue>,

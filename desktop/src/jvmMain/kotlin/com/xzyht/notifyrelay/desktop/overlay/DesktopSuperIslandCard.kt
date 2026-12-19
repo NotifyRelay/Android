@@ -27,9 +27,6 @@ private val SUPER_ISLAND_CARD_WIDTH = 420.dp
 
 // 时长不在此定义：见 ReplicaTiming，两端共用同一份时限契约。
 
-/** bgInfo.type=2：背景图只铺右侧。 */
-private const val BG_INFO_TYPE_RIGHT = 2
-
 /** 仅摘要显示的业务标识（手电筒）：不展开为大岛。 */
 private const val BUSINESS_SUMMARY_ONLY = "miui_flashlight"
 

@@ -132,7 +132,7 @@ class DeviceSnapshotStore(
     fun forget(uuid: String) {
         synchronized(displayFallback) { displayFallback.remove(uuid) }
         synchronized(projectionLock) { projection = projection - uuid }
-        _devices.value = _devices.value - uuid
+        _devices.value -= uuid
     }
 
     // ==================== 内部实现 ====================
@@ -189,7 +189,7 @@ class DeviceSnapshotStore(
         val rawName = entry.name
         val fallback = synchronized(displayFallback) { displayFallback[uuid] }
         val deviceType = if (rawType.isBlank() || rawType == DeviceSnapshot.UNKNOWN_DEVICE_TYPE) (fallback?.second ?: rawType) else rawType
-        val name = if (rawName.isBlank()) (fallback?.first ?: "") else rawName
+        val name = rawName.ifBlank { fallback?.first ?: "" }
 
         if (name.isNotBlank() || deviceType.isNotBlank()) {
             synchronized(displayFallback) {

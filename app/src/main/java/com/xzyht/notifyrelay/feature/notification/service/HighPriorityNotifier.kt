@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.service
 
-import android.R
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -51,7 +50,7 @@ object HighPriorityNotifier {
                 Notification.Builder(context, channelId).apply {
                     setContentTitle(title ?: "(无标题)")
                     setContentText(text ?: "(无内容)")
-                    setSmallIcon(R.drawable.ic_dialog_info)
+                    setSmallIcon(android.R.drawable.ic_dialog_info)
                     setCategory(Notification.CATEGORY_MESSAGE)
                     setAutoCancel(true)
                     setVisibility(Notification.VISIBILITY_PUBLIC)

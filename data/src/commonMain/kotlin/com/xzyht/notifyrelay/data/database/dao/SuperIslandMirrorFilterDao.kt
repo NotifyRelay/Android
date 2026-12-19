@@ -8,9 +8,6 @@ import com.xzyht.notifyrelay.data.database.entity.SuperIslandMirrorFilterEntity
 
 @Dao
 interface SuperIslandMirrorFilterDao {
-    @Query("SELECT * FROM super_island_mirror_filters WHERE enabled = 1")
-    suspend fun getEnabledPackages(): List<SuperIslandMirrorFilterEntity>
-
     @Query("SELECT * FROM super_island_mirror_filters ORDER BY packageName ASC")
     suspend fun getAllPackages(): List<SuperIslandMirrorFilterEntity>
 

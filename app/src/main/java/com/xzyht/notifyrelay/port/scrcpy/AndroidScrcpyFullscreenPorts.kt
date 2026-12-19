@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -52,7 +53,7 @@ class AndroidScrcpyFullscreenPorts(
     private var scrcpy: Scrcpy? = null
     private var sessionInfo by mutableStateOf<Scrcpy.Session.SessionInfo?>(null)
     private var state by mutableStateOf<ScrcpyFullscreenState>(ScrcpyFullscreenState.Connecting)
-    private var fps by mutableStateOf(0f)
+    private var fps by mutableFloatStateOf(0f)
 
     /** 画面与触摸槽位。 */
     val displayPort: ScrcpyDisplayPort =

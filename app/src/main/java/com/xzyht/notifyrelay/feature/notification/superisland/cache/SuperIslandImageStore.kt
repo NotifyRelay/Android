@@ -119,7 +119,7 @@ object SuperIslandImageStore {
 
     private fun normalizePackageName(packageName: String?): String {
         val trimmed = packageName?.trim().orEmpty()
-        return if (trimmed.isBlank()) DEFAULT_PACKAGE_NAME else trimmed
+        return trimmed.ifBlank { DEFAULT_PACKAGE_NAME }
     }
 
     private suspend fun ensureMigrated(context: Context) {
@@ -193,7 +193,7 @@ object SuperIslandImageStore {
         val original = entry.originalPackage?.trim().orEmpty()
         if (original.isNotBlank()) return original
         val appName = entry.appName?.trim().orEmpty()
-        return if (appName.isNotBlank()) appName else DEFAULT_PACKAGE_NAME
+        return appName.ifBlank { DEFAULT_PACKAGE_NAME }
     }
 
     private fun resolveLegacyValue(

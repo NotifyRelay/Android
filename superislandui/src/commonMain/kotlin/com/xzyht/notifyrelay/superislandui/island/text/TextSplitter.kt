@@ -106,7 +106,7 @@ object TextSplitter {
             var currentWeight = 0
             var truncatePoint = 0
 
-            for (i in 0 until text.length) {
+            for (i in text.indices) {
                 currentWeight += CapsuleScrollManager.charWeight(text[i])
 
                 if (currentWeight >= maxWeight) {

@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.ImageComposeScene
-import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -24,7 +23,6 @@ import kotlin.test.assertEquals
  * 这是接收端点击能否真正落到既有动作上的前提：
  * 若注入不生效，Gamebar 点了也不会有任何反应。
  */
-@OptIn(InternalComposeUiApi::class)
 class PointerDispatchTest {
     @Test
     fun clickableReceivesInjectedPointer() {

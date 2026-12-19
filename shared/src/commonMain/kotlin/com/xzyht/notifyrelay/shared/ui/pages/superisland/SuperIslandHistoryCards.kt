@@ -1,11 +1,9 @@
 package com.xzyht.notifyrelay.shared.ui.pages.superisland
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -57,7 +55,6 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
  * 平台专属动作（点击复刻、复制原文）经 [onReplicaRequest] 与 [onCopyEntry] 注入：
  * 复刻为 null 时不响应点击。
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SuperIslandHistoryListBlock(
     pagingItems: LazyPagingItems<GroupedSuperIslandHistory>,
@@ -119,7 +116,6 @@ fun SuperIslandHistoryListBlock(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun SuperIslandHistoryGroupCard(
     group: GroupedSuperIslandHistory,
@@ -399,7 +395,6 @@ private fun SuperIslandHistorySummaryRow(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SuperIslandHistoryEntryCard(
     entry: SuperIslandHistoryEntry,

@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.R
 import android.app.Notification
 import android.content.Context
 import androidx.core.app.NotificationCompat
@@ -75,7 +74,7 @@ internal object LiveUpdatesNotificationBuilder {
             buildBaseNotification(context)
                 .setContentTitle(title ?: appName ?: "超级岛通知")
                 .setContentText(text ?: "未知")
-                .setSmallIcon(R.drawable.stat_notify_more)
+                .setSmallIcon(android.R.drawable.stat_notify_more)
 
         if (needClickIntent) {
             notificationBuilder

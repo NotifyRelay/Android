@@ -140,7 +140,6 @@ object Storage {
      *
      * 当前存储后端不支持按集合批量删除，调用仅记录告警。
      */
-    @Suppress("UNUSED_PARAMETER")
     fun clear(prefsType: PrefsType = PrefsType.GENERAL) {
         Logger.w(TAG, "clear 暂不支持：存储后端没有按集合批量删除的入口")
     }
@@ -151,7 +150,6 @@ object Storage {
      * @param fromVersion 起始版本（保留调用方语义，当前不参与迁移决策）。
      * @param toVersion 目标版本号。
      */
-    @Suppress("UNUSED_PARAMETER")
     fun migrateData(
         fromVersion: Int,
         toVersion: Int,

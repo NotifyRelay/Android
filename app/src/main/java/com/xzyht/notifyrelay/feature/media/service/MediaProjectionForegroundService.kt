@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.media.service
 
-import android.R
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
@@ -29,7 +28,7 @@ class MediaProjectionForegroundService : Service() {
                 .Builder(this, channelId)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setSmallIcon(R.drawable.ic_menu_camera)
+                .setSmallIcon(android.R.drawable.ic_menu_camera)
         // 按「设置 → 超级岛 → 规范信息注入方式」注入规范信息（超级岛 / Live Updates 二选一）
         SuperIslandLocalNotificationInjector.writeLocalSpecInjection(
             builder = builder,

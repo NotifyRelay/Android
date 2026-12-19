@@ -20,10 +20,6 @@ abstract class FileTransferHistoryDao {
     @Query("SELECT * FROM file_transfer_history ORDER BY startedAt DESC")
     abstract fun observeAll(): Flow<List<FileTransferHistoryEntity>>
 
-    /** 按起始时刻倒序取全部记录。 */
-    @Query("SELECT * FROM file_transfer_history ORDER BY startedAt DESC")
-    abstract suspend fun getAll(): List<FileTransferHistoryEntity>
-
     /** 写入一条记录，返回本表分配的主键。 */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insert(record: FileTransferHistoryEntity): Long

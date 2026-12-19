@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,7 +47,7 @@ fun DesktopOverlayBalanceContent() {
 
     var enabled by remember(revision) { mutableStateOf(DesktopOverlaySettings.balanceEnabled) }
     var token by remember(revision) { mutableStateOf(DesktopOverlaySettings.balanceApiToken) }
-    var intervalSeconds by remember(revision) { mutableStateOf(DesktopOverlaySettings.balanceIntervalMs / 1000f) }
+    var intervalSeconds by remember(revision) { mutableFloatStateOf(DesktopOverlaySettings.balanceIntervalMs / 1000f) }
     val tokenState = rememberAppTextFieldState(token) { token = it }
 
     OverlaySettingsColumn {

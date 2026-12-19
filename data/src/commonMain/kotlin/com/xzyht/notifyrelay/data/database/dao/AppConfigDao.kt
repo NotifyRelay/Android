@@ -14,12 +14,6 @@ import com.xzyht.notifyrelay.data.database.entity.AppConfigEntity
 @Dao
 interface AppConfigDao {
     /**
-     * 获取所有配置
-     */
-    @Query("SELECT * FROM app_config")
-    suspend fun getAll(): List<AppConfigEntity>
-
-    /**
      * 根据key获取配置值
      */
     @Query("SELECT value FROM app_config WHERE `key` = :key")
@@ -42,10 +36,4 @@ interface AppConfigDao {
      */
     @Delete
     suspend fun delete(config: AppConfigEntity)
-
-    /**
-     * 根据key删除配置
-     */
-    @Query("DELETE FROM app_config WHERE `key` = :key")
-    suspend fun deleteByKey(key: String)
 }

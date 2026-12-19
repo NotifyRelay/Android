@@ -86,7 +86,6 @@ fun ScrcpyAdvancedPage() {
     val focusManager = LocalFocusManager.current
 
     ScrcpySettingsPageHost(title = "高级参数") { deviceSettings, _ ->
-        val deviceUuid = deviceSettings.deviceUuid
         val settings = deviceSettings.settings
         val sessionStarted = ScrcpySessionHolder.running
 

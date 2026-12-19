@@ -35,7 +35,7 @@ KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、
 | `repository/DeviceMigrationRepository.kt`（commonMain） | `class DeviceMigrationRepository` | `device_migration` 临时表读写与丢弃；表不存在按幂等 |
 | `repository/applist/PinnedAppsRepository.kt` | `object PinnedAppsRepository` | 置顶应用的唯一持有者（`pinnedApps` 状态流与增删查，键 `pinned_apps_<uuid>` 存 `Storage`） |
 | `filter/LocalFilterRepository.kt` | `object LocalFilterRepository : LocalFilterPort` | 本机过滤条目与开关；内置条目不可删除。**「是否应转发」的判定在 Rust core**，经 [`:domain`](domain.md) 的 `LocalForwardPort` 注入 |
-| `filter/RemoteFilterRepository.kt` | `class RemoteFilterRepository : RemoteFilterPort` | 远端过滤配置的内存状态、名单增删改与包名映射（`save` 由 `Mutex` 串行化；Rust 未就绪时 fail-open）；内部 `RemoteFilterConfigCodec` 编码 Rust `setFilterConfig` JSON 与 `pkg|keyword`，`RemoteFilterPersistence` 映射标量配置、黑白名单与包名组到 `Storage` 与数据库 |
+| `filter/RemoteFilterRepository.kt` | `class RemoteFilterRepository : RemoteFilterPort` | 远端过滤配置的内存状态、名单增删改与包名映射（`save` 由 `Mutex` 串行化；Rust 未就绪时 fail-open）；内部 `RemoteFilterConfigCodec` 编码 Rust `setFilterConfig` JSON 与 `pkg\|keyword`，`RemoteFilterPersistence` 映射标量配置、黑白名单与包名组到 `Storage` 与数据库 |
 | `config/SuperIslandConfigPolicy.kt` | `object SuperIslandConfigPolicy` | 超级岛配置的键、编码与互斥推导唯一实现（平台差异经 `FormFactorPort`） |
 | `database/paging/GroupedPagingSource.kt` | `abstract class GroupedPagingSource<T>` + `GroupPreview` | 两个历史页共用的分组分页骨架；同目录 `SuperIslandHistoryPagingSource` 是其超级岛实现 |
 | `database/history/SuperIslandContentFingerprint.kt` | `object SuperIslandContentFingerprint` | 历史事件身份：`of(...)` 算指纹，`normalize` 替换易变字段；解析失败按原文 |

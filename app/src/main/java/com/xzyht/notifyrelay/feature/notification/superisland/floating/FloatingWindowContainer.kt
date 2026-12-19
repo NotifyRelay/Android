@@ -32,9 +32,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.json.JSONObject
 
-/** bgInfo.type=2：背景图只铺右侧。 */
-private const val BG_INFO_TYPE_RIGHT = 2
-
 /**
  * 浮窗条目数据类，对应原有EntryRecord
  */

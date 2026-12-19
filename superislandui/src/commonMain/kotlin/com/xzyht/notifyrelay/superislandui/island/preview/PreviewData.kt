@@ -231,15 +231,6 @@ object PreviewData {
             colors = TextColors(title = "FFFFFF", content = "DDDDDD"),
         )
 
-    val sampleCoverInfo =
-        IconTextInfo(
-            animIconInfo = IconTextAnimIcon(src = "miui.focus.pic_forward_v2"),
-            title = "哪吒闹海",
-            content = "1号厅",
-            subContent = "21排322座",
-            colors = TextColors(title = "FFFFFF", content = "DDDDDD", subContent = "DDDDDD"),
-        )
-
     val sampleHighlightInfoV3 =
         HighlightInfoV3(
             primaryText = "4899元",

@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.data.database.dao
 
-import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Embedded
@@ -20,18 +19,6 @@ interface NotificationRecordDao {
      */
     @Query("SELECT * FROM notification_records WHERE deviceUuid = :deviceUuid ORDER BY time DESC")
     suspend fun getByDevice(deviceUuid: String): List<NotificationRecordEntity>
-
-    /**
-     * 获取所有通知记录
-     */
-    @Query("SELECT * FROM notification_records ORDER BY time DESC")
-    suspend fun getAll(): List<NotificationRecordEntity>
-
-    /**
-     * 根据key获取通知记录
-     */
-    @Query("SELECT * FROM notification_records WHERE `key` = :key")
-    suspend fun getByKey(key: String): NotificationRecordEntity?
 
     /**
      * 插入或更新通知记录
@@ -62,18 +49,6 @@ interface NotificationRecordDao {
      */
     @Query("DELETE FROM notification_records WHERE deviceUuid = :deviceUuid")
     suspend fun deleteByDevice(deviceUuid: String)
-
-    /**
-     * 删除指定时间之前的通知记录
-     */
-    @Query("DELETE FROM notification_records WHERE time < :timeThreshold")
-    suspend fun deleteOldRecords(timeThreshold: Long)
-
-    /**
-     * 获取设备的通知记录数量
-     */
-    @Query("SELECT COUNT(*) FROM notification_records WHERE deviceUuid = :deviceUuid")
-    suspend fun countByDevice(deviceUuid: String): Int
 
     /**
      * 根据包名和设备UUID获取通知记录数量
@@ -130,12 +105,6 @@ interface NotificationRecordDao {
         deviceUuid: String,
         limit: Int,
     )
-
-    /**
-     * 获取分页数据源（按设备分组使用）
-     */
-    @Query("SELECT * FROM notification_records WHERE deviceUuid = :deviceUuid ORDER BY time DESC")
-    fun getPagingSourceByDevice(deviceUuid: String): PagingSource<Int, NotificationRecordEntity>
 
     /**
      * 一次取指定设备下每个包名前 [perPackageLimit] 条的记录，同时带出该包名的总条数与组内序号。

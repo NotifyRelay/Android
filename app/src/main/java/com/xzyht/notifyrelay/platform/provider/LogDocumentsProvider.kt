@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.platform.provider
 
-import android.R
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.os.CancellationSignal
@@ -64,9 +63,9 @@ class LogDocumentsProvider : DocumentsProvider() {
 
     /** 应用图标资源 id，作为文档提供者条目图标。 */
     private fun appIconRes(): Int {
-        val context = context ?: return R.mipmap.sym_def_app_icon
+        val context = context ?: return android.R.mipmap.sym_def_app_icon
         return runCatching { context.applicationInfo.icon }
-            .getOrDefault(R.mipmap.sym_def_app_icon)
+            .getOrDefault(android.R.mipmap.sym_def_app_icon)
     }
 
     override fun onCreate(): Boolean {

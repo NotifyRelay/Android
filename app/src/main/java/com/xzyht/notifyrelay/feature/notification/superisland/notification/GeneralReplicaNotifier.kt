@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.R
 import android.app.Notification
 import android.content.Context
 import android.graphics.Bitmap
@@ -104,7 +103,7 @@ internal object GeneralReplicaNotifier {
         builder
             .setContentTitle(timerTitle)
             .setContentText(timerContent)
-            .setSmallIcon(R.drawable.stat_notify_more) // 使用系统默认图标
+            .setSmallIcon(android.R.drawable.stat_notify_more) // 使用系统默认图标
             // 调整为与实际超级岛通知一致的属性
             .setOngoing(true) // 实际通知通常是持续的
             // 提高优先级到最高，与原始通知一致

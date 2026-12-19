@@ -229,10 +229,7 @@ internal object FloatingReplicaOverlayController {
     }
 
     private fun onEntryClicked(key: String) {
-        val entry = floatingWindowManager.getEntry(key)
-        if (entry == null) {
-            return
-        }
+        floatingWindowManager.getEntry(key) ?: return
         floatingWindowManager.toggleEntryExpanded(key)
     }
 }

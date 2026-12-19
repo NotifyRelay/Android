@@ -2,7 +2,7 @@ package com.xzyht.notifyrelay.port
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import com.xzyht.notifyrelay.R
 import com.xzyht.notifyrelay.shared.ui.guide.GuideResources
@@ -11,7 +11,7 @@ import com.xzyht.notifyrelay.shared.ui.guide.LocalGuideResources
 /** 为 [content] 提供引导页与信息页所需的平台资源。 */
 @Composable
 fun ProvideGuideResources(content: @Composable () -> Unit) {
-    val context = LocalContext.current
+    val platformResources = LocalResources.current
     val resources =
         GuideResources(
             readRawText = { name ->
@@ -27,7 +27,7 @@ fun ProvideGuideResources(content: @Composable () -> Unit) {
                     null
                 } else {
                     runCatching {
-                        context.resources
+                        platformResources
                             .openRawResource(id)
                             .bufferedReader()
                             .use { it.readText() }

@@ -128,9 +128,9 @@ private fun changeLabel(change: Double): String =
 private fun KeyCap(
     label: String,
     scale: Float,
+    modifier: Modifier = Modifier,
     background: Color = Color(0xCC4DB3FF),
     border: Color = (Color.White.copy(alpha = 0.5f * KEY_CAP_OPACITY)),
-    modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
     val shape = RoundedCornerShape(with(density) { (KEY_BOX_RADIUS * scale).toDp() })

@@ -11,7 +11,7 @@ import android.content.Context
  * 通知内容、样式与图标加载由调用方构建。
  */
 internal class LiveUpdatesNotificationChannel(
-    private val context: Context,
+    context: Context,
 ) {
     /** 系统通知服务；资格检查通过反射查询其提升通知能力。 */
     val notificationManager: NotificationManager =

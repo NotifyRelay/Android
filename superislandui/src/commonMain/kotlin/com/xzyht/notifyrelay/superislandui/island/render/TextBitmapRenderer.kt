@@ -132,7 +132,6 @@ object TextBitmapRenderer {
                 var textScaleX = 1f
                 if (textWidth > availableTextWidth && textWidth > 0f) {
                     textScaleX = (availableTextWidth / textWidth).coerceAtLeast(MIN_TEXT_SCALE_X)
-                    textWidth = measurer.measureTextMetrics(text, currentFontSize, textScaleX).width
                 }
 
                 val image = BitmapPool.acquire(finalWidth, finalHeight)

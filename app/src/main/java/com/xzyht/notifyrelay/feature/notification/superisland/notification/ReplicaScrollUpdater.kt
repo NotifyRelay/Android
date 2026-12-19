@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.R
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -94,7 +93,7 @@ internal object ReplicaScrollUpdater {
                             .Builder(context, NOTIFICATION_CHANNEL_ID)
                             .setContentTitle(contentTitle ?: "")
                             .setContentText(contentText ?: "")
-                            .setSmallIcon(R.drawable.stat_notify_more)
+                            .setSmallIcon(android.R.drawable.stat_notify_more)
                             .setAutoCancel(false)
                             .setOngoing(true)
                             .setPriority(NotificationCompat.PRIORITY_MAX)

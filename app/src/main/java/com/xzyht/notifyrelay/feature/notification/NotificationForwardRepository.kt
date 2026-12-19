@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification
 
-import android.R
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -129,7 +128,7 @@ suspend fun replicateNotification(
                 .Builder(context, channelId)
                 .setContentTitle("($appName)$title")
                 .setContentText(text)
-                .setSmallIcon(R.drawable.ic_dialog_info)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setCategory(Notification.CATEGORY_MESSAGE)
                 .setAutoCancel(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)

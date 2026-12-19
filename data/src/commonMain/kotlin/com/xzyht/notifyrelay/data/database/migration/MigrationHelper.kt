@@ -165,10 +165,7 @@ object MigrationHelper {
 // ---------- JSON 解析辅助 ----------
 
 /** 把 JSON 元素当作对象数组；非数组时返回空列表。 */
-private fun JsonElement.asArrayOfObjects(): List<JsonObject> =
-    (this as? JsonArray)
-        ?.mapNotNull { it as? JsonObject }
-        ?: emptyList()
+private fun JsonElement.asArrayOfObjects(): List<JsonObject> = (this as? JsonArray)?.filterIsInstance<JsonObject>() ?: emptyList()
 
 /** 读取字符串字段；缺失或非字符串返回 null。 */
 private fun JsonObject.stringOr(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

@@ -6,7 +6,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
-import kotlinx.coroutines.flow.Flow
 
 /**
  * 应用DAO接口
@@ -14,12 +13,6 @@ import kotlinx.coroutines.flow.Flow
  */
 @Dao
 interface AppDao {
-    /**
-     * 获取所有应用
-     */
-    @Query("SELECT * FROM apps")
-    fun getAll(): Flow<List<AppEntity>>
-
     /**
      * 根据包名获取应用
      */
@@ -60,28 +53,6 @@ interface AppDao {
     suspend fun delete(app: AppEntity)
 
     /**
-     * 根据包名删除应用
-     */
-    @Query("DELETE FROM apps WHERE packageName = :packageName")
-    suspend fun deleteByPackageName(packageName: String)
-
-    /**
-     * 获取缺失图标的应用
-     */
-    @Query("SELECT * FROM apps WHERE isIconMissing = 1")
-    fun getIconMissingApps(): Flow<List<AppEntity>>
-
-    /**
-     * 更新图标
-     */
-    @Query("UPDATE apps SET iconBytes = :iconBytes, isIconMissing = 0, lastUpdated = :lastUpdated WHERE packageName = :packageName")
-    suspend fun updateIcon(
-        packageName: String,
-        iconBytes: ByteArray,
-        lastUpdated: Long,
-    )
-
-    /**
      * 标记图标为缺失
      */
     @Query("UPDATE apps SET isIconMissing = 1, lastUpdated = :lastUpdated WHERE packageName = :packageName")
@@ -89,10 +60,4 @@ interface AppDao {
         packageName: String,
         lastUpdated: Long,
     )
-
-    /**
-     * 获取过期的应用数据
-     */
-    @Query("SELECT * FROM apps WHERE lastUpdated < :expiryTime")
-    suspend fun getExpiredApps(expiryTime: Long): List<AppEntity>
 }

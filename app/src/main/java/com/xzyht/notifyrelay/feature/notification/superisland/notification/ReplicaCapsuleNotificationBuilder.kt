@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
-import android.R
 import android.app.Notification
 import android.content.Context
 import android.graphics.Bitmap
@@ -137,7 +136,7 @@ internal object ReplicaCapsuleNotificationBuilder {
             }
 
             // 系统小图标占位，实际图标由调用方在 build 后注入
-            builder.setSmallIcon(R.drawable.stat_notify_more)
+            builder.setSmallIcon(android.R.drawable.stat_notify_more)
         } catch (e: CancellationException) {
             // 协程取消必须原样抛出，避免被下面的 catch(Exception) 吞掉并继续走 notify 流程
             throw e

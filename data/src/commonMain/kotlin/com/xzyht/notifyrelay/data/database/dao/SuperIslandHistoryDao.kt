@@ -23,24 +23,6 @@ interface SuperIslandHistoryDao {
     suspend fun getAllHistory(): List<SuperIslandHistoryEntity>
 
     /**
-     * 根据特征ID获取最新的历史记录
-     */
-    @Query("SELECT * FROM super_island_history WHERE featureId = :featureId ORDER BY id DESC LIMIT 1")
-    suspend fun getLatestByFeatureId(featureId: String): SuperIslandHistoryEntity?
-
-    /**
-     * 根据特征ID删除所有历史记录
-     */
-    @Query("DELETE FROM super_island_history WHERE featureId = :featureId")
-    suspend fun deleteByFeatureId(featureId: String)
-
-    /**
-     * 获取每个特征ID对应的最新一条记录
-     */
-    @Query("SELECT * FROM super_island_history WHERE id IN (SELECT MAX(id) FROM super_island_history GROUP BY featureId) ORDER BY id DESC")
-    suspend fun getLatestByDistinctFeatureId(): List<SuperIslandHistoryEntity>
-
-    /**
      * 按事件身份查找既有历史。
      *
      * 指纹相同即同一次事件：进度推进、计时误差校准这类重发不产生新历史。
@@ -71,22 +53,10 @@ interface SuperIslandHistoryDao {
     suspend fun clearAll()
 
     /**
-     * 获取最新的N条超级岛历史记录
-     */
-    @Query("SELECT * FROM super_island_history ORDER BY id DESC LIMIT :limit")
-    suspend fun getLatestHistory(limit: Int): List<SuperIslandHistoryEntity>
-
-    /**
      * 获取指定 id 的完整记录（包含 rawPayload），按需加载大字段
      */
     @Query("SELECT * FROM super_island_history WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): SuperIslandHistoryEntity?
-
-    /**
-     * 仅按 id 获取 rawPayload 字段，便于按需加载大字符串
-     */
-    @Query("SELECT rawPayload FROM super_island_history WHERE id = :id LIMIT 1")
-    suspend fun getRawPayloadById(id: Long): String?
 
     /**
      * 删除指定数量的旧记录，保留最新的记录
@@ -177,10 +147,6 @@ interface SuperIslandHistoryDao {
         """,
     )
     suspend fun deleteByGroup(groupPackage: String?)
-
-    /** 取单条历史的图片引用。 */
-    @Query("SELECT * FROM super_island_history_images WHERE historyId = :historyId")
-    suspend fun imagesOf(historyId: Long): List<SuperIslandHistoryImageEntity>
 
     /** 批量取一组历史的图片引用。 */
     @Query("SELECT * FROM super_island_history_images WHERE historyId IN (:historyIds)")

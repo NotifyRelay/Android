@@ -105,11 +105,11 @@ fun NotificationHistoryScaffold(
 class GroupedHistoryScreenState<TGroup : Any, TEntry : Any>(
     val viewModel: GroupedHistoryViewModel<TGroup, TEntry>,
     val expandedGroups: Set<String>,
-    val appIconCache: Map<String, Pair<String, androidx.compose.ui.graphics.ImageBitmap?>>,
+    val appIconCache: Map<String, Pair<String, ImageBitmap?>>,
     val groupEntriesCache: Map<String, List<TEntry>>,
     val pagingItems: LazyPagingItems<TGroup>,
     val deleteWidthPx: Float,
-    val deleteWidth: androidx.compose.ui.unit.Dp,
+    val deleteWidth: Dp,
 )
 
 /**

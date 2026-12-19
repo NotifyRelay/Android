@@ -32,8 +32,7 @@ class FcitxClipboardReceiver : BroadcastReceiver() {
 
         Logger.d(TAG, "收到 Fcitx5 剪贴板广播: sender=$senderPackage, timestamp=$timestamp")
 
-        val decryptedText = FcitxClipboardCrypto.decryptClipboardData(context, encryptedData)
-        if (decryptedText == null) return
+        val decryptedText = FcitxClipboardCrypto.decryptClipboardData(context, encryptedData) ?: return
         // 后台收到超限内容时无法拉起选择界面：落盘并登记待发送批次，再发通知由用户点开选择设备
         if (ClipboardOversizeGuard.isOversize(decryptedText)) {
             Logger.d(TAG, "Fcitx5 剪贴板内容超过阈值，转为待发送批次")

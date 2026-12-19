@@ -15,20 +15,6 @@ interface SuperIslandImageDao {
     @Query("SELECT data FROM super_island_images WHERE id = :imageId LIMIT 1")
     suspend fun getImageDataById(imageId: Long): String?
 
-    @Query(
-        """
-        SELECT i.data
-        FROM super_island_images AS i
-        INNER JOIN super_island_image_bindings AS b ON b.imageId = i.id
-        WHERE b.packageName = :packageName AND b.imageKey = :imageKey
-        LIMIT 1
-        """,
-    )
-    suspend fun getImageDataByBinding(
-        packageName: String,
-        imageKey: String,
-    ): String?
-
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertImage(image: SuperIslandImageEntity): Long
 
@@ -64,10 +50,4 @@ interface SuperIslandImageDao {
 
     @Query("SELECT COUNT(*) FROM super_island_images")
     suspend fun countImages(): Int
-
-    @Query("DELETE FROM super_island_image_bindings")
-    suspend fun clearAllBindings()
-
-    @Query("DELETE FROM super_island_images")
-    suspend fun clearAllImages()
 }

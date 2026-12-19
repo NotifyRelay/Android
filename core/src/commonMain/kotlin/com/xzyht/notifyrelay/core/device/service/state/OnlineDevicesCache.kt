@@ -80,7 +80,4 @@ open class OnlineDevicesCache : OnlineDevicesCachePort {
      * 两端的投屏入口共用这一份筛选口径；条数上限与连接可用性由平台侧再叠。
      */
     fun mirrorTargets(): List<OnlineDeviceRecord> = lastOnlineDevices.filter { !DeviceTypePolicy.isPc(it.deviceType) }
-
-    private companion object {
-    }
 }

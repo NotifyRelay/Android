@@ -162,7 +162,9 @@ android {
     splits {
         abi {
             // 只在包含 Release 任务时启用分包，否则只 universal
-            isEnable = gradle.startParameter.taskNames.any { it.contains("Release") }
+            isEnable =
+                project.gradle.startParameter.taskNames
+                    .any { it.contains("Release") }
             reset()
             include("arm64-v8a", "x86_64")
             isUniversalApk = true

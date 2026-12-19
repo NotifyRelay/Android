@@ -14,7 +14,7 @@ import com.xzyht.notifyrelay.core.NativeCore
  * [stop] 统一结束采集、调用 `audioStop()` 并释放播放通道。
  */
 class AudioRelayPlayer(
-    private val context: Context,
+    context: Context,
 ) {
     private var isRunning = false
     private val playback = AudioRelayPlayback()

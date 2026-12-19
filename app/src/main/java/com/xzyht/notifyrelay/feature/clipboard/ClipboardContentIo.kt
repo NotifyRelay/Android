@@ -84,10 +84,7 @@ internal object ClipboardContentIo {
         try {
             getClipboardManager(context)?.let { cm ->
                 // 尝试获取剪贴板内容，捕获可能的权限异常
-                val clip = cm.primaryClip
-                if (clip == null) {
-                    return null
-                }
+                val clip = cm.primaryClip ?: return null
 
                 val clipDescription = clip.description
                 val item = clip.getItemAt(0)

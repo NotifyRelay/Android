@@ -38,7 +38,7 @@ object BitmapPool {
         synchronized(cacheLock) {
             val key = width * 10000 + height
             val cached = bitmapCache[key]
-            if (cached != null && cached.isNotEmpty()) {
+            if (!cached.isNullOrEmpty()) {
                 return@synchronized cached.removeAt(cached.size - 1)
             }
             val newBitmap = ImageBitmap(width, height)

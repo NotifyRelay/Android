@@ -19,7 +19,6 @@ import com.xzyht.notifyrelay.base.log.Logger
  * 只处理文件列表：拖入窗口即交给 [onFiles]；其他形态的拖放不接受。
  * 用 `fillMaxSize` 覆盖整个内容区，因此内部任何控件之上都能接收。
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun DesktopFileDropArea(
     onFiles: (List<String>) -> Unit,

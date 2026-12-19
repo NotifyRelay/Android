@@ -41,7 +41,7 @@ internal object RemoteFilterPersistence {
     private const val KEY_ENABLE_PACKAGE_GROUP_MAPPING = "enable_package_group_mapping"
     private const val KEY_ENABLE_LOCK_SCREEN_ONLY = "enable_lock_screen_only"
 
-    suspend fun loadScalars(): RemoteFilterScalars =
+    fun loadScalars(): RemoteFilterScalars =
         RemoteFilterScalars(
             enablePackageGroupMapping = Storage.getBoolean(KEY_ENABLE_PACKAGE_GROUP_MAPPING, true, Storage.PrefsType.FILTER),
             filterMode = Storage.getString(KEY_FILTER_MODE, RemoteFilterConfigCodec.MODE_NONE, Storage.PrefsType.FILTER),
@@ -50,7 +50,7 @@ internal object RemoteFilterPersistence {
             enableLockScreenOnly = Storage.getBoolean(KEY_ENABLE_LOCK_SCREEN_ONLY, true, Storage.PrefsType.FILTER),
         )
 
-    suspend fun saveScalars(scalars: RemoteFilterScalars) {
+    fun saveScalars(scalars: RemoteFilterScalars) {
         Storage.putBoolean(KEY_ENABLE_PACKAGE_GROUP_MAPPING, scalars.enablePackageGroupMapping, Storage.PrefsType.FILTER)
         Storage.putString(KEY_FILTER_MODE, scalars.filterMode, Storage.PrefsType.FILTER)
         Storage.putBoolean(KEY_ENABLE_DEDUP, scalars.enableDedup, Storage.PrefsType.FILTER)

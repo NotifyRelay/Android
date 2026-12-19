@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -22,8 +21,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
-import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.AppIconViewModel
-import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.appIconViewModel
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalImageDecodePort
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -92,24 +89,6 @@ fun SuperIslandHistoryImage(
             )
         }
     }
-}
-
-@Composable
-fun rememberAppIconBitmap(packageName: String?): ImageBitmap? {
-    val target = remember(packageName) { packageName?.takeIf { it.isNotBlank() } }
-    val viewModel: AppIconViewModel = appIconViewModel()
-    val iconUpdateKey by viewModel.iconUpdatesFlow.collectAsState()
-    val bitmapState =
-        produceState<ImageBitmap?>(initialValue = null, key1 = target, key2 = iconUpdateKey) {
-            if (target == null) {
-                value = null
-                return@produceState
-            }
-            viewModel.externalIcon(target) { value = it }
-            if (value != null) return@produceState
-            viewModel.iconWithAutoRequest(target) { value = it }
-        }
-    return bitmapState.value
 }
 
 /**

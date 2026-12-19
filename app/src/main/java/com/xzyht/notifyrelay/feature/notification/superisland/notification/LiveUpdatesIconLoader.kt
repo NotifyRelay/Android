@@ -125,7 +125,7 @@ internal object LiveUpdatesIconLoader {
                 allIconKeys["picForwardBox"],
                 allIconKeys["picMiddle"],
             ).firstOrNull { key ->
-                key != null && key.isNotEmpty() && picMap.containsKey(key)
+                !key.isNullOrEmpty() && picMap.containsKey(key)
             }
 
         // 调试日志：打印选中的图标键

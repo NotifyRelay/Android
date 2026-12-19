@@ -17,7 +17,7 @@ abstract class HistoryChangeSignal {
 
     /** 推送一次历史变化。 */
     fun notifyHistoryChanged() {
-        state.value = state.value + 1
+        state.value += 1
     }
 
     /** 历史变化后刷新信号；别名 [notifyHistoryChanged]，供删除与清空路径表达意图。 */

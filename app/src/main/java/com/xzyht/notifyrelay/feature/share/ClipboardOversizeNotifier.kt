@@ -1,6 +1,5 @@
 package com.xzyht.notifyrelay.feature.share
 
-import android.R
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -75,7 +74,7 @@ object ClipboardOversizeNotifier {
         val notification =
             NotificationCompat
                 .Builder(appContext, CHANNEL_ID)
-                .setSmallIcon(R.drawable.stat_notify_sync)
+                .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentTitle("剪贴板内容过大")
                 .setContentText("点击选择设备后以文件发送")
                 .setContentIntent(pending)

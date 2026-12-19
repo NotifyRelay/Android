@@ -1,5 +1,3 @@
-@file:Suppress("SpellCheckingInspection")
-
 package com.xzyht.notifyrelay.data.database
 
 import androidx.room.Database

@@ -41,9 +41,6 @@ object IslandMetrics {
      */
     val FIGURE_SIZE: Dp get() = BASE_UNIT * FIGURE_RATIO
 
-    /** 卡片内容留白：0.293R，R 为卡片圆角。 */
-    fun contentInset(cornerRadius: Dp): Dp = cornerRadius * CONTENT_INSET_RATIO
-
     /** 参考卡片的实测尺寸：比例全部由这组值相对 [BASE_UNIT] 推出。 */
     private const val REF_TITLE_SP = 20f
     private const val REF_BODY_SP = 14f

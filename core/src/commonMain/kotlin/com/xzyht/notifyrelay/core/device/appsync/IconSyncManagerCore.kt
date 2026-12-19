@@ -9,7 +9,6 @@ import com.xzyht.notifyrelay.domain.feature.appslist.InstalledPackagesPortRegist
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -18,7 +17,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * 图标同步管理器。
@@ -131,7 +129,7 @@ object IconSyncManagerCore {
             val single = root["packageName"]?.jsonPrimitive?.content.orEmpty()
             val multiArray = root["packageNames"] as? JsonArray
 
-            if (multiArray != null && multiArray.isNotEmpty()) {
+            if (!multiArray.isNullOrEmpty()) {
                 val icons = mutableListOf<JsonObject>()
                 val missing = mutableListOf<String>()
                 for (element in multiArray) {
@@ -205,7 +203,6 @@ object IconSyncManagerCore {
         }
     }
 
-    @OptIn(ExperimentalEncodingApi::class)
     private suspend fun cacheDecodedIcon(
         packageName: String,
         base64: String,
@@ -218,7 +215,6 @@ object IconSyncManagerCore {
         }
     }
 
-    @OptIn(ExperimentalEncodingApi::class)
     private suspend fun localIconBase64(packageName: String): String? {
         val codec = IconCodecPortRegistry.current ?: return null
         val bytes = codec.localIconBytes(packageName) ?: return null

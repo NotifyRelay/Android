@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,7 +93,7 @@ fun NotificationFieldDumpPage() {
 
     var includeBinary by remember { mutableStateOf(Storage.getBoolean(KEY_INCLUDE_BINARY, false)) }
     var longPressActionIndex by remember {
-        mutableStateOf(
+        mutableIntStateOf(
             Storage
                 .getInt(KEY_LONG_PRESS_ACTION, LONG_PRESS_ACTIONS.indexOf(LongPressAction.COPY))
                 .coerceIn(0, LONG_PRESS_ACTIONS.lastIndex),

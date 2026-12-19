@@ -37,7 +37,7 @@ internal class SuperIslandExpansionState {
     /** 用户点击：重新展开并重置计时。 */
     fun expand() {
         expandedAtMs = OverlayClock.now()
-        revision.longValue = revision.longValue + 1
+        revision.longValue += 1
     }
 
     /**
@@ -55,7 +55,7 @@ internal class SuperIslandExpansionState {
         if (summaryOnly) {
             if (expandedAtMs != null) {
                 expandedAtMs = null
-                revision.longValue = revision.longValue + 1
+                revision.longValue += 1
             }
             expandedFor = contentKey
             return
@@ -64,13 +64,13 @@ internal class SuperIslandExpansionState {
             // 新内容：重新展开并重置计时
             expandedFor = contentKey
             expandedAtMs = now
-            revision.longValue = revision.longValue + 1
+            revision.longValue += 1
             return
         }
         val at = expandedAtMs ?: return
         if (now - at < ReplicaTiming.EXPANDED_DURATION_MS) return
         expandedAtMs = null
-        revision.longValue = revision.longValue + 1
+        revision.longValue += 1
     }
 }
 

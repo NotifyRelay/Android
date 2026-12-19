@@ -219,7 +219,7 @@ internal class OverlaySceneBridge {
                 }
 
         // 递增帧脉冲：组合树据此按新时刻重组，时间推进不依赖 Compose 帧时钟
-        frameTick.longValue = frameTick.longValue + 1
+        frameTick.longValue += 1
         frameRateLogger.record()
 
         // 像素地址只在回调内有效，写出必须在回调里完成

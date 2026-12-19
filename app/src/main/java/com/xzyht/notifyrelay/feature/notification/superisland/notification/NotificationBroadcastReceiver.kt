@@ -76,7 +76,7 @@ class NotificationBroadcastReceiver : BroadcastReceiver() {
                         title = title,
                         text = text,
                         paramV2Raw = paramV2Raw,
-                        picMap = if (picMap.isEmpty()) null else picMap,
+                        picMap = picMap.ifEmpty { null },
                         appName = appName,
                     ),
                 )

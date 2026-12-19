@@ -17,7 +17,6 @@ fun GuideCompletePage(
     onBackToPermissions: () -> Unit,
     onEnter: () -> Unit,
 ) {
-    val colorScheme = MiuixTheme.colorScheme
     GuideScaffold(delayMillis = 300) { revealed ->
         Spacer(modifier = Modifier.weight(1f))
 

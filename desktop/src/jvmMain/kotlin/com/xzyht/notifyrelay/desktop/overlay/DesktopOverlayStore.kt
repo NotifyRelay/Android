@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.desktop.overlay
 
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -160,7 +161,7 @@ internal object DesktopOverlayStore {
     val keyboardHint = mutableStateOf("")
 
     /** 最近一次映射提示的入队时刻（毫秒），用于超时清理。 */
-    val keyboardHintAt = mutableStateOf(0L)
+    val keyboardHintAt = mutableLongStateOf(0L)
 
     /** 当前时间浮窗文案；未启动时为空串。 */
     val clockText = mutableStateOf("")

@@ -15,7 +15,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * 用户自定义设备名按 `设备标识` 覆盖 FFI 原始名，持久化到设置并即时应用。
  */
 class DesktopBatterySource(
-    private val intervalMs: Long = DEFAULT_INTERVAL_MS,
+    intervalMs: Long = DEFAULT_INTERVAL_MS,
 ) : BatterySource {
     private companion object {
         const val TAG = "DesktopBattery"
