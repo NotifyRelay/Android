@@ -145,8 +145,9 @@ android {
             signingConfig = releaseSigning
         }
     }
-    // 与其它模块（跟随当前 JDK 26）保持一致：不配置时 AGP 默认落到 11，
-    // 内联依赖的 Java 26 字节码会因目标过高而失败。
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_26
         targetCompatibility = JavaVersion.VERSION_26
