@@ -41,10 +41,9 @@ atomicfu = "0.28.0"
 # UniFFI 生成的 Android 绑定使用 androidx.annotation.RequiresApi
 androidxAnnotation = "1.9.1"
 composeUi = "1.13.0"
-# 主次版本分开取：AGP 9 的 compileSdk { version = release(N) { minorApiLevel = M } } 需要两个整数。
+# 主次版本分开取：AGP 9 的 compileSdk { version = release(N) { minorApiLevel = M } } 需要两个整数，
+# 该配置在 settings.gradle.kts 直接声明，故此处不再重复。
 # miuix 0.9.5 与 androidx Compose 1.13.0 的 AAR 元数据要求编译期 API 37.2；targetSdk 单独取值。
-compileSdk = "37"
-compileSdkMinor = "2"
 targetSdk = "37"
 minSdk = "29"
 semver = "3.1.0"

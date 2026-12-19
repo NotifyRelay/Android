@@ -68,7 +68,7 @@ fun RemoteAppsContent(
                             modifier = Modifier.padding(vertical = 8.dp),
                         )
                     }
-                    items(pinnedApps, key = { "pinned_${'$'}{it.packageName}" }) { app ->
+                    items(pinnedApps, key = { "pinned_${it.packageName}" }) { app ->
                         AppItem(
                             app = app,
                             iconBitmap = iconCache[app.packageName],

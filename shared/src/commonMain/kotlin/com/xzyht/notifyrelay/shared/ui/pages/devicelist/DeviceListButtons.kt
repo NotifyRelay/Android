@@ -96,7 +96,6 @@ fun DeviceListScreenContent(
             onDiscoveryChange = onDiscoveryChange,
         )
         LocalDeviceEntry(
-            fillRow = true,
             selected = selectedUuid == null,
             onSelect = { onSelectDevice(null) },
             localBatteryLevel = localBatteryLevel,
@@ -109,7 +108,6 @@ fun DeviceListScreenContent(
             if (device != null && authedDeviceUuids.contains(device.uuid)) {
                 AuthenticatedDeviceEntry(
                     device = device,
-                    fillRow = true,
                     selected = selectedUuid == device.uuid,
                     isOnline = deviceStates[device.uuid] == true,
                     onSelect = { onSelectDevice(device) },
@@ -164,7 +162,6 @@ fun DiscoverySwitch(
  */
 @Composable
 private fun LocalDeviceEntry(
-    fillRow: Boolean,
     selected: Boolean,
     onSelect: () -> Unit,
     localBatteryLevel: Int,
@@ -196,7 +193,6 @@ private fun LocalDeviceEntry(
 @Composable
 private fun AuthenticatedDeviceEntry(
     device: DeviceInfo,
-    fillRow: Boolean,
     selected: Boolean,
     isOnline: Boolean,
     onSelect: () -> Unit,
