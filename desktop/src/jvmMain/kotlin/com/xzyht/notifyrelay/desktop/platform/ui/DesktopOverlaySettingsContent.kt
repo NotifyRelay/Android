@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.desktop.platform.notification.DesktopNotificationTestEntry
+import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
 import com.xzyht.notifyrelay.shared.ui.navigation.SettingsNavRow
@@ -146,18 +147,18 @@ fun DesktopOverlayNotificationContent() {
 /**
  * 叠加层设置子页的滚动内容列。
  *
- * 每个子页都是同一套外壳：纵向滚动、16/12 的内外边距、12 的项间距。外壳由本组件持有，
- * 子页只提供内容，因此调整内边距或间距只需改这一处。
+ * 子页共用同一套外壳并只提供内容；内边距由本组件持有，顶部让出顶栏高度。
  *
  * @param content 子页内容。
  */
 @Composable
 internal fun OverlaySettingsColumn(content: @Composable ColumnScope.() -> Unit) {
+    val topInset = topAppBarScrollInset()
     Column(
         modifier =
             Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(start = 16.dp, top = topInset + 12.dp, end = 16.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
