@@ -15,11 +15,8 @@ appcompat = "1.8.0"
 material = "1.14.0"
 miuix = "0.9.5-rc06"
 lifecycle = "2.11.0"
-uiText = "1.13.0"
-foundationLayout = "1.13.0"
 runtime = "1.13.0"
 remoteCreationCompose = "1.0.0-alpha19"
-runtimeVersion = "1.13.0"
 kotlinPluginCompose = "2.5.0"
 composeBom = "2026.11.01"
 accompanistPager = "0.36.0"
@@ -57,9 +54,6 @@ jna = "5.19.1"
 nucleus = "2.5.18"
 # ComposeNativeTray 独立版本线（托盘图标与原生菜单）
 composeNativeTray = "2.1.7"
-libxposed = "102.0.0"
-dexkit = "2.2.0"
-ezhooktool = "1.2.2"
 ktlint = "14.2.0"
 # 开源许可：构建期扫描 Gradle 依赖并生成 aboutlibraries.json，运行时只解析随产物分发的 JSON
 aboutlibraries = "14.2.1"
@@ -69,12 +63,13 @@ agpKmpLibrary = "9.5.3"
 composeMultiplatform = "1.13.0"
 # MSIX 打包插件：渲染图标、写清单、makeappx 打包并签名
 gradleMsix = "0.3.0"
+# :scrcpy 原生与 TLS 依赖（与子模块独立版本线，统一在此声明）
+boringssl = "20251124"
+lsposedLibcxx = "27.0.12077973"
+bcpkix = "1.80"
+conscrypt = "2.5.3"
 # 声明值为下限；miuix-nav 0.9.5-rc06 传递要求 1.13.0，实际解析结果即 1.13.0（不加 constraint）
 kotlinxSerialization = "1.13.0"
-# AndroidX Compose 1.13.0 系列（对应 compose-bom 2026.11.01 的 ui/foundation/runtime 锁定版本）
-composeFoundation = "1.13.0"
-# AndroidX material-icons-extended（对应 compose-bom 2026.11.01 的锁定版本，仍为 1.7.8）
-composeMaterialIconsExtended = "1.7.8"
 
 
 [libraries]
@@ -88,14 +83,10 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui-android", version.ref = "miuix" }
 miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference-android", version.ref = "miuix" }
-androidx-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiText" }
 # material3 只能用 CMP 坐标：androidx 侧经 jvmstubs 变体会把 foundation/ui/runtime 拉回 1.12.0，
 # 与 CMP 的 androidx 映射并存时产物含两份同名类。
 compose-multiplatform-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMultiplatform" }
-androidx-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "foundationLayout" }
-androidx-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "runtime" }
 androidx-remote-creation-compose = { group = "androidx.compose.remote", name = "remote-creation-compose", version.ref = "remoteCreationCompose" }
-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "runtimeVersion" }
 # miuix-icons-symbol：rc03 起三库合一后的唯一图标库（MiuixIcons.Symbol.*）；
 # miuix-icons 与 miuix-glass-icons 在 rc06 已移除。
 miuix-icons-symbol = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-symbol", version.ref = "miuix" }
@@ -149,7 +140,6 @@ androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview", version.ref = "composeUi" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
-androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended", version.ref = "composeMaterialIconsExtended" }
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
@@ -163,10 +153,10 @@ nucleus-core-runtime = { group = "dev.nucleusframework", name = "nucleus.core-ru
 nucleus-darkmode-detector = { group = "dev.nucleusframework", name = "nucleus.darkmode-detector", version.ref = "nucleus" }
 nucleus-autolaunch = { group = "dev.nucleusframework", name = "nucleus.autolaunch", version.ref = "nucleus" }
 nucleus-media-control = { group = "dev.nucleusframework", name = "nucleus.media-control", version.ref = "nucleus" }
-libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "libxposed" }
-dexkit = { module = "org.luckypray:dexkit", version.ref = "dexkit" }
-ezhooktool-core = { group = "io.github.lingqiqi5211.ezhooktool", name = "core", version.ref = "ezhooktool" }
-ezhooktool-xposed102 = { group = "io.github.lingqiqi5211.ezhooktool", name = "hook-xposed-102", version.ref = "ezhooktool" }
+boringssl = { group = "io.github.vvb2060.ndk", name = "boringssl", version.ref = "boringssl" }
+lsposed-libcxx = { group = "org.lsposed.libcxx", name = "libcxx", version.ref = "lsposedLibcxx" }
+bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bcpkix" }
+conscrypt = { group = "org.conscrypt", name = "conscrypt-android", version.ref = "conscrypt" }
 androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }
 
 # KMP 公共端（:shared）依赖
@@ -185,16 +175,11 @@ compose-multiplatform-foundation-layout = { group = "org.jetbrains.compose.found
 # androidx.compose.animation 的公共端实现由该构件的 metadata 变体提供。
 compose-multiplatform-animation = { group = "org.jetbrains.compose.animation", name = "animation", version.ref = "composeMultiplatform" }
 compose-multiplatform-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "composeMultiplatform" }
-compose-multiplatform-desktop-current-os = { group = "org.jetbrains.compose.desktop", name = "desktop-jvm", version.ref = "composeMultiplatform" }
 compose-multiplatform-ui-text = { group = "org.jetbrains.compose.ui", name = "ui-text", version.ref = "composeMultiplatform" }
 compose-multiplatform-ui-tooling = { group = "org.jetbrains.compose.ui", name = "ui-tooling", version.ref = "composeMultiplatform" }
 compose-multiplatform-ui-tooling-preview = { group = "org.jetbrains.compose.ui", name = "ui-tooling-preview", version.ref = "composeMultiplatform" }
 compose-multiplatform-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
-# org.jetbrains.compose.material:material-icons-extended 止于 1.7.3，仍取 androidx 条目
-# libs.androidx.compose.material.icons.extended。
-
 # app 侧 AndroidX Compose 显式版本（:app 现有实现使用）
-androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "composeFoundation" }
 androidx-compose-runtime-livedata = { group = "androidx.compose.runtime", name = "runtime-livedata", version.ref = "runtime" }
 
 

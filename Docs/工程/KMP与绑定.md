@@ -44,7 +44,7 @@ KMP 库插件没有 `preBuild` 与 `jniLibs` DSL。前者挂到 `compileAndroidM
 
 生成物经 `kotlin.sourceSets.getByName(...).kotlin.srcDir(...)` 注册进 `commonMain`、`androidMain` 与 `jvmMain`，各指向 `build/generated/uniffi-kmp/` 下对应输出目录。`java.srcDir` 不参与 Kotlin 编译。
 
-生成物整体豁免 ktlint：`.editorconfig` 的 `[**/build/generated/**/*.{kt,kts}]` 配 `ktlint = disabled`，KSP、Compose 资源与后续生成器一并覆盖。
+生成物整体豁免 ktlint：根 `build.gradle.kts` 的 ktlint `filter` 排除 `build/generated`，KSP 与 Compose 资源一并覆盖。
 
 生成代码另需 `androidx.annotation`（`@RequiresApi`）与 `kotlinx.atomicfu`（`UniffiHandleMap` 计数器）。
 

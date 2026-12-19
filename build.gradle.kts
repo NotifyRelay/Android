@@ -2,7 +2,7 @@
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
-    alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.ktlint)
     // 固定 Kotlin Gradle 插件版本为 2.5.0，以读取 miuix (Kotlin 2.5.0) 编译的元数据。
     // 声明在 plugins 块而非 buildscript { classpath(...) }：后者拿不到版本目录；
     // apply false 只把 KGP 放进构建脚本 classpath，不应用插件。
@@ -18,13 +18,42 @@ plugins {
     base
 }
 
-// 对除 git 子模块（checkupdata/scrcpy）外的所有项目应用 ktlint；
-// 子模块代码在各自仓库维护，本仓库不得格式化或提交其内容。
-apply(plugin = "org.jlleitschuh.gradle.ktlint")
+// ktlint 由根项目与 9 个普通模块各自在 plugins 块声明；git 子模块（checkupdata/scrcpy）
+// 不声明，代码在各自仓库维护与格式化。
+//
+// .editorconfig 只保留通用属性；ktlint 专用键经 additionalEditorconfig 传入，
+// 避免 IDE 的 EditorConfig 支持对这些键报「不支持此属性」。插件按项目各自实例化扩展，
+// 故根项目与各子项目都要配置同一份。
+val ktlintEditorconfig =
+    mapOf(
+        "ktlint_code_style" to "ktlint_official",
+        "ktlint_standard_function-naming" to "disabled",
+        "ktlint_standard_backing-property-naming" to "disabled",
+        "ktlint_standard_no-wildcard-imports" to "disabled",
+    )
+
+fun org.jlleitschuh.gradle.ktlint.KtlintExtension.applyProjectConventions() {
+    additionalEditorconfig.set(ktlintEditorconfig)
+    // 构建生成目录整体豁免：KSP、Compose 资源与 UniFFI 绑定均由工具模板产出。
+    // 源目录各自成为过滤树的根，glob 匹配不到完整的 build/generated 前缀，故按绝对路径判断。
+    filter {
+        exclude("**/build/generated/**")
+        exclude { element ->
+            val path = element.file.absolutePath.replace('\\', '/')
+            path.contains("/build/generated/")
+        }
+    }
+}
+
+ktlint {
+    applyProjectConventions()
+}
 
 subprojects {
-    if (name != "checkupdata" && name != "scrcpy") {
-        apply(plugin = "org.jlleitschuh.gradle.ktlint")
+    plugins.withId("org.jlleitschuh.gradle.ktlint") {
+        extensions.configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
+            applyProjectConventions()
+        }
     }
 
     // JVM 目标统一到 26，与 app 模块的 jvmTarget 及 gradle-daemon-jvm.properties 的
@@ -51,7 +80,9 @@ subprojects {
 // same task concurrently which causes a "task already exists" failure.
 // Only register the task when it does not already exist.
 if (tasks.findByName("kotlinLSPProjectDeps") == null) {
-    tasks.register("kotlinLSPProjectDeps")
+    tasks.register("kotlinLSPProjectDeps") {
+        description = "为 Kotlin Language Server init 脚本提供的依赖收集占位任务"
+    }
 }
 
 // Compatibility shim for Kotlin Language Server init scripts:

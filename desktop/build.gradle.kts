@@ -6,6 +6,7 @@ import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.ktlint)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     // MSIX 打包：渲染图标、写清单、makeappx 打包并可选签名

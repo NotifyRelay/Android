@@ -3,6 +3,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.ktlint)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -286,6 +287,7 @@ aboutLibraries {
 }
 
 tasks.register("printVersionName") {
+    description = "输出当前构建使用的版本名"
     doLast {
         println(injectedVersionName)
     }
@@ -301,6 +303,7 @@ tasks.register("printVersionName") {
 // 采用 res/raw 资源而非 BuildConfig，以避免 Java 11 不支持文本块导致的编译失败。
 val generatePermissionNotes =
     tasks.register("generatePermissionNotes") {
+        description = "从 AndroidManifest 注释与 permissions.json 生成 res/raw/permission_notes.json"
         val manifestFile = file("src/main/AndroidManifest.xml")
         val extraNotesFile = file("permissions.json")
         val outputFile = file("src/main/res/raw/permission_notes.json")
