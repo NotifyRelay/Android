@@ -31,6 +31,8 @@ kotlin {
     sourceSets {
         // JVM 与 Android 共享的中间源集：两侧的 JDK 实现完全相同（如 MessageDigest 摘要），
         // 放在这里只需一份 actual，不必在各平台源集各写一遍。
+        // 默认模板不含 jvm+android 合成组，故重新应用模板后再手动加这一层。
+        applyDefaultHierarchyTemplate()
         val jvmAndAndroidMain by creating {
             dependsOn(commonMain.get())
         }
