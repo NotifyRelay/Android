@@ -21,6 +21,10 @@ permissions:
 jobs:
   update-version:
     runs-on: ubuntu-latest
+    # 本次发版的 tag；无 releasable 提交时为空，下游作业据此跳过
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -40,16 +44,21 @@ jobs:
       - name: Checkout submodules
         run: git submodule update --init --recursive
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Set up JDK 26
+        uses: actions/setup-java@v5
         with:
-          java-version: '17'
+          java-version: '26'
           distribution: 'temurin'
 
+      # pnpm 版本取自 package.json 的 packageManager 字段。
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
+          cache: pnpm
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -65,13 +74,19 @@ jobs:
           package.json
           release.config.mjs
           node_modules/
-          package-lock.json
+          pnpm-lock.yaml
+          pnpm-workspace.yaml
           EXCLUDE
           cat > package.json <<'JSON'
           {
-            "name": "notifyrelay-android",
-            "version": "2.167.0",
-            "private": true
+            "name": "notifyrelay-release-tools",
+            "private": true,
+            "devDependencies": {
+              "semantic-release": "25.0.9",
+              "@semantic-release/exec": "7.1.0",
+              "@semantic-release/git": "11.0.1",
+              "conventional-changelog-conventionalcommits": "9.3.1"
+            }
           }
           JSON
           cat > release.config.mjs <<'CONFIG'
@@ -127,11 +142,9 @@ jobs:
       # 升级时需确认 conventional-changelog-writer 在两侧的主版本一致。
       - name: 安装 semantic-release 及插件（不写入仓库，node_modules 已排除）
         run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund \
-            semantic-release@25.0.9 \
-            @semantic-release/exec@7.1.0 \
-            @semantic-release/git@11.0.1 \
-            conventional-changelog-conventionalcommits@9.3.1
+          # --ignore-workspace 不读仓库的 pnpm-workspace.yaml；--no-lockfile 不读也不写 pnpm-lock.yaml，
+          # 因此安装结果只落在本次运行的 node_modules，工作树保持干净。
+          pnpm install --ignore-workspace --no-lockfile --reporter=append-only
 
       - name: 执行 semantic-release（推断版本、回写、打 tag、PAT 推送）
         id: release
@@ -142,7 +155,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # 无 releasable 提交时 semantic-release 正常退出（不回写不打 tag）
-          npx --yes semantic-release
+          pnpm exec semantic-release
 
           # semantic-release 把 tag 打在自己新建的 chore(release) 提交上（即当前 HEAD），故直接取 HEAD 上的 tag；
           # 无 releasable 提交时既不回写也不打 tag，此处取到空值 → 后续打包与预发布整体跳过。
@@ -185,6 +198,12 @@ jobs:
         with:
           tool: cargo-ndk,sccache
 
+      # :core:uniffiBindgen 直接以 PATH 上的 gobley-uniffi-bindgen 生成 Kotlin 绑定。
+      # 版本须与 Cargo.toml 的 uniffi 精确一致（Gobley 0.3.7 内置 uniffi_bindgen 0.29.4）。
+      - name: Install UniFFI bindgen
+        if: steps.release.outputs.tag != ''
+        run: cargo install gobley-uniffi-bindgen --version 0.3.7 --locked
+
       - name: Cache Cargo dependencies
         if: steps.release.outputs.tag != ''
         uses: actions/cache@v5
@@ -192,6 +211,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git/db
+            ~/.cargo/bin
           key: cargo-deps-${{ runner.os }}-${{ hashFiles('nativecore/notify-relay-core/Cargo.lock') }}
           restore-keys: |
             cargo-deps-${{ runner.os }}-
@@ -228,7 +248,7 @@ jobs:
 
       - name: Upload signed universal debug APK
         if: steps.release.outputs.tag != ''
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: universal-debug-signed-apk
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -244,7 +264,7 @@ jobs:
 
       - name: Upload signed release APKs
         if: steps.release.outputs.tag != ''
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: release-signed-apks
           path: app/build/outputs/apk/release/*-release.apk
@@ -257,3 +277,79 @@ jobs:
           TAG="${{ steps.release.outputs.tag }}"
           VERSION="${{ steps.release.outputs.version }}"
           gh release create "$TAG" --title "$VERSION" --prerelease app/build/outputs/apk/release/*-release.apk app/build/outputs/apk/debug/app-debug.apk
+
+  # 桌面端 MSIX：jpackage 只能在目标平台构建应用镜像，Windows 运行时与启动器
+  # 无法在 Linux 上生成，故单独一个 Windows 作业，产物追加到同一 tag。
+  build-desktop-msix:
+    needs: update-version
+    if: needs.update-version.outputs.tag != ''
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.update-version.outputs.tag }}
+
+      - name: Setup SSH keys
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: |
+            ${{ secrets.SSH_PRIVATE_KEY_CHECKUPDATA }}
+            ${{ secrets.SSH_PRIVATE_KEY_SCRCPY }}
+
+      - name: Checkout submodules
+        run: git submodule update --init --recursive
+
+      - name: Setup JDK 26
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '26'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # UniFFI 绑定生成器是编译前置：:desktop:createMsix 经 compileKotlinJvm 依赖
+      # uniffiWinbridgeBindgen 与 uniffiBatteryBindgen，两者都直接调用该可执行文件。
+      # 版本与 Cargo.toml 里的 uniffi 精确一致（Gobley 0.3.7 内置 uniffi_bindgen 0.29.4）。
+      - name: Install UniFFI bindgen
+        run: cargo install gobley-uniffi-bindgen --version 0.3.7 --locked
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
+
+      # 签名证书由 Android 密钥库派生，私钥与 Android 签名共用同一组 secret
+      - name: Decode Android keystore
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'androidKey'
+          New-Item -ItemType Directory $dir | Out-Null
+          $path = Join-Path $dir 'PublicHub'
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String('${{ secrets.KEYSTORE_BASE64 }}'))
+          "KEYSTORE_PATH=$path" >> $env:GITHUB_ENV
+
+      - name: Build MSIX
+        shell: pwsh
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew :desktop:createMsix
+
+      # 资产追加到 update-version 创建的预发布上；该作业未产出资产时先建出承载。
+      # .cer 是签名证书的公钥部分：安装前须导入受信任根，否则 AppXSvc 拒绝部署。
+      - name: Upload MSIX and certificate to release
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = '${{ needs.update-version.outputs.tag }}'
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --title '${{ needs.update-version.outputs.version }}' --prerelease }
+          gh release upload $tag desktop/build/NotifyRelay.msix desktop/build/msix-signing.cer --clobber

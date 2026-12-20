@@ -4,7 +4,7 @@ import android.content.ComponentName
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.os.Handler
-import notifyrelay.base.util.Logger
+import com.xzyht.notifyrelay.base.log.Logger
 
 /**
  * 媒体会话监控的健康检查与重试机制，独立于 [MediaSessionMonitorService] 的控制器注册逻辑。
@@ -36,7 +36,7 @@ internal class MediaSessionHealthMonitor(
                         // 测试访问 - 如果权限被撤销，这将抛出异常
                         getMediaSessionManager()?.getActiveSessions(getComponentName())
                         Logger.i(TAG, "Health Check: OK")
-                    } catch (e: SecurityException) {
+                    } catch (_: SecurityException) {
                         Logger.w(TAG, "Health Check: FAILED - Permission lost")
                         onPermissionLost()
                         // 权限丢失，等待系统重新绑定

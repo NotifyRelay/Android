@@ -6,19 +6,18 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.darkColorScheme
+import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayTheme
 import kotlin.math.abs
 
 /**
@@ -37,51 +36,7 @@ class FloatingComposeContainer
         // 生命周期所有者
         var lifecycleOwner: LifecycleOwner? = null
 
-        // 内部LifecycleOwner实现，用于浮窗环境（非匿名对象，暴露生命周期控制方法）
-        private inner class FloatingWindowLifecycleOwner :
-            LifecycleOwner,
-            SavedStateRegistryOwner {
-            // 生命周期注册表
-            private val lifecycleRegistry = LifecycleRegistry(this)
-
-            // 状态保存控制器
-            private val savedStateController = SavedStateRegistryController.create(this)
-
-            init {
-                // 初始化SavedStateRegistry
-                savedStateController.performAttach()
-                // 传入空Bundle（若有保存的状态，需从浮窗的保存数据中获取真实Bundle）
-                savedStateController.performRestore(android.os.Bundle())
-                // 初始化生命周期到RESUMED状态
-                dispatchLifecycleEvent(Lifecycle.Event.ON_CREATE)
-                dispatchLifecycleEvent(Lifecycle.Event.ON_START)
-                dispatchLifecycleEvent(Lifecycle.Event.ON_RESUME)
-            }
-
-            // 对外暴露：分发生命周期事件（支持动态更新状态）
-            fun dispatchLifecycleEvent(event: Lifecycle.Event) {
-                lifecycleRegistry.handleLifecycleEvent(event)
-                // 若为ON_DESTROY，同步销毁SavedStateRegistry
-                if (event == Lifecycle.Event.ON_DESTROY) {
-                    savedStateController.performSave(android.os.Bundle())
-                }
-            }
-
-            // 对外暴露：保存当前状态（可在浮窗退后台时调用）
-            fun saveState(outState: android.os.Bundle) {
-                savedStateController.performSave(outState)
-            }
-
-            // 对外暴露：恢复状态（可在浮窗重建时调用）
-            fun restoreState(savedState: android.os.Bundle) {
-                savedStateController.performRestore(savedState)
-            }
-
-            override val lifecycle: Lifecycle get() = lifecycleRegistry
-            override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
-        }
-
-        // 浮窗生命周期所有者实例
+        // 浮窗生命周期所有者：统一使用包级 FloatingWindowLifecycleOwner（原先的内部类实现已合并过去）
         private val internalLifecycleOwner = FloatingWindowLifecycleOwner()
 
         // 拖动相关变量
@@ -101,6 +56,11 @@ class FloatingComposeContainer
         }
 
         override fun onAttachedToWindow() {
+            // 先让生命周期进入 RESUMED（与原内部类「构造即 RESUMED」的行为对齐），
+            // 再设置 ViewTreeLifecycleOwner，最后才调 super（super 会触发首次组合）。
+            // 否则 Compose 的 WindowRecomposer 会停在 CREATED 而不运行帧时钟。
+            internalLifecycleOwner.onShow()
+
             // 先设置ViewTreeLifecycleOwner，再调用super.onAttachedToWindow()
             // 这样父类方法在调用时就能找到LifecycleOwner。
             // 二者均为 androidx 公开的 Kotlin 扩展（底层 setTag），直接调用即可，无需反射。
@@ -114,10 +74,9 @@ class FloatingComposeContainer
         override fun onDetachedFromWindow() {
             super.onDetachedFromWindow()
 
-            // 分发销毁生命周期事件
-            internalLifecycleOwner.dispatchLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-            internalLifecycleOwner.dispatchLifecycleEvent(Lifecycle.Event.ON_STOP)
-            internalLifecycleOwner.dispatchLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+            // 分发销毁生命周期事件（与原内部类事件序一致：PAUSE→STOP→DESTROY）
+            internalLifecycleOwner.onHide()
+            internalLifecycleOwner.onDestroy()
 
             // 清理LifecycleOwner和SavedStateRegistryOwner
             setViewTreeLifecycleOwner(null)
@@ -127,10 +86,7 @@ class FloatingComposeContainer
         // 重写dispatchTouchEvent，确保触摸事件能够被正确传递和处理
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             // 先处理触摸事件，再调用父类方法
-            if (onTouchEvent(event)) {
-                return true
-            }
-            return super.dispatchTouchEvent(event)
+            return onTouchEvent(event) || super.dispatchTouchEvent(event)
         }
 
         // 处理触摸事件，实现浮窗拖动
@@ -208,25 +164,35 @@ class FloatingComposeContainer
         // 容器拖动中回调，用于实时检测重叠
         var onContainerDragging: (() -> Unit)? = null
 
-        // 更新条目高度的回调
-        var onUpdateEntryHeight: ((String, Int) -> Unit)? = null
-
         @Composable
         override fun Content() {
             // 只有当浮窗管理器初始化后才渲染内容
             if (::floatingWindowManager.isInitialized) {
                 val currentLifecycleOwner = lifecycleOwner
+                // 悬浮窗 ComposeView 不在 Activity 的视图树内，拿不到 ViewTreeViewModelStoreOwner，
+                // 这里自行提供；脱离窗口时清空，避免 ViewModel 残留
+                val viewModelStoreOwner =
+                    remember {
+                        object : ViewModelStoreOwner {
+                            override val viewModelStore = ViewModelStore()
+                        }
+                    }
+                DisposableEffect(viewModelStoreOwner) {
+                    onDispose { viewModelStoreOwner.viewModelStore.clear() }
+                }
                 val contentBlock: @Composable () -> Unit = {
                     // 悬浮窗为黑底深色设计，固定使用深色主题，避免Miuix组件恒取默认浅色样式
-                    MiuixTheme(colors = darkColorScheme()) {
-                        FloatingWindowContainer(
-                            entries = floatingWindowManager.entriesList,
-                            onEntryClick = { key -> onEntryClick?.invoke(key) },
-                            onUpdateEntryHeight = { key, height ->
-                                floatingWindowManager.updateEntryHeight(key, height)
-                            },
-                            isContainerDragging = isDragging,
-                        )
+                    NotifyRelayTheme(darkTheme = true) {
+                        CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
+                            FloatingWindowContainer(
+                                entries = floatingWindowManager.entriesList,
+                                onEntryClick = { key -> onEntryClick?.invoke(key) },
+                                onUpdateEntryHeight = { key, height ->
+                                    floatingWindowManager.updateEntryHeight(key, height)
+                                },
+                                isContainerDragging = isDragging,
+                            )
+                        }
                     }
                 }
 

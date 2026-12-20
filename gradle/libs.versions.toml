@@ -4,8 +4,8 @@
 # 规则：同名 key 的取值必须完全一致（取两项目较高者，并在上游有更新时升到最新稳定版）。
 # 修改此文件时请同步修改另一个，避免两边再次漂移。
 # ============================================================================
-agp = "9.4.0"
-kotlin = "2.4.20"
+agp = "9.5.3"
+kotlin = "2.5.0"
 ksp = "2.3.12"
 coreKtx = "1.19.0"
 junit = "4.13.2"
@@ -13,28 +13,17 @@ junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 appcompat = "1.8.0"
 material = "1.14.0"
-# miuix 0.9.4-rc01：两项目取高者；且 WebDAVPass 依赖的 miuix-nav-android 仅在该版本发布
-miuix = "0.9.4-rc01"
-# 上游 miuix-navigation3-ui-android 最高只发布到 0.9.3（0.9.4-rc01 未发布该构件），
-# 因此单独钉住，等上游发布 0.9.4 正式版后再合并回 miuix
-miuixNavigation3 = "0.9.3"
-navigation3 = "1.1.7"
+miuix = "0.9.5-rc06"
 lifecycle = "2.11.0"
-uiText = "1.12.1"
-material3 = "1.4.0"
-foundationLayout = "1.12.1"
-runtime = "1.12.1"
-ftpserver = "1.2.1"
+runtime = "1.13.0"
 remoteCreationCompose = "1.0.0-alpha19"
-runtimeVersion = "1.12.1"
-kotlinPluginCompose = "2.4.20"
-composeBom = "2026.09.00"
+kotlinPluginCompose = "2.5.0"
+composeBom = "2026.11.01"
 accompanistPager = "0.36.0"
 lifecycleRuntime = "2.11.0"
 lifecycleRuntimeKtx = "2.11.0"
 lifecycleRuntimeAndroid = "2.11.0"
 room = "2.8.5"
-navigationEventCompose = "1.1.2"
 datastorePreferences = "1.2.1"
 datastore = "1.2.1"
 gson = "2.14.0"
@@ -43,25 +32,49 @@ okio = "3.18.2"
 jmdns = "3.6.3"
 coil = "2.7.0"
 coilCompose = "2.7.0"
-diskLruCache = "2.0.2"
 kotlinxCoroutines = "1.11.0"
-composeUi = "1.12.1"
-compileSdk = "37"
+# UniFFI 生成的绑定内部使用 kotlinx.atomicfu（UniffiHandleMap 的原子计数器）
+atomicfu = "0.28.0"
+# UniFFI 生成的 Android 绑定使用 androidx.annotation.RequiresApi
+androidxAnnotation = "1.9.1"
+composeUi = "1.13.0"
+# 主次版本分开取：AGP 9 的 compileSdk { version = release(N) { minorApiLevel = M } } 需要两个整数，
+# 该配置在 settings.gradle.kts 直接声明，故此处不再重复。
+# miuix 0.9.5 与 androidx Compose 1.13.0 的 AAR 元数据要求编译期 API 37.2；targetSdk 单独取值。
 targetSdk = "37"
 minSdk = "29"
 semver = "3.1.0"
 paging = "3.5.1"
+sqlite = "2.6.2"
 activityCompose = "1.13.0"
 reorderable = "3.1.0"
 timber = "5.0.1"
 jna = "5.19.1"
-libxposed = "102.0.0"
-dexkit = "2.2.0"
-ezhooktool = "1.2.2"
+# Nucleus 运行时模块（与 Compose 1.13 线配套）
+nucleus = "2.5.18"
+# ComposeNativeTray 独立版本线（托盘图标与原生菜单）
+composeNativeTray = "2.1.7"
 ktlint = "14.2.0"
+# 开源许可：构建期扫描 Gradle 依赖并生成 aboutlibraries.json，运行时只解析随产物分发的 JSON
+aboutlibraries = "14.2.1"
+# KMP 公共端（:shared）来源
+kotlinMultiplatform = "2.5.0"
+agpKmpLibrary = "9.5.3"
+composeMultiplatform = "1.13.0"
+# MSIX 打包插件：渲染图标、写清单、makeappx 打包并签名
+gradleMsix = "0.3.0"
+# :scrcpy 原生与 TLS 依赖（与子模块独立版本线，统一在此声明）
+boringssl = "20251124"
+lsposedLibcxx = "27.0.12077973"
+bcpkix = "1.80"
+conscrypt = "2.5.3"
+# 声明值为下限；miuix-nav 0.9.5-rc06 传递要求 1.13.0，实际解析结果即 1.13.0（不加 constraint）
+kotlinxSerialization = "1.13.0"
 
 
 [libraries]
+# Compose Desktop 的 Main 调度器（Swing EDT）
+kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "kotlinxCoroutines" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
@@ -70,18 +83,22 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui-android", version.ref = "miuix" }
 miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference-android", version.ref = "miuix" }
-miuix-navigation3-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-navigation3-ui-android", version.ref = "miuixNavigation3" }
-androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" }
-androidx-lifecycle-viewmodel-navigation3 = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
-androidx-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiText" }
-androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
-androidx-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "foundationLayout" }
-androidx-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "runtime" }
-apache-ftpserver = { group = "org.apache.ftpserver", name = "ftpserver-core", version.ref = "ftpserver" }
+# material3 只能用 CMP 坐标：androidx 侧经 jvmstubs 变体会把 foundation/ui/runtime 拉回 1.12.0，
+# 与 CMP 的 androidx 映射并存时产物含两份同名类。
+compose-multiplatform-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMultiplatform" }
 androidx-remote-creation-compose = { group = "androidx.compose.remote", name = "remote-creation-compose", version.ref = "remoteCreationCompose" }
-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "runtimeVersion" }
-miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons", version.ref = "miuix" }
-androidx-navigationevent-compose = { group = "androidx.navigationevent", name = "navigationevent-compose", version.ref = "navigationEventCompose" }
+# miuix-icons-symbol：rc03 起三库合一后的唯一图标库（MiuixIcons.Symbol.*）；
+# miuix-icons 与 miuix-glass-icons 在 rc06 已移除。
+miuix-icons-symbol = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-symbol", version.ref = "miuix" }
+# miuix-nav：KMP 导航运行时，为 :app、:desktop、:shared 与 :scrcpy 提供统一返回栈与路由 DSL。
+# 依赖：navigationevent-compose、foundation、lifecycle-*, kotlinx-serialization-json。
+miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref = "miuix" }
+# miuix-glass：OS4 玻璃材质组件。传递依赖 miuix-blur（minSdk 33），因此仅 :shared 与 :app 可使用。
+miuix-glass-kmp = { group = "top.yukonga.miuix.kmp", name = "miuix-glass", version.ref = "miuix" }
+# miuix-material：材质与着色器（GlassStyle / GlassShape / EdgeStroke / RuntimeShader）。
+miuix-material = { group = "top.yukonga.miuix.kmp", name = "miuix-material", version.ref = "miuix" }
+# miuix-window：桌面 JVM 窗口与标题栏（MiuixWindow / WindowDraggableArea / MiuixCaptionBar）。
+miuix-window = { group = "top.yukonga.miuix.kmp", name = "miuix-window", version.ref = "miuix" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastorePreferences" }
 androidx-datastore = { group = "androidx.datastore", name = "datastore", version.ref = "datastore" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
@@ -90,38 +107,80 @@ okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
 jmdns = { group = "org.jmdns", name = "jmdns", version.ref = "jmdns" }
 coil = { group = "io.coil-kt", name = "coil", version.ref = "coil" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coilCompose" }
-disklrucache = { group = "com.jakewharton", name = "disklrucache", version.ref = "diskLruCache" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
+atomicfu = { group = "org.jetbrains.kotlinx", name = "atomicfu", version.ref = "atomicfu" }
+androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "androidxAnnotation" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "composeUi" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-paging = { group = "androidx.room", name = "room-paging", version.ref = "room" }
+
+# SQLite 驱动：JVM/native 目标使用 bundled 实现（Android 目标沿用系统 SQLite）
+androidx-sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqlite" }
 androidx-lifecycle-runtime = { group = "androidx.lifecycle", name = "lifecycle-runtime", version.ref = "lifecycleRuntime" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
 androidx-lifecycle-runtime-android = { group = "androidx.lifecycle", name = "lifecycle-runtime-android", version.ref = "lifecycleRuntimeAndroid" }
 androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+# lifecycle-viewmodel 的 KMP 坐标（含 metadata 变体，可供 commonMain 使用）
+androidx-lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "lifecycle" }
+# lifecycle-viewmodel-compose 的 KMP 坐标（含 common metadata 与全平台变体）
+androidx-lifecycle-viewmodel-compose-kmp = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 accompanist-pager-indicators = { group = "com.google.accompanist", name = "accompanist-pager-indicators", version.ref = "accompanistPager" }
 semver = { group = "io.github.z4kn4fein", name = "semver", version.ref = "semver" }
 androidx-paging-runtime = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging" }
+# paging-common 为 KMP 公共端坐标（PagingSource 等），供 :data commonMain 使用
+androidx-paging-common = { group = "androidx.paging", name = "paging-common", version.ref = "paging" }
 androidx-paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
-androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
-androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling", version.ref = "composeUi" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview", version.ref = "composeUi" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
-androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
-libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "libxposed" }
-dexkit = { module = "org.luckypray:dexkit", version.ref = "dexkit" }
-ezhooktool-core = { group = "io.github.lingqiqi5211.ezhooktool", name = "core", version.ref = "ezhooktool" }
-ezhooktool-xposed102 = { group = "io.github.lingqiqi5211.ezhooktool", name = "hook-xposed-102", version.ref = "ezhooktool" }
+# Win32 COM / Shell 封装（文件对话框 IFileOpenDialog）
+jna-platform = { group = "net.java.dev.jna", name = "jna-platform", version.ref = "jna" }
+# 开源许可数据的运行时解析（Libs.Builder），两端共用
+aboutlibraries-core = { group = "com.mikepenz", name = "aboutlibraries-core", version.ref = "aboutlibraries" }
+# 原生托盘与菜单（托盘图标以 DrawableResource 声明）
+compose-native-tray = { group = "dev.nucleusframework", name = "composenativetray", version.ref = "composeNativeTray" }
+nucleus-core-runtime = { group = "dev.nucleusframework", name = "nucleus.core-runtime", version.ref = "nucleus" }
+nucleus-darkmode-detector = { group = "dev.nucleusframework", name = "nucleus.darkmode-detector", version.ref = "nucleus" }
+nucleus-autolaunch = { group = "dev.nucleusframework", name = "nucleus.autolaunch", version.ref = "nucleus" }
+nucleus-media-control = { group = "dev.nucleusframework", name = "nucleus.media-control", version.ref = "nucleus" }
+boringssl = { group = "io.github.vvb2060.ndk", name = "boringssl", version.ref = "boringssl" }
+lsposed-libcxx = { group = "org.lsposed.libcxx", name = "libcxx", version.ref = "lsposedLibcxx" }
+bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bcpkix" }
+conscrypt = { group = "org.conscrypt", name = "conscrypt-android", version.ref = "conscrypt" }
 androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }
+
+# KMP 公共端（:shared）依赖
+# miuix-ui 的 KMP 坐标（不带 -android 后缀，含 metadata 变体，可供 commonMain 使用）；
+# libs.miuix.ui 是 miuix-ui-android 构件，仅限 Android 源集。
+miuix-ui-kmp = { group = "top.yukonga.miuix.kmp", name = "miuix-ui", version.ref = "miuix" }
+# miuix-preference 的 KMP 坐标（含 metadata 变体，可供 commonMain 使用）
+miuix-preference-kmp = { group = "top.yukonga.miuix.kmp", name = "miuix-preference", version.ref = "miuix" }
+# kotlinx-serialization-json 为 commonMain @Serializable 提供序列化支持；
+# app 的 Route.kt 也依赖它。
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+compose-multiplatform-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime", version.ref = "composeMultiplatform" }
+compose-multiplatform-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "composeMultiplatform" }
+compose-multiplatform-foundation-layout = { group = "org.jetbrains.compose.foundation", name = "foundation-layout", version.ref = "composeMultiplatform" }
+# 动画 API（animation-core / AnimatedVisibility 等）：CMP 侧以 animation 构件发布，
+# androidx.compose.animation 的公共端实现由该构件的 metadata 变体提供。
+compose-multiplatform-animation = { group = "org.jetbrains.compose.animation", name = "animation", version.ref = "composeMultiplatform" }
+compose-multiplatform-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "composeMultiplatform" }
+compose-multiplatform-ui-text = { group = "org.jetbrains.compose.ui", name = "ui-text", version.ref = "composeMultiplatform" }
+compose-multiplatform-ui-tooling = { group = "org.jetbrains.compose.ui", name = "ui-tooling", version.ref = "composeMultiplatform" }
+compose-multiplatform-ui-tooling-preview = { group = "org.jetbrains.compose.ui", name = "ui-tooling-preview", version.ref = "composeMultiplatform" }
+compose-multiplatform-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
+# app 侧 AndroidX Compose 显式版本（:app 现有实现使用）
+androidx-compose-runtime-livedata = { group = "androidx.compose.runtime", name = "runtime-livedata", version.ref = "runtime" }
 
 
 
@@ -131,6 +190,16 @@ coil = ["coil", "coil-compose"]
 datastore = ["androidx-datastore-preferences", "androidx-datastore"]
 kotlinx-coroutines = ["kotlinx-coroutines-core", "kotlinx-coroutines-android"]
 paging = ["androidx-paging-runtime", "androidx-paging-compose"]
+# :app、:shared、:superislandui 的公共源集都声明同一组 Compose Multiplatform 坐标；
+# 收进 bundle 后三处引用同一份清单，新增共同依赖只需改这里。
+compose-multiplatform-common = [
+    "compose-multiplatform-runtime",
+    "compose-multiplatform-foundation",
+    "compose-multiplatform-foundation-layout",
+    "compose-multiplatform-ui",
+    "compose-multiplatform-ui-text",
+    "compose-multiplatform-ui-tooling-preview",
+]
 
 
 [plugins]
@@ -140,3 +209,12 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 android-library = { id = "com.android.library", version.ref = "agp" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlinMultiplatform" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agpKmpLibrary" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinMultiplatform" }
+gradle-msix = { id = "de.stefan-oltmann.gradle-msix-plugin", version.ref = "gradleMsix" }
+# Android 应用/库：把生成的 aboutlibraries.json 自动挂进 res/raw
+aboutlibraries-android = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutlibraries" }
+# KMP/JVM：生成 aboutlibraries.json 到指定路径，由模块自行接入资源
+aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutlibraries" }

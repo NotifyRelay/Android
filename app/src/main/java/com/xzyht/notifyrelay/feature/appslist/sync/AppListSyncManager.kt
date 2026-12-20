@@ -1,22 +1,26 @@
 package com.xzyht.notifyrelay.feature.appslist.sync
 
 import android.content.Context
-import com.xzyht.notifyrelay.feature.appslist.AppListHelper
-import com.xzyht.notifyrelay.feature.appslist.AppRepository
-import com.xzyht.notifyrelay.feature.device.model.DeviceInfo
-import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
-import com.xzyht.notifyrelay.nativecore.NativeCore
-import com.xzyht.notifyrelay.sync.ProtocolSender
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.AppListHelper
+import com.xzyht.notifyrelay.core.NativeCore
+import com.xzyht.notifyrelay.core.device.ProtocolSender
+import com.xzyht.notifyrelay.core.device.appsync.IconSyncManagerCore
+import com.xzyht.notifyrelay.core.device.appsync.RemoteAppsCacheCore
+import com.xzyht.notifyrelay.data.database.entity.AppDeviceEntity
+import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
+import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
+import com.xzyht.notifyrelay.feature.appslist.InstalledAppsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import notifyrelay.base.util.Logger
-import notifyrelay.data.database.entity.AppDeviceEntity
-import notifyrelay.data.database.repository.DatabaseRepository
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 应用列表同步管理器
@@ -33,11 +37,10 @@ import org.json.JSONObject
  */
 object AppListSyncManager {
     private const val TAG = "AppListSyncManager"
-    private const val REQ_TIMEOUT = 15000L
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** 按设备 uuid 跟踪的在途同步任务；设备被移除时按 uuid 取消，避免残留协程回写已删设备数据。 */
-    private val deviceJobs = java.util.concurrent.ConcurrentHashMap<String, MutableSet<Job>>()
+    private val deviceJobs = ConcurrentHashMap<String, MutableSet<Job>>()
 
     /** 取消指定设备的全部在途同步任务（设备被移除时调用）。 */
     fun cancelForDevice(deviceUuid: String) {
@@ -48,7 +51,7 @@ object AppListSyncManager {
         deviceUuid: String,
         job: Job,
     ) {
-        val set = deviceJobs.computeIfAbsent(deviceUuid) { java.util.Collections.synchronizedSet(mutableSetOf()) }
+        val set = deviceJobs.computeIfAbsent(deviceUuid) { Collections.synchronizedSet(mutableSetOf()) }
         set.add(job)
         job.invokeOnCompletion {
             set.remove(job)
@@ -57,28 +60,12 @@ object AppListSyncManager {
     }
 
     /**
-     * 主动向目标设备请求其“用户应用”列表。
-     */
-    fun requestAppListFromDevice(
-        context: Context,
-        deviceManager: DeviceConnectionManager,
-        targetDevice: DeviceInfo,
-        scope: String = "user",
-    ) {
-        context.hashCode()
-        val raw =
-            NativeCore.appSyncBuildApplistRequest(scope, System.currentTimeMillis())
-                ?: return
-        ProtocolSender.sendEncrypted(deviceManager, targetDevice, "DATA_APP_LIST_REQUEST", raw, REQ_TIMEOUT)
-    }
-
-    /**
      * 处理接收到的应用列表请求。
      * 接收后采集本机“用户应用”列表，并通过响应通道发回。
      */
     fun handleAppListRequest(
         requestData: String,
-        deviceManager: DeviceConnectionManager,
+        deviceManager: DeviceMessagePort,
         sourceDevice: DeviceInfo,
         context: Context,
     ) {
@@ -97,15 +84,9 @@ object AppListSyncManager {
                 }
 
             val appArray = JSONArray()
-            val pm = context.packageManager
             for (ai in userApps) {
                 try {
-                    val appName =
-                        try {
-                            pm.getApplicationLabel(ai).toString()
-                        } catch (_: Exception) {
-                            ai.packageName
-                        }
+                    val appName = AppListHelper.getApplicationLabel(context, ai)
                     val item = JSONObject()
                     item.put("packageName", ai.packageName)
                     item.put("appName", appName)
@@ -131,66 +112,57 @@ object AppListSyncManager {
     }
 
     private fun sendAppListResponse(
-        deviceManager: DeviceConnectionManager,
+        deviceManager: DeviceMessagePort,
         target: DeviceInfo,
         responseData: String,
     ) {
-        ProtocolSender.sendEncrypted(deviceManager, target, "DATA_APP_LIST_RESPONSE", responseData, REQ_TIMEOUT)
+        ProtocolSender.sendEncrypted(deviceManager, target, "DATA_APP_LIST_RESPONSE", responseData)
     }
 
     /**
      * 处理接收到的应用列表响应。
-     * 1. 解析响应数据，将应用列表缓存到 AppRepository
+     * 1. 解析响应数据，将应用列表缓存到 RemoteAppsCacheCore
      * 2. 将应用包名与来源设备关联
      * 3. 检查并批量请求缺失的图标
      */
     fun handleAppListResponse(
         responseData: String,
-        context: Context,
         deviceUuid: String,
-        deviceManager: DeviceConnectionManager,
+        deviceManager: DeviceMessagePort,
     ) {
         try {
             // 解析由 Rust 完成
-            val parsed = NativeCore.appSyncParseApplistResponse(responseData) ?: return
-            val json = JSONObject(parsed)
-            val total = json.optInt("total", -1)
-            Logger.d(TAG, "收到应用列表响应，共 $total 项，来源设备：$deviceUuid")
+            val parsed = NativeCore.appSyncParseApplistResponse(responseData)
+            Logger.d(TAG, "收到应用列表响应，共 " + parsed.total + " 项，来源设备：" + deviceUuid)
 
-            // 解析应用列表
-            val appsArray = json.optJSONArray("apps") ?: return
-            val appsMap = mutableMapOf<String, String>()
-            val packageNames = mutableListOf<String>()
-            for (i in 0 until appsArray.length()) {
-                val appItem = appsArray.optJSONObject(i) ?: continue
-                val packageName = appItem.optString("packageName")
-                val appName = appItem.optString("appName")
-                if (packageName.isNotEmpty() && appName.isNotEmpty()) {
-                    appsMap[packageName] = appName
-                    packageNames.add(packageName)
-                }
-            }
-
-            // 缓存到 AppRepository
+            // 有效条目与包名清单的判定口径与 core 侧的消费实现一致
+            val apps = parsed.apps.filter { it.packageName.isNotEmpty() && it.appName.isNotEmpty() }
             val job =
                 ioScope.launch {
-                    AppRepository.cacheRemoteAppList(context, appsMap, deviceUuid)
+                    RemoteAppsCacheCore.cache(
+                        apps = apps.associate { it.packageName to it.appName },
+                        deviceUuid = deviceUuid,
+                    )
 
                     // 关联应用包名与设备（替代原 associateAppsWithDevice 方法）
-                    val databaseRepository = DatabaseRepository.getInstance(context)
-                    val appDeviceEntities =
-                        packageNames.map {
-                            AppDeviceEntity(
-                                packageName = it,
-                                sourceDevice = deviceUuid,
-                                lastUpdated = System.currentTimeMillis(),
-                            )
-                        }
-                    databaseRepository.saveAppDeviceAssociations(appDeviceEntities)
+                    val now = System.currentTimeMillis()
+                    DatabaseRepository
+                        .getInstance()
+                        .appDeviceDao
+                        .insertAll(
+                            apps.map {
+                                AppDeviceEntity(
+                                    packageName = it.packageName,
+                                    sourceDevice = deviceUuid,
+                                    lastUpdated = now,
+                                )
+                            },
+                        )
 
                     // 请求缺失的图标
+                    val packageNames = apps.map { it.packageName }
                     val sourceDevice = deviceManager.resolveDeviceInfo(deviceUuid, null, 23333)
-                    sourceDevice?.let { checkAndRequestMissingIcons(context, packageNames, deviceManager, it) }
+                    sourceDevice?.let { checkAndRequestMissingIcons(packageNames, deviceManager, it) }
                 }
             trackJob(deviceUuid, job)
         } catch (e: Exception) {
@@ -201,24 +173,22 @@ object AppListSyncManager {
     /**
      * 检查并批量请求缺失的图标。
      *
-     * @param context 上下文
      * @param packageNames 要检查的包名列表
      * @param deviceManager 设备连接管理器
      * @param sourceDevice 源设备信息
      */
     fun checkAndRequestMissingIcons(
-        context: Context,
         packageNames: List<String>,
-        deviceManager: DeviceConnectionManager,
+        deviceManager: DeviceMessagePort,
         sourceDevice: DeviceInfo,
     ) {
         val job =
             ioScope.launch {
                 // 检查缺失的图标（替代原 getMissingIconsForPackages 方法）
-                val databaseRepository = DatabaseRepository.getInstance(context)
+                val appDao = DatabaseRepository.getInstance().appDao
                 val missingIcons =
                     packageNames.filter { pkg ->
-                        val app = databaseRepository.getAppByPackageName(pkg)
+                        val app = appDao.getByPackageName(pkg)
                         app?.isIconMissing ?: true
                     }
                 if (missingIcons.isEmpty()) {
@@ -227,7 +197,7 @@ object AppListSyncManager {
                 }
 
                 // 过滤掉本机已安装的应用（本机已安装的应用图标可直接获取，无需请求）
-                val installedPackages = AppRepository.getInstalledPackageNames(context)
+                val installedPackages = InstalledAppsRepository.getInstalledPackageNames()
                 val needRequestIcons = missingIcons.filter { !installedPackages.contains(it) }
 
                 if (needRequestIcons.isEmpty()) {
@@ -236,7 +206,7 @@ object AppListSyncManager {
                 }
 
                 // 批量请求缺失的图标
-                IconSyncManager.requestIconsBatch(context, needRequestIcons, deviceManager, sourceDevice)
+                IconSyncManagerCore.requestIconsBatch(needRequestIcons, deviceManager, sourceDevice)
                 // Logger.d(TAG, "批量请求缺失图标：${needRequestIcons.size} 个")
             }
         trackJob(sourceDevice.uuid, job)

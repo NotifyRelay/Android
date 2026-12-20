@@ -4,12 +4,11 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
-import com.xzyht.notifyrelay.feature.appslist.AppListHelper
+import com.xzyht.notifyrelay.base.util.AppListHelper
+import com.xzyht.notifyrelay.base.util.PermissionHelper
 import com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService
-import notifyrelay.base.util.PermissionHelper
 
 internal data class GuidePermissionUiState(
     val notificationListener: Boolean = false,
@@ -57,15 +56,10 @@ internal fun readGuidePermissionState(context: Context): GuidePermissionUiState 
     return GuidePermissionUiState(
         notificationListener = hasNotification,
         queryApps = canQueryApps,
-        postNotifications =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
-            },
+        postNotifications = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
         bluetoothConnect = PermissionHelper.checkBluetoothConnectPermission(context),
         localNetworkGranted = PermissionHelper.checkLocalNetworkPermission(context),
-        manageExternalStorage = PermissionHelper.checkManageExternalStoragePermission(context),
+        manageExternalStorage = PermissionHelper.checkManageExternalStoragePermission(),
         backgroundUnlimited = PermissionHelper.checkBackgroundUnlimitedPermission(context),
         overlay = PermissionHelper.checkOverlayPermission(context),
     )

@@ -3,12 +3,16 @@ package com.xzyht.notifyrelay.feature.notification.superisland.notification
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.domain.feature.notification.superisland.notification.SuperIslandNotificationIds
+import com.xzyht.notifyrelay.feature.notification.NotificationChannels
+import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.floating.FloatingWindowManager
-import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaMappingManager
-import github.xzynine.superislandui.model.core.ParamV2
+import com.xzyht.notifyrelay.feature.notification.superisland.store.ReplicaNotificationState
+import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandMappingStore
+import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
+import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import kotlinx.coroutines.CancellationException
-import notifyrelay.base.util.Logger
 
 /**
  * 通知生成器，负责处理超级岛通知的生成和注入
@@ -25,15 +29,16 @@ import notifyrelay.base.util.Logger
  *    - 浮窗功能关闭时，不设置与浮窗关联的通知点击和关闭意图
  *    - 浮窗功能关闭时，仅创建基础通知，不添加与浮窗相关的功能
  *
- * 拆分后：配置/意图由 [ReplicaIntentFactory] 负责，媒体分支由 [MediaReplicaNotifier] 负责，
- * 非媒体分支由 [GeneralReplicaNotifier] 负责，滚动更新由 [ReplicaScrollUpdater] 负责，
- * 小图标注入由 [ReplicaSmallIconInjector] 负责，共享缓存由 [ReplicaIconCache] 负责。
+ * 配置/意图由 [NotificationIntentFactory] 负责，媒体分支由 [MediaReplicaNotifier] 负责，
+ * 非媒体分支由 [GeneralReplicaNotifier] 负责，滚动更新由 [ReplicaScrollUpdater] 负责。
+ * 小图标的反射注入由 [ReplicaSmallIconWriter] 负责，
+ * 位图下载由 [ReplicaIconBitmapLoader] 负责，胶囊通知重建由 [ReplicaCapsuleNotificationBuilder] 负责，共享缓存由 [ReplicaIconCache] 负责。
  */
 object NotificationGenerator {
     private const val TAG = "超级岛通知生成"
 
     // 通知渠道ID
-    internal const val NOTIFICATION_CHANNEL_ID = "super_island_replica"
+    internal const val NOTIFICATION_CHANNEL_ID = NotificationChannels.SUPER_ISLAND_REPLICA
 
     /**
      * 停止滚动更新（委托给 [ReplicaScrollUpdater]）
@@ -48,6 +53,33 @@ object NotificationGenerator {
     fun clearAllScrollUpdates() {
         ReplicaScrollUpdater.clearAllScrollUpdates()
     }
+
+    /**
+     * 组装一条复刻通知的展示内容。
+     *
+     * 接收时刻取来源存储的登记值：同一份内容无论走通用还是媒体分支、
+     * 是否因滚动而重建，计时器都用同一个本地基准。
+     */
+    private fun replicaContentFor(
+        sourceId: String,
+        title: String?,
+        text: String?,
+        appName: String?,
+        paramV2: ParamV2?,
+        paramV2Raw: String?,
+        picMap: Map<String, String>?,
+    ): ReplicaContent =
+        ReplicaContent(
+            title = title,
+            text = text,
+            appName = appName,
+            paramV2Raw = paramV2Raw,
+            picMap = picMap,
+            paramV2 = paramV2,
+            localSampleMs =
+                SuperIslandSourceStore.receivedAtOf(sourceId)
+                    ?: System.currentTimeMillis(),
+        )
 
     /**
      * 发送复刻通知，与原通知保持一致
@@ -68,7 +100,7 @@ object NotificationGenerator {
     ): Int? {
         try {
             // 验证规范信息注入开关状态，确保至少有一种开启
-            ReplicaIntentFactory.validateSpecInjectionSwitches(context)
+            SuperIslandConfigUtils.validateSpecInjectionSwitches()
 
             // 共享通知ID模式下（列表模式），清理旧的滚动任务避免冲突
             if (overrideNotificationId != null) {
@@ -81,13 +113,12 @@ object NotificationGenerator {
             // ID 推导统一由 SuperIslandNotificationIds 提供，避免与 Live Updates 通道区间重叠
             val notificationId = overrideNotificationId ?: SuperIslandNotificationIds.replica(key)
 
-            // 计算点击/删除意图所需的条件标志位
-            val intentFlags = ReplicaIntentFactory.computeIntentFlags(context)
-            val needClickIntent = intentFlags.needClickIntent
+            // 计算点击/删除意图所需的条件标志位（D3：唯一判定在 SuperIslandConfigUtils）
+            val needClickIntent = SuperIslandConfigUtils.needClickIntent()
 
             // 创建点击意图，用于处理用户点击通知时切换浮窗或切换列表
             val contentIntent =
-                ReplicaIntentFactory.createContentIntent(
+                NotificationIntentFactory.createContentIntent(
                     context = context,
                     key = key,
                     title = title,
@@ -96,16 +127,14 @@ object NotificationGenerator {
                     paramV2Raw = paramV2Raw,
                     picMap = picMap,
                     floatingWindowManager = floatingWindowManager,
-                    needClickIntent = needClickIntent,
                     sourceId = sourceId,
                 )
 
             val pendingContentIntent =
-                ReplicaIntentFactory.createPendingContentIntent(
+                NotificationIntentFactory.createPendingContentIntent(
                     context = context,
                     notificationId = notificationId,
                     contentIntent = contentIntent,
-                    needClickIntent = needClickIntent,
                 )
 
             // 检查是否为媒体类型的超级岛浮窗
@@ -113,18 +142,18 @@ object NotificationGenerator {
 
             // 创建删除意图，用于处理用户移除通知时关闭浮窗
             val deleteIntent =
-                ReplicaIntentFactory.createDeleteIntent(
-                    context = context,
-                    notificationId = notificationId,
-                    needClickIntent = needClickIntent,
-                )
+                if (needClickIntent) {
+                    NotificationIntentFactory.createDeleteIntent(context, notificationId)
+                } else {
+                    null
+                }
 
             // 统一使用"超级岛复刻"通知渠道
-            ReplicaIntentFactory.ensureChannel(context, notificationManager)
+            NotificationChannels.ensure(context, NOTIFICATION_CHANNEL_ID, "超级岛复刻", NotificationManager.IMPORTANCE_HIGH)
 
             if (isMediaType) {
                 // 检查规范信息注入模式
-                val isLiveUpdatesEnabled = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled(context)
+                val isLiveUpdatesEnabled = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled()
 
                 val builder =
                     NotificationCompat
@@ -158,12 +187,7 @@ object NotificationGenerator {
                     MediaReplicaNotifier.build(
                         context = context,
                         builder = builder,
-                        title = title,
-                        text = text,
-                        appName = appName,
-                        paramV2Raw = paramV2Raw,
-                        picMap = picMap,
-                        paramV2 = paramV2,
+                        content = replicaContentFor(sourceId, title, text, appName, paramV2, paramV2Raw, picMap),
                         key = key,
                         notificationId = notificationId,
                         notificationManager = notificationManager,
@@ -192,13 +216,7 @@ object NotificationGenerator {
                     GeneralReplicaNotifier.build(
                         context = context,
                         builder = builder,
-                        title = title,
-                        text = text,
-                        appName = appName,
-                        paramV2Raw = paramV2Raw,
-                        picMap = picMap,
-                        paramV2 = paramV2,
-                        key = key,
+                        content = replicaContentFor(sourceId, title, text, appName, paramV2, paramV2Raw, picMap),
                     )
 
                 // 发送通知
@@ -206,8 +224,7 @@ object NotificationGenerator {
             }
 
             // 保存entryKey到notificationId的映射
-            FloatingReplicaMappingManager
-                .putNotificationId(key, notificationId)
+            SuperIslandMappingStore.entryKeyToNotificationId[key] = notificationId
 
             return notificationId
         } catch (e: CancellationException) {
@@ -228,8 +245,7 @@ object NotificationGenerator {
     ) {
         try {
             val notificationId =
-                FloatingReplicaMappingManager
-                    .removeNotificationId(key)
+                SuperIslandMappingStore.entryKeyToNotificationId.remove(key)
             if (notificationId != null) {
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 notificationManager.cancel(notificationId)
@@ -250,9 +266,7 @@ object NotificationGenerator {
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
                 // 取消所有映射中的通知
-                val allIds =
-                    FloatingReplicaMappingManager
-                        .getAllNotificationIds()
+                val allIds = HashMap(SuperIslandMappingStore.entryKeyToNotificationId)
                 allIds.forEach { (key, notificationId) ->
                     notificationManager.cancel(notificationId)
                     // 停止对应的滚动更新
@@ -261,11 +275,9 @@ object NotificationGenerator {
             }
 
             // 清空映射
-            FloatingReplicaMappingManager
-                .clearAllNotificationIds()
+            SuperIslandMappingStore.entryKeyToNotificationId.clear()
             // 清空所有内容指纹
-            FloatingReplicaMappingManager
-                .clearAllNotificationFingerprints()
+            ReplicaNotificationState.lastNotificationFingerprints.clear()
             // 清空所有滚动更新
             clearAllScrollUpdates()
         } catch (e: Exception) {

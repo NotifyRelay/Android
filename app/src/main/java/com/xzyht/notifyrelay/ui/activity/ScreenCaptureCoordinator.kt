@@ -12,11 +12,11 @@ import android.os.Looper
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.ToastUtils
+import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
 import com.xzyht.notifyrelay.feature.media.service.MediaProjectionForegroundService
-import com.xzyht.notifyrelay.nativecore.NativeCore
-import notifyrelay.base.util.Logger
-import notifyrelay.base.util.ToastUtils
 
 /**
  * 屏幕捕获授权流程协调器
@@ -90,7 +90,7 @@ internal class ScreenCaptureCoordinator(
             if (projection != null) {
                 pendingScreenCapture = null
                 val audioRelay = DeviceConnectionManagerSingleton.getAudioRelay(activity)
-                audioRelay.player.stopSendCapture()
+                audioRelay.stopSendCapture()
                 NativeCore.mediaProjection?.stop()
                 NativeCore.mediaProjection = projection
                 projection.registerCallback(

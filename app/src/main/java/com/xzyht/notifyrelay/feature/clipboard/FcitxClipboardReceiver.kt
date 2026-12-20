@@ -3,8 +3,9 @@ package com.xzyht.notifyrelay.feature.clipboard
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
-import notifyrelay.base.util.Logger
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
+import com.xzyht.notifyrelay.feature.share.ClipboardOversizeGuard
 
 class FcitxClipboardReceiver : BroadcastReceiver() {
     companion object {
@@ -31,11 +32,15 @@ class FcitxClipboardReceiver : BroadcastReceiver() {
 
         Logger.d(TAG, "收到 Fcitx5 剪贴板广播: sender=$senderPackage, timestamp=$timestamp")
 
-        val decryptedText = FcitxClipboardManager.decryptClipboardData(context, encryptedData)
-        if (decryptedText != null) {
-            val deviceManager = DeviceConnectionManager.getInstance(context)
-            ClipboardSyncManager.syncTextDirectly(deviceManager, decryptedText, context)
-            Logger.d(TAG, "Fcitx5 剪贴板已转发至远端设备")
+        val decryptedText = FcitxClipboardCrypto.decryptClipboardData(context, encryptedData) ?: return
+        // 后台收到超限内容时无法拉起选择界面：落盘并登记待发送批次，再发通知由用户点开选择设备
+        if (ClipboardOversizeGuard.isOversize(decryptedText)) {
+            Logger.d(TAG, "Fcitx5 剪贴板内容超过阈值，转为待发送批次")
+            ClipboardOversizeGuard.enqueueText(context, decryptedText)
+            return
         }
+        val deviceManager = DeviceConnectionManagerSingleton.getDeviceQuery(context)
+        ClipboardSender.syncTextDirectly(deviceManager, decryptedText, context)
+        Logger.d(TAG, "Fcitx5 剪贴板已转发至远端设备")
     }
 }

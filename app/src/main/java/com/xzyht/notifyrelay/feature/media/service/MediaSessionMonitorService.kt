@@ -5,14 +5,17 @@ import android.content.Context
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
-import com.xzyht.notifyrelay.feature.media.lyric.LyricResolver
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.time.PlaybackDriftGuard
+import com.xzyht.notifyrelay.feature.media.sample.MediaSampleKey
+import com.xzyht.notifyrelay.feature.media.sample.PlaybackStatePosition
+import com.xzyht.notifyrelay.feature.media.session.LyricResolver
 import com.xzyht.notifyrelay.feature.notification.service.NotifyRelayNotificationListenerService
-import notifyrelay.base.util.Logger
-import java.util.Objects
 
 class MediaSessionMonitorService(
     private val service: NotificationListenerService,
@@ -34,6 +37,16 @@ class MediaSessionMonitorService(
     private var lastMetadataHash: Int = 0
     private var lastComputedIsPlaying: Boolean? = null
 
+    /**
+     * 上次采样时的位置与时刻，用于判断本轮读数是否显著偏离推算值。
+     *
+     * 平台给出的位置自带上报时刻，稳态下按经过时间推进即可对齐；
+     * 偏差说明播放器自己跳了位置（缓冲跳段、变速、切章），此时应跳过去重直接上报，
+     * 而不是等下一次元数据变化或哈希恰好不同。
+     */
+    private var lastSampledPositionMs: Long = -1L
+    private var lastSampledAtMs: Long = 0L
+
     // 防抖令牌
     private val updateToken = Any()
 
@@ -51,8 +64,17 @@ class MediaSessionMonitorService(
     private val lyricResolver =
         LyricResolver(
             handler = handler,
-            onMediaSessionUpdated = { pkg, title, artist, duration, artBitmap ->
-                NotifyRelayNotificationListenerService.onMediaSessionUpdated(pkg, title, artist, duration, artBitmap)
+            onRecognized = { pkg, recognition, artBitmap, position, isPlaying ->
+                NotifyRelayNotificationListenerService.onMediaSessionUpdated(
+                    pkg,
+                    recognition.displayTitle,
+                    recognition.displayArtist,
+                    recognition.durationMs,
+                    artBitmap,
+                    position,
+                    isPlaying,
+                    recognition.songKey,
+                )
             },
             getPrimaryController = { getPrimaryController() },
         )
@@ -161,26 +183,58 @@ class MediaSessionMonitorService(
                 ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
         val artHash = artBitmap?.hashCode() ?: 0
 
-        val metadataHash = Objects.hash(rawTitle, rawArtist, pkg, duration, artHash)
+        // 播放态参与去重：暂停/恢复不改变元数据，只改状态，
+        // 不纳入就会一直沿用上一次的「播放中」判断。
+        // 位置同样参与：拖动进度条不改变任何元数据字段，只改位置，
+        // 不纳入的话跳转会被判为重复而整条丢弃，接收端永远看不到新进度。
+        val playbackState = controller.playbackState
+        val sampledPosition = PlaybackStatePosition.estimate(playbackState, System.currentTimeMillis())
+        val metadataHash =
+            MediaSampleKey.of(
+                title = rawTitle,
+                artist = rawArtist,
+                packageName = pkg,
+                durationMs = duration,
+                artHash = artHash,
+                playbackState = playbackState?.state,
+                positionMs = sampledPosition,
+            )
 
-        if (metadataHash == lastMetadataHash) {
+        // 平台读数显著偏离推算值：本轮必须上报，不受去重拦截。
+        // 推算按上次采样的位置与时刻线性外推，只在本轮确实在播放时才有意义。
+        val playingNow = playbackState?.state == PlaybackState.STATE_PLAYING
+        val predicted =
+            if (lastSampledPositionMs >= 0L && lastSampledAtMs > 0L && playingNow) {
+                lastSampledPositionMs + (System.currentTimeMillis() - lastSampledAtMs).coerceAtLeast(0L)
+            } else {
+                -1L
+            }
+        val drifted = PlaybackDriftGuard.needsResync(sampledPosition, predicted)
+        lastSampledPositionMs = sampledPosition
+        lastSampledAtMs = System.currentTimeMillis()
+
+        if (metadataHash == lastMetadataHash && !drifted) {
             return
         }
         lastMetadataHash = metadataHash
 
         // 歌词字段映射：歌词位于 title（多数应用）还是 artist（如 fnos 音乐）
-        val position = controller.playbackState?.position ?: -1L
+        val position = sampledPosition
         val mediaId = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID) ?: ""
-        val (mappedTitle, mappedArtist) =
-            lyricResolver.resolveLyricField(pkg, rawTitle ?: "", rawArtist ?: "", duration, mediaId, position)
+        val recognition =
+            lyricResolver.resolve(pkg, rawTitle ?: "", rawArtist ?: "", duration, mediaId, position)
 
-        // 通知 NotifyRelayNotificationListenerService 有新的媒体会话数据
+        // 通知 NotifyRelayNotificationListenerService 有新的媒体会话数据。
+        // 位置与播放态随元数据一并采样：接收端据此本地推进进度，发送端无需按进度高频推送。
         NotifyRelayNotificationListenerService.onMediaSessionUpdated(
             pkg,
-            mappedTitle,
-            mappedArtist,
-            duration,
+            recognition.displayTitle,
+            recognition.displayArtist,
+            recognition.durationMs,
             artBitmap,
+            position,
+            playbackState?.state == PlaybackState.STATE_PLAYING,
+            recognition.songKey,
         )
     }
 }

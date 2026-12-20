@@ -5,14 +5,15 @@ import android.os.Build
 import androidx.collection.LruCache
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
-import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
-import github.xzynine.superislandui.model.core.ParamV2
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.image.ImageUtils
+import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandConfigUtils
+import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesIconLoader.updateNotificationWithAllIcons
+import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import notifyrelay.base.util.Logger
-import notifyrelay.base.util.image.ImageUtils
 
 /**
  * 超级岛进度通知的图标加载器。
@@ -32,7 +33,7 @@ import notifyrelay.base.util.image.ImageUtils
  * 本项目实际解析到的 1.6.0 版本亦然。故不要为其再包一层全局锁，那只会无谓拖慢图标加载。
  */
 internal object LiveUpdatesIconLoader {
-    private const val TAG = LiveUpdatesNotificationManager.TAG
+    private const val TAG = LiveUpdatesNotificationPolicy.TAG
     private const val ICON_CACHE_SIZE = 10 // 最大缓存10个图标
 
     // 图标缓存，避免重复加载图标
@@ -124,7 +125,7 @@ internal object LiveUpdatesIconLoader {
                 allIconKeys["picForwardBox"],
                 allIconKeys["picMiddle"],
             ).firstOrNull { key ->
-                key != null && key.isNotEmpty() && picMap.containsKey(key)
+                !key.isNullOrEmpty() && picMap.containsKey(key)
             }
 
         // 调试日志：打印选中的图标键
@@ -206,7 +207,7 @@ internal object LiveUpdatesIconLoader {
     ) {
         try {
             // 构建基础通知
-            val updatedBuilder = LiveUpdatesNotificationManager.buildBaseNotification()
+            val updatedBuilder = LiveUpdatesNotificationBuilder.buildBaseNotification(LiveUpdatesNotificationManager.appContext)
 
             // 设置基础信息
             paramV2.baseInfo?.let {
@@ -214,7 +215,7 @@ internal object LiveUpdatesIconLoader {
                 val content = it.content ?: ""
 
                 // 处理HTML，使用LEGACY模式确保颜色标签被支持
-                val (processedTitle, processedContent) = LiveUpdatesNotificationManager.processHtmlText(title, content)
+                val (processedTitle, processedContent) = LiveUpdatesNotificationText.processHtmlText(title, content)
 
                 // 参考 NotificationGenerator.kt 的逻辑设置文本
                 updatedBuilder
@@ -234,28 +235,27 @@ internal object LiveUpdatesIconLoader {
 
             // 设置状态栏关键文本，与初始创建通知时保持一致
             val (processedTitle, processedContent) =
-                LiveUpdatesNotificationManager.processHtmlText(
+                LiveUpdatesNotificationText.processHtmlText(
                     paramV2.baseInfo?.title,
                     paramV2.baseInfo?.content,
                 )
 
+            // 空白与缺失同义：只含空白的字段不应占住位置
             val shortText =
                 when {
-                    processedTitle.isNotEmpty() -> processedTitle
-                    processedContent.isNotEmpty() -> processedContent
+                    processedTitle.isNotBlank() -> processedTitle
+                    processedContent.isNotBlank() -> processedContent
                     else -> " "
                 }
             updatedBuilder.setShortCriticalText(shortText)
 
-            // 检查浮窗功能是否开启
-            val floatingWindowEnabled = SuperIslandConfigUtils.isFloatingWindowEnabled(LiveUpdatesNotificationManager.appContext)
-            val notificationListMode = !floatingWindowEnabled && SuperIslandConfigUtils.isNotificationListMode(LiveUpdatesNotificationManager.appContext)
-            val needClickIntent = floatingWindowEnabled || notificationListMode
+            // 判定统一走 SuperIslandConfigUtils.needClickIntent（D3：唯一判定处）
+            val needClickIntent = SuperIslandConfigUtils.needClickIntent()
 
             // 创建删除意图，用于处理用户移除通知时关闭浮窗
             val deleteIntent =
                 if (needClickIntent) {
-                    LiveUpdatesIntentFactory.createDeleteIntent(LiveUpdatesNotificationManager.appContext, notificationId)
+                    NotificationIntentFactory.createDeleteIntent(LiveUpdatesNotificationManager.appContext, notificationId)
                 } else {
                     null
                 }
@@ -263,7 +263,7 @@ internal object LiveUpdatesIconLoader {
             // 创建点击意图，用于处理用户点击通知时切换浮窗或切换列表
             val contentIntent =
                 if (needClickIntent) {
-                    LiveUpdatesIntentFactory.createContentIntent(
+                    NotificationIntentFactory.createPendingContentIntent(
                         context = LiveUpdatesNotificationManager.appContext,
                         notificationId = notificationId,
                         sourceId = sourceId,
@@ -308,7 +308,7 @@ internal object LiveUpdatesIconLoader {
             // 设置样式
             updatedBuilder.setStyle(progressStyle)
 
-            LiveUpdatesNotificationManager.notificationManager.notify(notificationId, updatedBuilder.build())
+            LiveUpdatesNotificationManager.requireChannel().notificationManager.notify(notificationId, updatedBuilder.build())
         } catch (e: Exception) {
             Logger.w(TAG, "更新通知所有图标失败: ${e.message}")
             e.printStackTrace()

@@ -66,27 +66,15 @@
 }
 
 # Keep data classes used by DeviceConnectionManager
--keep class com.xzyht.notifyrelay.feature.device.service.DeviceInfo { *; }
--keep class com.xzyht.notifyrelay.feature.device.service.AuthInfo { *; }
+-keep class com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo { *; }
+-keep class com.xzyht.notifyrelay.domain.feature.device.model.AuthInfo { *; }
 
 # Keep Compose related classes
 -keep class androidx.compose.** { *; }
 -keep class top.yukonga.miuix.kmp.** { *; }
 
-# Keep data classes and their constructors
--keep class com.xzyht.notifyrelay.feature.device.model.** {
-    *;
-}
 
-# Keep utility classes
--keep class com.xzyht.notifyrelay.common.** {
-    *;
-}
 
-# Keep core classes
--keep class com.xzyht.notifyrelay.common.core.** {
-    *;
-}
 
 # Keep enums
 -keep class * extends java.lang.Enum {

@@ -1,12 +1,12 @@
 # IDE 相关文件
 *.iml
-.idea/
 .vscode/
 .trae/
 # 构建相关文件
 .gradle/
 /build
-app/src/main/res/raw/permission_notes.txt
+app/src/main/res/raw/permission_notes.json
+app/src/main/res/raw/aboutlibraries.json
 debug/
 .externalNativeBuild
 .cxx
@@ -14,7 +14,6 @@ debug/
 /gradle-app.setting
 # 生成的 Gradle 守护进程 JVM 配置文件
 gradle/gradle-daemon-jvm.properties
-**/build/
 
 # 系统相关文件
 .DS_Store
@@ -27,6 +26,6 @@ local.properties
 /.kotlin
 /captures
 .qoder/
-/memory
 
-
+# 文档门禁依赖
+node_modules/

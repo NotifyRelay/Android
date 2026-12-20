@@ -2,13 +2,18 @@ package com.xzyht.notifyrelay.feature.notification.superisland.media
 
 import android.content.Context
 import com.xzyht.notifyrelay.feature.notification.superisland.replica.FloatingReplicaManager
-import github.xzynine.superislandui.builder.SuperIslandParamBuilder
-import github.xzynine.superislandui.common.TextSplitter
-import notifyrelay.base.util.DeviceUtils
-import notifyrelay.data.StorageManager
-import org.json.JSONObject
+import com.xzyht.notifyrelay.feature.notification.superisland.replica.ReplicaDisplayContent
+import com.xzyht.notifyrelay.superislandui.island.build.SuperIslandImageSpec
+import com.xzyht.notifyrelay.superislandui.island.build.SuperIslandParamBuilder
+import com.xzyht.notifyrelay.superislandui.island.model.component.MediaProgress
+import com.xzyht.notifyrelay.superislandui.island.model.toOrgJsonString
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 object MediaCapsulePresenter {
+    /** 封面图资源 key（大岛左侧、小岛与息屏图标共用） */
+    const val PIC_COVER = SuperIslandImageSpec.PIC_COVER
+
     fun show(
         context: Context,
         sourceId: String,
@@ -17,44 +22,29 @@ object MediaCapsulePresenter {
         appName: String? = null,
         picMap: Map<String, String>? = null,
         coverUrl: String? = null,
+        mediaProgress: MediaProgress? = null,
     ) {
-        // 处理歌词拆分
-        val lyricText = title.orEmpty()
-        var capsuleText = lyricText
-        var iconText = ""
-
-        // 检查歌词分割模式设置
-        val lyricsSplitMode = StorageManager.getInt(context, "lyrics_split_mode", 0)
-        val shouldSplit =
-            when (lyricsSplitMode) {
-                1 -> true
-                2 -> false
-                else -> !DeviceUtils.isTablet(context)
-            }
-
-        if (shouldSplit) {
-            val threshold = 12
-            val textLength = TextSplitter.calculateTextLength(lyricText)
-            if (textLength > threshold) {
-                val (splitIconText, splitCapsuleText) = TextSplitter.splitLyric(lyricText, threshold)
-                iconText = splitIconText
-                capsuleText = splitCapsuleText
-            }
-        } else {
-            capsuleText = lyricText
-            iconText = ""
-        }
+        // 处理歌词拆分（逻辑统一在 LyricsSplitter，P3-1/D2）
+        val split = LyricsSplitter.split(context, title)
+        val iconText = split.iconText
+        val capsuleText = split.capsuleText
 
         val paramV2Raw = buildParamV2(title.orEmpty(), text.orEmpty(), iconText, capsuleText)
         val resolvedPicMap = picMap ?: buildDefaultPicMap(coverUrl)
         FloatingReplicaManager.showFloating(
             context = context,
-            sourceId = sourceId,
-            title = title,
-            text = text,
-            paramV2Raw = paramV2Raw,
-            picMap = resolvedPicMap,
-            appName = appName,
+            content =
+                ReplicaDisplayContent(
+                    sourceId = sourceId,
+                    title = title,
+                    text = text,
+                    paramV2Raw = paramV2Raw,
+                    picMap = resolvedPicMap,
+                    appName = appName,
+                ),
+            // 远端媒体有独立开关，不参与超级岛通道切换的重建
+            cacheForChannelSwitch = false,
+            mediaProgress = mediaProgress,
         )
     }
 
@@ -65,24 +55,24 @@ object MediaCapsulePresenter {
         capsuleText: String = "",
     ): String {
         val bigIslandArea =
-            JSONObject().apply {
+            buildJsonObject {
                 // 左侧：图文组件1（图+歌词左）
                 put(
                     "imageTextInfoLeft",
-                    JSONObject().apply {
+                    buildJsonObject {
                         put("type", 1)
                         put(
                             "picInfo",
-                            JSONObject().apply {
+                            buildJsonObject {
                                 put("type", 1)
-                                put("pic", "miui.focus.pic_cover")
+                                put("pic", PIC_COVER)
                             },
                         )
                         // 短文本（iconText 为空）时左侧为纯专辑图，不放文字
                         if (iconText.isNotEmpty()) {
                             put(
                                 "textInfo",
-                                JSONObject().apply {
+                                buildJsonObject {
                                     put("title", iconText)
                                     put("content", "")
                                     put("narrowFont", false)
@@ -95,7 +85,7 @@ object MediaCapsulePresenter {
                 // 右侧：文本组件（歌词右）
                 put(
                     "textInfo",
-                    JSONObject().apply {
+                    buildJsonObject {
                         put("frontTitle", "")
                         put("title", capsuleText)
                         put("content", "")
@@ -106,12 +96,12 @@ object MediaCapsulePresenter {
             }
         // 小岛：封面图（规范必传 smallIslandArea）
         val smallIslandArea =
-            JSONObject().apply {
+            buildJsonObject {
                 put(
                     "picInfo",
-                    JSONObject().apply {
+                    buildJsonObject {
                         put("type", 1)
-                        put("pic", "miui.focus.pic_cover")
+                        put("pic", PIC_COVER)
                     },
                 )
             }
@@ -125,18 +115,23 @@ object MediaCapsulePresenter {
                 smallIslandArea(smallIslandArea)
             }.component(
                 "baseInfo",
-                JSONObject().apply {
+                buildJsonObject {
                     put("title", title)
                     put("content", text)
                 },
-            ).buildParamV2()
-            .toString()
+            )
+            // 息屏显示：aodTitle 必传；aodPic 缺省时系统回退应用图标，
+            // 故指向 miui.focus.pics 中已有的封面资源，不额外复制一份图片数据。
+            .aodTitle(title)
+            .aodPic(PIC_COVER)
+            .buildParamV2()
+            .toOrgJsonString()
     }
 
     private fun buildDefaultPicMap(coverUrl: String?): Map<String, String>? {
         if (coverUrl.isNullOrBlank()) return null
         return mapOf(
-            "miui.focus.pic_cover" to coverUrl,
+            PIC_COVER to coverUrl,
             "miui.focus.pic_app_icon" to coverUrl,
         )
     }

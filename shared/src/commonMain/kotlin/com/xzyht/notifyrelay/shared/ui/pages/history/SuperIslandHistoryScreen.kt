@@ -1,0 +1,114 @@
+package com.xzyht.notifyrelay.shared.ui.pages.history
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import com.xzyht.notifyrelay.base.SuperIslandStorageKeys
+import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry
+import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.superIslandHistoryViewModel
+import com.xzyht.notifyrelay.shared.feature.superisland.viewmodel.SuperIslandHistoryViewModel
+import com.xzyht.notifyrelay.shared.platform.port.system.LocalClipboardPort
+import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
+import com.xzyht.notifyrelay.shared.platform.port.system.LocalSuperIslandDisplayPort
+import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
+import com.xzyht.notifyrelay.shared.platform.port.system.displayHistoryEntry
+import com.xzyht.notifyrelay.shared.ui.common.preference.ToolbarSwitchItem
+import com.xzyht.notifyrelay.shared.ui.pages.superisland.SuperIslandHistoryListBlock
+import com.xzyht.notifyrelay.shared.ui.pages.superisland.buildEntryCopyText
+import com.xzyht.notifyrelay.shared.ui.pages.superisland.superIslandHistoryIcon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 历史条目复制的默认剪贴板标签。 */
+private const val CLIPBOARD_LABEL = "super_island_entry"
+
+/**
+ * 超级岛历史页。
+ *
+ * 页面只依赖端口：剪贴板、提示与偏好均由宿主提供。
+ * 「点击条目复刻超级岛」默认经 [LocalSuperIslandDisplayPort] 调起平台展示能力；宿主未提供端口时不响应点击。
+ */
+@Composable
+fun SuperIslandHistoryScreen(
+    onReplicaRequest: ((SuperIslandHistoryEntry) -> Unit)? = LocalSuperIslandDisplayPort.current?.let { port -> { entry: SuperIslandHistoryEntry -> port.displayHistoryEntry(entry) } },
+    viewModel: SuperIslandHistoryViewModel = superIslandHistoryViewModel(),
+) {
+    val preferencePort = LocalPreferencePort.current
+    val clipboardPort = LocalClipboardPort.current
+    val toastPort = LocalToastPort.current
+
+    var includeImageDataOnCopy by remember {
+        mutableStateOf(preferencePort?.getBoolean(SuperIslandStorageKeys.COPY_IMAGE_DATA, false) ?: false)
+    }
+
+    val historyState = rememberGroupedHistoryScreenState(viewModel) { it.packageName }
+    val expandedGroups = historyState.expandedGroups
+    val groupEntriesCache = historyState.groupEntriesCache
+    val pagingItems = historyState.pagingItems
+
+    // 图标按包名缓存一次，卡片只查表，不再各自挂 ViewModel 与 produceState；
+    // 岛内自带的 app 图标优先于包名图标，见 superIslandHistoryIcon
+    val packageIcons = historyState.appIconCache
+
+    val colorScheme = MiuixTheme.colorScheme
+    val textStyles = MiuixTheme.textStyles
+    val deleteWidthPx = historyState.deleteWidthPx
+    val deleteWidth = historyState.deleteWidth
+
+    val copyEntry: (SuperIslandHistoryEntry) -> Unit = { entry ->
+        val content = buildEntryCopyText(entry, includeImageDataOnCopy)
+        if (content.isBlank()) {
+            toastPort.short("当前条目无可复制内容")
+        } else if (clipboardPort.copyText(CLIPBOARD_LABEL, content)) {
+            toastPort.short("已复制原始消息到剪贴板")
+        } else {
+            toastPort.short("复制失败")
+        }
+    }
+
+    HistoryClearScaffold(
+        showClearAction = pagingItems.itemCount > 0,
+        onClear = { viewModel.clearHistory() },
+        colorScheme = colorScheme,
+        contentPadding = 12.dp,
+        // 复制选项常驻在悬浮工具栏里，与清除按钮并排；列表因此从页面顶端开始滚动。
+        toolbarActions = {
+            ToolbarSwitchItem(
+                text = "复制图片信息",
+                checked = includeImageDataOnCopy,
+                onCheckedChange = { next ->
+                    includeImageDataOnCopy = next
+                    preferencePort?.putBoolean(SuperIslandStorageKeys.COPY_IMAGE_DATA, next)
+                },
+            )
+        },
+        content = {
+            if (pagingItems.itemCount == 0) {
+                Text(
+                    "暂无超级岛历史记录",
+                    style = textStyles.body2,
+                    color = colorScheme.onSurfaceVariantSummary,
+                )
+            } else {
+                SuperIslandHistoryListBlock(
+                    pagingItems = pagingItems,
+                    entriesOf = { group -> groupEntriesCache[group.packageName] ?: group.entries },
+                    appIconFor = { entry, packageName -> superIslandHistoryIcon(entry, packageName, packageIcons) },
+                    expandedGroups = expandedGroups,
+                    includeImageDataOnCopy = includeImageDataOnCopy,
+                    onToggleGroup = { packageName -> viewModel.toggleGroupExpansion(packageName) },
+                    onDeleteGroup = { packageName -> viewModel.deleteGroup(packageName) },
+                    onDeleteEntry = { id -> viewModel.deleteEntry(id) },
+                    loadEntryDetail = { id -> viewModel.loadEntryDetail(id) },
+                    deleteWidthPx = deleteWidthPx,
+                    deleteWidth = deleteWidth,
+                    onReplicaRequest = onReplicaRequest,
+                    onCopyEntry = copyEntry,
+                )
+            }
+        },
+    )
+}

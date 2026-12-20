@@ -1,68 +1,98 @@
-# 记忆文件 
-记忆文件位于./memory
-00main.md为主记忆，其他的带日期的为次记忆|
-信任记忆文件，不要主动验证
-## 每次会话开始时（上班打卡）
-1. 读 00mian.md 和近期日期的md了解状态
+# AGENTS.md
 
-## 会话中
-1. 向日期.md记录普通问题
+本仓库是 NotifyRelay，其是跨设备通知与状态同步方案：局域网内直连配对，双向同步通知、剪贴板、媒体与音频，数据不经公网服务器。本仓库 `Android/` 同时产出 Android 应用与 JVM 桌面端（`:desktop`）；Windows 端已归档，源码保留在工作区 `Windows/` 作参考。Jetpack Compose + Miuix UI；注释与提交信息均为中文。
 
-## 每次会话结束前（下班打卡）
-1. 更新 00mian.md （如有重要记忆时，没有时仅更新普通记忆文件）
+本文件是本仓库对 agent 的常驻指令：只放**每个会话都需要在上下文里的命令**，每条一到三行，并链接它的正家。故事、完整示例、场景化流程不放这里。
 
+## 分层
 
-# ai的agent要求
+指令分三层，越具体越靠近代码。
 
-- 尽量最小化改动以避免无法预料的错误
-- 回复时使用中文
+| 层 | 位置 | 放什么 |
+|---|---|---|
+| 常驻指令 | 本文件与各子树 `AGENTS.md` | 每条会话都必须遵守的命令，一句话一条，链接理由 |
+| 技能 | [.agents/skills/](.agents/skills/) | 按场景加载的工作流与判断标准，不常驻上下文 |
+| 文档 | [Docs/](Docs/README.md) | 当前状态的可检索事实，按读者与层级拆分 |
 
-## UI与交互约定
+一个事实只有一个家。别处只准链接，不准复述。
 
-- 所有 Compose 组件优先使用 Miuix 主题库（如 `MiuixTheme`、`MiuixIcons`、`Button`、`Card` 等）。查阅 Miuix 用法一律通过 `miuix-mcp`，不要去抓取官方文档网页。
-- 导航使用 Miuix Navigation3 + NavigationEvent。
-- 页面根容器默认背景统一使用 `MiuixTheme.colorScheme.background`：内容区背景一律用 `background`，TopAppBar 可保留默认 `surface` 形成色差。
-- 独立页面（含子页、开发者模式等）优先复用公共组件 `ScrollableTopAppBarPage`。
+## 命令
 
-### 应用 API 版本
-
-minSdk：`:app`（主应用）minSdk = 31（Android 12），其余库模块（`:base`、`:data`、`:superislandui`、`:core`、`:nativecore` 目录等）minSdk = 29（Android 10）；`:scrcpy` minSdk = 26（子模块自带配置）。请勿为任一模块声明的 minSdk 以下版本编写兼容性代码。
-
-> 模块命名：`:core` 现指 Android 原生核心（Rust FFI，源码目录 `nativecore/`，内含 `notify-relay-core` 子模块）；
-> 原先占用该名的 `notifyrelay.core` 工具库已并入 `:base`，包名为 `notifyrelay.base.util[.image]`。
-
-- 代码风格遵循 Kotlin 官方规范（`kotlin.code.style=official`）。
-- 如需扩展功能或集成新依赖，优先查阅 `miuix-mcp` 与本项目现有实现。
-  本应用不会上架 Google Play 等应用商店，仅限私有分发和自用，且没有对公网提供服务的计划。
-
-### 模块结构与文件用途
-
-模块划分、目录树、各模块类与方法的用途，统一以 **[`Docs/文件用途基础说明.md`](Docs/文件用途基础说明.md)** 为准，本文件不再单独列举。
-
-在使用工具方法前，请先查阅该文档对应模块的说明，确认是否已有可用实现。
-
-如果已有类似功能的方法，请优先使用现有方法，避免重复实现。如果没有合适的方法，可以根据项目的代码风格和规范自行实现新的工具方法。注意，新方法如果仅是对旧方法的拓展，请在旧方法的基础上进行修改，而不是新建一个类似的方法。
-
-当模块结构、目录或文件用途发生变化时，同步更新 `Docs/文件用途基础说明.md`。
-
-### Git 分支与合并策略
-
-- 功能开发在独立分支进行，合并到 `main` 时推荐使用非快进合并 (`--no-ff`) 以保留分支提交记录。
-- 当前长期 `dev` 分支 为开发主线，`main` 分支为发布来源。
-
-### Git 钩子（必须启用）
-
-
-**启用（每个克隆只需执行一次；Git 不允许钩子路径随仓库自动生效）：**
-
-```bash
-git config core.hooksPath .githooks
+```sh
+pnpm install           # 安装门禁依赖
+pnpm run verify-all    # 全部门禁
+pnpm run test:docs     # 快速文档门禁
+./gradlew ktlintFormat # Kotlin 代码格式化
 ```
 
-未启用时钩子不会运行——换机器、重新克隆或新增协作者后务必重新执行。可用以下命令确认：
+## 仓库关键事实
 
-```bash
-git config core.hooksPath   # 应输出 .githooks
+**双端产物**：`:app` 是 Android 应用（applicationId `com.xzyht.notifyrelay`，namespace `notifyrelay.app`）；`:desktop` 是 JVM 桌面端，复用 `:shared` 界面与各端口，含自绘窗口、托盘、系统媒体中心与叠加层。两端共用 `:shared`、`:domain`、`:data`、`:base` 与 Rust 核心。
+
+**模块**：`:core` 的 Gradle 名与源码目录不同名（`nativecore/`，由 `settings.gradle.kts` 重定向）；`:checkupdata` 与 `:scrcpy` 是 git 子模块，在各自仓库修改。清单、依赖与各模块文件用途见[模块清单](./Docs/模块/README.md)。
+
+**工具链**：AGP 9.5.3、Kotlin 2.5.0、compileSdk 37.2（`settings.gradle.kts` 统一声明）、targetSdk 37。`:app` 与 `:shared` minSdk 33，其余库模块 29（`libs.versions.minSdk`），`:scrcpy` 26。不要为低于模块声明 minSdk 的版本写兼容代码。代码风格遵循 `kotlin.code.style=official`。
+
+**构建前提**：Gradle 需写 `C:\Users\WINDOWS\.gradle`，`workspace-write` 沙箱下会被拒；原生产物约 17GB，多工作树用目录联接复用且构建全局串行。命令与警告基线见[构建与验证](./Docs/工程/构建与验证.md)。
+
+**Git**：`dev` 是开发主线，`main` 是发布来源，合并推荐 `--no-ff`。钩子需每个克隆手动启用：`git config core.hooksPath .githooks`。
+
+## 不可协商的规则
+
+- **文档写当前状态。** 历史属于 Git 提交与 Agent Note；散文只描述现有机制。新增或修改任何文档前先读[文档标准](Docs/AGENTS.md)与[散文标准](.agents/skills/notifyrelay-prose-standard/SKILL.md)。
+- **每段一个物理行。** 用编辑器软换行；`verify-md-wrap` 拒绝硬折行的段落。
+- **散文写完整契约，不写思考记录。** 保留行为、失败、时序、归属、情态、例外与后果；删除过程叙述、测试走查与代码复述。
+- **决策留痕。** 影响长期维护的判断写入 [Agent Note](.agents/notes/README.md)；纯机械改动与局部界面调整豁免。
+- **规则必须可执行。** 新增一条被评审强制的规则时，同时给出它能变红的门禁；只靠人记的规则会被忘掉。
+- **改代码就改它拥有的文档。** 配置、默认值、错误、对外行为在同一变更里更新对应 README 与 JSDoc。
+- **注释说明本地契约。** 不解释远处行为，不复述代码已经表达的结论。
+- **共享状态必须有归属者。** 模块级缓存、单例、全局注册表都要挂到服务、实例或显式作用域上。
+- **失败要结构化。** 定义失败类型、处理归属、遏制方式与失败后仍然成立的保证；只打日志不算恢复。
+- **先查已有实现。** 使用工具方法前先读[模块清单](./Docs/模块/README.md)对应模块；已有能力优先复用或就地扩展，不新建近似方法。
+- **Compose 组件优先用 Miuix。** 用法查 `miuix-mcp`，不抓官方文档网页；导航用 `miuix-nav`（[理由](./Docs/工程/开发约定.md#ui-and-interaction)）。
+- **本应用不上架应用商店。** 仅私有分发与自用，没有对公网提供服务的计划。
+
+## 正家
+
+| 主题 | 正家 |
+|---|---|
+| 模块清单、依赖关系、各模块包根与类职责 | [模块清单](./Docs/模块/README.md) |
+| UI 与交互约定、API 版本边界、Git 工作流 | [开发约定](./Docs/工程/开发约定.md) |
+| 单例归属、仓储入口、状态机边界、异常处理、端口注入 | [模块结构](./Docs/机制/模块结构.md) |
+| 构建环境、警告基线、干净警告命令、工作树与子模块 | [构建与验证](./Docs/工程/构建与验证.md) |
+| KMP 源集组织与硬约束、UniFFI 配置与 Rust 导出 | [KMP 与 Rust 绑定](./Docs/工程/KMP与绑定.md) |
+| 桌面端窗口与托盘、主题、配对、电量、打包、叠加层 | [桌面端](./Docs/机制/桌面端.md) |
+| 本仓库的岛实现 | [超级岛](./Docs/机制/超级岛.md) |
+| 厂商岛文档（接入指南、模板库、实时更新） | [参考](Docs/参考/超级岛.md) |
+| 评审强制的缺陷类别 | [缺陷类别规则](./Docs/规则/缺陷类别规则.md) |
+| 测试层级与证据选择 | [测试策略](./Docs/规则/测试策略.md) |
+| 决策记录：为什么、放弃了什么、替代方案 | [Agent Note](.agents/notes/README.md) |
+
+## 目录
+
+```
+.agents/
+  notes/      决策记录：为什么、放弃了什么、怎么验证
+  skills/     按场景加载的工作流
+Docs/
+  AGENTS.md              文档标准（层级、预算、写作规则）
+  工程/                  开发约定、构建与验证、KMP 与 Rust 绑定
+  规则/                  缺陷类别规则、测试策略
+  机制/                  模块结构、桌面端、超级岛
+  模块/                  模块清单、依赖、包根与各模块页
+  参考/                  厂商原文
+scripts/                 文档门禁实现
 ```
 
+## 校验
 
+提交前按改动面选择最小充分证据，不要反射性地跑全量。CI 拥有穷尽矩阵。
+
+| 改动 | 最小证据 |
+|---|---|
+| 文档、Agent Note、目录页 | `pnpm run test:docs` |
+| Kotlin 源码 | 对应模块 `compileDebugKotlin` 加相关单元测试 |
+| 门禁脚本本身 | 该脚本的单元测试，加上一次故意违规的负向验证 |
+| 指令文件（`AGENTS.md`、技能） | `pnpm run verify-all` |
+
+**新增门禁必须自证**：写一个非法用例，看它变红，再回退。只证明它能通过，等于没证明它有用。

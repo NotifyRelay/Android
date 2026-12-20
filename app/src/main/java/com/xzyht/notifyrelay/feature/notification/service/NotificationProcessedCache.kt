@@ -1,6 +1,6 @@
 package com.xzyht.notifyrelay.feature.notification.service
 
-import notifyrelay.base.util.Logger
+import com.xzyht.notifyrelay.base.log.Logger
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -88,7 +88,7 @@ internal class NotificationProcessedCache {
         if (processedNotifications.size > MAX_CACHE_SIZE) {
             val entriesToRemove = processedNotifications.size - MAX_CACHE_SIZE
             val sortedByTime = processedNotifications.entries.sortedBy { it.value }
-            val keysToRemove = sortedByTime.take(entriesToRemove).map { it.key }
+            val keysToRemove = sortedByTime.take(entriesToRemove).mapTo(HashSet()) { it.key }
             processedNotifications.keys.removeAll(keysToRemove)
             Logger.i(TAG, "[NotifyListener] LRU清理缓存条目: ${keysToRemove.size} 个")
         }

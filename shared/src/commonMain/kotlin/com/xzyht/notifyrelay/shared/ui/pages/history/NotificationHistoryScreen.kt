@@ -1,0 +1,88 @@
+package com.xzyht.notifyrelay.shared.ui.pages.history
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryPortRegistry
+import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.factoryOf
+import com.xzyht.notifyrelay.shared.feature.notification.viewmodel.NotificationHistoryViewModel
+import com.xzyht.notifyrelay.shared.ui.pages.devicelist.GlobalSelectedDeviceHolder
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 通知历史页。
+ *
+ * 平台交互（打开应用、提示、重发通知）经 [LocalNotificationActionPort] 注入；
+ * 数据经 [NotificationHistoryPortRegistry] 注入的端口读取。
+ */
+@Composable
+fun NotificationHistoryScreen() {
+    val colorScheme = MiuixTheme.colorScheme
+    val textStyles = MiuixTheme.textStyles
+    val actionPort = LocalNotificationActionPort.current ?: error("LocalNotificationActionPort 未提供")
+
+    val viewModel: NotificationHistoryViewModel = notificationHistoryViewModel()
+
+    val selectedDeviceObj by GlobalSelectedDeviceHolder.current()
+    val selectedDevice = selectedDeviceObj?.uuid ?: "本机"
+
+    LaunchedEffect(selectedDevice) {
+        viewModel.loadNotifications(selectedDevice)
+    }
+
+    val historyState = rememberGroupedHistoryScreenState(viewModel) { it.packageName }
+    val installedPackages by viewModel.installedPackagesState.collectAsState()
+    val expandedGroups = historyState.expandedGroups
+    val appIconCache = historyState.appIconCache
+    val groupEntriesCache = historyState.groupEntriesCache
+    val pagingItems = historyState.pagingItems
+
+    val getCachedAppInfo: (String?) -> Pair<String, ImageBitmap?> = { packageName ->
+        if (packageName.isNullOrBlank()) {
+            "" to null
+        } else {
+            appIconCache[packageName] ?: (packageName to null)
+        }
+    }
+
+    val clearHistory: () -> Unit = {
+        try {
+            viewModel.clearHistory()
+        } catch (e: Exception) {
+            Logger.e("NotifyRelay", "清除历史异常", e)
+            actionPort.showToast("清除失败: " + (e.message ?: ""))
+        }
+    }
+    val deleteWidthPx = historyState.deleteWidthPx
+    val deleteWidth = historyState.deleteWidth
+
+    NotificationHistoryScaffold(
+        pagingItems = pagingItems,
+        // 列表位置按设备区分：切设备回到顶部，同一设备内的增删保留当前位置
+        scrollStateKey = selectedDevice,
+        entriesOf = { group -> groupEntriesCache[group.packageName] ?: group.notifications },
+        expandedGroups = expandedGroups,
+        installedPackages = installedPackages,
+        getCachedAppInfo = getCachedAppInfo,
+        actionPort = actionPort,
+        colorScheme = colorScheme,
+        textStyles = textStyles,
+        deleteWidthPx = deleteWidthPx,
+        deleteWidth = deleteWidth,
+        onClearHistory = clearHistory,
+        onToggleGroup = { packageName -> viewModel.toggleGroupExpansion(packageName) },
+        onDeleteGroup = { packageName -> viewModel.deleteGroup(packageName) },
+        onDeleteNotification = { key -> viewModel.deleteNotification(key) },
+    )
+}
+
+/** 以已注册的 [NotificationHistoryPortRegistry] 构造 [NotificationHistoryViewModel]。 */
+@Composable
+private fun notificationHistoryViewModel(): NotificationHistoryViewModel {
+    val port = NotificationHistoryPortRegistry.current ?: error("NotificationHistoryPort 未注册")
+    return viewModel(factory = factoryOf { NotificationHistoryViewModel(port) })
+}

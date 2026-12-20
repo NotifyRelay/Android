@@ -2,12 +2,12 @@ package com.xzyht.notifyrelay.ui.activity
 
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.PermissionHelper
+import com.xzyht.notifyrelay.base.util.ServiceManager
+import com.xzyht.notifyrelay.base.util.ToastUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import notifyrelay.base.util.Logger
-import notifyrelay.base.util.PermissionHelper
-import notifyrelay.base.util.ServiceManager
-import notifyrelay.base.util.ToastUtils
 
 /**
  * 权限检查与服务启动协调器

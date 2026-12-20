@@ -6,8 +6,10 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.toColorInt
-import github.xzynine.superislandui.model.core.ParamV2
-import notifyrelay.base.util.Logger
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.superislandui.island.model.component.MultiProgressInfo
+import com.xzyht.notifyrelay.superislandui.island.model.component.ProgressInfo
+import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 
 /**
  * 进度样式通知构建器：集中构建超级岛进度类通知的 ProgressStyle。
@@ -19,7 +21,7 @@ import notifyrelay.base.util.Logger
  * （节点位置避开 0%/100%），两者不得合并。
  */
 internal object LiveUpdatesProgressStyleBuilder {
-    private const val TAG = LiveUpdatesNotificationManager.TAG
+    private const val TAG = LiveUpdatesNotificationPolicy.TAG
 
     /**
      * 构建包含图标的进度样式通知，避免图标闪烁
@@ -48,7 +50,7 @@ internal object LiveUpdatesProgressStyleBuilder {
                 Logger.d(TAG, "原始内容HTML: $content")
 
                 // 处理HTML，使用LEGACY模式确保颜色标签被支持
-                val (processedTitle, processedContent) = LiveUpdatesNotificationManager.processHtmlText(title, content)
+                val (processedTitle, processedContent) = LiveUpdatesNotificationText.processHtmlText(title, content)
 
                 Logger.d(TAG, "处理后标题: $processedTitle")
                 Logger.d(TAG, "处理后内容: $processedContent")
@@ -59,13 +61,7 @@ internal object LiveUpdatesProgressStyleBuilder {
                     .setContentText(processedContent)
             }
 
-            // 获取颜色配置
-            val progressColor = progressInfo?.colorProgress ?: multiProgressInfo?.color
-            val progressEndColor = progressInfo?.colorProgressEnd ?: multiProgressInfo?.color
-
-            // 解析颜色配置
-            val pointColor = progressColor?.toColorInt() ?: Color.BLUE
-            val segmentColor = progressEndColor?.toColorInt() ?: Color.CYAN
+            val (pointColor, segmentColor) = resolveProgressColors(progressInfo, multiProgressInfo)
 
             // 直接创建ProgressStyle实例
             val progressStyle = NotificationCompat.ProgressStyle()
@@ -93,15 +89,7 @@ internal object LiveUpdatesProgressStyleBuilder {
                     Logger.d(TAG, "生成节点 $i，位置: $position%")
                 }
 
-                // 生成进度分段
-                val progressSegments = mutableListOf<NotificationCompat.ProgressStyle.Segment>()
-                for (i in 0 until segmentCount) {
-                    progressSegments.add(NotificationCompat.ProgressStyle.Segment(segmentSize).setColor(segmentColor))
-                }
-
-                // 设置进度点和分段
-                progressStyle.setProgressPoints(progressPoints)
-                progressStyle.setProgressSegments(progressSegments)
+                val progressSegments = applyProgressSegments(progressStyle, progressPoints, segmentCount, segmentSize, segmentColor)
 
                 // 记录节点和分段数量
                 progressPointsCount = progressPoints.size
@@ -111,7 +99,7 @@ internal object LiveUpdatesProgressStyleBuilder {
             }
 
             // 尝试直接设置进度跟踪器图标，避免闪烁
-            if (picMap != null && picMap.isNotEmpty()) {
+            if (!picMap.isNullOrEmpty()) {
                 // 找到有效的前进图标作为进度指示点
                 val possibleIconKeys =
                     listOf(
@@ -164,7 +152,7 @@ internal object LiveUpdatesProgressStyleBuilder {
                 val content = it.content ?: ""
 
                 // 处理HTML，使用LEGACY模式确保颜色标签被支持
-                val (processedTitle, processedContent) = LiveUpdatesNotificationManager.processHtmlText(title, content)
+                val (processedTitle, processedContent) = LiveUpdatesNotificationText.processHtmlText(title, content)
 
                 // 参考 NotificationGenerator.kt 的逻辑设置文本
                 builder
@@ -191,13 +179,7 @@ internal object LiveUpdatesProgressStyleBuilder {
         val progressInfo = paramV2.progressInfo
         val multiProgressInfo = paramV2.multiProgressInfo
 
-        // 获取颜色配置
-        val progressColor = progressInfo?.colorProgress ?: multiProgressInfo?.color
-        val progressEndColor = progressInfo?.colorProgressEnd ?: multiProgressInfo?.color
-
-        // 解析颜色配置
-        val pointColor = progressColor?.toColorInt() ?: Color.BLUE
-        val segmentColor = progressEndColor?.toColorInt() ?: Color.CYAN
+        val (pointColor, segmentColor) = resolveProgressColors(progressInfo, multiProgressInfo)
 
         // 直接创建ProgressStyle实例
         val progressStyle = NotificationCompat.ProgressStyle()
@@ -223,17 +205,51 @@ internal object LiveUpdatesProgressStyleBuilder {
                 progressPoints.add(NotificationCompat.ProgressStyle.Point(position).setColor(pointColor))
             }
 
-            // 生成进度分段
-            val progressSegments = mutableListOf<NotificationCompat.ProgressStyle.Segment>()
-            for (i in 0 until segmentCount) {
-                progressSegments.add(NotificationCompat.ProgressStyle.Segment(segmentSize).setColor(segmentColor))
-            }
-
-            // 设置进度点和分段
-            progressStyle.setProgressPoints(progressPoints)
-            progressStyle.setProgressSegments(progressSegments)
+            applyProgressSegments(progressStyle, progressPoints, segmentCount, segmentSize, segmentColor)
         }
 
         return progressStyle
+    }
+
+    /**
+     * 进度条配色：普通进度的颜色优先，缺失时取多段进度的颜色。
+     *
+     * @param progressInfo 普通进度。
+     * @param multiProgressInfo 多段进度。
+     * @returns 进度点颜色与分段颜色。
+     */
+    private fun resolveProgressColors(
+        progressInfo: ProgressInfo?,
+        multiProgressInfo: MultiProgressInfo?,
+    ): Pair<Int, Int> {
+        val pointColor = (progressInfo?.colorProgress ?: multiProgressInfo?.color)?.toColorInt() ?: Color.BLUE
+        val segmentColor = (progressInfo?.colorProgressEnd ?: multiProgressInfo?.color)?.toColorInt() ?: Color.CYAN
+        return pointColor to segmentColor
+    }
+
+    /**
+     * 生成进度分段并连同进度点写入样式。
+     *
+     * @param progressStyle 目标样式。
+     * @param progressPoints 已生成的进度点。
+     * @param segmentCount 分段数量。
+     * @param segmentSize 单段长度。
+     * @param segmentColor 分段颜色。
+     * @returns 生成的分段列表。
+     */
+    private fun applyProgressSegments(
+        progressStyle: NotificationCompat.ProgressStyle,
+        progressPoints: List<NotificationCompat.ProgressStyle.Point>,
+        segmentCount: Int,
+        segmentSize: Int,
+        segmentColor: Int,
+    ): List<NotificationCompat.ProgressStyle.Segment> {
+        val progressSegments = mutableListOf<NotificationCompat.ProgressStyle.Segment>()
+        repeat(segmentCount) {
+            progressSegments.add(NotificationCompat.ProgressStyle.Segment(segmentSize).setColor(segmentColor))
+        }
+        progressStyle.setProgressPoints(progressPoints)
+        progressStyle.setProgressSegments(progressSegments)
+        return progressSegments
     }
 }

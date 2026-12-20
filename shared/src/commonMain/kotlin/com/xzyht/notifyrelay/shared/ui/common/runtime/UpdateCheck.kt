@@ -1,0 +1,244 @@
+package com.xzyht.notifyrelay.shared.ui.common.runtime
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.shared.ui.dialog.UpdateDialog
+import github.xzynine.checkupdata.CheckUpdateManager
+import github.xzynine.checkupdata.asset.AssetSpec
+import github.xzynine.checkupdata.download.SystemDownloader
+import github.xzynine.checkupdata.model.ReleaseInfo
+import github.xzynine.checkupdata.model.UpdateResult
+import github.xzynine.checkupdata.model.UpdateResult.Error
+import github.xzynine.checkupdata.version.VersionRule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/** 检测更新时是否包含预发布版本的偏好键，两端共用同一份设置。 */
+const val INCLUDE_PRERELEASE_KEY = "check_update_include_prerelease"
+
+/** 下载代理地址的偏好键。 */
+const val UPDATE_PROXY_URL_KEY = "check_update_proxy_url"
+
+/** 下载代理默认地址：直连 GitHub 不稳定，默认走可用镜像。 */
+const val DEFAULT_UPDATE_PROXY_URL = "https://gh.llkk.cc/"
+
+/** 读取「包含预发布版本」开关。 */
+fun includePrereleaseEnabled(): Boolean = Storage.getBoolean(INCLUDE_PRERELEASE_KEY, false)
+
+/** 写入「包含预发布版本」开关。 */
+fun setIncludePrereleaseEnabled(enabled: Boolean) = Storage.putBoolean(INCLUDE_PRERELEASE_KEY, enabled)
+
+/** 读取下载代理地址；未设置时返回默认镜像。 */
+fun updateProxyUrl(): String = Storage.getString(UPDATE_PROXY_URL_KEY, DEFAULT_UPDATE_PROXY_URL)
+
+/** 写入下载代理地址。 */
+fun setUpdateProxyUrl(url: String) = Storage.putString(UPDATE_PROXY_URL_KEY, url)
+
+/** 渠道映射：包含预发布时检查全部发布，否则只看正式发布。 */
+fun versionRuleFor(includePrerelease: Boolean): VersionRule = if (includePrerelease) VersionRule.LATEST else VersionRule.STABLE
+
+/**
+ * Android APK 资产规格。
+ *
+ * @param abis 设备支持的 ABI 优先级顺序，已安装应用的 ABI 应排在最前
+ */
+fun androidApkAssetSpec(abis: List<String>): AssetSpec =
+    AssetSpec(
+        contentTypes = listOf("application/vnd.android.package-archive"),
+        nameSuffixes = listOf(".apk"),
+        excludedNameTokens = listOf("debug"),
+        abis = abis,
+    )
+
+/** 桌面端 MSIX 资产规格：只接受 MSIX 安装包，排除调试包与签名证书。 */
+fun desktopMsixAssetSpec(): AssetSpec =
+    AssetSpec(
+        contentTypes =
+            listOf(
+                "application/octet-stream",
+                "application/vnd.ms-appx",
+                "application/msix",
+                "application/x-msix",
+            ),
+        nameSuffixes = listOf(".msix"),
+        excludedNameTokens = listOf("debug"),
+    )
+
+/**
+ * 检测更新的平台差异。
+ *
+ * 规则选择、资产规格、结果分流、对话框、失败提示与下载代理偏好都在本模块实现一次；
+ * 两端只提供当前版本、检查入口、本平台资产规格与下载执行。
+ */
+interface UpdatePlatform {
+    /** 当前版本号，与远端版本比较。 */
+    val currentVersion: String
+
+    /** 更新检查入口，缓存目录由平台决定。 */
+    fun manager(): CheckUpdateManager
+
+    /** 本平台可安装的发行资产规格，检查与下载共用。 */
+    fun assetSpec(): AssetSpec
+
+    /**
+     * 下载发行包；结果由调用方统一分流。
+     *
+     * @param proxyUrl 下载代理地址；空白表示直连
+     */
+    suspend fun download(
+        release: ReleaseInfo,
+        proxyUrl: String,
+    ): SystemDownloader.DownloadResult
+}
+
+/** 一次检测得到的版本对话框数据。 */
+class UpdateDialogData(
+    val releaseInfo: ReleaseInfo?,
+    val hasUpdate: Boolean,
+    val allReleases: List<ReleaseInfo>,
+)
+
+/** 由检测结果取对话框数据；[Error] 返回 null，此时只提示失败、不弹对话框。 */
+fun UpdateResult.toDialogData(): UpdateDialogData? =
+    when (this) {
+        is UpdateResult.HasUpdate -> UpdateDialogData(releaseInfo, hasUpdate = true, allReleases = allReleases)
+        is UpdateResult.NoUpdate -> UpdateDialogData(releaseInfo, hasUpdate = false, allReleases = allReleases)
+        is Error -> null
+    }
+
+/** 取失败结果的结构化提示；优先使用 [github.xzynine.checkupdata.model.UpdateError] 的分类文案。 */
+fun UpdateResult.Error.displayMessage(): String = error?.message ?: message
+
+/**
+ * 检测更新的界面状态与动作。
+ *
+ * 检查结果与下载分流在此收口，调用方只读 [checking]、[failure]、[downloaded] 与 [dialog]。
+ */
+@Stable
+class UpdateCheckHandle internal constructor(
+    private val platform: UpdatePlatform,
+    private val includePrerelease: () -> Boolean,
+) {
+    /**
+     * 检查与下载自己的协程作用域。
+     *
+     * 作用域不随组合销毁：旋转重建页面时，正在进行的检查继续完成并把结果写回本持有者，
+     * 已弹出版本对话框的下载也不被取消。
+     */
+    private val jobScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** 释放检查与下载协程；由宿主在离开关于页时调用。 */
+    fun close() {
+        jobScope.cancel()
+    }
+
+    /** 最近一次检查的失败原因；由界面取走提示后置空。 */
+    var failure: String? by mutableStateOf(null)
+        private set
+
+    /** 下载成功的结果；由界面取走交付后置空。 */
+    var downloaded: SystemDownloader.DownloadResult.Success? by mutableStateOf(null)
+        private set
+
+    /** 是否正在检查。 */
+    var checking: Boolean by mutableStateOf(false)
+        private set
+
+    /** 非空即展示版本对话框。 */
+    internal var dialog: UpdateDialogData? by mutableStateOf(null)
+        private set
+
+    /** 检查更新；检查进行中时忽略重复触发。 */
+    fun check() {
+        if (checking) return
+        checking = true
+        jobScope.launch {
+            val result =
+                runCatching {
+                    platform.manager().checkUpdate(
+                        owner = "NotifyRelay",
+                        repo = "Android",
+                        currentVersion = platform.currentVersion,
+                        rule = versionRuleFor(includePrerelease()),
+                        assetSpec = platform.assetSpec(),
+                    )
+                }.getOrNull()
+            checking = false
+            val data = result?.toDialogData()
+            when {
+                data != null -> dialog = data
+                result is Error -> failure = result.displayMessage()
+                else -> failure = "检查更新异常"
+            }
+        }
+    }
+
+    /** 下载选中版本；成功结果交由界面交付。 */
+    internal fun download(
+        release: ReleaseInfo,
+        proxyUrl: String,
+    ) {
+        jobScope.launch {
+            when (val result = platform.download(release, proxyUrl)) {
+                is SystemDownloader.DownloadResult.Success -> downloaded = result
+                is SystemDownloader.DownloadResult.NoAsset -> failure = "该版本没有本平台的安装包"
+                is SystemDownloader.DownloadResult.Error -> failure = "下载失败: " + result.message
+            }
+        }
+    }
+
+    internal fun dismiss() {
+        dialog = null
+    }
+
+    internal fun clearFailure() {
+        failure = null
+    }
+
+    internal fun clearDownloaded() {
+        downloaded = null
+    }
+}
+
+/**
+ * 建立检测更新编排并渲染版本对话框。
+ *
+ * @param platform 平台差异
+ * @param includePrerelease 当前是否包含预发布版本；每次检查时读取，随开关变化即时生效
+ * @param proxyUrl 当前下载代理地址；每次下载时读取，随输入变化即时生效
+ */
+@Composable
+fun rememberUpdateCheck(
+    platform: UpdatePlatform,
+    includePrerelease: () -> Boolean,
+    proxyUrl: () -> String,
+): UpdateCheckHandle {
+    // 持有者不随组合销毁：旋转重建后仍是同一份检查/下载状态与对话框
+    val handle = remember(platform) { UpdateCheckHandle(platform, includePrerelease) }
+    DisposableEffect(handle) {
+        onDispose { handle.close() }
+    }
+
+    handle.dialog?.let { data ->
+        UpdateDialog(
+            showDialog = remember(data) { mutableStateOf(true) },
+            releaseInfo = data.releaseInfo,
+            currentVersion = platform.currentVersion,
+            hasUpdate = data.hasUpdate,
+            allReleases = data.allReleases,
+            onDownload = { release -> handle.download(release, proxyUrl()) },
+            onDismiss = { handle.dismiss() },
+        )
+    }
+
+    return handle
+}

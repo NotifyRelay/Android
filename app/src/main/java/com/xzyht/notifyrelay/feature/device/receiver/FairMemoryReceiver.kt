@@ -6,12 +6,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Parcel
-import com.xzyht.notifyrelay.feature.notification.data.ChatMemory
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.domain.feature.notification.chat.ChatMemory
 import com.xzyht.notifyrelay.feature.notification.filter.BackendRemoteFilter
-import com.xzyht.notifyrelay.feature.notification.superisland.notification.LiveUpdatesNotificationManager
-import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandRemoteStore
-import github.xzynine.superislandui.common.BitmapUtils
-import notifyrelay.base.util.Logger
+import com.xzyht.notifyrelay.feature.notification.superisland.cache.SuperIslandBitmapCaches
+import com.xzyht.notifyrelay.feature.notification.superisland.store.SuperIslandSourceStore
 
 /**
  * 公平运行内存适配广播接收器（小米 HyperOS / 金标联盟通用）。
@@ -75,17 +74,17 @@ class FairMemoryReceiver : BroadcastReceiver() {
                     NOTIFY_TYPE_PHYSICAL_MEMORY,
                     NOTIFY_TYPE_JAVA_HEAP,
                     -> {
-                        handleTrim(context, notifyType)
-                        reply(notifyType, notifyId, RESULT_SUCCESS, null, callbackBinder)
+                        handleTrim(notifyType)
+                        reply(notifyType, notifyId, callbackBinder)
                     }
                     else -> {
                         Logger.w(TAG, "未知的 notifyType: $notifyType")
-                        reply(notifyType, notifyId, RESULT_SUCCESS, null, callbackBinder)
+                        reply(notifyType, notifyId, callbackBinder)
                     }
                 }
             } catch (e: Exception) {
                 Logger.e(TAG, "处理公平运行内存广播异常", e)
-                reply(notifyType, notifyId, RESULT_SUCCESS, null, callbackBinder)
+                reply(notifyType, notifyId, callbackBinder)
             } finally {
                 pendingResult.finish()
             }
@@ -95,49 +94,39 @@ class FairMemoryReceiver : BroadcastReceiver() {
     /**
      * 处理内存预警：释放非关键缓存，降低内存占用。
      */
-    private fun handleTrim(
-        context: Context,
-        notifyType: Int,
-    ) {
+    private fun handleTrim(notifyType: Int) {
         val typeName = if (notifyType == NOTIFY_TYPE_PHYSICAL_MEMORY) "物理内存" else "Java堆"
         Logger.i(TAG, "执行内存预警处理（$typeName）")
 
-        // 1. 清理 LiveUpdates 图标缓存（Bitmap，占用堆内存）
+        // 1. 清理超级岛位图与图标缓存
         try {
-            LiveUpdatesNotificationManager.clearIconCache()
+            SuperIslandBitmapCaches.clearAll()
         } catch (e: Exception) {
-            Logger.w(TAG, "清理 LiveUpdates 图标缓存失败", e)
+            Logger.w(TAG, "清理超级岛位图与图标缓存失败", e)
         }
 
-        // 2. 清理 BitmapUtils 缓存池
-        try {
-            BitmapUtils.clearCache()
-        } catch (e: Exception) {
-            Logger.w(TAG, "清理 BitmapUtils 缓存失败", e)
-        }
-
-        // 3. 清空聊天记忆（纯内存，重启后丢失）
+        // 2. 清空聊天记忆（纯内存，重启后丢失）
         try {
             ChatMemory.clear()
         } catch (e: Exception) {
             Logger.w(TAG, "清理 ChatMemory 失败", e)
         }
 
-        // 4. 清空超级岛远端状态存储
+        // 3. 清空超级岛远端状态存储
         try {
-            SuperIslandRemoteStore.clear()
+            SuperIslandSourceStore.clear()
         } catch (e: Exception) {
-            Logger.w(TAG, "清理 SuperIslandRemoteStore 失败", e)
+            Logger.w(TAG, "清理 SuperIslandSourceStore 失败", e)
         }
 
-        // 5. 清理 BackendRemoteFilter 待处理列表
+        // 4. 清理 BackendRemoteFilter 待处理列表
         try {
             BackendRemoteFilter.clearPending()
         } catch (e: Exception) {
             Logger.w(TAG, "清理 BackendRemoteFilter 失败", e)
         }
 
-        // 6. 触发 GC 回收
+        // 5. 触发 GC 回收
         System.gc()
 
         Logger.i(TAG, "内存预警处理完成")
@@ -150,8 +139,6 @@ class FairMemoryReceiver : BroadcastReceiver() {
     private fun reply(
         notifyType: Int,
         notifyId: Int,
-        result: Int,
-        extra: Bundle?,
         callbackBinder: IBinder,
     ) {
         var data: Parcel? = null
@@ -161,10 +148,10 @@ class FairMemoryReceiver : BroadcastReceiver() {
             reply = Parcel.obtain()
             data.writeInt(notifyType)
             data.writeInt(notifyId)
-            data.writeInt(result)
-            data.writeBundle(extra ?: Bundle())
+            data.writeInt(RESULT_SUCCESS)
+            data.writeBundle(Bundle())
             callbackBinder.transact(TRANSACTION_EXCEPTION_REPLY, data, reply, IBinder.FLAG_ONEWAY)
-            Logger.i(TAG, "回调系统成功: notifyType=$notifyType, result=$result")
+            Logger.i(TAG, "回调系统成功: notifyType=$notifyType")
         } catch (e: Exception) {
             Logger.e(TAG, "回调系统失败", e)
         } finally {

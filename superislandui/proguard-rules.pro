@@ -21,11 +21,14 @@
 #-renamesourcefileattribute SourceFile
 
 # Keep model classes used via JSON or reflection
--keep class github.xzynine.superislandui.model.** {
+-keep class github.xzynine.superislandui.island.model.** {
     *;
 }
 
-# Keep common classes used via reflection
--keep class github.xzynine.superislandui.common.** {
+# Keep build and parse classes used via reflection
+-keep class github.xzynine.superislandui.island.build.** {
+    *;
+}
+-keep class github.xzynine.superislandui.island.parse.** {
     *;
 }

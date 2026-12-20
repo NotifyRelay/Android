@@ -6,21 +6,25 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
-import com.xzyht.notifyrelay.ui.common.NotifyRelayTheme
-import com.xzyht.notifyrelay.ui.common.ProvideNavigationEventDispatcherOwner
-import com.xzyht.notifyrelay.ui.common.SetupSystemBars
+import com.xzyht.notifyrelay.base.util.GuidePermissionRequester
+import com.xzyht.notifyrelay.base.util.PermissionHelper
+import com.xzyht.notifyrelay.base.util.ThemeSettingsManager
+import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.port.ProvideAndroidUiPorts
+import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayAppRoot
+import com.xzyht.notifyrelay.shared.ui.common.theme.isDarkTheme
+import com.xzyht.notifyrelay.shared.ui.navigation.LocalNavigator
+import com.xzyht.notifyrelay.shared.ui.navigation.rememberNavigator
 import com.xzyht.notifyrelay.ui.guide.GuideScreen
-import notifyrelay.base.util.GuidePermissionRequester
-import notifyrelay.base.util.Logger
-import notifyrelay.base.util.PermissionHelper
-import notifyrelay.base.util.ThemeSettingsManager
-import notifyrelay.data.StorageManager
+import com.xzyht.notifyrelay.ui.pages.about.SetupSystemBars
 
 class GuideActivity : ComponentActivity() {
     private val permissionRequester =
@@ -31,9 +35,8 @@ class GuideActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val isFirstLaunch = StorageManager.getBoolean(this, "isFirstLaunch", true, StorageManager.PrefsType.GENERAL)
+        val isFirstLaunch = Storage.getBoolean("isFirstLaunch", true, Storage.PrefsType.GENERAL)
         val fromInternal = intent.getBooleanExtra("fromInternal", false)
-        val fromftp = intent.getBooleanExtra("fromftp", false)
         val reauthExtra = intent.getBooleanExtra("reauth", false)
         // 调试用：强制指定引导分支（full=完整流程 / reauth=重授权 / consent=需重新同意），优先级高于自动判定。
         val forceBranch = intent.getStringExtra("forceBranch")
@@ -42,11 +45,10 @@ class GuideActivity : ComponentActivity() {
         // 读取上次已同意的权限集合，与当前声明的权限集合做差集，得到「本次更新新增、需重新同意」的权限。
         val declaredPermissions = PermissionHelper.getApplicableDeclaredPermissions(this)
         val agreedPermissions =
-            StorageManager.getStringSet(
-                this,
+            Storage.getStringSet(
                 "agreedManifestPermissions",
                 emptySet(),
-                StorageManager.PrefsType.GENERAL,
+                Storage.PrefsType.GENERAL,
             )
         val newPermissions = declaredPermissions - agreedPermissions
 
@@ -87,50 +89,50 @@ class GuideActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         setContent {
-            ProvideNavigationEventDispatcherOwner {
-                val appContext = LocalContext.current
-                val systemDarkTheme = isSystemInDarkTheme()
-                var themeBaseIndex by remember {
-                    mutableIntStateOf(ThemeSettingsManager.getThemeBaseIndex(appContext))
-                }
-                val isDarkTheme =
-                    when (themeBaseIndex) {
-                        ThemeSettingsManager.THEME_LIGHT -> false
-                        ThemeSettingsManager.THEME_DARK -> true
-                        else -> systemDarkTheme
+            val appContext = LocalContext.current
+            val systemDarkTheme = isSystemInDarkTheme()
+            var themeBaseIndex by remember {
+                mutableIntStateOf(ThemeSettingsManager.getThemeBaseIndex(appContext))
+            }
+            val isDarkTheme = isDarkTheme(themeBaseIndex, systemDarkTheme)
+
+            NotifyRelayAppRoot(
+                darkTheme = isDarkTheme,
+                systemBars = { SetupSystemBars(it) },
+                contentInsets = WindowInsets(0, 0, 0, 0),
+            ) {
+                // 引导页内的设置子页（外观、过滤等）读取与主界面同一批端口；
+                // 缺了这层包裹，UIAppearance 取 LocalThemePort 时直接抛「未提供」。
+                // 引导流程内的设置子页（屏幕镜像等）读 LocalNavigator 做返回；
+                // 引导页本身用 onBack 分步前进，这里的实例只承载子页的 pop，栈里始终只有根路由。
+                val guideNavigator = rememberNavigator()
+                CompositionLocalProvider(LocalNavigator provides guideNavigator) {
+                    ProvideAndroidUiPorts {
+                        // Scaffold 由 NotifyRelayAppRoot 提供，overlay 系弹窗与抽屉依赖其 popup host
+                        GuideScreen(
+                            permissionRequester = permissionRequester,
+                            themeBaseIndex = themeBaseIndex,
+                            reauth = debugReauth,
+                            needConsent = debugNeedConsent,
+                            onThemeChanged = { newIndex ->
+                                ThemeSettingsManager.setThemeBaseIndex(appContext, newIndex)
+                                themeBaseIndex = newIndex
+                            },
+                            onContinue = {
+                                // 首次启动后标记为已启动
+                                Storage.putBoolean("isFirstLaunch", false, Storage.PrefsType.GENERAL)
+                                // 记录当前已声明的权限集合，作为「已同意」基线，供后续版本更新比对新增权限。
+                                Storage.putStringSet(
+                                    "agreedManifestPermissions",
+                                    declaredPermissions,
+                                    Storage.PrefsType.GENERAL,
+                                )
+
+                                startActivity(Intent(this@GuideActivity, MainActivity::class.java))
+                                finish()
+                            },
+                        )
                     }
-
-                NotifyRelayTheme(darkTheme = isDarkTheme) {
-                    SetupSystemBars(isDarkTheme)
-                    GuideScreen(
-                        permissionRequester = permissionRequester,
-                        themeBaseIndex = themeBaseIndex,
-                        reauth = debugReauth,
-                        needConsent = debugNeedConsent,
-                        onThemeChanged = { newIndex ->
-                            ThemeSettingsManager.setThemeBaseIndex(appContext, newIndex)
-                            themeBaseIndex = newIndex
-                        },
-                        onContinue = {
-                            // 首次启动后标记为已启动
-                            StorageManager.putBoolean(this@GuideActivity, "isFirstLaunch", false, StorageManager.PrefsType.GENERAL)
-                            // 记录当前已声明的权限集合，作为「已同意」基线，供后续版本更新比对新增权限。
-                            StorageManager.putStringSet(
-                                this@GuideActivity,
-                                "agreedManifestPermissions",
-                                declaredPermissions,
-                                StorageManager.PrefsType.GENERAL,
-                            )
-
-                            if (fromftp) {
-                                // 如果是从 FTP 请求跳转过来的，尝试重新启动 FTP 服务
-                                Logger.d("GuideActivity", "从 FTP 请求跳转，尝试重新启动 FTP 服务")
-                            }
-
-                            startActivity(Intent(this@GuideActivity, MainActivity::class.java))
-                            finish()
-                        },
-                    )
                 }
             }
         }
@@ -141,10 +143,9 @@ class GuideActivity : ComponentActivity() {
         // 当从系统设置页面返回时，刷新权限状态
         GuideScreen.refreshTrigger++
 
-        // 检查是否从 FTP 请求跳转过来，并且已经获取了文件管理权限
-        val fromftp = intent.getBooleanExtra("fromftp", false)
-        if (fromftp && PermissionHelper.checkManageExternalStoragePermission(this)) {
-            Logger.d("GuideActivity", "从 FTP 请求跳转，已经获取文件管理权限，尝试重新启动 FTP 服务")
+        // 从存储授权跳转回来且已获取文件管理权限：直接进入主界面
+        val fromStorageGrant = intent.getBooleanExtra("fromStorageGrant", false)
+        if (fromStorageGrant && PermissionHelper.checkManageExternalStoragePermission()) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
         }

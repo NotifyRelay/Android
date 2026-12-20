@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.feature.clipboard
 
 import android.content.Context
-import notifyrelay.base.util.Logger
+import com.xzyht.notifyrelay.base.log.Logger
 
 /**
  * 剪贴板消息处理器
@@ -33,8 +33,8 @@ object ClipboardProcessor {
         try {
             Logger.d(TAG, "Processing clipboard message: ${input.header}")
 
-            // 调用 ClipboardSyncManager 处理剪贴板消息
-            ClipboardSyncManager.handleClipboardMessage(input.rawData, context)
+            // 交给剪贴板入站编排写回本机剪贴板
+            ClipboardContentIo.handleReceivedMessage(input.rawData, context)
 
             return true
         } catch (e: Exception) {

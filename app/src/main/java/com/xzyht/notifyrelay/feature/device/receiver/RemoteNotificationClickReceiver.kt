@@ -1,9 +1,10 @@
 package com.xzyht.notifyrelay.feature.device.receiver
 
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import notifyrelay.base.util.Logger
+import com.xzyht.notifyrelay.base.log.Logger
 
 class RemoteNotificationClickReceiver : BroadcastReceiver() {
     override fun onReceive(
@@ -20,7 +21,7 @@ class RemoteNotificationClickReceiver : BroadcastReceiver() {
         intent.getStringExtra("title") ?: ""
         intent.getStringExtra("text") ?: ""
         intent.getStringExtra("key") ?: (System.currentTimeMillis().toString() + pkg)
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(notifyId)
         // 跳转应用
         val pm = context.packageManager

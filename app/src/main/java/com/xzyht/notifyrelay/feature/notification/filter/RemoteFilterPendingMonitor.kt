@@ -2,12 +2,12 @@ package com.xzyht.notifyrelay.feature.notification.filter
 
 import android.app.NotificationManager
 import android.content.Context
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import notifyrelay.base.util.Logger
-import notifyrelay.base.util.TextUtils
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -33,6 +33,9 @@ internal class RemoteFilterPendingMonitor(
         val sendTime: Long,
         val context: Context,
     )
+
+    /** 标题归一：口径的唯一实现在 core；core 未就绪时原样使用。 */
+    private fun normalizeTitle(title: String?): String = LocalForwardPortRegistry.current?.normalizeTitle(title ?: "") ?: (title ?: "")
 
     private val pendingNotifications = mutableListOf<PendingNotification>()
 
@@ -62,52 +65,40 @@ internal class RemoteFilterPendingMonitor(
         }
     }
 
+    /**
+     * 撤回匹配的待监控通知并返回被移除项。
+     *
+     * 调用方持锁调用，谓词在锁内求值。
+     *
+     * @param predicate 匹配条件。
+     * @returns 被移除的通知，供调用方写去重缓存。
+     */
+    private fun cancelMatchingLocked(predicate: (PendingNotification) -> Boolean): List<PendingNotification> {
+        val matches = pendingNotifications.filter(predicate)
+        matches.forEach { matched ->
+            try {
+                cancelNotification(matched.notifyId, matched.context)
+            } catch (e: Exception) {
+                Logger.e("智能去重", "被动撤回失败 - 通知ID:${matched.notifyId}", e)
+            }
+        }
+        if (matches.isNotEmpty()) pendingNotifications.removeAll(matches)
+        return matches
+    }
+
     /** 撤回匹配的待监控通知（由被动入队命中时调用，按标准化标题匹配）。返回被移除的通知（供调用方写去重缓存）。 */
     fun cancelMatching(
         normalizedTitle: String,
         pendingText: String,
         packageName: String,
-    ): List<PendingNotification> {
+    ): List<PendingNotification> =
         synchronized(pendingNotifications) {
-            val matches =
-                pendingNotifications.filter { pending ->
-                    TextUtils.normalizeTitle(pending.title) == normalizedTitle && pending.text == pendingText && pending.packageName == packageName
-                }
-            matches.forEach { matched ->
-                try {
-                    cancelNotification(matched.notifyId, matched.context)
-                    // Logger.d("智能去重", "被动撤回成功 - 通知ID:${matched.notifyId}, 标题:${matched.title}")
-                } catch (e: Exception) {
-                    Logger.e("智能去重", "被动撤回失败 - 通知ID:${matched.notifyId}", e)
-                }
+            cancelMatchingLocked { pending ->
+                normalizeTitle(pending.title) == normalizedTitle &&
+                    pending.text == pendingText &&
+                    pending.packageName == packageName
             }
-            if (matches.isNotEmpty()) pendingNotifications.removeAll(matches)
-            return matches
         }
-    }
-
-    /** 撤回匹配的待监控通知（命中 10 秒去重缓存时调用，按原始标题/文本匹配，与缓存写入口径一致）。返回被移除的通知。 */
-    fun cancelMatchingRaw(
-        rawTitle: String,
-        rawText: String,
-    ): List<PendingNotification> {
-        synchronized(pendingNotifications) {
-            val matches =
-                pendingNotifications.filter { pending ->
-                    pending.title == rawTitle && pending.text == rawText
-                }
-            matches.forEach { matched ->
-                try {
-                    cancelNotification(matched.notifyId, matched.context)
-                    // Logger.d("智能去重", "被动撤回成功 - 通知ID:${matched.notifyId}, 标题:${matched.title}")
-                } catch (e: Exception) {
-                    Logger.e("智能去重", "被动撤回失败 - 通知ID:${matched.notifyId}", e)
-                }
-            }
-            if (matches.isNotEmpty()) pendingNotifications.removeAll(matches)
-            return matches
-        }
-    }
 
     fun clear() {
         synchronized(pendingNotifications) { pendingNotifications.clear() }

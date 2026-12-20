@@ -1,29 +1,44 @@
 package com.xzyht.notifyrelay.ui.activity
 
-import android.content.ClipDescription
-import android.content.ClipboardManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
-import com.xzyht.notifyrelay.feature.clipboard.ClipboardSyncManager
-import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.ToastUtils
+import com.xzyht.notifyrelay.feature.clipboard.ClipboardContentIo
+import com.xzyht.notifyrelay.feature.clipboard.ClipboardSender
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
-import notifyrelay.base.util.Logger
 
 /**
  * 透明Activity，用于解决Android 10+的剪贴板访问限制
  * 当应用不在前台时，通过启动此透明Activity获取焦点，从而能够访问剪贴板
+ *
+ * 读取必须在 UI 线程同步完成：本 Activity 一旦失去焦点就再也读不到剪贴板。
+ * 读取走 [ClipboardContentIo]，发送走 [ClipboardSender]，文本与图片同路径。
  */
 class ClipboardSyncActivity : AppCompatActivity() {
     private val tag = "ClipboardSyncActivity"
-    private val clipboardTypeText = "text"
-    private val clipboardTypeImage = "image"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // 设置透明主题（在AndroidManifest.xml中配置）
         Logger.d(tag, "透明Activity创建，准备获取剪贴板数据")
+
+        // 无在线设备时直接结束，避免读取后无处发送
+        val onlineDevices =
+            try {
+                DeviceConnectionManagerSingleton.getDeviceQuery(this).getAuthenticatedOnlineCount()
+            } catch (_: Exception) {
+                0
+            }
+        if (onlineDevices == 0) {
+            Logger.d(tag, "没有已连接的设备，跳过同步")
+            ToastUtils.showShortToast(this, "没有已连接的设备，无法同步剪贴板")
+            finish()
+            return
+        }
+        ToastUtils.showShortToast(this, "正在同步剪贴板")
 
         // 移除 setContentView 和 viewTreeObserver 监听，减少UI渲染
         // 直接设置不可触摸标志
@@ -45,15 +60,21 @@ class ClipboardSyncActivity : AppCompatActivity() {
         // 在UI线程中直接执行，确保能访问剪贴板
         runOnUiThread {
             try {
-                // 1. 直接在UI线程获取剪贴板数据
-                val clipboardData = getCurrentClipboardData()
+                // 1. 在UI线程同步读取剪贴板内容
+                val clipboardData = ClipboardContentIo.readPrimaryClip(this)
 
                 if (clipboardData != null) {
                     // 2. 获取设备管理器实例
-                    val deviceManager = DeviceConnectionManagerSingleton.getDeviceManager(this)
+                    val deviceManager = DeviceConnectionManagerSingleton.getDeviceAdmin(this)
 
-                    // 3. 发送剪贴板数据
-                    sendClipboardData(deviceManager, clipboardData)
+                    // 3. 交给统一发送入口（force=true 跳过内容未变检查）
+                    ClipboardSender.send(
+                        deviceManager,
+                        clipboardData.first,
+                        clipboardData.second,
+                        this,
+                        force = true,
+                    )
                 }
                 // 移除Toast，减少干扰
             } catch (e: SecurityException) {
@@ -61,57 +82,10 @@ class ClipboardSyncActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Logger.e(tag, "同步失败", e)
             } finally {
-                // 无论成功与否，都立即结束Activity
+                // 无论成功与否，都立即结束Activity。
+                // 转场动画由 TransparentTheme 的 windowAnimationStyle 归零，无需再调已弃用的 overridePendingTransition。
                 finish()
-                // 禁用退出动画，实现无感关闭
-                overridePendingTransition(0, 0)
             }
         }
-    }
-
-    /**
-     * 直接在UI线程获取剪贴板数据
-     */
-    private fun getCurrentClipboardData(): Pair<String, String>? {
-        try {
-            val clipboardManager = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-
-            // 检查剪贴板是否有内容
-            if (!clipboardManager.hasPrimaryClip()) {
-                return null
-            }
-
-            val clip = clipboardManager.primaryClip
-            val clipDescription = clip?.description
-            val item = clip?.getItemAt(0)
-
-            if (clipDescription != null && item != null) {
-                // 处理文本类型
-                if (clipDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) ||
-                    clipDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML)
-                ) {
-                    val text = item.text?.toString()
-                    if (!text.isNullOrEmpty()) {
-                        return Pair(clipboardTypeText, text)
-                    }
-                }
-            }
-        } catch (e: SecurityException) {
-            throw e // 重新抛出，让调用者处理
-        } catch (e: Exception) {
-            // 忽略异常，返回null
-        }
-        return null
-    }
-
-    /**
-     * 发送剪贴板数据到设备
-     */
-    private fun sendClipboardData(
-        deviceManager: DeviceConnectionManager,
-        clipboardData: Pair<String, String>,
-    ) {
-        // 直接使用ClipboardSyncManager的手动同步方法
-        ClipboardSyncManager.manualSyncClipboard(deviceManager, this)
     }
 }

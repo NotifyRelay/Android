@@ -2,22 +2,24 @@ package com.xzyht.notifyrelay.feature.notification.superisland.notification
 
 import android.app.Notification
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.core.app.NotificationCompat
-import com.xzyht.notifyrelay.feature.notification.superisland.config.SuperIslandConfigUtils
+import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.base.util.time.TimerClock
+import com.xzyht.notifyrelay.feature.notification.superisland.SuperIslandConfigUtils
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandDataFormatter
-import github.xzynine.superislandui.floating.smallisland.left.aPicKey
-import github.xzynine.superislandui.floating.smallisland.right.BComponent
-import github.xzynine.superislandui.floating.smallisland.right.BSameWidthDigitInfo
-import github.xzynine.superislandui.floating.smallisland.right.bPicKey
-import github.xzynine.superislandui.model.core.ParamV2
-import notifyrelay.base.util.Logger
+import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
+import com.xzyht.notifyrelay.superislandui.island.parse.BComponent
+import com.xzyht.notifyrelay.superislandui.island.parse.BSameWidthDigitInfo
+import com.xzyht.notifyrelay.superislandui.island.parse.aPicKey
+import com.xzyht.notifyrelay.superislandui.island.parse.bPicKey
 
 /**
  * 非媒体类型复刻通知构建。
  *
  * 负责：计时器判定与标题改写、chronometer 设置、进度类型分流。
  * 进度+LiveUpdates 分支走内联图标下载（不带胶囊字段注入），其余分支走
- * [ReplicaSmallIconInjector.buildCapsuleCompatibleNotificationWithIconInjection]（带胶囊字段注入）。
+ * [ReplicaCapsuleNotificationBuilder.buildCapsuleCompatibleNotificationWithIconInjection]（带胶囊字段注入）。
  * 两路图标逻辑重复但不可随意统一。
  */
 internal object GeneralReplicaNotifier {
@@ -42,14 +44,14 @@ internal object GeneralReplicaNotifier {
     suspend fun build(
         context: Context,
         builder: NotificationCompat.Builder,
-        title: String?,
-        text: String?,
-        appName: String?,
-        paramV2Raw: String?,
-        picMap: Map<String, String>?,
-        paramV2: ParamV2?,
-        key: String,
+        content: ReplicaContent,
     ): Notification {
+        val title = content.title
+        val text = content.text
+        val appName = content.appName
+        val paramV2 = content.paramV2
+        val picMap = content.picMap
+        val localSampleMs = content.localSampleMs
         // 使用已解析的 paramV2 中的组件数据，避免重复解析
         val bigIslandArea = paramV2?.paramIsland?.bigIslandArea
         val aComponent = bigIslandArea?.aComponent
@@ -126,27 +128,25 @@ internal object GeneralReplicaNotifier {
                     val isCountDown = timerType < 0
 
 // 使用NotificationCompat的计时器功能
+                    // 基准换算到本地时钟：两个时间戳都取发送端时钟，直接交给系统计时
+                    // 会把两端时钟偏差显示出来
+                    val base = TimerClock.rebase(timerType, timer.timerWhen, timer.timerSystemCurrent, localSampleMs)
+                    val localWhen = base?.whenMs ?: timer.timerWhen
                     if (isCountDown) {
-                        // 倒计时：计算剩余时间并设置chronometer自动倒计时
-                        val now = System.currentTimeMillis()
-                        val remaining = timer.timerWhen - now
-                        remaining.let {
-                            if (it > 0) {
-                                // 对于倒计时，设置chronometer自动倒计时
-                                builder.setUsesChronometer(true)
-                                builder.setChronometerCountDown(true)
-                                builder.setShowWhen(true) // 确保显示时间
-                                // 设置倒计时的终点时间
-                                timer.let { builder.setWhen(it.timerWhen) }
-                            }
+                        // 倒计时：chronometer 以终点时刻为 when 自动倒计时
+                        val remaining = localWhen - System.currentTimeMillis()
+                        if (remaining > 0) {
+                            builder.setUsesChronometer(true)
+                            builder.setChronometerCountDown(true)
+                            builder.setShowWhen(true) // 确保显示时间
+                            builder.setWhen(localWhen)
                         }
                     } else {
-                        // 正计时：使用timerWhen作为起点
+                        // 正计时：chronometer 以起点时刻为 when 自动累计
                         builder.setUsesChronometer(true)
                         builder.setChronometerCountDown(false)
                         builder.setShowWhen(true) // 确保显示时间
-                        // 设置正计时的起点时间
-                        timer.let { builder.setWhen(it.timerWhen) }
+                        builder.setWhen(localWhen)
                     }
                 }
             }
@@ -156,24 +156,20 @@ internal object GeneralReplicaNotifier {
         val isProgressType = SuperIslandDataFormatter.isProgressType(paramV2)
         // 注入模式：本方法即「超级岛通道」构建器；仅当进度类型确实由 Live Updates 处理时才跳过胶囊注入。
         // 超级岛模式下，即便含 progressInfo 也走到这里，必须正常添加胶囊兼容字段与图标注入。
-        val liveUpdatesMode = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled(context)
+        val liveUpdatesMode = SuperIslandConfigUtils.isLiveUpdatesSpecInjectionEnabled()
 
         // 构建通知
         val notification =
             if (!isProgressType || !liveUpdatesMode) {
                 // 非进度类型通知，或超级岛模式下（含进度类型）的通知：添加胶囊兼容字段并注入图标
                 val builtNotification =
-                    ReplicaSmallIconInjector.buildCapsuleCompatibleNotificationWithIconInjection(
-                        context,
-                        builder,
-                        title,
-                        text,
-                        appName,
-                        picMap,
-                        paramV2Raw,
-                        aComponent,
-                        bComponent,
-                        isTimerType,
+                    ReplicaCapsuleNotificationBuilder.buildCapsuleCompatibleNotificationWithIconInjection(
+                        context = context,
+                        builder = builder,
+                        content = content,
+                        aComponent = aComponent,
+                        bComponent = bComponent,
+                        isTimerType = isTimerType,
                     )
                 builtNotification
             } else {
@@ -182,7 +178,7 @@ internal object GeneralReplicaNotifier {
                 // 构建通知
                 val builtNotification = builder.build()
                 // 尝试从A/B 区数据中获取图标或生成位图
-                var smallIconBitmap: android.graphics.Bitmap? = null
+                var smallIconBitmap: Bitmap? = null
 
                 // 提取 A/B 区数据（使用已解析的组件）
                 val aPicKey = aComponent.aPicKey
@@ -195,31 +191,21 @@ internal object GeneralReplicaNotifier {
                     val picUrl = picMap[picKeyToUse]
                     if (!picUrl.isNullOrBlank()) {
                         // 异步下载图标
-                        val bitmap = ReplicaSmallIconInjector.downloadBitmap(context, picUrl)
+                        val bitmap = ReplicaIconBitmapLoader.downloadBitmap(context, picUrl)
                         if (bitmap != null) {
                             smallIconBitmap = bitmap
                         }
                     }
                 }
 
-                // 如果没有 A 区图标或B区图标，再使用应用图标
+                // 如果没有 A 区图标或B区图标，再使用应用图标（逐字相同段已合并入 downloadAppIconBitmapOrNull，D4）
                 if (smallIconBitmap == null) {
-                    val appIconKey = "miui.focus.pic_app_icon"
-                    if (!picMap.isNullOrEmpty() && picMap.containsKey(appIconKey)) {
-                        val appIconUrl = picMap[appIconKey]
-                        if (!appIconUrl.isNullOrBlank()) {
-                            // 同步下载应用图标
-                            val bitmap = ReplicaSmallIconInjector.downloadBitmap(context, appIconUrl)
-                            if (bitmap != null) {
-                                smallIconBitmap = bitmap
-                            }
-                        }
-                    }
+                    smallIconBitmap = ReplicaIconBitmapLoader.downloadAppIconBitmapOrNull(context, picMap)
                 }
 
                 // 注入小图标
                 if (smallIconBitmap != null) {
-                    ReplicaSmallIconInjector.injectSmallIconWithoutCache(builtNotification, smallIconBitmap)
+                    ReplicaSmallIconWriter.injectSmallIcon(builtNotification, smallIconBitmap)
                 }
 
                 builtNotification

@@ -16,8 +16,7 @@ set -e
 staged_kt=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(kt|kts)$' || true)
 if [ -z "$staged_kt" ]; then
   echo "[pre-commit] 无 Kotlin 文件变更，跳过 ktlintFormat"
-  exit 0
-fi
+else
 
 echo "[pre-commit] 运行 ktlintFormat ..."
 
@@ -56,3 +55,13 @@ if [ -n "$changed" ]; then
 fi
 
 echo "[pre-commit] ✓ ktlintFormat 通过"
+fi
+
+# 提交前运行全部门禁（模板基线 8522d42 的 pre-commit 契约）；失败即拒绝提交。
+if [ ! -f node_modules/tsx/dist/cli.mjs ]; then
+  echo "[pre-commit] 缺少 node_modules，先在仓库根运行 pnpm install" >&2
+  exit 1
+fi
+
+echo "[pre-commit] 运行 verify-all ..."
+exec node node_modules/tsx/dist/cli.mjs scripts/verify-all.ts
