@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,14 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.TextStyles
 import kotlin.math.abs
+
+/**
+ * 当前是否处于导航转场。
+ *
+ * 由处于 NavDisplay 路由内容内的页面读取 [top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope] 后提供；
+ * 默认 false，供不在 NavDisplay 路由内容内的调用方使用。转场进行中设备按钮的设备名不滚动。
+ */
+internal val LocalNavTransitionRunning = compositionLocalOf { false }
 
 /**
  * 未选中任何设备时按钮显示的设备名。
@@ -310,6 +319,7 @@ fun DeviceButton(
                                 text = nameText,
                                 style = textStyles.body2.copy(color = nameColor),
                                 color = nameColor,
+                                enabled = !LocalNavTransitionRunning.current,
                             )
                         }
                     }

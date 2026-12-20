@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -140,10 +142,17 @@ fun <T> rememberAppsIconCache(
  * @param content 网格条目内容，使用 [LazyGridScope] 的 items/item 构建。
  */
 @Composable
-fun AppsGrid(content: LazyGridScope.() -> Unit) {
+fun AppsGrid(
+    modifier: Modifier = Modifier,
+    state: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = AppsGridContentPadding,
+    content: LazyGridScope.() -> Unit,
+) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 80.dp),
-        contentPadding = AppsGridContentPadding,
+        modifier = modifier,
+        state = state,
+        contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(AppsGridHorizontalSpacing),
         verticalArrangement = Arrangement.spacedBy(AppsGridVerticalSpacing),
         content = content,

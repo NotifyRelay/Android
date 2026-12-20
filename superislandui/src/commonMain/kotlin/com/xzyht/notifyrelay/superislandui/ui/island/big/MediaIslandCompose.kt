@@ -59,6 +59,7 @@ private const val COVER_SIZE = 72
  * @param onPrevious 上一首回调
  * @param onNext 下一首回调
  * @param progressNowMs 外部帧时钟；为空时自建秒级时钟
+ * @param titleScrollEnabled 是否允许歌名滚动；false 时歌名停在起始位置并以省略号截断
  */
 @Composable
 fun MediaIslandCompose(
@@ -70,6 +71,7 @@ fun MediaIslandCompose(
     onPrevious: () -> Unit = {},
     onNext: () -> Unit = {},
     progressNowMs: Long? = null,
+    titleScrollEnabled: Boolean = true,
 ) {
     ExpandedMediaIsland(
         mediaSession = mediaSession,
@@ -80,6 +82,7 @@ fun MediaIslandCompose(
         onPlayPause = onPlayPause,
         onPrevious = onPrevious,
         onNext = onNext,
+        titleScrollEnabled = titleScrollEnabled,
     )
 }
 
@@ -93,6 +96,7 @@ private fun ExpandedMediaIsland(
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    titleScrollEnabled: Boolean,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -148,6 +152,7 @@ private fun ExpandedMediaIsland(
                     color = Color(0xFFFFFFFF.toInt()),
                     baseSpeedPxPerSec = 150f,
                     pauseMillis = 0,
+                    enabled = titleScrollEnabled,
                 )
 
                 Spacer(modifier = Modifier.height(IslandMetrics.BASE_UNIT * 0.042f))

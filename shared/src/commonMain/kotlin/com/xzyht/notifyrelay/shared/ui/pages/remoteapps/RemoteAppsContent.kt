@@ -1,8 +1,11 @@
 package com.xzyht.notifyrelay.shared.ui.pages.remoteapps
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,6 +29,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @param onAppClick 单击应用。
  * @param onAppLongClick 长按应用。
  * @param onRefresh 失败后的重试动作。
+ * @param modifier 作用于网格容器。
+ * @param gridState 网格滚动状态；调用方需要读取滚动偏移时传入。
+ * @param contentPadding 网格内容内边距。
  */
 @Composable
 fun RemoteAppsContent(
@@ -33,6 +39,9 @@ fun RemoteAppsContent(
     onAppClick: (RemoteAppInfo) -> Unit,
     onAppLongClick: (RemoteAppInfo) -> Unit,
     onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    gridState: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = AppsGridContentPadding,
 ) {
     val bitmapPort = LocalBitmapPort.current
     val colorScheme = MiuixTheme.colorScheme
@@ -58,7 +67,7 @@ fun RemoteAppsContent(
         state.isEmpty -> AppsEmptyState("暂无应用数据")
         filteredApps.isEmpty() -> AppsEmptyState("无匹配结果")
         else ->
-            AppsGrid {
+            AppsGrid(modifier = modifier, state = gridState, contentPadding = contentPadding) {
                 if (pinnedApps.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(

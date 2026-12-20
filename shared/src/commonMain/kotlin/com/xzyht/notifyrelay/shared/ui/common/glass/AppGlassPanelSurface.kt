@@ -34,7 +34,6 @@ fun Modifier.appPanelSurface(
             shape = shape,
             style = appearance.style(isDark),
             material = appearance.material(),
-            shading = false,
             fallback = surfaceColor,
         ),
     )

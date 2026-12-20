@@ -38,6 +38,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBar
+import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -110,6 +111,18 @@ fun AppPickerDialog(
                         expanded = searchExpanded,
                         onExpandedChange = { searchExpanded = it },
                         label = "搜索应用/包名",
+                        trailingIcon =
+                            if (appSearchQuery.isNotEmpty()) {
+                                {
+                                    SearchClearButton(
+                                        onClick = { appSearchQuery = "" },
+                                        contentDescription = "清除搜索",
+                                        modifier = Modifier.padding(horizontal = 8.dp),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                     )
                 },
                 expanded = true,

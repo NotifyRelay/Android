@@ -53,6 +53,7 @@ private const val COVER_PIC_KEY = "miui.focus.pic_cover"
  * @param onNext 下一首回调
  * @param onCollapseClick 收起回调
  * @param drawSurface 是否自行绘制卡片背景与圆角；由外部形态变换容器统一绘制表面时传 false
+ * @param titleScrollEnabled 媒体类型时是否允许歌名滚动；false 时歌名停在起始位置并以省略号截断
  */
 @Composable
 fun SuperIslandTemplateCompose(
@@ -70,6 +71,7 @@ fun SuperIslandTemplateCompose(
     onNext: () -> Unit = {},
     onCollapseClick: () -> Unit = {},
     drawSurface: Boolean = true,
+    titleScrollEnabled: Boolean = true,
 ) {
     SuperIslandComposeRoot(
         content = {
@@ -112,6 +114,7 @@ fun SuperIslandTemplateCompose(
                         onPlayPause = onPlayPause,
                         onPrevious = onPrevious,
                         onNext = onNext,
+                        titleScrollEnabled = titleScrollEnabled,
                     )
                 }
 
