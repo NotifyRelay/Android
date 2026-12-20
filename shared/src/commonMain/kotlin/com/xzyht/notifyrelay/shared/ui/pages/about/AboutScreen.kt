@@ -64,11 +64,7 @@ fun AboutScreen(
     var includePrerelease by rememberSaveable { mutableStateOf(includePrereleaseEnabled()) }
 
     val toastPort = LocalToastPort.current
-    val updateCheck =
-        rememberUpdateCheck(
-            platform = updatePlatform,
-            includePrerelease = { includePrerelease },
-        )
+    val updateCheck = rememberUpdateCheck(platform = updatePlatform)
 
     // 检查与下载的提示两端共用同一文案
     LaunchedEffect(updateCheck.failure) {
@@ -116,7 +112,7 @@ fun AboutScreen(
                     updateCheck.downloadSourceLabel != null -> "下载完成（来源: " + updateCheck.downloadSourceLabel + "）"
                     else -> "点击检查是否有新版本"
                 },
-            onClick = { updateCheck.check() },
+            onClick = { updateCheck.check(includePrerelease) },
             modifier = Modifier.padding(horizontal = 16.dp),
         )
 
