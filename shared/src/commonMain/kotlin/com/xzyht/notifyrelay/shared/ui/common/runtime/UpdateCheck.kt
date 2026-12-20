@@ -1,7 +1,6 @@
 package com.xzyht.notifyrelay.shared.ui.common.runtime
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,10 +17,11 @@ import github.xzynine.checkupdata.model.ReleaseInfo
 import github.xzynine.checkupdata.model.UpdateResult
 import github.xzynine.checkupdata.model.UpdateResult.Error
 import github.xzynine.checkupdata.version.VersionRule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /** 检测更新时是否包含预发布版本的偏好键，两端共用同一份设置。 */
@@ -81,7 +81,7 @@ fun desktopMsixAssetSpec(): AssetSpec =
 /**
  * 检测更新的平台差异。
  *
- * 规则选择、资产规格、结果分流、对话框、失败提示与下载代理偏好都在本模块实现一次；
+ * 规则选择、资产规格、结果分流、对话框、失败提示与下载源配置都在本模块实现一次；
  * 两端只提供当前版本、检查入口、本平台资产规格与下载执行。
  */
 interface UpdatePlatform {
@@ -124,27 +124,34 @@ fun UpdateResult.toDialogData(): UpdateDialogData? =
 fun UpdateResult.Error.displayMessage(): String = error?.message ?: message
 
 /**
+ * 进程级更新会话持有者。
+ *
+ * 会话由首次进入关于页时创建，协程作用域独立于页面组合；离开页面只解除界面观察，
+ * 正在进行的探测、下载与校验继续完成，返回页面后读取同一份状态。
+ */
+object UpdateCheckSessionHolder {
+    private var session: UpdateCheckHandle? = null
+
+    internal fun obtain(platform: UpdatePlatform): UpdateCheckHandle {
+        session?.let { return it }
+        return UpdateCheckHandle(platform).also { session = it }
+    }
+}
+
+/**
  * 检测更新的界面状态与动作。
  *
  * 检查结果与下载分流在此收口，调用方只读 [checking]、[failure]、[downloaded] 与 [dialog]。
+ * 实例由 [UpdateCheckSessionHolder] 持有，不随关于页销毁；只有显式 [cancelDownload] 才终止下载。
  */
 @Stable
 class UpdateCheckHandle internal constructor(
     private val platform: UpdatePlatform,
-    private val includePrerelease: () -> Boolean,
 ) {
-    /**
-     * 检查与下载自己的协程作用域。
-     *
-     * 作用域不随组合销毁：旋转重建页面时，正在进行的检查继续完成并把结果写回本持有者，
-     * 已弹出版本对话框的下载也不被取消。
-     */
+    /** 检查与下载自己的协程作用域，不随组合销毁。 */
     private val jobScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    /** 释放检查与下载协程；由宿主在离开关于页时调用。 */
-    fun close() {
-        jobScope.cancel()
-    }
+    private var downloadJob: Job? = null
 
     /** 最近一次检查的失败原因；由界面取走提示后置空。 */
     var failure: String? by mutableStateOf(null)
@@ -175,20 +182,25 @@ class UpdateCheckHandle internal constructor(
         private set
 
     /** 检查更新；检查进行中时忽略重复触发。 */
-    fun check() {
+    fun check(includePrerelease: Boolean = includePrereleaseEnabled()) {
         if (checking) return
         checking = true
         jobScope.launch {
             val result =
-                runCatching {
+                try {
                     platform.manager().checkUpdate(
                         owner = "NotifyRelay",
                         repo = "Android",
                         currentVersion = platform.currentVersion,
-                        rule = versionRuleFor(includePrerelease()),
+                        rule = versionRuleFor(includePrerelease),
                         assetSpec = platform.assetSpec(),
                     )
-                }.getOrNull()
+                } catch (e: CancellationException) {
+                    checking = false
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
             checking = false
             val data = result?.toDialogData()
             when {
@@ -205,33 +217,50 @@ class UpdateCheckHandle internal constructor(
         downloading = true
         downloadProgress = "正在检测下载源..."
         downloadSourceLabel = null
-        jobScope.launch {
-            val result =
-                runCatching {
-                    platform.download(release) { bytes, total ->
-                        downloadProgress =
-                            if (total != null && total > 0) {
-                                "已下载 " + (bytes * 100 / total).coerceIn(0, 100) + "%"
-                            } else {
-                                "已下载 " + (bytes / 1024) + " KB"
-                            }
+        downloadJob =
+            jobScope.launch {
+                try {
+                    val result =
+                        platform.download(release) { bytes, total ->
+                            downloadProgress =
+                                if (total != null && total > 0) {
+                                    "已下载 " + (bytes * 100 / total).coerceIn(0, 100) + "%"
+                                } else {
+                                    "已下载 " + (bytes / 1024) + " KB"
+                                }
+                        }
+                    when (result) {
+                        is SystemDownloader.DownloadResult.Success -> {
+                            downloadSourceLabel = result.source?.label
+                            downloadProgress = "下载完成"
+                            downloaded = result
+                        }
+                        is SystemDownloader.DownloadResult.NoAsset -> {
+                            downloadProgress = null
+                            failure = "该版本没有本平台的安装包"
+                        }
+                        is SystemDownloader.DownloadResult.Error -> {
+                            downloadProgress = null
+                            failure = "下载失败: " + result.message
+                        }
                     }
-                }.getOrNull()
-            downloading = false
-            when (result) {
-                is SystemDownloader.DownloadResult.Success -> {
-                    downloadSourceLabel = result.source?.label
-                    downloadProgress = "下载完成"
-                    downloaded = result
-                }
-                is SystemDownloader.DownloadResult.NoAsset -> failure = "该版本没有本平台的安装包"
-                is SystemDownloader.DownloadResult.Error -> failure = "下载失败: " + result.message
-                null -> {
+                } catch (e: CancellationException) {
                     downloadProgress = null
-                    failure = "下载更新异常"
+                    downloadSourceLabel = null
+                    throw e
+                } catch (e: Exception) {
+                    downloadProgress = null
+                    failure = "下载失败: " + (e.message ?: "未知错误")
+                } finally {
+                    downloading = false
+                    downloadJob = null
                 }
             }
-        }
+    }
+
+    /** 显式取消当前下载；页面销毁不调用。 */
+    fun cancelDownload() {
+        downloadJob?.cancel()
     }
 
     internal fun dismiss() {
@@ -248,21 +277,15 @@ class UpdateCheckHandle internal constructor(
 }
 
 /**
- * 建立检测更新编排并渲染版本对话框。
+ * 取得进程级更新会话并渲染版本对话框。
  *
- * @param platform 平台差异
- * @param includePrerelease 当前是否包含预发布版本；每次检查时读取，随开关变化即时生效
+ * @param platform 平台差异；首次创建会话后由会话持有，页面重建不替换
  */
 @Composable
 fun rememberUpdateCheck(
     platform: UpdatePlatform,
-    includePrerelease: () -> Boolean,
 ): UpdateCheckHandle {
-    // 持有者不随组合销毁：旋转重建后仍是同一份检查/下载状态与对话框
-    val handle = remember(platform) { UpdateCheckHandle(platform, includePrerelease) }
-    DisposableEffect(handle) {
-        onDispose { handle.close() }
-    }
+    val handle = remember { UpdateCheckSessionHolder.obtain(platform) }
 
     handle.dialog?.let { data ->
         UpdateDialog(
