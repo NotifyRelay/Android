@@ -11,6 +11,8 @@ import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.shared.ui.dialog.UpdateDialog
 import github.xzynine.checkupdata.CheckUpdateManager
 import github.xzynine.checkupdata.asset.AssetSpec
+import github.xzynine.checkupdata.download.DownloadSourceConfig
+import github.xzynine.checkupdata.download.DownloadSourceMode
 import github.xzynine.checkupdata.download.SystemDownloader
 import github.xzynine.checkupdata.model.ReleaseInfo
 import github.xzynine.checkupdata.model.UpdateResult
@@ -25,23 +27,26 @@ import kotlinx.coroutines.launch
 /** 检测更新时是否包含预发布版本的偏好键，两端共用同一份设置。 */
 const val INCLUDE_PRERELEASE_KEY = "check_update_include_prerelease"
 
-/** 下载代理地址的偏好键。 */
-const val UPDATE_PROXY_URL_KEY = "check_update_proxy_url"
+/** 下载镜像候选前缀，按优先级排列；AUTO 模式在探测后优先使用可用镜像。 */
+val UPDATE_MIRROR_PREFIXES: List<String> =
+    listOf(
+        "https://gh-proxy.org/",
+        "https://gh.llkk.cc/",
+        "https://ghfast.top/",
+    )
 
-/** 下载代理默认地址：直连 GitHub 不稳定，默认走可用镜像。 */
-const val DEFAULT_UPDATE_PROXY_URL = "https://gh.llkk.cc/"
+/** 构建固定使用 AUTO 的下载源配置。 */
+fun updateSourceConfig(): DownloadSourceConfig =
+    DownloadSourceConfig(
+        mode = DownloadSourceMode.AUTO,
+        mirrorPrefixes = UPDATE_MIRROR_PREFIXES,
+    )
 
 /** 读取「包含预发布版本」开关。 */
 fun includePrereleaseEnabled(): Boolean = Storage.getBoolean(INCLUDE_PRERELEASE_KEY, false)
 
 /** 写入「包含预发布版本」开关。 */
 fun setIncludePrereleaseEnabled(enabled: Boolean) = Storage.putBoolean(INCLUDE_PRERELEASE_KEY, enabled)
-
-/** 读取下载代理地址；未设置时返回默认镜像。 */
-fun updateProxyUrl(): String = Storage.getString(UPDATE_PROXY_URL_KEY, DEFAULT_UPDATE_PROXY_URL)
-
-/** 写入下载代理地址。 */
-fun setUpdateProxyUrl(url: String) = Storage.putString(UPDATE_PROXY_URL_KEY, url)
 
 /** 渠道映射：包含预发布时检查全部发布，否则只看正式发布。 */
 fun versionRuleFor(includePrerelease: Boolean): VersionRule = if (includePrerelease) VersionRule.LATEST else VersionRule.STABLE
@@ -92,11 +97,11 @@ interface UpdatePlatform {
     /**
      * 下载发行包；结果由调用方统一分流。
      *
-     * @param proxyUrl 下载代理地址；空白表示直连
+     * @param onProgress 下载进度回调
      */
     suspend fun download(
         release: ReleaseInfo,
-        proxyUrl: String,
+        onProgress: (Long, Long?) -> Unit = { _, _ -> },
     ): SystemDownloader.DownloadResult
 }
 
@@ -153,6 +158,18 @@ class UpdateCheckHandle internal constructor(
     var checking: Boolean by mutableStateOf(false)
         private set
 
+    /** 是否正在探测或下载。 */
+    var downloading: Boolean by mutableStateOf(false)
+        private set
+
+    /** 当前下载进度描述；未下载时为 null。 */
+    var downloadProgress: String? by mutableStateOf(null)
+        private set
+
+    /** 本次下载实际使用的源名称；未确定时为 null。 */
+    var downloadSourceLabel: String? by mutableStateOf(null)
+        private set
+
     /** 非空即展示版本对话框。 */
     internal var dialog: UpdateDialogData? by mutableStateOf(null)
         private set
@@ -182,16 +199,37 @@ class UpdateCheckHandle internal constructor(
         }
     }
 
-    /** 下载选中版本；成功结果交由界面交付。 */
-    internal fun download(
-        release: ReleaseInfo,
-        proxyUrl: String,
-    ) {
+    /** 下载选中版本；探测期间提示正在检测，成功结果仅在下载并校验完成后交由界面交付。 */
+    internal fun download(release: ReleaseInfo) {
+        if (downloading) return
+        downloading = true
+        downloadProgress = "正在检测下载源..."
+        downloadSourceLabel = null
         jobScope.launch {
-            when (val result = platform.download(release, proxyUrl)) {
-                is SystemDownloader.DownloadResult.Success -> downloaded = result
+            val result =
+                runCatching {
+                    platform.download(release) { bytes, total ->
+                        downloadProgress =
+                            if (total != null && total > 0) {
+                                "已下载 " + (bytes * 100 / total).coerceIn(0, 100) + "%"
+                            } else {
+                                "已下载 " + (bytes / 1024) + " KB"
+                            }
+                    }
+                }.getOrNull()
+            downloading = false
+            when (result) {
+                is SystemDownloader.DownloadResult.Success -> {
+                    downloadSourceLabel = result.source?.label
+                    downloadProgress = "下载完成"
+                    downloaded = result
+                }
                 is SystemDownloader.DownloadResult.NoAsset -> failure = "该版本没有本平台的安装包"
                 is SystemDownloader.DownloadResult.Error -> failure = "下载失败: " + result.message
+                null -> {
+                    downloadProgress = null
+                    failure = "下载更新异常"
+                }
             }
         }
     }
@@ -214,13 +252,11 @@ class UpdateCheckHandle internal constructor(
  *
  * @param platform 平台差异
  * @param includePrerelease 当前是否包含预发布版本；每次检查时读取，随开关变化即时生效
- * @param proxyUrl 当前下载代理地址；每次下载时读取，随输入变化即时生效
  */
 @Composable
 fun rememberUpdateCheck(
     platform: UpdatePlatform,
     includePrerelease: () -> Boolean,
-    proxyUrl: () -> String,
 ): UpdateCheckHandle {
     // 持有者不随组合销毁：旋转重建后仍是同一份检查/下载状态与对话框
     val handle = remember(platform) { UpdateCheckHandle(platform, includePrerelease) }
@@ -235,7 +271,7 @@ fun rememberUpdateCheck(
             currentVersion = platform.currentVersion,
             hasUpdate = data.hasUpdate,
             allReleases = data.allReleases,
-            onDownload = { release -> handle.download(release, proxyUrl()) },
+            onDownload = { release -> handle.download(release) },
             onDismiss = { handle.dismiss() },
         )
     }

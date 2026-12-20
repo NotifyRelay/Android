@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 168,
+  "count": 167,
   "fingerprints": [
     "app/src/main/java/com/xzyht/notifyrelay/NotifyRelayApplication.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/DataLayerDesktop.kt|11|228c25b21607e41e",
     "app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/replica/FloatingReplicaManager.kt|app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/replica/ReplicaNotificationCloser.kt|7|806e04473b7452be",
@@ -141,7 +141,6 @@
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/guide/GuideComponents.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/scrcpy/ScrcpyDevicePage.kt|7|23a42b333fd7bf7e",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/guide/GuideWelcomePage.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/DefaultCompose.kt|8|f652c9c5945e16f1",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/about/AboutHeader.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/common/ActionInfoButton.kt|9|9d689e41912efdbb",
-    "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/about/AboutScreen.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/history/FilterListSection.kt|7|390b209f6b39283f",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/chat/ChatTest.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/clipboard/UILocalFilter.kt|6|c597b09e329d1db1",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/chat/ChatTest.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/settings/TabbedScreen.kt|6|9f6235e9e1221d8d",
     "shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/devicelist/DeviceListButtons.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/common/CommonCompose.kt|6|9f4183d381966748",

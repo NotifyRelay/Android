@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- 安装更新包：拉起系统安装器安装已下载校验的更新 APK -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 通知发送：向系统发送转发结果、执行状态等提醒通知 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Live Updates 通知：Live Updates API 所需，用于前台重要提醒展示 -->

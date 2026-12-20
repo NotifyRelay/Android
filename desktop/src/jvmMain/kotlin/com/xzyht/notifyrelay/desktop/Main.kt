@@ -646,8 +646,16 @@ private fun DesktopRoot(
 
                                 override suspend fun download(
                                     release: ReleaseInfo,
-                                    proxyUrl: String,
-                                ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetSpec = assetSpec())
+                                    onProgress: (Long, Long?) -> Unit,
+                                ): SystemDownloader.DownloadResult =
+                                    updateManager.downloadRelease(
+                                        releaseInfo = release,
+                                        sourceConfig =
+                                            com.xzyht.notifyrelay.shared.ui.common.runtime
+                                                .updateSourceConfig(),
+                                        assetSpec = assetSpec(),
+                                        onProgress = onProgress,
+                                    )
                             }
                         }
                     val iconBitmap =

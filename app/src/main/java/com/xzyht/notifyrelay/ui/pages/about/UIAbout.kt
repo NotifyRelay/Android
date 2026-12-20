@@ -1,5 +1,10 @@
 package com.xzyht.notifyrelay.ui.pages.about
 
+import android.app.DownloadManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,6 +22,7 @@ import com.xzyht.notifyrelay.platform.util.ApkArchMatcher
 import com.xzyht.notifyrelay.platform.util.LogDirectoryOpener
 import com.xzyht.notifyrelay.shared.ui.common.runtime.UpdatePlatform
 import com.xzyht.notifyrelay.shared.ui.common.runtime.androidApkAssetSpec
+import com.xzyht.notifyrelay.shared.ui.common.runtime.updateSourceConfig
 import com.xzyht.notifyrelay.shared.ui.pages.about.AboutScreen
 import github.xzynine.checkupdata.CheckUpdateManager
 import github.xzynine.checkupdata.asset.AssetSpec
@@ -48,8 +54,14 @@ fun UIAbout(onOpenLicenses: () -> Unit) {
 
                 override suspend fun download(
                     release: ReleaseInfo,
-                    proxyUrl: String,
-                ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetSpec = assetSpec())
+                    onProgress: (Long, Long?) -> Unit,
+                ): SystemDownloader.DownloadResult =
+                    updateManager.downloadRelease(
+                        releaseInfo = release,
+                        sourceConfig = updateSourceConfig(),
+                        assetSpec = assetSpec(),
+                        onProgress = onProgress,
+                    )
             }
         }
     val appIcon =
@@ -85,6 +97,7 @@ fun UIAbout(onOpenLicenses: () -> Unit) {
                 }
             }.onFailure { ToastUtils.showShortToast(context, "导出失败: " + (it.message ?: "")) }
         },
+        onDownloaded = { result -> installDownloadedApk(context, result) },
         versionDetailsSlot = {
             Text(
                 text = "Rust Core: " + NativeCore.getGitHash().ifEmpty { "未加载" },
@@ -102,4 +115,34 @@ fun UIAbout(onOpenLicenses: () -> Unit) {
         },
         onOpenLicenses = onOpenLicenses,
     )
+}
+
+/** 下载并校验完成后拉起系统安装器；未授予未知来源安装权限时引导到系统设置。 */
+private fun installDownloadedApk(
+    context: Context,
+    result: SystemDownloader.DownloadResult.Success,
+) {
+    if (!context.packageManager.canRequestPackageInstalls()) {
+        ToastUtils.showShortToast(context, "请允许安装未知应用后重试")
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onFailure { ToastUtils.showShortToast(context, "无法打开安装权限设置: " + (it.message ?: "")) }
+        return
+    }
+    val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
+    val uri = downloadManager?.getUriForDownloadedFile(result.downloadId)
+    if (uri == null) {
+        ToastUtils.showShortToast(context, "无法打开已下载的安装包")
+        return
+    }
+    val intent =
+        Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    runCatching { context.startActivity(intent) }
+        .onFailure { ToastUtils.showShortToast(context, "无法启动安装: " + (it.message ?: "")) }
 }
