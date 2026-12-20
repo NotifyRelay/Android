@@ -154,8 +154,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # 无 releasable 提交时 semantic-release 正常退出（不回写不打 tag）
-          pnpm exec semantic-release
+          # 直接执行本地已安装的可执行文件：临时 package.json 与仓库锁文件不同，pnpm 11 的 exec 会在 CI 下自动安装并因 frozen-lockfile 失败
+          ./node_modules/.bin/semantic-release
 
           # semantic-release 把 tag 打在自己新建的 chore(release) 提交上（即当前 HEAD），故直接取 HEAD 上的 tag；
           # 无 releasable 提交时既不回写也不打 tag，此处取到空值 → 后续打包与预发布整体跳过。
