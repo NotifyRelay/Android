@@ -18,8 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.xzyht.notifyrelay.shared.ui.common.glass.AppBottomSheet
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppCard
-import com.xzyht.notifyrelay.shared.ui.common.glass.AppDialog
 import github.xzynine.checkupdata.model.ReleaseInfo
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -27,6 +27,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
+/** 版本检查结果底部抽屉：展示当前与远端版本、下载入口与历史版本说明。 */
 @Composable
 fun UpdateDialog(
     showDialog: MutableState<Boolean>,
@@ -52,22 +53,32 @@ fun UpdateDialog(
         expandedGroups[releaseInfo.version] = true
     }
 
-    AppDialog(
+    val dismiss = {
+        showDialog.value = false
+        onDismiss()
+    }
+
+    AppBottomSheet(
         show = showDialog.value,
         title = "版本检查结果",
-        summary = "当前版本: $currentVersion | 远端版本: $remoteVersion",
-        onDismissRequest = {
-            showDialog.value = false
-            onDismiss()
+        onDismissRequest = dismiss,
+        headerBottomContent = {
+            Text(
+                text = "当前版本: $currentVersion | 远端版本: $remoteVersion",
+                style = textStyles.body2,
+                color = colorScheme.onSurfaceSecondary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         },
-    ) {
+    ) { innerPadding ->
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(320.dp)
                     .verticalScroll(scrollState)
-                    .padding(vertical = 8.dp),
+                    .padding(innerPadding)
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
         ) {
             Text(
                 text = statusText,
@@ -96,10 +107,7 @@ fun UpdateDialog(
 
                 TextButton(
                     text = "关闭",
-                    onClick = {
-                        showDialog.value = false
-                        onDismiss()
-                    },
+                    onClick = dismiss,
                     modifier = Modifier.weight(1f),
                 )
             }
