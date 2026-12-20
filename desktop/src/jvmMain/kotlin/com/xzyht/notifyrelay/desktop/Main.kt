@@ -65,6 +65,7 @@ import com.xzyht.notifyrelay.shared.feature.appslist.viewmodel.remoteFilterViewM
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.platform.port.file.TransferState
 import com.xzyht.notifyrelay.shared.ui.common.runtime.UpdatePlatform
+import com.xzyht.notifyrelay.shared.ui.common.runtime.desktopMsixAssetSpec
 import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayAppRoot
 import com.xzyht.notifyrelay.shared.ui.common.theme.isDarkTheme
 import com.xzyht.notifyrelay.shared.ui.common.theme.rememberThemeBaseIndex
@@ -102,6 +103,7 @@ import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsOverlayScreen
 import com.xzyht.notifyrelay.shared.ui.pages.settings.SettingsScreen
 import dev.nucleusframework.darkmodedetector.isSystemInDarkMode
 import github.xzynine.checkupdata.CheckUpdateManager
+import github.xzynine.checkupdata.asset.AssetSpec
 import github.xzynine.checkupdata.download.SystemDownloader
 import github.xzynine.checkupdata.model.ReleaseInfo
 import kotlinx.coroutines.Dispatchers
@@ -640,12 +642,12 @@ private fun DesktopRoot(
 
                                 override fun manager(): CheckUpdateManager = updateManager
 
-                                override fun assetFilter(): (ReleaseInfo.ReleaseAsset) -> Boolean = { asset -> asset.name.endsWith(".msix", ignoreCase = true) }
+                                override fun assetSpec(): AssetSpec = desktopMsixAssetSpec()
 
-                                override fun download(
+                                override suspend fun download(
                                     release: ReleaseInfo,
                                     proxyUrl: String,
-                                ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetFilter())
+                                ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetSpec = assetSpec())
                             }
                         }
                     val iconBitmap =

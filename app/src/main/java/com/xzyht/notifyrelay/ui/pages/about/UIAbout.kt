@@ -16,15 +16,17 @@ import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.platform.util.ApkArchMatcher
 import com.xzyht.notifyrelay.platform.util.LogDirectoryOpener
 import com.xzyht.notifyrelay.shared.ui.common.runtime.UpdatePlatform
+import com.xzyht.notifyrelay.shared.ui.common.runtime.androidApkAssetSpec
 import com.xzyht.notifyrelay.shared.ui.pages.about.AboutScreen
 import github.xzynine.checkupdata.CheckUpdateManager
+import github.xzynine.checkupdata.asset.AssetSpec
 import github.xzynine.checkupdata.download.SystemDownloader
 import github.xzynine.checkupdata.model.ReleaseInfo
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 
-/** 安卓关于页：共用界面，注入版本补充行、应用图标、APK 下载方式与许可页入口。 */
+/** 安卓关于页：共用界面，注入版本补充行、应用图标、APK 资产规格与下载方式。 */
 @Composable
 fun UIAbout(onOpenLicenses: () -> Unit) {
     val context = LocalContext.current
@@ -39,12 +41,15 @@ fun UIAbout(onOpenLicenses: () -> Unit) {
 
                 override fun manager(): CheckUpdateManager = updateManager
 
-                override fun assetFilter(): (ReleaseInfo.ReleaseAsset) -> Boolean = ApkArchMatcher.createAssetFilter(ApkArchMatcher.getInstalledAppAbiOrDevice(context))
+                override fun assetSpec(): AssetSpec =
+                    androidApkAssetSpec(
+                        ApkArchMatcher.supportedAbis(context),
+                    )
 
-                override fun download(
+                override suspend fun download(
                     release: ReleaseInfo,
                     proxyUrl: String,
-                ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetFilter())
+                ): SystemDownloader.DownloadResult = updateManager.downloadRelease(release, proxyUrl, assetSpec = assetSpec())
             }
         }
     val appIcon =

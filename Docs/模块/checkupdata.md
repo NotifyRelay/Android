@@ -1,20 +1,18 @@
 # `:checkupdata`
 
-KMP 库，目标为 `android` 与 `jvm`。全部业务逻辑位于 commonMain；平台差异经 `internal expect` 声明在 androidMain/jvmMain 各自实现，并经同名工厂函数暴露给调用方。
-
-| 源集 | 内容 |
-|---|---|
-| commonMain | `CheckUpdateManager`、`GitHubApiClient`/`GitHubApiService`、`UpdateCache`、`SystemDownloader`、`CheckUpdateConfig`/`ReleaseInfo`/`UpdateResult`、`VersionComparator`/`VersionRule`、`internal/Platform.kt`（平台 seam 声明）、`internal/JsonSupport.kt` |
-| androidMain | `Platform.android.kt`（IO 调度器、时间、OkHttp 请求、文件读写）、`AndroidDownloadStarter`（系统 DownloadManager）、`PlatformFactories.kt`（`CheckUpdateManager(context)`、`SystemDownloader(context)`） |
-| jvmMain | `Platform.jvm.kt`、`JvmDownloadStarter`（同步下载到缓存目录）、`PlatformFactories.kt`（`CheckUpdateManager(cacheRootDir)`、`SystemDownloader(cacheRootDir)`） |
+KMP 库：业务逻辑在 commonMain，平台实现集中在 jvmAndroidMain，androidMain/jvmMain 仅提供工厂。库不含特定应用的仓库名、资产命名或渠道配置。
 
 | 类 | 职责 |
 |---|---|
-| `CheckUpdateManager` | 更新检查入口，编排请求/缓存/下载（构造器为 internal，平台侧经同名工厂函数构造） |
-| `GitHubApiClient` / `GitHubApiService` | GitHub Release API 客户端与接口定义 |
-| `UpdateCache` | 更新检查结果缓存（`saveCache`/`loadCache`/`clearCache`，均接收缓存根目录） |
-| `SystemDownloader` | 下载发行包；Android 经系统 DownloadManager，JVM 直接写入缓存目录 |
-| `CheckUpdateConfig` / `ReleaseInfo` / `UpdateResult` | 配置、Release 信息、结果（sealed） |
-| `VersionComparator` / `VersionRule` | 版本号比较与规则 |
+| `CheckUpdateManager` | 检查与下载入口 |
+| `GitHubApiClient`/`GitHubApiService` | Release API，HTTP 经 `HttpTransport` 注入 |
+| `SystemDownloader`/`DownloadUrl`/`DigestVerifier` | 选资产、代理归一化、大小与 sha256 校验 |
+| `AssetSpec` | 资产规格与选择算法 |
+| `UpdateError`/`UpdateResult`/`ReleaseInfo` | 失败分类、结果与模型 |
+| `VersionComparator`/`VersionRule` | 严格 SemVer 与渠道过滤 |
 
-JSON 采用 `kotlinx.serialization`：`ReleaseInfo.toJson()`/`fromJson()` 与 `ReleaseAsset` 同名成员的类型为 `kotlinx.serialization.json.JsonObject`。
+## 语义
+
+检查请求完整 Release 列表，`STABLE` 取非预发布、`PRERELEASE` 取预发布、`LATEST` 合并，草稿排除；人工转正式后自动进入正式分区。传入 `assetSpec` 时过滤无兼容资产的发布。空列表、非 2xx、畸形 JSON、网络异常与超时返回 `Error`；`NoUpdate` 仅表示无更新。总超时默认 15 秒；`githubToken` 只发给 GitHub。
+
+下载时 `assetSpec` 未命中返回 `NoAsset`；代理须为 http/https，自动补结尾斜杠。JVM 校验大小与 `sha256:<hex>` 摘要后替换目标文件；Android 交给系统 DownloadManager。

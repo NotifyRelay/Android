@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
 import com.xzyht.notifyrelay.shared.ui.common.glass.rememberAppTextFieldState
 import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
@@ -27,6 +26,8 @@ import com.xzyht.notifyrelay.shared.ui.common.runtime.UpdatePlatform
 import com.xzyht.notifyrelay.shared.ui.common.runtime.includePrereleaseEnabled
 import com.xzyht.notifyrelay.shared.ui.common.runtime.rememberUpdateCheck
 import com.xzyht.notifyrelay.shared.ui.common.runtime.setIncludePrereleaseEnabled
+import com.xzyht.notifyrelay.shared.ui.common.runtime.setUpdateProxyUrl
+import com.xzyht.notifyrelay.shared.ui.common.runtime.updateProxyUrl
 import github.xzynine.checkupdata.download.SystemDownloader
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -38,12 +39,6 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.milliseconds
-
-/** 下载代理默认地址：直连 GitHub 不稳定，默认走可用镜像。 */
-private const val DEFAULT_PROXY_URL = "https://gh.llkk.cc/"
-
-/** 下载代理地址的偏好键。 */
-private const val PROXY_URL_KEY = "check_update_proxy_url"
 
 /** 代理输入落盘的防抖间隔。 */
 private const val SAVE_DEBOUNCE_MS = 500L
@@ -84,14 +79,14 @@ fun AboutScreen(
 
     var includePrerelease by rememberSaveable { mutableStateOf(includePrereleaseEnabled()) }
     // 代理地址含尚未落盘的输入：旋转后按最近一次键入的文本恢复，不由存储旧值覆盖
-    var proxyUrl by rememberSaveable { mutableStateOf(Storage.getString(PROXY_URL_KEY, DEFAULT_PROXY_URL)) }
+    var proxyUrl by rememberSaveable { mutableStateOf(updateProxyUrl()) }
     val proxyUrlState = rememberAppTextFieldState(proxyUrl) { proxyUrl = it }
 
     // 代理输入逐字符变化，落盘按防抖合并，避免每次按键写一次存储
     LaunchedEffect(proxyUrl) {
         snapshotFlow { proxyUrl }
             .debounce(SAVE_DEBOUNCE_MS.milliseconds)
-            .onEach { url -> Storage.putString(PROXY_URL_KEY, url) }
+            .onEach { url -> setUpdateProxyUrl(url) }
             .launchIn(this)
     }
 
@@ -106,7 +101,7 @@ fun AboutScreen(
     // 检查与下载的提示两端共用同一文案
     LaunchedEffect(updateCheck.failure) {
         updateCheck.failure?.let {
-            toastPort.short("检查更新失败: " + it)
+            toastPort.short(it)
             updateCheck.clearFailure()
         }
     }

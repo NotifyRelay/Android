@@ -3,17 +3,9 @@ package com.xzyht.notifyrelay.platform.util
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import github.xzynine.checkupdata.model.ReleaseInfo
 
+/** 读取 Android 已安装应用与设备的 ABI；资产匹配规则位于 :checkupdata 的 AssetSpec。 */
 object ApkArchMatcher {
-    val ABI_PATTERNS: Map<String, List<String>> =
-        mapOf(
-            "arm64-v8a" to listOf("arm64", "aarch64", "arm64-v8a"),
-            "armeabi-v7a" to listOf("arm", "armeabi", "armeabi-v7a", "armv7"),
-            "x86_64" to listOf("x86_64", "x64", "amd64"),
-            "x86" to listOf("x86", "i386", "i686"),
-        )
-
     fun getDeviceAbi(): String = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
 
     fun getInstalledAppAbi(context: Context): String? =
@@ -38,18 +30,9 @@ object ApkArchMatcher {
 
     fun getInstalledAppAbiOrDevice(context: Context): String = getInstalledAppAbi(context) ?: getDeviceAbi()
 
-    fun createAssetFilter(preferredAbi: String): (ReleaseInfo.ReleaseAsset) -> Boolean {
-        val patterns = ABI_PATTERNS[preferredAbi] ?: emptyList()
-
-        return { asset ->
-            if (!asset.name.endsWith(".apk", ignoreCase = true)) {
-                false
-            } else {
-                val name = asset.name.lowercase()
-                val isUniversal = name.contains("universal") || name.contains("noarch")
-                val matchesArch = patterns.any { pattern -> name.contains(pattern) }
-                isUniversal || matchesArch
-            }
-        }
+    /** 设备 ABI 优先级：已安装应用的 ABI 在最前，其余按设备声明顺序去重。 */
+    fun supportedAbis(context: Context): List<String> {
+        val installed = getInstalledAppAbiOrDevice(context)
+        return (listOf(installed) + Build.SUPPORTED_ABIS.toList()).distinct()
     }
 }
