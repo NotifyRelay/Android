@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xzyht.notifyrelay.desktop.platform.appslist.DesktopIconCodecPort
-import com.xzyht.notifyrelay.superislandui.ui.island.common.SUPER_ISLAND_CARD_CORNER_RADIUS
+import com.xzyht.notifyrelay.superislandui.ui.island.common.SuperIslandComposeRoot
 import top.yukonga.miuix.kmp.basic.Text
 import java.awt.Rectangle
 
@@ -43,13 +43,7 @@ internal const val NOTIFICATION_MAX_EXPANDED = 2
 /** 通知卡片宽度，与媒体卡同宽。 */
 internal val NOTIFICATION_CARD_WIDTH = 420.dp
 
-/** 卡片圆角：与媒体卡、超级岛卡共用同一个值，所有浮窗卡片外形一致。 */
-private val CARD_CORNER = SUPER_ISLAND_CARD_CORNER_RADIUS
-
-/** 卡片内容四周留白：与卡片圆角半径取同一数值。 */
-private val CARD_CONTENT_PADDING = CARD_CORNER
-
-/** 卡片与图标方块底色。 */
+/** 图标方块底色。 */
 private val CARD_BACKGROUND = Color(0xE6000000)
 
 /** 图标方块边长与圆角。 */
@@ -199,57 +193,56 @@ internal fun NotificationExpandedCards(state: NotificationCardsState) {
  * 展开态通知卡片。
  *
  * 图标在左，右侧依次为「应用名 · 设备名」、标题与正文；正文最多两行，超出以省略号截断。
+ * 卡片表面、圆角与四周留白由公共宿主 [SuperIslandComposeRoot] 统一给出，与媒体卡、超级岛卡同形。
  */
 @Composable
 private fun NotificationCard(entry: NotificationEntry) {
     val icon = rememberNotificationIcon(entry.iconPng)
-    Row(
-        modifier =
-            Modifier
-                .width(NOTIFICATION_CARD_WIDTH)
-                .clip(RoundedCornerShape(CARD_CORNER))
-                .background(CARD_BACKGROUND)
-                // 留白等于圆角半径，内容不压进圆角内缩区
-                .padding(CARD_CONTENT_PADDING),
-        horizontalArrangement = Arrangement.spacedBy(ITEM_GAP),
-    ) {
-        if (icon != null) {
-            Image(
-                bitmap = icon,
-                contentDescription = entry.appName,
-                modifier = Modifier.size(ICON_SLOT).clip(RoundedCornerShape(ICON_CORNER)),
-                contentScale = ContentScale.Crop,
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = entry.sourceLabel,
-                color = Color(0xB3FFFFFF),
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (entry.title.isNotBlank()) {
-                Text(
-                    text = entry.title,
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    SuperIslandComposeRoot(
+        content = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ITEM_GAP),
+            ) {
+                if (icon != null) {
+                    Image(
+                        bitmap = icon,
+                        contentDescription = entry.appName,
+                        modifier = Modifier.size(ICON_SLOT).clip(RoundedCornerShape(ICON_CORNER)),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = entry.sourceLabel,
+                        color = Color(0xB3FFFFFF),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (entry.title.isNotBlank()) {
+                        Text(
+                            text = entry.title,
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (entry.text.isNotBlank()) {
+                        Text(
+                            text = entry.text,
+                            color = Color(0xE6FFFFFF),
+                            fontSize = 12.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
-            if (entry.text.isNotBlank()) {
-                Text(
-                    text = entry.text,
-                    color = Color(0xE6FFFFFF),
-                    fontSize = 12.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+        },
+    )
 }
 
 /**

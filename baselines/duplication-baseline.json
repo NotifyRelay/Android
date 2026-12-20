@@ -2,7 +2,7 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 153,
+  "count": 152,
   "fingerprints": [
     "app/src/main/java/com/xzyht/notifyrelay/NotifyRelayApplication.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/DataLayerDesktop.kt|11|228c25b21607e41e",
     "app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/replica/FloatingReplicaManager.kt|app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/replica/ReplicaNotificationCloser.kt|7|806e04473b7452be",
@@ -101,7 +101,6 @@
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/DesktopOverlayWindow.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/small/BCompose.kt|8|8f2cebb98ec0a16f",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/NotificationCards.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/guide/GuideWelcomePage.kt|6|692e947143e031fd",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/NotificationCards.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/DefaultCompose.kt|7|894662d855160301",
-    "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/NotificationCards.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/MediaIslandCompose.kt|6|03fc6506ee3c5d71",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/NotificationCards.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/MediaIslandCompose.kt|6|2f2649870f7b0a18",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/feature/DesktopBatterySource.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/overlay/feature/DesktopOverlayFeatures.kt|6|debdea0824b652ab",
     "desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/ui/DesktopAboutAutoLaunch.kt|shared/src/commonMain/kotlin/com/xzyht/notifyrelay/shared/ui/pages/scrcpy/VirtualButtonBar.kt|9|075d5807e18669e7",
