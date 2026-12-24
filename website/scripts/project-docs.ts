@@ -37,6 +37,15 @@ function repoPath(absPath: string): string {
   return relative(repoRoot, absPath).split(sep).join("/");
 }
 
+/** 读取 Markdown 源：去掉 UTF-8 BOM，并把 CRLF/CR 归一为 LF。 */
+function normalizeMarkdownSource(markdown: string): string {
+  return markdown.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+}
+
+function readMarkdownSource(absPath: string): string {
+  return normalizeMarkdownSource(readFileSync(absPath, "utf8"));
+}
+
 function decodePath(path: string): string {
   try {
     return decodeURIComponent(path);
@@ -198,20 +207,22 @@ function publishableImage(absPath: string): string | undefined {
 
 /** 为页面写入投影拥有的 frontmatter 字段。 */
 function addProjectionFrontmatter(markdown: string, page: DocsPage): string {
+  const normalized = normalizeMarkdownSource(markdown);
   const fields = [
     `editSource: ${JSON.stringify(page.source)}`,
     `rawMarkdownPath: ${JSON.stringify("/" + page.route.replace(/(?:index)?\.md$/, ""))}`,
   ].join("\n");
-  if (markdown.startsWith("---\n")) return markdown.replace("---\n", `---\n${fields}\n`);
-  return `---\n${fields}\n---\n\n${markdown}`;
+  if (normalized.startsWith("---\n")) return normalized.replace("---\n", `---\n${fields}\n`);
+  return `---\n${fields}\n---\n\n${normalized}`;
 }
 
 /** 去掉 YAML frontmatter，原始 Markdown 孪生只保留正文。 */
 export function withoutFrontmatter(markdown: string): string {
-  if (!markdown.startsWith("---\n")) return markdown;
-  const closing = markdown.indexOf("\n---\n", 4);
+  const normalized = normalizeMarkdownSource(markdown);
+  if (!normalized.startsWith("---\n")) return normalized;
+  const closing = normalized.indexOf("\n---\n", 4);
   if (closing === -1) throw new Error("projection: unclosed YAML frontmatter");
-  return markdown.slice(closing + "\n---\n".length).replace(/^\n+/, "");
+  return normalized.slice(closing + "\n---\n".length).replace(/^\n+/, "");
 }
 
 /** 原始 Markdown 孪生携带 UTF-8 BOM，静态托管未声明 charset 时浏览器仍按 UTF-8 解码。 */
@@ -220,7 +231,7 @@ export function rawMarkdownPageContent(markdown: string): string {
 }
 
 function rawProjected(page: DocsPage): string {
-  const source = readFileSync(join(repoRoot, page.source), "utf8");
+  const source = readMarkdownSource(join(repoRoot, page.source));
   // 站点汇总首页是 VitePress home 布局，原始 Markdown 只保留正文而不重复 hero 配置。
   if (page.source === "website/index.md") return source;
   return rewriteMarkdown(source, page, (absPath) => `./${encodeURI(basename(absPath))}`);
@@ -255,7 +266,7 @@ function projectPagesInto(
     const output = resolve(targetRoot, page.route);
     claim(claimed, output, sourceAbs);
     mkdirSync(dirname(output), { recursive: true });
-    const markdown = readFileSync(sourceAbs, "utf8");
+    const markdown = readMarkdownSource(sourceAbs);
     const projected = rewriteMarkdown(markdown, page, (absPath) => {
       if (options.images === false) return `./${encodeURI(basename(absPath))}`;
       const target = resolve(dirname(output), basename(absPath));
@@ -323,7 +334,7 @@ export function emitRawMarkdownPages(outDir: string, pages: DocsPage[] = allPage
   });
   const entries = [...pages, ...aliases];
   const emitted = entries.map((page) => {
-    const source = readFileSync(join(repoRoot, page.source), "utf8");
+    const source = readMarkdownSource(join(repoRoot, page.source));
     const content = page.source === "website/index.md"
       ? source
       : rawMarkdownPageContent(rewriteMarkdown(source, page, (absPath) => `./${encodeURI(basename(absPath))}`));
