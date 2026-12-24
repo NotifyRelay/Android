@@ -30,6 +30,7 @@ const gates: Gate[] = [
   { script: 'verify-comment-prose', purpose: 'no new explanatory comments in scripts' },
   { script: 'verify-duplication', purpose: 'no clone beyond the accepted duplication baseline' },
   { script: 'verify-package-layering', purpose: 'package directories match declarations and entry packages stay thin' },
+  { script: 'verify-website-markdown', purpose: 'website/ holds only whitelisted Markdown' },
 ]
 
 /** 一次门禁运行的结果。 */

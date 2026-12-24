@@ -4,3 +4,4 @@ packages:
 # esbuild 的 postinstall 需要显式批准，否则 pnpm 停止安装。
 allowBuilds:
   esbuild: true
+  "esbuild@0.28.2": true

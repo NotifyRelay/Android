@@ -3,7 +3,7 @@
   ".agents/notes/archived/AGENTS.md": 260,
   ".agents/notes/implemented/AGENTS.md": 260,
   ".agents/notes/README.md": 3410,
-  "AGENTS.md": 1820,
+  "AGENTS.md": 1900,
   "Docs/参考/超级岛.md": 4600,
   "Docs/参考/超级岛/模板库.md": 25800,
   "Docs/参考/超级岛/实时更新通知.md": 1760,
@@ -40,5 +40,6 @@
   "Docs/模块/superislandui.md": 600,
   "Docs/AGENTS.md": 2060,
   "Docs/README.md": 760,
-  "README.md": 860
+  "README.md": 860,
+  "website/AGENTS.md": 420
 }

@@ -15,7 +15,8 @@
     "verify-package-layering": "tsx scripts/verify-package-layering.ts",
     "verify-duplication:report": "tsx scripts/verify-duplication.ts --report",
     "verify-all": "tsx scripts/verify-all.ts",
-    "test:docs": "tsx scripts/verify-all.ts"
+    "test:docs": "tsx scripts/verify-all.ts",
+    "verify-website-markdown": "tsx scripts/verify-website-markdown.ts"
   },
   "type": "module",
   "private": true,

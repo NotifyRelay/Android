@@ -67,6 +67,7 @@ pnpm run test:docs     # 快速文档门禁
 | 评审强制的缺陷类别 | [缺陷类别规则](./Docs/规则/缺陷类别规则.md) |
 | 测试层级与证据选择 | [测试策略](./Docs/规则/测试策略.md) |
 | 决策记录：为什么、放弃了什么、替代方案 | [Agent Note](.agents/notes/README.md) |
+| 文档站框架、发布清单、站点门禁 | [website/AGENTS.md](./website/AGENTS.md) |
 
 ## 目录
 
