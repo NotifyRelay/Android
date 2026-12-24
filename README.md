@@ -1,14 +1,15 @@
 # 通知转发应用
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/NotifyRelay/Android) ![GitHub Downloads (all assets, latest release)](https://img.shields.io/github/downloads/NotifyRelay/Android/latest/total) ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/NotifyRelay/Android/total) ![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/NotifyRelay/Android?utm_source=oss&utm_medium=github&utm_campaign=NotifyRelay%2FAndroid&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews)
+
+文档站点：https://notifyrelay.github.io/Android/
+
 ## 应用简介
 
-NotifyRelay 是一套**跨设备通知与状态同步**方案。Android 端与 Windows 端在局域网内直连配对，把一台设备上的通知、剪贴板、媒体状态等实时同步到另一台设备，数据不经过公网服务器。
+NotifyRelay 是一套**跨设备通知与状态同步**方案。Android 应用与 JVM 桌面端在局域网内直连配对，把一台设备上的通知、剪贴板、媒体状态等实时同步到另一台设备，数据不经过公网服务器。
 
 | 端 | 仓库 |
 |---|---|
-| Android 端（本仓库） | https://github.com/NotifyRelay/Android |
-| Windows 端 | https://github.com/NotifyRelay/Windows |
-| 跨平台 Rust 核心 | https://github.com/NotifyRelay/notify-relay-core |
+| Android 端与 JVM 桌面端（本仓库） | https://github.com/NotifyRelay/Android |
 
 ### 功能特性
 

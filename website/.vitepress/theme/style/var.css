@@ -1,0 +1,55 @@
+:root {
+  /* 主题色，取自应用启动图标的蓝色系 */
+  --nr-color-primary: #2196F3;
+  --nr-color-primary-container: #64B5F6;
+  --nr-color-outline: #D9D9D9;
+  --nr-color-divider-line: #E0E0E0;
+
+  --vp-font-family-base: "MiSans VF", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  --vp-c-brand-1: var(--nr-color-primary);
+  --vp-c-brand-2: var(--nr-color-primary-container);
+  --vp-c-brand-3: var(--nr-color-primary);
+  --vp-c-brand-soft: color-mix(in srgb, var(--nr-color-primary) 12%, transparent);
+
+  --vp-c-divider: var(--nr-color-divider-line);
+  --vp-c-gutter: var(--nr-color-outline);
+
+  --vp-home-hero-image-background-image: linear-gradient(to right bottom, var(--nr-color-primary), var(--nr-color-primary-container));
+  --vp-home-hero-image-filter: blur(40px);
+}
+
+.dark {
+  --nr-color-primary: #42A5F5;
+  --nr-color-primary-container: #1E88E5;
+  --nr-color-outline: #404040;
+  --nr-color-divider-line: #393939;
+  --vp-c-brand-soft: color-mix(in srgb, var(--nr-color-primary) 18%, transparent);
+}
+
+/* 文档页标题沿用主题色渐变 */
+.VPDoc h1 {
+  background: linear-gradient(120deg, var(--nr-color-primary), var(--nr-color-primary-container));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Medium Zoom 层级 */
+.medium-zoom-overlay {
+  z-index: 30;
+}
+
+.medium-zoom-image {
+  z-index: 9999 !important;
+}
+
+/* 首页下载按钮组 */
+.nr-download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 8px;
+}

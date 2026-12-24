@@ -1,0 +1,6 @@
+node_modules/
+# VitePress 构建缓存、装配产物与预览输出
+/.vitepress/cache/
+/.vitepress/dist/
+/.vitepress/src/
+/.vitepress/shots/
