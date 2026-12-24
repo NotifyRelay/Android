@@ -54,6 +54,15 @@ export default defineConfig({
       },
     },
     docFooter: { prev: false, next: false },
+    editLink: {
+      pattern: ({ filePath }) => {
+        const repo = "https://github.com/NotifyRelay/Android";
+        const rel = filePath.replace(/^Docs\//, "");
+        if (rel === "index.md") return repo + "/blob/main/Docs/README.md";
+        return repo + "/blob/main/Docs/" + rel;
+      },
+      text: "在 GitHub 上编辑此页",
+    },
     nav: [
       { text: "首页", link: "/" },
       { text: "下载", link: "/download" },

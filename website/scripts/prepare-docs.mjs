@@ -20,11 +20,13 @@ const REPO_TREE = REPO + "/tree/main";
 /**
  * 改写 Docs 内 Markdown 的相对链接。
  *
- * 指向 Docs 外文件或目录的地址改为 GitHub 仓库地址；指向站内页面的 .md
- * 后缀在 cleanUrls 下去掉，与 VitePress 路由保持一致；仅剩目录部分的
- * 链接（.. 或 ../..）指向仓库 Docs 目录。
+ * 指向 Docs 外文件的地址改为 GitHub 仓库地址；指向站内目录的链接解析为
+ * 该目录在站点中的入口页；指向站内页面的 .md 后缀在 cleanUrls 下去掉，
+ * 与 VitePress 路由保持一致；仅剩目录部分且解析到 Docs 自身的链接指向
+ * 站点文档索引。
  */
 function rewriteLinks(markdown, fileRel) {
+  const fromDir = dirname(join(docsRoot, ...fileRel.split("/")));
   return markdown.replace(/\]\(([^)\s]+)\)/g, (whole, url) => {
     if (/^(https?:|mailto:|#|\/)/.test(url)) return whole;
     const hashIndex = url.indexOf("#");
@@ -37,14 +39,14 @@ function rewriteLinks(markdown, fileRel) {
     } catch {
       decoded = target;
     }
-    const absolute = resolve(dirname(join(docsRoot, ...fileRel.split("/"))), decoded);
+    const absolute = resolve(fromDir, decoded);
     const rel = relative(docsRoot, absolute).split(sep).join("/");
     if (rel.startsWith("..")) {
       const repoRel = relative(repoRoot, absolute).split(sep).join("/");
       return "](" + REPO_BLOB + "/" + repoRel + fragment + ")";
     }
     if (rel === "" || rel === ".") {
-      return "](" + REPO_TREE + "/Docs" + fragment + ")";
+      return "](" + toSiteUrl(join(docsRoot, "README.md"), docsRoot, fragment) + ")";
     }
     let existsFile = false;
     let existsDir = false;
@@ -54,22 +56,60 @@ function rewriteLinks(markdown, fileRel) {
       existsDir = st.isDirectory();
     } catch {}
     if (existsDir) {
-      return "](" + REPO_TREE + "/Docs/" + rel + fragment + ")";
+      const entry = dirEntry(absolute, markdown, fileRel);
+      if (!entry) return whole;
+      return "](" + toSiteUrl(entry, docsRoot, fragment) + ")";
     }
     if (!existsFile) return whole;
     if (rel === "AGENTS.md") {
       return "](" + REPO_BLOB + "/Docs/AGENTS.md" + fragment + ")";
     }
-    if (rel === "README.md") {
-      const here = dirname(join(docsRoot, ...fileRel.split("/")));
-      const target = join(absolute, "..", "index.md");
-      let relTarget = relative(here, target).split(sep).join("/");
-      if (!relTarget.startsWith(".")) relTarget = "./" + relTarget;
-      return "](" + relTarget + fragment + ")";
-    }
-    // Docs 内页面与图片保持原相对地址，由 VitePress 按 cleanUrls 解析。
-    return whole;
+    return "](" + toSiteUrl(absolute, docsRoot, fragment) + ")";
   });
+}
+
+/**
+ * 目录在站点中的入口页。
+ *
+ * 站点里目录本身没有页面：优先 README.md / index.md，没有时取同一文档中
+ * 随后首次链接到该目录的页面（概览章节列出的第一个条目），再否则取目录
+ * 下按中文排序的第一篇，使概览中的目录链接落在站内页面而不是 GitHub。
+ */
+function dirEntry(dir, markdown, fileRel) {
+  for (const candidate of ["README.md", "index.md"]) {
+    const file = join(dir, candidate);
+    if (existsSync(file)) return file;
+  }
+  const fromDir = dirname(join(docsRoot, ...fileRel.split("/")));
+  const linkRe = /\]\(([^)\s#]+)/g;
+  let match;
+  while ((match = linkRe.exec(markdown))) {
+    const raw = match[1];
+    if (/^(https?:|mailto:|\/)/.test(raw)) continue;
+    let decoded;
+    try {
+      decoded = decodeURIComponent(raw);
+    } catch {
+      decoded = raw;
+    }
+    const target = resolve(fromDir, decoded);
+    const targetRel = relative(dir, target).split(sep).join("/");
+    if (!targetRel || targetRel.startsWith("..") || !targetRel.endsWith(".md")) continue;
+    try {
+      if (statSync(target).isFile()) return target;
+    } catch {}
+  }
+  const collator = new Intl.Collator("zh-Hans-CN");
+  const pages = walk(dir).filter((file) => file.endsWith(".md")).sort(collator.compare);
+  return pages[0] ?? null;
+}
+
+/** 把 Docs 内文件转换为以站点根为基准的地址；index/README 映射为所在目录。 */
+function toSiteUrl(file, docsRoot, fragment) {
+  let rel = relative(docsRoot, file).split(sep).join("/").replace(/\.md$/, "");
+  // 仅 Docs/README.md 被装配为 Docs/index.md，其余 README 保持原名路由。
+  if (rel === "README" || rel === "index") rel = "";
+  return "/Docs/" + (rel ? rel + (fragment || "") : fragment);
 }
 
 function walk(dir) {
