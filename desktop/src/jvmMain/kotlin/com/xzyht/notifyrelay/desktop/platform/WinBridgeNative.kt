@@ -133,6 +133,14 @@ internal object WinBridgeNative {
         return runCatching { lib.audioCaptureFormat() }.getOrNull()
     }
 
+    /** 当前已连接的蓝牙设备名称列表；原生库不可用或枚举失败时为空。 */
+    fun connectedBluetoothDeviceNames(): List<String> {
+        val lib = bridge ?: return emptyList()
+        return runCatching { lib.connectedBluetoothDeviceNames() }
+            .onFailure { Logger.w(TAG, "读取已连接蓝牙设备失败", it) }
+            .getOrDefault(emptyList())
+    }
+
     /** 是否已安装日志回调。 */
     private val logInstalled =
         AtomicBoolean(false)

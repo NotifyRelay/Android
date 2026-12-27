@@ -403,7 +403,7 @@ private fun MiPlayAudioSection(
             Button(
                 onClick = {
                     selectedTarget?.let { target ->
-                        port.startSend(target)?.let { toastPort.short(it) }
+                        port.startSend(target)
                         port.refresh()
                     }
                 },
@@ -457,13 +457,6 @@ private fun MiPlayAudioSection(
             }
         }
     }
-    if (state.lastError != null) {
-        Text(
-            text = "最近错误：" + state.lastError,
-            style = textStyles.body2,
-            color = colorScheme.error,
-        )
-    }
     SwitchPreference(
         title = "作为音频接收端",
         summary =
@@ -478,7 +471,7 @@ private fun MiPlayAudioSection(
                 if (!port.canReceive) {
                     toastPort.short("当前平台不支持音频接收端")
                 } else {
-                    port.startReceive()?.let { toastPort.short(it) }
+                    port.startReceive()
                 }
             } else {
                 port.stopReceive()
@@ -499,7 +492,6 @@ private fun MiPlayReceiverPanel(
     port: com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort,
     phase: MiPlayPhase,
 ) {
-    val toastPort = LocalToastPort.current
     val textStyles = MiuixTheme.textStyles
     Text(
         text = miPlayReceiverProtocolLabel(receiver.protocol) + " · " + miPlayStageLabel(receiver, phase),
@@ -523,19 +515,19 @@ private fun MiPlayReceiverPanel(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(onClick = {
-                port.control(if (receiver.playing) MiPlayControlAction.PAUSE else MiPlayControlAction.RESUME)?.let { toastPort.short(it) }
+                port.control(if (receiver.playing) MiPlayControlAction.PAUSE else MiPlayControlAction.RESUME)
                 port.refresh()
             }, modifier = Modifier.weight(1f)) {
                 Text(if (receiver.playing) "暂停" else "播放")
             }
             Button(onClick = {
-                port.control(MiPlayControlAction.PREVIOUS)?.let { toastPort.short(it) }
+                port.control(MiPlayControlAction.PREVIOUS)
                 port.refresh()
             }, modifier = Modifier.weight(1f)) {
                 Text("上一首")
             }
             Button(onClick = {
-                port.control(MiPlayControlAction.NEXT)?.let { toastPort.short(it) }
+                port.control(MiPlayControlAction.NEXT)
                 port.refresh()
             }, modifier = Modifier.weight(1f)) {
                 Text("下一首")
@@ -547,7 +539,7 @@ private fun MiPlayReceiverPanel(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Button(onClick = {
-            port.setReceiveVolume((receiver.volume - 10).coerceAtLeast(0))?.let { toastPort.short(it) }
+            port.setReceiveVolume((receiver.volume - 10).coerceAtLeast(0))
             port.refresh()
         }, modifier = Modifier.weight(1f)) {
             Text("音量 -")
@@ -559,7 +551,7 @@ private fun MiPlayReceiverPanel(
             modifier = Modifier.padding(top = 8.dp),
         )
         Button(onClick = {
-            port.setReceiveVolume((receiver.volume + 10).coerceAtMost(100))?.let { toastPort.short(it) }
+            port.setReceiveVolume((receiver.volume + 10).coerceAtMost(100))
             port.refresh()
         }, modifier = Modifier.weight(1f)) {
             Text("音量 +")

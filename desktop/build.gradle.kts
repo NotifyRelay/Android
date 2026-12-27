@@ -333,7 +333,7 @@ val prepareDistributableNatives =
 // 只接 release 镜像：debug 镜像与 jpackage 安装器在本模块不产出
 tasks
     .matching {
-        it.name == "createReleaseDistributable" ||
+        it.name.startsWith("createReleaseDistributable") ||
             it.name == "suggestRuntimeModules" ||
             it.name == "prepareAppResources"
     }.configureEach { dependsOn(prepareDistributableNatives) }
@@ -344,7 +344,7 @@ tasks
 // 这里把「原生库文件本身」显式声明为打包任务的输入，内容一变即触发重新打包。
 tasks
     .matching {
-        it.name == "createReleaseDistributable" || it.name == "prepareAppResources"
+        it.name.startsWith("createReleaseDistributable") || it.name == "prepareAppResources"
     }.configureEach {
         inputs
             .files(

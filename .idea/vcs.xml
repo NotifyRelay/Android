@@ -4,6 +4,8 @@
     <mapping directory="" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/checkupdata" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/core/notify-relay-core" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/core/notify-relay-core/third_party/MiPlayOn" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/core/notify-relay-core/third_party/MiPlayOut" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/desktop/device-battery-lib" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/desktop/winbridge" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/scrcpy" vcs="Git" />

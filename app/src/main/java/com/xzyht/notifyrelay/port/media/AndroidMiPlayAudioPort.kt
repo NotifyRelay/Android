@@ -10,17 +10,12 @@ import android.media.AudioManager
 import android.net.wifi.WifiManager
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.DeviceUtils
+import com.xzyht.notifyrelay.base.util.ToastUtils
 import com.xzyht.notifyrelay.base.util.findLanIpv4
-import com.xzyht.notifyrelay.core.MiPlayEvents
-import com.xzyht.notifyrelay.core.MiPlayStateHolder
+import com.xzyht.notifyrelay.core.MiPlayAudioPortBase
 import com.xzyht.notifyrelay.core.NativeCore
-import com.xzyht.notifyrelay.core.ffi.MiPlayFailure
 import com.xzyht.notifyrelay.core.ffi.MiPlayReceiverConfig
-import com.xzyht.notifyrelay.core.restoreMiPlayReceiver
 import com.xzyht.notifyrelay.core.setMiPlayReceiverEnabled
-import com.xzyht.notifyrelay.core.toFfi
-import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort
-import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
@@ -30,19 +25,16 @@ import com.xzyht.notifyrelay.feature.media.service.MediaProjectionForegroundServ
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** Android 的 MiPlay 音频端口。 */
 class AndroidMiPlayAudioPort(
     context: Context,
-) : MiPlayAudioPort {
+) : MiPlayAudioPortBase() {
     private enum class Role { SEND, RECEIVE }
 
     private val context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val stateHolder = MiPlayStateHolder()
-    override val updates: StateFlow<MiPlayState> = stateHolder.updates
     override val canSend: Boolean = true
     override val canReceive: Boolean = true
     override var onRequestMediaProjection: (() -> Unit)? = null
@@ -56,27 +48,9 @@ class AndroidMiPlayAudioPort(
 
     init {
         refreshState()
-        scope.launch {
-            MiPlayEvents.events.collect {
-                val state = refreshState()
-                handleTerminalState(state)
-            }
-        }
-        scope.launch {
-            restoreMiPlayReceiver(
-                canStart = { activeRole == null },
-                start = { startReceive() == null },
-            )
-        }
+        observeMiPlayEvents(scope)
+        restoreMiPlayReceiverWhenIdle(scope) { activeRole == null }
     }
-
-    override fun snapshot(): MiPlayState = stateHolder.snapshot()
-
-    override fun refresh() {
-        refreshState()
-    }
-
-    private fun refreshState(): MiPlayState = stateHolder.refresh()
 
     override fun startDiscovery() {
         if (!canSend) return
@@ -96,9 +70,9 @@ class AndroidMiPlayAudioPort(
     }
 
     override fun startSend(device: MiPlayDeviceInfo): String? {
-        if (!canSend) return "当前平台不支持 MiPlay 投送"
-        if (activeRole != null) return "已有 MiPlay 音频会话在进行中"
-        val callback = onRequestMediaProjection ?: return "需要屏幕捕获授权"
+        if (!canSend) return reject("当前平台不支持 MiPlay 投送")
+        if (activeRole != null) return reject("已有 MiPlay 音频会话在进行中")
+        val callback = onRequestMediaProjection ?: return reject("需要屏幕捕获授权")
         pendingSendDevice = device
         return try {
             callback()
@@ -106,7 +80,7 @@ class AndroidMiPlayAudioPort(
         } catch (error: Exception) {
             pendingSendDevice = null
             Logger.w(TAG, "请求屏幕捕获授权失败: ${error.message}", error)
-            "无法请求屏幕捕获授权"
+            reject("无法请求屏幕捕获授权")
         }
     }
 
@@ -182,13 +156,15 @@ class AndroidMiPlayAudioPort(
         cleanupMediaProjection()
     }
 
-    override fun startReceive(): String? {
-        if (!canReceive) return "当前平台不支持 MiPlay 接收端"
-        if (activeRole != null) return "已有 MiPlay 音频会话在进行中"
+    override fun startReceive(): String? = startReceiveInternal(notify = true)
+
+    override fun startReceiveInternal(notify: Boolean): String? {
+        if (!canReceive) return reject("当前平台不支持 MiPlay 接收端", notify)
+        if (activeRole != null) return reject("已有 MiPlay 音频会话在进行中", notify)
         pendingSendDevice = null
         stateHolder.clearError()
         NativeCore.miplayStopDiscovery()
-        val lan = findLanIpv4() ?: return "未找到可用的局域网 IPv4 网络"
+        val lan = findLanIpv4() ?: return reject("未找到可用的局域网 IPv4 网络", notify)
         val config =
             MiPlayReceiverConfig(
                 name = DeviceUtils.getLocalDeviceName(context),
@@ -199,7 +175,7 @@ class AndroidMiPlayAudioPort(
         val failure = NativeCore.miplayReceiveStart(config)
         if (failure != null) {
             Logger.w(TAG, "MiPlay 接收端启动失败: code=${failure.code} message=${failure.message}")
-            reportFailure(failure)
+            reportFailure(failure, notify)
             return failure.message
         }
         activeRole = Role.RECEIVE
@@ -229,40 +205,6 @@ class AndroidMiPlayAudioPort(
         refreshState()
     }
 
-    override fun control(
-        action: MiPlayControlAction,
-        positionMs: Long,
-    ): String? {
-        val failure = NativeCore.miplayReceiveAction(action.toFfi(), positionMs)
-        if (failure != null) {
-            reportFailure(failure)
-            return failure.message
-        }
-        refreshState()
-        return null
-    }
-
-    override fun setReceiveVolume(percent: Int): String? {
-        if (percent !in 0..100) return "音量超出范围"
-        val failure = NativeCore.miplayReceiveSetVolume(percent)
-        if (failure != null) {
-            reportFailure(failure)
-            return failure.message
-        }
-        refreshState()
-        return null
-    }
-
-    override fun suspendOutput() {
-        NativeCore.miplayReceiveSuspendOutput()
-        refreshState()
-    }
-
-    override fun resumeOutput() {
-        NativeCore.miplayReceiveResumeOutput()
-        refreshState()
-    }
-
     override fun cleanupMediaProjection() {
         val projection = NativeCore.mediaProjection
         NativeCore.mediaProjection = null
@@ -270,12 +212,12 @@ class AndroidMiPlayAudioPort(
         MediaProjectionForegroundService.stop(context)
     }
 
-    private fun reportFailure(failure: MiPlayFailure): String {
-        stateHolder.updateError(failure.code, failure.message)
-        return failure.message
+    override fun showError(message: String) {
+        if (message.isBlank()) return
+        ToastUtils.showLongToast(context, message)
     }
 
-    private fun handleTerminalState(state: MiPlayState) {
+    override fun handleTerminalState(state: MiPlayState) {
         val role = activeRole ?: return
         when (role) {
             Role.SEND ->
