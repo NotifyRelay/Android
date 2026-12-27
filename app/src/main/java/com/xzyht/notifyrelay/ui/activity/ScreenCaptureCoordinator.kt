@@ -109,6 +109,7 @@ internal class ScreenCaptureCoordinator(
                 )
                 miplay?.startPendingSend()
             } else {
+                Logger.w("ScreenCapture", "getMediaProjection 返回空")
                 pendingScreenCapture = null
                 activity.stopService(Intent(activity, MediaProjectionForegroundService::class.java))
             }

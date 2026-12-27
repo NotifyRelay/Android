@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandLocalNotificationInjector
 
@@ -39,7 +40,8 @@ class MediaProjectionForegroundService : Service() {
         try {
             startForeground(1002, builder.build())
             foregroundStarted = true
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Logger.e(TAG, "屏幕捕获前台服务进入前台失败", error)
             stopSelf()
         }
     }
@@ -68,6 +70,7 @@ class MediaProjectionForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val TAG = "MediaProjectionService"
         private val lock = Any()
 
         @Volatile

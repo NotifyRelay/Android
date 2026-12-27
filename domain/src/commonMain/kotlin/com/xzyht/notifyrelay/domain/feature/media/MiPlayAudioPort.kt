@@ -112,8 +112,8 @@ interface MiPlayAudioPort {
     /** 停止发现。 */
     fun stopDiscovery()
 
-    /** 开始向选定 MiPlay 设备发送；返回立即失败原因，成功或等待授权时返回 null。 */
-    fun startSend(deviceId: String): String?
+    /** 开始向选定 MiPlay 设备发送并保存该设备快照；返回立即失败原因，成功或等待授权时返回 null。 */
+    fun startSend(device: MiPlayDeviceInfo): String?
 
     /** 屏幕捕获授权就绪后启动挂起的发送。 */
     fun startPendingSend()

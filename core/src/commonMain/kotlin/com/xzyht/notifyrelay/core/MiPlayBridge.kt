@@ -9,6 +9,7 @@ import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverInfo
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverStage
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
 import com.xzyht.notifyrelay.core.ffi.MiPlayActionKind as FfiMiPlayActionKind
+import com.xzyht.notifyrelay.core.ffi.MiPlayDevice as FfiMiPlayDevice
 import com.xzyht.notifyrelay.core.ffi.MiPlayDeviceKind as FfiMiPlayDeviceKind
 import com.xzyht.notifyrelay.core.ffi.MiPlayPhase as FfiMiPlayPhase
 import com.xzyht.notifyrelay.core.ffi.MiPlayProtocol as FfiMiPlayProtocol
@@ -119,4 +120,35 @@ private fun FfiMiPlayReceiverStage.toDomainStage(): MiPlayReceiverStage =
         FfiMiPlayReceiverStage.CAPABILITIES_EXCHANGED -> MiPlayReceiverStage.CAPABILITIES_EXCHANGED
         FfiMiPlayReceiverStage.MEDIA_SESSION_ESTABLISHED -> MiPlayReceiverStage.MEDIA_SESSION_ESTABLISHED
         FfiMiPlayReceiverStage.TRANSPORT_DISCONNECTED -> MiPlayReceiverStage.TRANSPORT_DISCONNECTED
+    }
+
+/** 将保存的领域设备映射为 FFI 设备记录。 */
+fun MiPlayDeviceInfo.toFfi(): FfiMiPlayDevice =
+    FfiMiPlayDevice(
+        id = id,
+        name = name,
+        kind = kind.toFfiKind(),
+        ip = ip,
+        controlPort = controlPort.toUShort(),
+        protocol = protocol.toFfiProtocol(),
+    )
+
+private fun MiPlayDeviceKind.toFfiKind(): FfiMiPlayDeviceKind =
+    when (this) {
+        MiPlayDeviceKind.SPEAKER -> FfiMiPlayDeviceKind.SPEAKER
+        MiPlayDeviceKind.TELEVISION -> FfiMiPlayDeviceKind.TELEVISION
+        MiPlayDeviceKind.DISPLAY_SPEAKER -> FfiMiPlayDeviceKind.DISPLAY_SPEAKER
+        MiPlayDeviceKind.TABLET -> FfiMiPlayDeviceKind.TABLET
+        MiPlayDeviceKind.VEHICLE -> FfiMiPlayDeviceKind.VEHICLE
+        MiPlayDeviceKind.RENDERER -> FfiMiPlayDeviceKind.RENDERER
+        MiPlayDeviceKind.UNKNOWN -> FfiMiPlayDeviceKind.UNKNOWN
+    }
+
+private fun MiPlayProtocol.toFfiProtocol(): FfiMiPlayProtocol =
+    when (this) {
+        MiPlayProtocol.MIPLAY -> FfiMiPlayProtocol.MI_PLAY
+        MiPlayProtocol.MI_CONNECT -> FfiMiPlayProtocol.MI_CONNECT
+        MiPlayProtocol.AIRPLAY -> FfiMiPlayProtocol.AIR_PLAY
+        MiPlayProtocol.DLNA -> FfiMiPlayProtocol.DLNA
+        MiPlayProtocol.UNKNOWN -> FfiMiPlayProtocol.UNKNOWN
     }

@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 class MiPlayStateHolder {
     private val mutable = MutableStateFlow(EMPTY_MIPLAY_STATE)
     val updates: StateFlow<MiPlayState> = mutable.asStateFlow()
+    private var localErrorCode: String? = null
+    private var localErrorMessage: String? = null
 
     fun snapshot(): MiPlayState = mutable.value
 
@@ -17,11 +19,26 @@ class MiPlayStateHolder {
         code: String?,
         message: String?,
     ) {
+        localErrorCode = code
+        localErrorMessage = message
         mutable.value = mutable.value.copy(lastErrorCode = code, lastErrorMessage = message)
     }
 
+    /** 清除本地操作错误；下一次操作开始时调用。 */
+    fun clearError() {
+        localErrorCode = null
+        localErrorMessage = null
+    }
+
     fun refresh(onState: (MiPlayState) -> Unit = {}): MiPlayState {
-        val state = NativeCore.miplaySnapshot()?.toDomainState() ?: EMPTY_MIPLAY_STATE
+        val native = NativeCore.miplaySnapshot()?.toDomainState() ?: EMPTY_MIPLAY_STATE
+        val state =
+            if (native.lastErrorCode != null) {
+                clearError()
+                native
+            } else {
+                native.copy(lastErrorCode = localErrorCode, lastErrorMessage = localErrorMessage)
+            }
         mutable.value = state
         onState(state)
         return state

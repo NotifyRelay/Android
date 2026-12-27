@@ -13,6 +13,7 @@ import com.xzyht.notifyrelay.desktop.platform.media.DesktopPcmCapture
 import com.xzyht.notifyrelay.desktop.platform.media.DesktopSystemMediaControl
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
 import kotlinx.coroutines.CoroutineScope
@@ -75,10 +76,10 @@ class DesktopMiPlayAudioPort : MiPlayAudioPort {
         refreshState()
     }
 
-    override fun startSend(deviceId: String): String? {
+    override fun startSend(device: MiPlayDeviceInfo): String? {
         if (!canSend) return "当前平台不支持 MiPlay 投送"
         if (sending.get() || receiving.get()) return "已有 MiPlay 音频会话在进行中"
-        val failure = NativeCore.miplaySendStart(deviceId)
+        val failure = NativeCore.miplaySendStartTarget(device)
         if (failure != null) {
             reportFailure(failure.message)
             return failure.message

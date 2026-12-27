@@ -403,7 +403,7 @@ private fun MiPlayAudioSection(
             Button(
                 onClick = {
                     selectedTarget?.let { target ->
-                        port.startSend(target.id)?.let { toastPort.short(it) }
+                        port.startSend(target)?.let { toastPort.short(it) }
                         port.refresh()
                     }
                 },

@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.feature.notification.NotificationChannels
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.LocalNotificationAction
 import com.xzyht.notifyrelay.feature.notification.superisland.formatter.SuperIslandLocalNotificationInjector
@@ -73,7 +74,8 @@ class MiPlayAudioForegroundService : Service() {
             }
         try {
             ServiceCompat.startForeground(this, NOTIFY_ID, builder.build(), foregroundType)
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Logger.e(TAG, "MiPlay 前台服务进入前台失败: direction=$direction type=$foregroundType", error)
             stopSelf()
         }
         return START_NOT_STICKY
@@ -81,7 +83,12 @@ class MiPlayAudioForegroundService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onDestroy() {
+        super.onDestroy()
+    }
+
     companion object {
+        private const val TAG = "MiPlayAudioService"
         private const val CHANNEL_ID = NotificationChannels.AUDIO_RELAY
         private const val NOTIFY_ID = 1003
         const val STOP_ACTION = "com.xzyht.notifyrelay.STOP_MIPLAY_AUDIO"

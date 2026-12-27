@@ -21,6 +21,7 @@ import com.xzyht.notifyrelay.core.setMiPlayReceiverEnabled
 import com.xzyht.notifyrelay.core.toFfi
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
 import com.xzyht.notifyrelay.feature.media.audio.MiPlayAudioForegroundService
@@ -47,7 +48,7 @@ class AndroidMiPlayAudioPort(
     override var onRequestMediaProjection: (() -> Unit)? = null
 
     private var activeRole: Role? = null
-    private var pendingSendDeviceId: String? = null
+    private var pendingSendDevice: MiPlayDeviceInfo? = null
     private var capture: MiPlayCapture? = null
     private var stopReceiver: BroadcastReceiver? = null
     private var multicastLock: WifiManager.MulticastLock? = null
@@ -79,8 +80,14 @@ class AndroidMiPlayAudioPort(
 
     override fun startDiscovery() {
         if (!canSend) return
+        stateHolder.clearError()
         val failure = NativeCore.miplayStartDiscovery()
-        if (failure != null) reportFailure(failure) else refreshState()
+        if (failure != null) {
+            Logger.w(TAG, "MiPlay 发现启动失败: code=${failure.code} message=${failure.message}")
+            reportFailure(failure)
+        } else {
+            refreshState()
+        }
     }
 
     override fun stopDiscovery() {
@@ -88,53 +95,60 @@ class AndroidMiPlayAudioPort(
         refreshState()
     }
 
-    override fun startSend(deviceId: String): String? {
+    override fun startSend(device: MiPlayDeviceInfo): String? {
         if (!canSend) return "当前平台不支持 MiPlay 投送"
         if (activeRole != null) return "已有 MiPlay 音频会话在进行中"
         val callback = onRequestMediaProjection ?: return "需要屏幕捕获授权"
-        pendingSendDeviceId = deviceId
+        pendingSendDevice = device
         return try {
             callback()
             null
         } catch (error: Exception) {
-            pendingSendDeviceId = null
-            Logger.w(TAG, "请求屏幕捕获授权失败: ${error.message}")
+            pendingSendDevice = null
+            Logger.w(TAG, "请求屏幕捕获授权失败: ${error.message}", error)
             "无法请求屏幕捕获授权"
         }
     }
 
     override fun startPendingSend() {
-        val deviceId = pendingSendDeviceId ?: return
-        pendingSendDeviceId = null
+        val device = pendingSendDevice
+        if (device == null) {
+            Logger.w(TAG, "屏幕捕获授权返回时没有待投送目标")
+            return
+        }
+        pendingSendDevice = null
         val projection = NativeCore.mediaProjection
         if (projection == null) {
             Logger.w(TAG, "屏幕捕获授权结果缺失")
             return
         }
-        val failure = NativeCore.miplaySendStart(deviceId)
+        stateHolder.clearError()
+        val failure = NativeCore.miplaySendStartTarget(device)
         if (failure != null) {
+            Logger.w(TAG, "MiPlay 发送启动失败: code=${failure.code} message=${failure.message}")
             reportFailure(failure)
             cleanupMediaProjection()
             return
         }
         activeRole = Role.SEND
-        val state = refreshState()
-        val deviceName = state.devices.firstOrNull { it.id == deviceId }?.name ?: "MiPlay 设备"
         registerStopReceiver()
-        try {
-            MiPlayAudioForegroundService.start(context, deviceName, "send")
-        } catch (error: Exception) {
-            Logger.w(TAG, "启动 MiPlay 投送前台服务失败: ${error.message}")
-        }
         val newCapture = MiPlayCapture(context)
         capture = newCapture
-        if (!newCapture.start(projection, SAMPLE_RATE, CHANNELS)) {
+        val captureStarted = newCapture.start(projection, SAMPLE_RATE, CHANNELS)
+        if (!captureStarted) {
             capture = null
             activeRole = null
             NativeCore.miplaySendStop()
             clearSendResources()
             refreshState()
+            return
         }
+        try {
+            MiPlayAudioForegroundService.start(context, device.name.ifBlank { "MiPlay 设备" }, "send")
+        } catch (error: Exception) {
+            Logger.w(TAG, "启动 MiPlay 投送前台服务失败: ${error.message}", error)
+        }
+        refreshState()
     }
 
     override fun stopSendCapture() {
@@ -143,8 +157,8 @@ class AndroidMiPlayAudioPort(
     }
 
     override fun stopSend() {
-        val hadPending = pendingSendDeviceId != null
-        pendingSendDeviceId = null
+        val hadPending = pendingSendDevice != null
+        pendingSendDevice = null
         if (activeRole != Role.SEND) {
             if (hadPending) {
                 unregisterStopReceiver()
@@ -171,7 +185,8 @@ class AndroidMiPlayAudioPort(
     override fun startReceive(): String? {
         if (!canReceive) return "当前平台不支持 MiPlay 接收端"
         if (activeRole != null) return "已有 MiPlay 音频会话在进行中"
-        pendingSendDeviceId = null
+        pendingSendDevice = null
+        stateHolder.clearError()
         NativeCore.miplayStopDiscovery()
         val lan = findLanIpv4() ?: return "未找到可用的局域网 IPv4 网络"
         val config =
@@ -183,6 +198,7 @@ class AndroidMiPlayAudioPort(
             )
         val failure = NativeCore.miplayReceiveStart(config)
         if (failure != null) {
+            Logger.w(TAG, "MiPlay 接收端启动失败: code=${failure.code} message=${failure.message}")
             reportFailure(failure)
             return failure.message
         }
@@ -193,7 +209,7 @@ class AndroidMiPlayAudioPort(
         try {
             MiPlayAudioForegroundService.start(context, "局域网设备", "recv")
         } catch (error: Exception) {
-            Logger.w(TAG, "启动 MiPlay 接收前台服务失败: ${error.message}")
+            Logger.w(TAG, "启动 MiPlay 接收前台服务失败: ${error.message}", error)
         }
         refreshState()
         return null

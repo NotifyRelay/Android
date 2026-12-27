@@ -58,36 +58,41 @@ internal class MiPlayCapture(
             return false
         }
         val bufferSize = (minBuffer * 2).coerceAtLeast(8192)
-        val config =
-            AudioPlaybackCaptureConfiguration
-                .Builder(mediaProjection)
-                .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-                .addMatchingUsage(AudioAttributes.USAGE_GAME)
-                .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                .build()
         val record =
-            AudioRecord
-                .Builder()
-                .setAudioPlaybackCaptureConfig(config)
-                .setAudioFormat(
-                    AudioFormat
-                        .Builder()
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(sampleRate)
-                        .setChannelMask(channelConfig)
-                        .build(),
-                ).setBufferSizeInBytes(bufferSize)
-                .build()
+            try {
+                val config =
+                    AudioPlaybackCaptureConfiguration
+                        .Builder(mediaProjection)
+                        .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                        .addMatchingUsage(AudioAttributes.USAGE_GAME)
+                        .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+                        .build()
+                AudioRecord
+                    .Builder()
+                    .setAudioPlaybackCaptureConfig(config)
+                    .setAudioFormat(
+                        AudioFormat
+                            .Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(channelConfig)
+                            .build(),
+                    ).setBufferSizeInBytes(bufferSize)
+                    .build()
+            } catch (error: Exception) {
+                Logger.e(TAG, "创建屏幕音频采集器异常", error)
+                return false
+            }
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             record.release()
-            Logger.w(TAG, "屏幕音频采集器初始化失败")
+            Logger.w(TAG, "屏幕音频采集器初始化失败: state=${record.state}")
             return false
         }
         audioRecord = record
         try {
             record.startRecording()
         } catch (error: Exception) {
-            Logger.w(TAG, "启动屏幕音频采集失败: ${error.message}")
+            Logger.w(TAG, "启动屏幕音频采集失败: ${error.message}", error)
             audioRecord = null
             record.release()
             return false
@@ -98,10 +103,13 @@ internal class MiPlayCapture(
         captureJob =
             CoroutineScope(Dispatchers.IO).launch {
                 var nextFrameAt = 0L
+                var loggedPushFailure = false
                 try {
                     while (isActive) {
                         val phase = NativeCore.miplaySnapshot()?.phase
-                        if (phase != MiPlayPhase.CONNECTING && phase != MiPlayPhase.STREAMING) break
+                        if (phase != MiPlayPhase.CONNECTING && phase != MiPlayPhase.STREAMING) {
+                            break
+                        }
                         val now = System.currentTimeMillis()
                         if (nextFrameAt > now) {
                             delay((nextFrameAt - now).milliseconds)
@@ -111,13 +119,19 @@ internal class MiPlayCapture(
                         nextFrameAt += frameIntervalMs
                         val read = record.read(buf, 0, buf.size)
                         if (read < 0) {
-                            Logger.w(TAG, "屏幕音频采集读取错误: $read")
+                            Logger.w(TAG, "屏幕音频采集读取错误: read=$read phase=$phase")
                             break
                         }
                         if (read > 0 && NativeCore.miplaySnapshot()?.phase == MiPlayPhase.STREAMING) {
-                            NativeCore.miplaySendPushPcm(sampleRate, channels, buf.copyOf(read))
+                            val failure = NativeCore.miplaySendPushPcm(sampleRate, channels, buf.copyOf(read))
+                            if (failure != null && !loggedPushFailure) {
+                                loggedPushFailure = true
+                                Logger.w(TAG, "PCM 写入失败: code=${failure.code} message=${failure.message}")
+                            }
                         }
                     }
+                } catch (error: Exception) {
+                    Logger.e(TAG, "采集循环异常", error)
                 } finally {
                     runCatching { record.stop() }
                     runCatching { record.release() }

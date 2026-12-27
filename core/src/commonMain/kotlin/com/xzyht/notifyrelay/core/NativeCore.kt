@@ -27,6 +27,7 @@ import com.xzyht.notifyrelay.core.ffi.PresentedKey
 import com.xzyht.notifyrelay.core.ffi.SuperIslandInbound
 import com.xzyht.notifyrelay.core.ffi.WireMessage
 import com.xzyht.notifyrelay.core.ffi.parseSuperislandInbound
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceInfo
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -681,34 +682,57 @@ object NativeCore {
 
     fun miplaySnapshot(): MiPlaySnapshot? = coreRef.value?.miplaySnapshot()
 
-    fun miplayStartDiscovery(): MiPlayFailure? = coreRef.value?.miplayStartDiscovery() ?: miplayUnavailable()
+    fun miplayStartDiscovery(): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplayStartDiscovery()
+    }
 
     fun miplayStopDiscovery() {
         coreRef.value?.miplayStopDiscovery()
     }
 
-    fun miplaySendStart(deviceId: String): MiPlayFailure? = coreRef.value?.miplaySendStart(deviceId) ?: miplayUnavailable()
+    fun miplaySendStart(deviceId: String): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplaySendStart(deviceId)
+    }
+
+    fun miplaySendStartTarget(device: MiPlayDeviceInfo): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplaySendStartTarget(device.toFfi())
+    }
 
     fun miplaySendPushPcm(
         sampleRate: Int,
         channels: Int,
         pcm16Le: ByteArray,
-    ): MiPlayFailure? =
-        coreRef
-            .value
-            ?.miplaySendPushPcm(sampleRate.toUInt(), channels.toUShort(), pcm16Le) ?: miplayUnavailable()
+    ): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplaySendPushPcm(sampleRate.toUInt(), channels.toUShort(), pcm16Le)
+    }
 
-    fun miplaySendPause(): MiPlayFailure? = coreRef.value?.miplaySendPause() ?: miplayUnavailable()
+    fun miplaySendPause(): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplaySendPause()
+    }
 
-    fun miplaySendResume(): MiPlayFailure? = coreRef.value?.miplaySendResume() ?: miplayUnavailable()
+    fun miplaySendResume(): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplaySendResume()
+    }
 
-    fun miplaySendSetVolume(volume: Int): MiPlayFailure? = coreRef.value?.miplaySendSetVolume(volume.coerceIn(0, 100).toUInt()) ?: miplayUnavailable()
+    fun miplaySendSetVolume(volume: Int): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplaySendSetVolume(volume.coerceIn(0, 100).toUInt())
+    }
 
     fun miplaySendStop() {
         coreRef.value?.miplaySendStop()
     }
 
-    fun miplayReceiveStart(config: MiPlayReceiverConfig): MiPlayFailure? = coreRef.value?.miplayReceiveStart(config) ?: miplayUnavailable()
+    fun miplayReceiveStart(config: MiPlayReceiverConfig): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplayReceiveStart(config)
+    }
 
     fun miplayReceiveStop() {
         coreRef.value?.miplayReceiveStop()
@@ -717,11 +741,15 @@ object NativeCore {
     fun miplayReceiveAction(
         action: MiPlayActionKind,
         positionMs: Long,
-    ): MiPlayFailure? =
-        coreRef.value?.miplayReceiveAction(action, positionMs.coerceAtLeast(0L).toULong())
-            ?: miplayUnavailable()
+    ): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplayReceiveAction(action, positionMs.coerceAtLeast(0L).toULong())
+    }
 
-    fun miplayReceiveSetVolume(percent: Int): MiPlayFailure? = coreRef.value?.miplayReceiveSetVolume(percent.coerceIn(0, 100).toUInt()) ?: miplayUnavailable()
+    fun miplayReceiveSetVolume(percent: Int): MiPlayFailure? {
+        val core = coreRef.value ?: return miplayUnavailable()
+        return core.miplayReceiveSetVolume(percent.coerceIn(0, 100).toUInt())
+    }
 
     fun miplayReceiveSuspendOutput() {
         coreRef.value?.miplayReceiveSuspendOutput()
