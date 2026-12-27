@@ -7,6 +7,7 @@ import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlPort
 import com.xzyht.notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -21,7 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
  * - **接收模式**：与 Android 同键（`media_message_receive_mode`），落公共 `Storage`。
  *
  * 会话表、轮询器与上报器对外直接暴露，调用方按设备查询、写入远端回推与启停轮询时使用真实协作者。
- * 音频转发不在本端口内，见 [com.xzyht.notifyrelay.desktop.platform.DesktopAudioRelayPort]。
+ * MiPlay 音频不在本端口内，见 [com.xzyht.notifyrelay.desktop.platform.DesktopMiPlayAudioPort]。
  */
 class DesktopMediaControlPort(
     private val onlineDevices: () -> List<DeviceInfo>,
@@ -77,7 +78,11 @@ class DesktopMediaControlPort(
         when (mode) {
             MediaMessageReceiveMode.On -> true
             MediaMessageReceiveMode.Off -> false
-            MediaMessageReceiveMode.AudioOnly -> DesktopPcmPlayer.isRunning
+            MediaMessageReceiveMode.AudioOnly ->
+                MiPlayAudioPortRegistry.current
+                    ?.snapshot()
+                    ?.receiver
+                    ?.playing == true
         }
 
     /** 控制本机播放器：以系统媒体键下发。 */

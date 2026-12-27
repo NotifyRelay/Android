@@ -12,6 +12,7 @@
 | `com.xzyht.notifyrelay.base.util.time` | `Clock`、`TimerClock`、`TimestampFormatter`、`TimeZone` 时间基准，`MeasureTime` 耗时度量，`PlaybackProgress` / `PlaybackPosition` / `PlaybackDriftGuard` 播放进度推算 |
 | `com.xzyht.notifyrelay.base.util.image` | `ImageDecoding` 解码入口，`SuperIslandImageUtils` 超级岛图片处理 |
 | `com.xzyht.notifyrelay.base.util.text` | `TextUtils` 文本转义，`ColorUtils` 颜色解析（唯一来源），`DataUrlUtils` data URL 编解码，`DigestUtils` 摘要，`VersionUtils` 版本比较 |
+| `com.xzyht.notifyrelay.base.util` | `findLanIpv4` 选取首个启用接口的站点本地 IPv4 与接口名 |
 | `com.xzyht.notifyrelay.base.config` | `FilterConfigDefaults` 过滤配置默认值 |
 | `com.xzyht.notifyrelay.base.platform` | `PlatformInfo` 平台标识 |
 | `com.xzyht.notifyrelay.base`（根） | `SuperIslandStorageKeys` 与 `SuperIslandVolatileFields` 为超级岛跨模块常量 |

@@ -3,7 +3,7 @@ package com.xzyht.notifyrelay.feature.media.session
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.domain.feature.media.MediaMessageReceiveMode
-import io.github.miuzarte.scrcpyforandroid.services.AudioForwardingService
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 
 /**
  * 远端媒体超级岛的接收模式与入站准入判定。
@@ -79,6 +79,10 @@ internal object RemoteMediaReceivePolicy {
         when (getReceiveMode()) {
             MediaMessageReceiveMode.On -> true
             MediaMessageReceiveMode.Off -> false
-            MediaMessageReceiveMode.AudioOnly -> AudioForwardingService.isAudioForwardingRunning()
+            MediaMessageReceiveMode.AudioOnly ->
+                MiPlayAudioPortRegistry.current
+                    ?.snapshot()
+                    ?.receiver
+                    ?.playing == true
         }
 }

@@ -17,8 +17,39 @@ fun Task.declareRustInputs(
 ) {
     inputs.dir(coreDir.resolve("src")).withPropertyName("rustSrc").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(coreDir.resolve("tests")).withPropertyName("rustTests").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .dir(coreDir.resolve("third_party/MiPlayOut/miplay-core/src"))
+        .withPropertyName("miplayCoreSrc")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .dir(coreDir.resolve("third_party/MiPlayOn/src/FusionPlay.MiPlaySdk/src"))
+        .withPropertyName("fusionPlaySdkSrc")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .dir(coreDir.resolve("third_party/MiPlayOn/src/FusionPlay.AndroidIfAddrs/src"))
+        .withPropertyName("fusionPlayIfAddrsSrc")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .dir(coreDir.resolve("third_party/MiPlayOn/src/AirPlayReceiver.Core/src"))
+        .withPropertyName("airplayReceiverSrc")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .dir(coreDir.resolve("third_party/MiPlayOn/vendor/shairplay"))
+        .withPropertyName("shairplaySrc")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(coreDir.resolve("Cargo.toml")).withPropertyName("cargoToml")
     inputs.file(coreDir.resolve("Cargo.lock")).withPropertyName("cargoLock")
+    inputs
+        .files(
+            coreDir.resolve("third_party/MiPlayOut/Cargo.toml"),
+            coreDir.resolve("third_party/MiPlayOut/miplay-core/Cargo.toml"),
+            coreDir.resolve("third_party/MiPlayOn/src/FusionPlay.MiPlaySdk/Cargo.toml"),
+            coreDir.resolve("third_party/MiPlayOn/src/FusionPlay.AndroidIfAddrs/Cargo.toml"),
+            coreDir.resolve("third_party/MiPlayOn/src/AirPlayReceiver.Core/Cargo.toml"),
+            coreDir.resolve("third_party/MiPlayOn/src/AirPlayReceiver.Core/build.rs"),
+            coreDir.resolve("third_party/MiPlayOn/src/AirPlayReceiver.Core/Cargo.lock"),
+            coreDir.resolve("third_party/MiPlayOn/vendor/shairplay/Cargo.toml"),
+        ).withPropertyName("miplaySubmoduleManifests")
     if (includeUniffiToml) {
         inputs.file(coreDir.resolve("uniffi.toml")).withPropertyName("uniffiToml")
     }
@@ -33,15 +64,17 @@ val rustBuild =
     tasks.register<Exec>("rustBuild") {
         description = "构建 Rust 核心库（需 cargo-ndk + NDK）"
         group = "rust"
-        doFirst {
-            require(rustCoreDir.exists()) { "Rust 子模块未同步，请执行 git submodule update --init" }
-        }
-        declareRustInputs(rustCoreDir, includeUniffiToml = true)
         val outDir =
             project.layout.buildDirectory
                 .dir("generated/rust/jniLibs")
                 .get()
                 .asFile
+        doFirst {
+            require(rustCoreDir.exists()) { "Rust 子模块未同步，请执行 git submodule update --init --recursive" }
+            // 清空旧的 jniLibs，避免已移除依赖的 .so 继续留在静态源目录并被打包
+            outDir.deleteRecursively()
+        }
+        declareRustInputs(rustCoreDir, includeUniffiToml = true)
         // 只声明真正的 ABI 产物为输出：整个目录含中间文件，会导致每次都判为过期
         outputs
             .files(
@@ -62,6 +95,13 @@ val rustBuild =
             "build",
             "--release",
         )
+        doLast {
+            // 依赖 crate 的 cdylib 也会被 cargo-ndk 复制；只保留本模块导出的 .so。
+            outDir
+                .walkTopDown()
+                .filter { it.isFile && it.extension == "so" && it.name != "libnotify_relay_core.so" }
+                .forEach { it.delete() }
+        }
     }
 
 // 本机（host）Rust 构建：为 JVM/桌面端产出动态库（Windows 为 .dll，Linux/macOS 为 .so/.dylib）。
@@ -71,7 +111,7 @@ val hostRustBuild =
         description = "构建 Rust 核心库（本机 host 目标，供 JVM 桌面端使用）"
         group = "rust"
         doFirst {
-            require(rustCoreDir.exists()) { "Rust 子模块未同步，请执行 git submodule update --init" }
+            require(rustCoreDir.exists()) { "Rust 子模块未同步，请执行 git submodule update --init --recursive" }
         }
         declareRustInputs(rustCoreDir, includeUniffiToml = true)
         // 只声明动态库为输出：target/release 下还有 deps/build/incremental 等中间产物，

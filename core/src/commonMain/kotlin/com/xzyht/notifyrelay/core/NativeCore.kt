@@ -17,6 +17,10 @@ import com.xzyht.notifyrelay.core.ffi.IconResponse
 import com.xzyht.notifyrelay.core.ffi.KeyArchive
 import com.xzyht.notifyrelay.core.ffi.LocalNotificationPayload
 import com.xzyht.notifyrelay.core.ffi.MediaInbound
+import com.xzyht.notifyrelay.core.ffi.MiPlayActionKind
+import com.xzyht.notifyrelay.core.ffi.MiPlayFailure
+import com.xzyht.notifyrelay.core.ffi.MiPlayReceiverConfig
+import com.xzyht.notifyrelay.core.ffi.MiPlaySnapshot
 import com.xzyht.notifyrelay.core.ffi.NotificationInbound
 import com.xzyht.notifyrelay.core.ffi.PlaceholderEntry
 import com.xzyht.notifyrelay.core.ffi.PresentedKey
@@ -673,36 +677,61 @@ object NativeCore {
             guarded { it.reconnectRemoveTarget(uuid) }
         }
 
-    // ======== Audio stream ========
+    // ======== MiPlay 音频 ========
 
-    private var audioDataCallback: ((ByteArray, Int, Int) -> Unit)? = null
+    fun miplaySnapshot(): MiPlaySnapshot? = coreRef.value?.miplaySnapshot()
 
-    fun registerAudioDataCallback(cb: (ByteArray, Int, Int) -> Unit) {
-        audioDataCallback = cb
+    fun miplayStartDiscovery(): MiPlayFailure? = coreRef.value?.miplayStartDiscovery() ?: miplayUnavailable()
+
+    fun miplayStopDiscovery() {
+        coreRef.value?.miplayStopDiscovery()
     }
 
-    /** 音频数据回调入口（由 [setCallbacks] 的实现转发）。 */
-    fun dispatchAudioData(
-        pcm: ByteArray,
+    fun miplaySendStart(deviceId: String): MiPlayFailure? = coreRef.value?.miplaySendStart(deviceId) ?: miplayUnavailable()
+
+    fun miplaySendPushPcm(
         sampleRate: Int,
         channels: Int,
-    ) {
-        audioDataCallback?.invoke(pcm, sampleRate, channels)
+        pcm16Le: ByteArray,
+    ): MiPlayFailure? =
+        coreRef
+            .value
+            ?.miplaySendPushPcm(sampleRate.toUInt(), channels.toUShort(), pcm16Le) ?: miplayUnavailable()
+
+    fun miplaySendPause(): MiPlayFailure? = coreRef.value?.miplaySendPause() ?: miplayUnavailable()
+
+    fun miplaySendResume(): MiPlayFailure? = coreRef.value?.miplaySendResume() ?: miplayUnavailable()
+
+    fun miplaySendSetVolume(volume: Int): MiPlayFailure? = coreRef.value?.miplaySendSetVolume(volume.coerceIn(0, 100).toUInt()) ?: miplayUnavailable()
+
+    fun miplaySendStop() {
+        coreRef.value?.miplaySendStop()
     }
 
-    fun audioStart(
-        direction: String,
-        port: Int,
-        sampleRate: Int,
-        channels: Int,
-        remoteUuid: String = "",
-    ): Int = coreRef.value?.audioStart(direction, port, sampleRate, channels, remoteUuid) ?: -1
+    fun miplayReceiveStart(config: MiPlayReceiverConfig): MiPlayFailure? = coreRef.value?.miplayReceiveStart(config) ?: miplayUnavailable()
 
-    fun audioWriteFrame(pcmData: ByteArray): Int = coreRef.value?.audioWriteFrame(pcmData) ?: -1
+    fun miplayReceiveStop() {
+        coreRef.value?.miplayReceiveStop()
+    }
 
-    fun audioStop(): Int = coreRef.value?.audioStop() ?: -1
+    fun miplayReceiveAction(
+        action: MiPlayActionKind,
+        positionMs: Long,
+    ): MiPlayFailure? =
+        coreRef.value?.miplayReceiveAction(action, positionMs.coerceAtLeast(0L).toULong())
+            ?: miplayUnavailable()
 
-    fun audioIsActive(): Boolean = coreRef.value?.audioIsActive() ?: false
+    fun miplayReceiveSetVolume(percent: Int): MiPlayFailure? = coreRef.value?.miplayReceiveSetVolume(percent.coerceIn(0, 100).toUInt()) ?: miplayUnavailable()
+
+    fun miplayReceiveSuspendOutput() {
+        coreRef.value?.miplayReceiveSuspendOutput()
+    }
+
+    fun miplayReceiveResumeOutput() {
+        coreRef.value?.miplayReceiveResumeOutput()
+    }
+
+    private fun miplayUnavailable(): MiPlayFailure = MiPlayFailure("unavailable", "核心未就绪")
 
     // ======== Log callback ========
 

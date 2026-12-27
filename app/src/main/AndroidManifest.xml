@@ -138,14 +138,14 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
-        <!-- 音频中继前台服务 -->
+        <!-- MiPlay 音频前台服务 -->
         <service
-            android:name=".feature.media.audio.AudioRelayForegroundService"
+            android:name=".feature.media.audio.MiPlayAudioForegroundService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback|specialUse">
             <meta-data
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="音频中继前台服务" />
+                android:value="MiPlay 音频前台服务" />
         </service>
 
         <!-- 剪贴板同步透明Activity -->

@@ -3,6 +3,9 @@ package com.xzyht.notifyrelay.desktop.platform.media
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverInfo
 import dev.nucleusframework.core.runtime.NucleusApp
 import dev.nucleusframework.media.control.MediaControlEvent
 import dev.nucleusframework.media.control.MediaControlService
@@ -29,6 +32,8 @@ internal object DesktopSystemMediaControl {
     private var relaySnapshot: MediaSessionSnapshot? = null
     private var sendControl: ((DeviceInfo, String) -> Boolean)? = null
     private var sessionProvider: ((String) -> MediaSessionSnapshot?)? = null
+    private var miplayActive = false
+    private var miplayInfo: MiPlayReceiverInfo? = null
 
     /** 系统媒体中心后端是否可用。 */
     fun isAvailable(): Boolean = runCatching { MediaControlService.isAvailable() }.getOrDefault(false)
@@ -73,6 +78,58 @@ internal object DesktopSystemMediaControl {
         publish()
     }
 
+    /**
+     * MiPlay 接收端状态变化：媒体会话可播放时发布元数据，结束后解除接线。
+     *
+     * @param info 接收端状态；null 表示接收端已停止
+     * @param phase 接收端当前阶段
+     */
+    fun onMiyplayReceiverChanged(
+        info: MiPlayReceiverInfo?,
+        phase: String,
+    ) {
+        val publishable = phase == "Receiving" && info != null && (info.playable || info.playing)
+        if (!publishable) {
+            if (!miplayActive) return
+            miplayActive = false
+            miplayInfo = null
+            if (relayDeviceName == null) {
+                publish()
+                detach()
+            } else {
+                publish()
+            }
+            return
+        }
+        val previous = miplayInfo
+        if (miplayActive &&
+            previous?.title == info.title &&
+            previous?.artist == info.artist &&
+            previous?.artwork == info.artwork &&
+            previous?.sourceName == info.sourceName &&
+            previous?.playing == info.playing &&
+            previous.playable == info.playable
+        ) {
+            return
+        }
+        miplayActive = true
+        miplayInfo = info
+        relayDevice = null
+        relayDeviceName = null
+        relaySnapshot = null
+        publish()
+    }
+
+    private fun detach() {
+        if (!attached) return
+        onEdt {
+            runCatching { MediaControlService.setMetadata(MediaMetadata()) }
+            runCatching { MediaControlService.detach() }
+        }
+        attached = false
+        Logger.i(TAG, "系统媒体中心已解除接线")
+    }
+
     /** 中继接收结束：发布停止态、清空元数据并解除接线。 */
     fun onRelayStopped() {
         relayDevice = null
@@ -102,6 +159,8 @@ internal object DesktopSystemMediaControl {
         relayDevice = null
         relayDeviceName = null
         relaySnapshot = null
+        miplayActive = false
+        miplayInfo = null
         if (!attached) return
         attached = false
         onEdt { runCatching { MediaControlService.detach() } }
@@ -138,6 +197,32 @@ internal object DesktopSystemMediaControl {
         // 兜底：接线未完成时在此补齐（启动接线可能早于原生库加载）
         attachIfNeeded()
         if (!attached) return
+        if (miplayActive) {
+            val info = miplayInfo ?: return
+            val title = info.title?.takeIf { it.isNotBlank() } ?: "MiPlay 音频"
+            val artist =
+                listOfNotNull(
+                    info.artist?.takeIf { it.isNotBlank() },
+                    info.sourceName?.takeIf { it.isNotBlank() }?.let { "来自：$it" },
+                ).joinToString(" · ").ifBlank { "局域网投送" }
+            onEdt {
+                runCatching {
+                    MediaControlService.setMetadata(
+                        MediaMetadata(
+                            title = title,
+                            artist = artist,
+                            coverUrl = DesktopMediaCover.resolve(info.artwork),
+                        ),
+                    )
+                    MediaControlService.setPlaybackState(
+                        MediaPlaybackState(
+                            if (info.playing) MediaPlaybackStatus.PLAYING else MediaPlaybackStatus.STOPPED,
+                        ),
+                    )
+                }.onFailure { Logger.w(TAG, "MiPlay 系统媒体中心发布失败", it) }
+            }
+            return
+        }
         val name = relayDeviceName
         if (name == null) {
             onEdt {
@@ -181,6 +266,19 @@ internal object DesktopSystemMediaControl {
      * 使对端以本机媒体键执行播放控制。
      */
     private fun handleEvent(event: MediaControlEvent) {
+        if (miplayActive) {
+            val action =
+                when (event) {
+                    MediaControlEvent.Play -> MiPlayControlAction.RESUME
+                    MediaControlEvent.Pause, MediaControlEvent.Stop -> MiPlayControlAction.PAUSE
+                    MediaControlEvent.Toggle -> MiPlayControlAction.TOGGLE
+                    MediaControlEvent.Next -> MiPlayControlAction.NEXT
+                    MediaControlEvent.Previous -> MiPlayControlAction.PREVIOUS
+                    else -> return
+                }
+            MiPlayAudioPortRegistry.current?.control(action)
+            return
+        }
         val device = relayDevice ?: return
         val action =
             when (event) {

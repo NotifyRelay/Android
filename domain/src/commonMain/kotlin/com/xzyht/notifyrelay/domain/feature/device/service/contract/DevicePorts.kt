@@ -1,7 +1,6 @@
 package com.xzyht.notifyrelay.domain.feature.device.service.contract
 
 import com.xzyht.notifyrelay.domain.feature.device.model.AuthInfo
-import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -22,40 +21,6 @@ interface HandshakeWaiterPort {
 }
 
 /**
- * 音频中继契约：UI 发起/停止投送与接收。
- */
-interface AudioRelayControlPort {
-    /** 屏幕捕获授权请求回调（由 UI 注入）。 */
-    var onRequestMediaProjection: (() -> Unit)?
-
-    /** 发起向指定设备的音频投送：先请求屏幕捕获授权，授权后由 [startPendingSend] 启动。 */
-    fun requestSendTo(
-        deviceIp: String,
-        deviceName: String,
-        remoteUuid: String,
-    )
-
-    /** 屏幕捕获授权成功后调用，启动挂起的投送会话。 */
-    fun startPendingSend()
-
-    /** 启动接收侧播放并展示前台通知。 */
-    fun startReceive(
-        remoteUuid: String,
-        sampleRate: Int,
-        channels: Int,
-    )
-
-    /** 主动停止中继。 */
-    fun stop()
-
-    /** 停止发送侧采集。 */
-    fun stopSendCapture()
-
-    /** 停止并清空屏幕投影。 */
-    fun cleanupMediaProjection()
-}
-
-/**
  * 设备通知数据订阅契约：UI 订阅入站通知数据。
  */
 interface NotificationDataPort {
@@ -64,14 +29,6 @@ interface NotificationDataPort {
 
     /** 注销通知数据接收回调。 */
     fun unregisterOnNotificationDataReceived(callback: (String) -> Unit)
-}
-
-/**
- * 设备发送契约：UI 向指定设备发起协议请求。
- */
-interface DeviceSendPort {
-    /** 向指定设备请求音频转发，返回是否成功发送。 */
-    fun requestAudioForwarding(device: DeviceInfo): Boolean
 }
 
 /**

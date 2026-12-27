@@ -20,6 +20,7 @@
   },
   "type": "module",
   "private": true,
+  "license": "AGPL-3.0-only",
   "packageManager": "pnpm@11.21.0",
   "devDependencies": {
     "@types/mdast": "^4.0.4",

@@ -5,11 +5,11 @@ import com.xzyht.notifyrelay.base.util.json.appJson
 import com.xzyht.notifyrelay.base.util.time.TimerClock
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.desktop.DataLayerDesktop
-import com.xzyht.notifyrelay.desktop.platform.media.DesktopPcmPlayer
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.lyric.SongRecognizer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -131,26 +131,6 @@ internal object DesktopMediaRemoteHandler {
                 ?: return
         val actionType = root.stringField("playbackActionType") ?: root.stringField("action") ?: return
 
-        // 音频转发控制与媒体控制共用 DATA_MEDIA_CONTROL 通道，先分派
-        when (actionType.lowercase()) {
-            "audiorequest" -> {
-                DesktopAudioRemoteHandler.onAudioRequest(root)
-                return
-            }
-            "audioresponse" -> {
-                DesktopAudioRemoteHandler.onAudioResponse(root)
-                return
-            }
-            "audiostart" -> {
-                DesktopAudioRemoteHandler.onAudioStart(root, deviceUuid)
-                return
-            }
-            "audiostop" -> {
-                DesktopAudioRemoteHandler.onAudioStop()
-                return
-            }
-        }
-
         val action =
             when (actionType.lowercase()) {
                 "play", "pause", "playpause" -> MediaControlAction.PLAY_PAUSE
@@ -176,7 +156,11 @@ internal object DesktopMediaRemoteHandler {
         when (mode) {
             MediaMessageReceiveMode.On -> true
             MediaMessageReceiveMode.Off -> false
-            MediaMessageReceiveMode.AudioOnly -> DesktopPcmPlayer.isRunning
+            MediaMessageReceiveMode.AudioOnly ->
+                MiPlayAudioPortRegistry.current
+                    ?.snapshot()
+                    ?.receiver
+                    ?.playing == true
         }
 
     /** 读取 JSON 对象的字符串字段。 */

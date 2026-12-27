@@ -15,7 +15,7 @@ import androidx.lifecycle.Lifecycle
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.ToastUtils
 import com.xzyht.notifyrelay.core.NativeCore
-import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManagerSingleton
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.feature.media.service.MediaProjectionForegroundService
 
 /**
@@ -89,8 +89,8 @@ internal class ScreenCaptureCoordinator(
             val projection = mpm.getMediaProjection(pending.first, pending.second)
             if (projection != null) {
                 pendingScreenCapture = null
-                val audioRelay = DeviceConnectionManagerSingleton.getAudioRelay(activity)
-                audioRelay.stopSendCapture()
+                val miplay = MiPlayAudioPortRegistry.current
+                miplay?.stopSendCapture()
                 NativeCore.mediaProjection?.stop()
                 NativeCore.mediaProjection = projection
                 projection.registerCallback(
@@ -100,14 +100,14 @@ internal class ScreenCaptureCoordinator(
                             // 避免主动 stop 旧投影时其 onStop 回调误杀新会话。
                             if (NativeCore.mediaProjection === projection) {
                                 NativeCore.mediaProjection = null
-                                // 投影被系统回收：完整清理（停播放/捕获、注销停止广播、停前台服务并通知远端结束）
-                                audioRelay.stop()
+                                // 投影被系统回收：停止 MiPlay 投送并清理前台服务与捕获。
+                                MiPlayAudioPortRegistry.current?.stopSend()
                             }
                         }
                     },
                     Handler(Looper.getMainLooper()),
                 )
-                audioRelay.startPendingSend()
+                miplay?.startPendingSend()
             } else {
                 pendingScreenCapture = null
                 activity.stopService(Intent(activity, MediaProjectionForegroundService::class.java))
@@ -136,7 +136,7 @@ internal class ScreenCaptureCoordinator(
             }
         }
         registeredOnRequestMediaProjection = projectionRequestCallback
-        DeviceConnectionManagerSingleton.getAudioRelay(activity).onRequestMediaProjection = projectionRequestCallback
+        MiPlayAudioPortRegistry.current?.onRequestMediaProjection = projectionRequestCallback
     }
 
     /**
@@ -147,8 +147,8 @@ internal class ScreenCaptureCoordinator(
             MediaProjectionForegroundService.onForegroundReady = null
         }
         registeredOnForegroundReady = null
-        if (DeviceConnectionManagerSingleton.getAudioRelay(activity).onRequestMediaProjection === registeredOnRequestMediaProjection) {
-            DeviceConnectionManagerSingleton.getAudioRelay(activity).onRequestMediaProjection = null
+        if (MiPlayAudioPortRegistry.current?.onRequestMediaProjection === registeredOnRequestMediaProjection) {
+            MiPlayAudioPortRegistry.current?.onRequestMediaProjection = null
         }
         registeredOnRequestMediaProjection = null
         pendingScreenCapture = null

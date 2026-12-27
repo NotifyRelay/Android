@@ -1,16 +1,18 @@
 package com.xzyht.notifyrelay.core.device.service.callback
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.core.MiPlayEvents
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.device.transfer.FileTransferEventListenerRegistry
 import com.xzyht.notifyrelay.core.ffi.CoreCallbacks
+import com.xzyht.notifyrelay.core.ffi.MiPlayEvent
 
 /**
  * [CoreCallbacks] 的装配实现。
  *
  * 把 UniFFI 回调按类别分派：配对 → [PairingCallbackHandler]，
  * 数据 → [DataCallbackHandler]，设备事件 → [DeviceEventCallbackHandler]，
- * 音频/日志 → [NativeCore] 的注册入口。
+ * MiPlay/日志 → [MiPlayEvents] 与 [NativeCore] 的转发入口。
  *
  * 回调运行在 core 的线程上（JNA 附加线程、心跳线程或网络线程），
  * 不得在其中同步调用设备快照接口。
@@ -98,21 +100,8 @@ class CoreCallbacksAdapter(
         events.handleDiscovered(deviceUuid, port.toInt(), battery, ip)
     }
 
-    override fun onAudioData(
-        deviceUuid: String,
-        pcm: ByteArray,
-        sampleRate: Int,
-        channels: Int,
-    ) {
-        NativeCore.dispatchAudioData(pcm, sampleRate, channels)
-    }
-
-    override fun onAudioEvent(
-        deviceUuid: String,
-        event: String,
-        data: String,
-    ) {
-        NativeCore.dispatchLog(4, "音频事件: " + event + ", 错误: " + data)
+    override fun onMiplayEvent(event: MiPlayEvent) {
+        MiPlayEvents.emit(event)
     }
 
     override fun onLog(

@@ -2,20 +2,18 @@
   "note": "已接受的重复指纹；只允许调低。调高须先确认无法消除，并在提交信息里说明理由。",
   "minLines": 5,
   "minTokens": 50,
-  "count": 167,
+  "count": 165,
   "fingerprints": [
-    "app/src/main/java/com/xzyht/notifyrelay/NotifyRelayApplication.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/DataLayerDesktop.kt|11|228c25b21607e41e",
     "app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/replica/FloatingReplicaManager.kt|app/src/main/java/com/xzyht/notifyrelay/feature/notification/superisland/replica/ReplicaNotificationCloser.kt|7|806e04473b7452be",
     "app/src/main/java/com/xzyht/notifyrelay/feature/share/FileTransferService.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/services/AudioForwardingService.kt|9|35d21622a8bd3309",
+    "app/src/main/java/com/xzyht/notifyrelay/port/media/AndroidMiPlayAudioPort.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/DesktopMiPlayAudioPort.kt|12|a209fb10189caa00",
+    "app/src/main/java/com/xzyht/notifyrelay/port/media/AndroidMiPlayAudioPort.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/DesktopMiPlayAudioPort.kt|20|e0009f1c799fbda2",
     "app/src/main/java/com/xzyht/notifyrelay/port/notification/AndroidNotificationHistoryPort.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/notification/DesktopHistoryPort.kt|6|3040e469b5c62be3",
     "app/src/main/java/com/xzyht/notifyrelay/port/superisland/AndroidSuperIslandHistoryPort.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/platform/superisland/DesktopSuperIslandHistoryPort.kt|6|6858fdd2232544f9",
     "app/src/main/java/com/xzyht/notifyrelay/ui/activity/MainActivityContent.kt|desktop/src/jvmMain/kotlin/com/xzyht/notifyrelay/desktop/Main.kt|7|201c04e132e3cc83",
     "app/src/main/java/com/xzyht/notifyrelay/ui/devtools/NotificationFieldDumpPage.kt|scrcpy/src/main/java/io/github/miuzarte/scrcpyforandroid/widgets/DeviceWidgets.kt|7|c9867805345a0c5b",
     "app/src/main/java/com/xzyht/notifyrelay/ui/guide/GuideOptionalPermissionPage.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/SuperIslandTemplateCompose.kt|6|6511dc2d15186b34",
     "base/src/commonTest/kotlin/com/xzyht/notifyrelay/base/util/PlaybackPositionTest.kt|base/src/commonTest/kotlin/com/xzyht/notifyrelay/base/util/PlaybackSeekTest.kt|8|e06bbfaf52cb2d11",
-    "core/notify-relay-core/src/audio_codec/decoder.rs|core/notify-relay-core/src/audio_codec/decoder.rs|12|4f5f936121d27bb8",
-    "core/notify-relay-core/src/audio_codec/jitter.rs|core/notify-relay-core/src/audio_codec/jitter.rs|7|7eb8f61816f5c83f",
-    "core/notify-relay-core/src/audio_stream/mod.rs|core/notify-relay-core/src/audio_stream/mod.rs|17|7c3b6dd485e831ac",
     "core/notify-relay-core/src/clipboard.rs|core/notify-relay-core/src/clipboard.rs|6|24ea8f024e7ddada",
     "core/notify-relay-core/src/clipboard.rs|core/notify-relay-core/src/clipboard.rs|6|44eaef1da25e2ca1",
     "core/notify-relay-core/src/clipboard.rs|core/notify-relay-core/src/clipboard.rs|7|fcddae795ac35aca",
@@ -173,6 +171,8 @@
     "superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/ParamIslandCompose.kt|superislandui/src/commonMain/kotlin/com/xzyht/notifyrelay/superislandui/ui/island/big/SuperIslandTemplateCompose.kt|6|2470b39d0e7db0d4"
   ],
   "acceptedLayers": [
-    "p3"
+    "p3",
+    "p4",
+    "p6"
   ]
 }

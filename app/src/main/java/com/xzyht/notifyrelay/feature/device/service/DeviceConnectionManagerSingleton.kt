@@ -1,13 +1,11 @@
 package com.xzyht.notifyrelay.feature.device.service
 
 import android.content.Context
-import com.xzyht.notifyrelay.domain.feature.device.service.contract.AudioRelayControlPort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceAdminPort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceChatPort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceDiscoveryPort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
-import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceSendPort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.HandshakeWaiterPort
 
 /**
@@ -44,16 +42,6 @@ object DeviceConnectionManagerSingleton {
      * 聊天端口（消息发送 + 入站通知订阅）。
      */
     fun getDeviceChat(context: Context): DeviceChatPort = shared(context)
-
-    /**
-     * 设备发送端口。
-     */
-    fun getDeviceSend(context: Context): DeviceSendPort = shared(context)
-
-    /**
-     * 音频中继端口。
-     */
-    fun getAudioRelay(context: Context): AudioRelayControlPort = shared(context).audioRelay
 
     /**
      * 握手结果等待器登记表。

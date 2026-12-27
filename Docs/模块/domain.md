@@ -6,11 +6,11 @@ KMP 领域层，全部位于 `commonMain`，只依赖 `:base`。包根 `com.xzyh
 |---|---|
 | `feature/appslist` | `appMatchesQuery`、`LocalAppInfo`、`RemoteAppInfo`、`RemoteAppsPort`（+ `RemoteAppsPortRegistry`） |
 | `feature/device/model` | `DeviceInfo` / `AuthInfo` / `PendingPairing`（同处 `DeviceModels.kt`）、`DeviceSnapshot`、`HandshakeRequest`、`SelectedDeviceInfo`、`DeviceNameCache` |
-| `feature/device/service/contract` | `DevicePorts`（`HandshakeWaiterPort`、`AudioRelayControlPort` 等）、`DeviceQueryPort`、`DeviceAdminPort`、`DeviceMessagePort`、`DeviceChatPort`、`DevicePairingPort`、`DeviceAuthTablePort`、`DeviceSendPort`、`NotificationDataPort`、`DevicePortsProvider` |
+| `feature/device/service/contract` | `DevicePorts`（`HandshakeWaiterPort` 等）、`DeviceQueryPort`、`DeviceAdminPort`、`DeviceMessagePort`、`DeviceChatPort`、`DevicePairingPort`、`DeviceAuthTablePort`、`NotificationDataPort`、`DevicePortsProvider` |
 | `feature/device/service/callback` | `HandshakeRequestHandler` |
 | `feature/device/service/pairing` | `HandshakeWaiterRegistry` |
 | `feature/device/pairing` | `PairingCorePort` |
-| `feature/media` | `AudioRelayPort`（+ Registry）、`MediaControlPort`（+ Registry）、`MediaMessageReceiveMode`；`lyric/` 的 `SongRecognizer` 与歌词状态 |
+| `feature/media` | `MiPlayAudioPort`（+ Registry）、`MediaControlPort`（+ Registry）、`MediaMessageReceiveMode`；`lyric/` 的 `SongRecognizer` 与歌词状态 |
 | `feature/notification/filter` | `FilterEntry`、`LocalFilterPort`（+ Registry）、`RemoteFilterPort`（+ Registry）、`LocalForwardPort`（+ Registry） |
 | `feature/notification/history` | `NotificationHistoryPort`、`SuperIslandHistoryPort`（+ 各自 Registry）、`NotificationHistoryEntry` / `GroupedNotifications` / `SuperIslandHistoryEntry` / `GroupedSuperIslandHistory`、`AppIconInfo` |
 | `feature/notification/superisland` | `SuperIslandConfigPort`（+ Registry）、`SpecInjectionMode` |
