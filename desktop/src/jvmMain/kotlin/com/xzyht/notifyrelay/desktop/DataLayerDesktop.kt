@@ -14,6 +14,7 @@ import com.xzyht.notifyrelay.data.filter.RemoteFilterRepository
 import com.xzyht.notifyrelay.desktop.device.DesktopDeviceManager
 import com.xzyht.notifyrelay.desktop.device.DesktopLocalNotificationRelay
 import com.xzyht.notifyrelay.desktop.overlay.DesktopOverlayStore
+import com.xzyht.notifyrelay.desktop.platform.DesktopAudioRelayPort
 import com.xzyht.notifyrelay.desktop.platform.DesktopFormFactorPort
 import com.xzyht.notifyrelay.desktop.platform.DesktopInstalledPackagesPort
 import com.xzyht.notifyrelay.desktop.platform.DesktopMiPlayAudioPort
@@ -33,6 +34,7 @@ import com.xzyht.notifyrelay.domain.feature.appslist.InstalledPackagesPortRegist
 import com.xzyht.notifyrelay.domain.feature.appslist.RemoteAppsPortRegistry
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
+import com.xzyht.notifyrelay.domain.feature.media.AudioRelayPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.filter.LocalFilterPortRegistry
@@ -180,6 +182,7 @@ object DataLayerDesktop {
                     }.isSuccess
             }
             MiPlayAudioPortRegistry.install(DesktopMiPlayAudioPort())
+            AudioRelayPortRegistry.install(DesktopAudioRelayPort(sendControl = sendMediaControl))
             // 系统媒体中心由入口在 Swing 事件线程上接线（见 Main.kt）
             DesktopSystemMediaControl
                 .setSendControl(sendMediaControl)

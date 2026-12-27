@@ -18,14 +18,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
+import com.xzyht.notifyrelay.domain.feature.media.AudioOperationResult
+import com.xzyht.notifyrelay.domain.feature.media.AudioRelayPort
+import com.xzyht.notifyrelay.domain.feature.media.AudioRelayPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.LOCAL_SESSION_KEY
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceKind
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayProtocol
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverInfo
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverStage
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
+import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
 import com.xzyht.notifyrelay.shared.ui.common.preference.MiuixSpinnerPreference
@@ -38,6 +47,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -48,8 +58,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun MusicControlPage() {
     val prefPort = LocalPreferencePort.current ?: error("LocalPreferencePort 未提供")
     val miplayPort = MiPlayAudioPortRegistry.current ?: error("MiPlayAudioPort 未注册")
+    val audioPort = AudioRelayPortRegistry.current ?: error("AudioRelayPort 未注册")
     val mediaPort = MediaControlPortRegistry.current ?: error("MediaControlPort 未注册")
+    val devicePortsProvider = LocalDevicePortsProvider.current ?: error("LocalDevicePortsProvider 未提供")
+    val deviceManager = remember(devicePortsProvider) { devicePortsProvider.admin() }
     val miplayState by miplayPort.updates.collectAsState()
+    val deviceMap: Map<String, Pair<DeviceInfo, Boolean>> by deviceManager.devices.collectAsState(initial = emptyMap())
 
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
@@ -58,6 +72,13 @@ fun MusicControlPage() {
     // 响应全局设备选中状态
     val selectedDeviceObj by GlobalSelectedDeviceHolder.current()
     val selectedDevice = selectedDeviceObj
+    val knownDevicesByIp =
+        remember(deviceMap) {
+            deviceMap.values
+                .map { it.first }
+                .filter { it.ip.isNotBlank() }
+                .associateBy { it.ip }
+        }
 
     // 滚动状态
     val scrollState = rememberScrollState()
@@ -71,11 +92,25 @@ fun MusicControlPage() {
 
     // 发送媒体通知到对端
     var sendMediaNotificationsEnabled by remember { mutableStateOf(prefPort.getBoolean("send_media_notifications_enabled", true)) }
+    // 音频转发方式（0: scrcpy, 1: MiPlay 局域网音频）
+    var audioRelayMode by remember { mutableStateOf(prefPort.getInt("audio_relay_mode", 0)) }
 
     LaunchedEffect(Unit) {
         while (isActive) {
             miplayPort.refresh()
             delay(500)
+        }
+    }
+
+    LaunchedEffect(audioRelayMode, miplayState.phase) {
+        if (audioRelayMode == 1) {
+            if (miplayPort.canSend && miplayState.phase == MiPlayPhase.IDLE) {
+                miplayPort.startDiscovery()
+                miplayPort.refresh()
+            }
+        } else if (miplayState.phase == MiPlayPhase.DISCOVERING) {
+            miplayPort.stopDiscovery()
+            miplayPort.refresh()
         }
     }
 
@@ -109,7 +144,21 @@ fun MusicControlPage() {
             color = colorScheme.onSurface,
         )
 
-        MiPlayAudioSection(miplayState, miplayPort)
+        MiuixSpinnerPreference(
+            title = "音频转发方式",
+            summary = "scrcpy 经 ADB 转发；MiPlay 使用局域网音频协议",
+            items = listOf("scrcpy（默认）", "MiPlay（局域网音频）"),
+            selectedIndex = audioRelayMode,
+            onSelectedIndexChange = { index ->
+                audioRelayMode = index
+                prefPort.putInt("audio_relay_mode", index)
+            },
+        )
+        if (audioRelayMode == 0) {
+            AudioRelaySection(selectedDevice, audioPort)
+        } else {
+            MiPlayAudioSection(miplayState, miplayPort, selectedDevice, knownDevicesByIp)
+        }
 
         MiuixSpinnerPreference(
             title = "接收媒体消息",
@@ -225,38 +274,98 @@ fun MusicControlPage() {
             },
         )
 
-        // 提示信息
-        Text(
-            text = "注意：",
-            style = textStyles.body1,
-            color = colorScheme.onSurface,
-        )
-
-        Text(
-            text =
-                "1. 局域网音频只使用当前局域网，不依赖 NotifyRelay 配对或 ADB\n" +
-                    "2. 开启接收端后，可接收 MiPlay、AirPlay 与 DLNA 投送；同一地址优先 MiPlay\n" +
-                    "3. 接收端不会随进程重启自动开启\n" +
-                    "4. 媒体控制功能支持播放/暂停、上一首、下一首操作\n",
-            style = textStyles.body2,
-            color = colorScheme.onSurfaceSecondary,
-        )
-
         Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
 @Composable
-private fun MiPlayAudioSection(
-    state: MiPlayState,
-    port: com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort,
+private fun AudioRelaySection(
+    selectedDevice: DeviceInfo?,
+    audioPort: AudioRelayPort,
 ) {
     val toastPort = LocalToastPort.current
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
+    Text(
+        text = "音频转发",
+        style = textStyles.title2,
+        color = colorScheme.onSurface,
+    )
+    Text(
+        text = "与选中设备进行 scrcpy 音频转发",
+        style = textStyles.body2,
+        color = colorScheme.onSurfaceSecondary,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(
+            onClick = {
+                if (selectedDevice == null) {
+                    toastPort.short("当前选中的是本机，无法发送本端音频")
+                    return@Button
+                }
+                toastPort.short(audioPort.requestSendAudio(selectedDevice).message())
+            },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text("发送本端音频到对端")
+        }
+        Button(
+            onClick = {
+                if (selectedDevice == null) {
+                    toastPort.short("当前选中的是本机，无法播放对端音频")
+                    return@Button
+                }
+                toastPort.short(audioPort.requestReceiveAudio(selectedDevice).message())
+            },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text("播放对端音频")
+        }
+    }
+    Button(
+        onClick = {
+            audioPort.stopAudio()
+            toastPort.short("已停止音频转发")
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text("停止音频转发")
+    }
+}
+
+private fun AudioOperationResult.message(): String =
+    when (this) {
+        is AudioOperationResult.Success -> message
+        is AudioOperationResult.Failure -> message
+    }
+
+@Composable
+private fun MiPlayAudioSection(
+    state: MiPlayState,
+    port: com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort,
+    selectedDevice: DeviceInfo?,
+    knownDevicesByIp: Map<String, DeviceInfo>,
+) {
+    val toastPort = LocalToastPort.current
+    val colorScheme = MiuixTheme.colorScheme
+    val textStyles = MiuixTheme.textStyles
+    var chosenTargetId by remember { mutableStateOf<String?>(null) }
+    val orderedDevices =
+        state.devices.sortedBy { device ->
+            when {
+                selectedDevice?.ip == device.ip -> 0
+                knownDevicesByIp.containsKey(device.ip) -> 1
+                else -> 2
+            }
+        }
+    val defaultTargetId = selectedDevice?.ip?.let { ip -> state.devices.firstOrNull { it.ip == ip }?.id }
+    val selectedTargetId = chosenTargetId?.takeIf { id -> state.devices.any { it.id == id } } ?: defaultTargetId
     val receiverActive =
-        state.phase == "Receiving" ||
-            (state.receiver != null && (state.phase == "Connecting" || state.phase == "Stopping"))
+        state.phase == MiPlayPhase.RECEIVING ||
+            (state.receiver != null && (state.phase == MiPlayPhase.CONNECTING || state.phase == MiPlayPhase.STOPPING))
     Text(
         text = "局域网音频",
         style = textStyles.title2,
@@ -267,31 +376,41 @@ private fun MiPlayAudioSection(
         style = textStyles.body2,
         color = colorScheme.onSurfaceSecondary,
     )
-    if (state.phase == "Discovering") {
+    if (state.phase == MiPlayPhase.DISCOVERING) {
         Text(
             text = if (state.devices.isEmpty()) "正在发现音频设备..." else "选择音频投送目标",
             style = textStyles.body1,
             color = colorScheme.onSurface,
         )
-        state.devices.forEach { device ->
-            Row(
+        orderedDevices.forEach { device ->
+            val known = knownDevicesByIp[device.ip]
+            val sourceLabel = if (known != null) "设备列表" else "其他兼容设备"
+            RadioButtonPreference(
+                title = known?.displayName ?: device.name,
+                summary = sourceLabel + " · " + miPlayProtocolLabel(device.protocol) + " · " + miPlayDeviceKindLabel(device.kind) + " · " + device.ip,
+                selected = device.id == selectedTargetId,
+                onClick = { chosenTargetId = device.id },
+            )
+        }
+        if (orderedDevices.isNotEmpty()) {
+            val selectedTarget = orderedDevices.firstOrNull { it.id == selectedTargetId }
+            if (selectedTarget == null) {
+                val hint =
+                    selectedDevice?.let { "设备列表选中的 " + it.displayName + " 不在可投送设备中，请选择投送目标" }
+                        ?: "未在设备列表选择设备，请选择投送目标"
+                Text(hint, style = textStyles.body2, color = colorScheme.onSurfaceSecondary)
+            }
+            Button(
+                onClick = {
+                    selectedTarget?.let { target ->
+                        port.startSend(target.id)?.let { toastPort.short(it) }
+                        port.refresh()
+                    }
+                },
+                enabled = selectedTarget != null,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(device.name, style = textStyles.body1, color = colorScheme.onSurface)
-                    Text(
-                        text = miPlayProtocolLabel(device.protocol) + " · " + miPlayDeviceKindLabel(device.kind) + " · " + device.ip,
-                        style = textStyles.body2,
-                        color = colorScheme.onSurfaceSecondary,
-                    )
-                }
-                Button(onClick = {
-                    port.startSend(device.id)?.let { toastPort.short(it) }
-                    port.refresh()
-                }) {
-                    Text("投送")
-                }
+                Text("投送")
             }
         }
         Button(
@@ -303,7 +422,7 @@ private fun MiPlayAudioSection(
         ) {
             Text("停止发现")
         }
-    } else if (state.phase == "Streaming") {
+    } else if (state.phase == MiPlayPhase.STREAMING) {
         val format = state.format
         Text(
             text = "正在投送本机音频" + (format?.let { "（" + it.codec + " / " + it.sampleRate + "Hz）" } ?: ""),
@@ -320,13 +439,13 @@ private fun MiPlayAudioSection(
             Text("停止投送")
         }
     } else {
-        if (state.phase == "Connecting" && !receiverActive) {
+        if (state.phase == MiPlayPhase.CONNECTING && !receiverActive) {
             Text("正在准备音频投送会话...", style = textStyles.body2, color = colorScheme.onSurfaceSecondary)
         }
-        if (state.phase == "Stopping") {
+        if (state.phase == MiPlayPhase.STOPPING) {
             Text("正在停止音频会话...", style = textStyles.body2, color = colorScheme.onSurfaceSecondary)
         }
-        if (state.phase == "Idle" || state.phase == "Error") {
+        if (state.phase == MiPlayPhase.IDLE || state.phase == MiPlayPhase.ERROR) {
             Button(
                 onClick = {
                     port.startDiscovery()
@@ -368,7 +487,7 @@ private fun MiPlayAudioSection(
         },
     )
     state.receiver?.let { receiver ->
-        if (state.phase == "Receiving" || state.phase == "Connecting" || state.phase == "Stopping") {
+        if (state.phase == MiPlayPhase.RECEIVING || state.phase == MiPlayPhase.CONNECTING || state.phase == MiPlayPhase.STOPPING) {
             MiPlayReceiverPanel(receiver, port, state.phase)
         }
     }
@@ -378,7 +497,7 @@ private fun MiPlayAudioSection(
 private fun MiPlayReceiverPanel(
     receiver: MiPlayReceiverInfo,
     port: com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort,
-    phase: String,
+    phase: MiPlayPhase,
 ) {
     val toastPort = LocalToastPort.current
     val textStyles = MiuixTheme.textStyles
@@ -448,46 +567,47 @@ private fun MiPlayReceiverPanel(
     }
 }
 
-private fun miPlayDeviceKindLabel(kind: String): String =
+private fun miPlayDeviceKindLabel(kind: MiPlayDeviceKind): String =
     when (kind) {
-        "speaker" -> "音箱"
-        "television" -> "电视"
-        "display_speaker" -> "带屏音箱"
-        "tablet" -> "平板"
-        "vehicle" -> "车机"
-        "renderer" -> "DLNA 渲染器"
-        else -> "音频设备"
+        MiPlayDeviceKind.SPEAKER -> "音箱"
+        MiPlayDeviceKind.TELEVISION -> "电视"
+        MiPlayDeviceKind.DISPLAY_SPEAKER -> "带屏音箱"
+        MiPlayDeviceKind.TABLET -> "平板"
+        MiPlayDeviceKind.VEHICLE -> "车机"
+        MiPlayDeviceKind.RENDERER -> "DLNA 渲染器"
+        MiPlayDeviceKind.UNKNOWN -> "音频设备"
     }
 
-private fun miPlayProtocolLabel(protocol: String): String =
+private fun miPlayProtocolLabel(protocol: MiPlayProtocol): String =
     when (protocol) {
-        "dlna" -> "DLNA"
-        "miplay", "mi-connect" -> "MiPlay"
-        else -> "音频设备"
+        MiPlayProtocol.DLNA -> "DLNA"
+        MiPlayProtocol.MIPLAY, MiPlayProtocol.MI_CONNECT -> "MiPlay"
+        MiPlayProtocol.AIRPLAY -> "AirPlay"
+        MiPlayProtocol.UNKNOWN -> "音频设备"
     }
 
-private fun miPlayReceiverProtocolLabel(protocol: String): String =
+private fun miPlayReceiverProtocolLabel(protocol: MiPlayProtocol): String =
     when (protocol) {
-        "miplay" -> "MiPlay"
-        "airplay" -> "AirPlay"
-        "dlna" -> "DLNA"
-        else -> "MiPlay / AirPlay / DLNA"
+        MiPlayProtocol.MIPLAY -> "MiPlay"
+        MiPlayProtocol.AIRPLAY -> "AirPlay"
+        MiPlayProtocol.DLNA -> "DLNA"
+        MiPlayProtocol.MI_CONNECT, MiPlayProtocol.UNKNOWN -> "MiPlay / AirPlay / DLNA"
     }
 
 private fun miPlayStageLabel(
     receiver: MiPlayReceiverInfo,
-    phase: String,
+    phase: MiPlayPhase,
 ): String =
     when {
-        phase == "Stopping" -> "正在停止接收"
-        phase == "Connecting" -> "正在启动音频接收端"
+        phase == MiPlayPhase.STOPPING -> "正在停止接收"
+        phase == MiPlayPhase.CONNECTING -> "正在启动音频接收端"
         receiver.playing -> "正在播放"
-        receiver.stage == "receiver_ready" -> "等待投送"
-        receiver.stage == "transport_connected" -> "已建立连接，等待媒体会话"
-        receiver.stage == "secure_channel_established" -> "已建立安全通道，等待媒体会话"
-        receiver.stage == "identity_exchanged" -> "已交换设备信息，等待媒体会话"
-        receiver.stage == "capabilities_exchanged" -> "已交换能力，等待媒体会话"
-        receiver.stage == "media_session_established" -> "媒体会话已建立"
-        receiver.stage == "transport_disconnected" -> "投送端已断开，等待新的投送"
+        receiver.stage == MiPlayReceiverStage.RECEIVER_READY -> "等待投送"
+        receiver.stage == MiPlayReceiverStage.TRANSPORT_CONNECTED -> "已建立连接，等待媒体会话"
+        receiver.stage == MiPlayReceiverStage.SECURE_CHANNEL_ESTABLISHED -> "已建立安全通道，等待媒体会话"
+        receiver.stage == MiPlayReceiverStage.IDENTITY_EXCHANGED -> "已交换设备信息，等待媒体会话"
+        receiver.stage == MiPlayReceiverStage.CAPABILITIES_EXCHANGED -> "已交换能力，等待媒体会话"
+        receiver.stage == MiPlayReceiverStage.MEDIA_SESSION_ESTABLISHED -> "媒体会话已建立"
+        receiver.stage == MiPlayReceiverStage.TRANSPORT_DISCONNECTED -> "投送端已断开，等待新的投送"
         else -> "音频接收端运行中"
     }

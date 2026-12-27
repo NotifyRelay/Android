@@ -5,6 +5,7 @@ import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverInfo
 import dev.nucleusframework.core.runtime.NucleusApp
 import dev.nucleusframework.media.control.MediaControlEvent
@@ -86,9 +87,9 @@ internal object DesktopSystemMediaControl {
      */
     fun onMiyplayReceiverChanged(
         info: MiPlayReceiverInfo?,
-        phase: String,
+        phase: MiPlayPhase,
     ) {
-        val publishable = phase == "Receiving" && info != null && (info.playable || info.playing)
+        val publishable = phase == MiPlayPhase.RECEIVING && info != null && (info.playable || info.playing)
         if (!publishable) {
             if (!miplayActive) return
             miplayActive = false

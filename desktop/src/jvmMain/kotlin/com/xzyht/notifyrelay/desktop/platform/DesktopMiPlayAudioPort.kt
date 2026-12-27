@@ -2,33 +2,34 @@ package com.xzyht.notifyrelay.desktop.platform
 
 import com.xzyht.notifyrelay.base.util.findLanIpv4
 import com.xzyht.notifyrelay.core.MiPlayEvents
+import com.xzyht.notifyrelay.core.MiPlayStateHolder
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.ffi.MiPlayReceiverConfig
-import com.xzyht.notifyrelay.core.toDomainState
+import com.xzyht.notifyrelay.core.restoreMiPlayReceiver
+import com.xzyht.notifyrelay.core.setMiPlayReceiverEnabled
 import com.xzyht.notifyrelay.core.toFfi
 import com.xzyht.notifyrelay.desktop.device.MachineName
 import com.xzyht.notifyrelay.desktop.platform.media.DesktopPcmCapture
 import com.xzyht.notifyrelay.desktop.platform.media.DesktopSystemMediaControl
-import com.xzyht.notifyrelay.domain.feature.media.EMPTY_MIPLAY_STATE
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import com.xzyht.notifyrelay.core.ffi.MiPlayPhase as FfiMiPlayPhase
 
 /** 桌面端 MiPlay 音频端口。 */
 class DesktopMiPlayAudioPort : MiPlayAudioPort {
     private val osName = System.getProperty("os.name").orEmpty().lowercase()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val _updates = MutableStateFlow(EMPTY_MIPLAY_STATE)
-    override val updates: StateFlow<MiPlayState> = _updates.asStateFlow()
+    private val stateHolder = MiPlayStateHolder()
+    override val updates: StateFlow<MiPlayState> = stateHolder.updates
     override val canSend: Boolean = osName.contains("win")
     override val canReceive: Boolean = osName.contains("win") || osName.contains("mac")
     override var onRequestMediaProjection: (() -> Unit)? = null
@@ -44,20 +45,24 @@ class DesktopMiPlayAudioPort : MiPlayAudioPort {
                 handleTerminalState(state)
             }
         }
+        scope.launch {
+            restoreMiPlayReceiver(
+                canStart = { !sending.get() && !receiving.get() },
+                start = { startReceive() == null },
+            )
+        }
     }
 
-    override fun snapshot(): MiPlayState = _updates.value
+    override fun snapshot(): MiPlayState = stateHolder.snapshot()
 
     override fun refresh() {
         refreshState()
     }
 
-    private fun refreshState(): MiPlayState {
-        val state = NativeCore.miplaySnapshot()?.toDomainState() ?: EMPTY_MIPLAY_STATE
-        _updates.value = state
-        DesktopSystemMediaControl.onMiyplayReceiverChanged(state.receiver, state.phase)
-        return state
-    }
+    private fun refreshState(): MiPlayState =
+        stateHolder.refresh { state ->
+            DesktopSystemMediaControl.onMiyplayReceiverChanged(state.receiver, state.phase)
+        }
 
     override fun startDiscovery() {
         if (!canSend) return
@@ -83,7 +88,7 @@ class DesktopMiPlayAudioPort : MiPlayAudioPort {
         val formatReady = AtomicBoolean(false)
         val started =
             DesktopPcmCapture.start { pcm ->
-                if (formatReady.get() && NativeCore.miplaySnapshot()?.phase?.name == "Streaming") {
+                if (formatReady.get() && NativeCore.miplaySnapshot()?.phase == FfiMiPlayPhase.STREAMING) {
                     NativeCore.miplaySendPushPcm(rate.get(), channels.get(), pcm)
                 }
             }
@@ -134,11 +139,13 @@ class DesktopMiPlayAudioPort : MiPlayAudioPort {
             return failure.message
         }
         receiving.set(true)
+        setMiPlayReceiverEnabled(true)
         refreshState()
         return null
     }
 
     override fun stopReceive() {
+        setMiPlayReceiverEnabled(false)
         val wasReceiving = receiving.getAndSet(false)
         if (wasReceiving) NativeCore.miplayReceiveStop()
         refreshState()
@@ -181,20 +188,17 @@ class DesktopMiPlayAudioPort : MiPlayAudioPort {
     override fun cleanupMediaProjection() = Unit
 
     private fun handleTerminalState(state: MiPlayState) {
-        if (sending.get() && (state.phase == "Idle" || state.phase == "Error" || state.phase == "Stopping")) {
+        if (sending.get() && (state.phase == MiPlayPhase.IDLE || state.phase == MiPlayPhase.ERROR || state.phase == MiPlayPhase.STOPPING)) {
             sending.set(false)
             DesktopPcmCapture.stop()
         }
-        if (receiving.get() && (state.phase == "Idle" || state.phase == "Error" || state.phase == "Stopping")) {
+        if (receiving.get() && (state.phase == MiPlayPhase.IDLE || state.phase == MiPlayPhase.ERROR || state.phase == MiPlayPhase.STOPPING)) {
             receiving.set(false)
+            setMiPlayReceiverEnabled(false)
         }
     }
 
     private fun reportFailure(message: String) {
-        _updates.value =
-            _updates.value.copy(
-                lastErrorCode = "command_failed",
-                lastErrorMessage = message,
-            )
+        stateHolder.updateError("command_failed", message)
     }
 }

@@ -80,12 +80,15 @@ val rustBuild =
             .files(
                 outDir.resolve("arm64-v8a/libnotify_relay_core.so"),
                 outDir.resolve("x86_64/libnotify_relay_core.so"),
+                outDir.resolve("arm64-v8a/libc++_shared.so"),
+                outDir.resolve("x86_64/libc++_shared.so"),
             ).withPropertyName("rustAndroidLibs")
         workingDir = rustCoreDir
         // 强制 cargo 在源码变化时真实重编（Gradle 的 UP-TO-DATE 只保证任务被调用）
         commandLine(
             "cargo",
             "ndk",
+            "--link-libcxx-shared",
             "-t",
             "arm64-v8a",
             "-t",
@@ -96,11 +99,15 @@ val rustBuild =
             "--release",
         )
         doLast {
-            // 依赖 crate 的 cdylib 也会被 cargo-ndk 复制；只保留本模块导出的 .so。
+            // 依赖 crate 的 cdylib 也会被 cargo-ndk 复制；只保留本模块导出的 .so 与 C++ 运行时。
             outDir
                 .walkTopDown()
-                .filter { it.isFile && it.extension == "so" && it.name != "libnotify_relay_core.so" }
-                .forEach { it.delete() }
+                .filter {
+                    it.isFile &&
+                        it.extension == "so" &&
+                        it.name != "libnotify_relay_core.so" &&
+                        it.name != "libc++_shared.so"
+                }.forEach { it.delete() }
         }
     }
 

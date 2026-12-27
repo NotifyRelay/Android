@@ -9,12 +9,14 @@ import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.feature.appslist.AppLaunchManager
 import com.xzyht.notifyrelay.feature.appslist.sync.AppListSyncManager
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardProcessor
+import com.xzyht.notifyrelay.feature.device.service.AudioRelayController
 import com.xzyht.notifyrelay.feature.device.service.DeviceConnectionManager
 import com.xzyht.notifyrelay.feature.media.session.MediaControlUtil
 import com.xzyht.notifyrelay.feature.media.session.RemoteMediaSessionStore
 import com.xzyht.notifyrelay.feature.sync.NotificationProcessor
 import com.xzyht.notifyrelay.feature.sync.StatusProcessor
 import com.xzyht.notifyrelay.feature.sync.SuperIslandProcessor
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -30,6 +32,7 @@ import org.json.JSONObject
 class AndroidDataMessagePort(
     private val host: DeviceCallbackHost,
     private val context: Context,
+    private val audioRelay: AudioRelayController,
     private val deviceManager: DeviceConnectionManager,
 ) : DataMessagePort {
     companion object {
@@ -115,7 +118,7 @@ class AndroidDataMessagePort(
         SuperIslandProcessor.process(context, payload, deviceUuid)
     }
 
-    /** 媒体控制：控制本机媒体。 */
+    /** 媒体控制：播放控制直达本机媒体，音频转发动作交由音频控制器。 */
     private fun handleMediaControl(
         uuid: String,
         text: String,
@@ -125,6 +128,13 @@ class AndroidDataMessagePort(
             "playPause" -> runLocalMediaAction(uuid, action) { MediaControlUtil.playPause() }
             "next" -> runLocalMediaAction(uuid, action) { MediaControlUtil.next() }
             "previous" -> runLocalMediaAction(uuid, action) { MediaControlUtil.previous() }
+            "audioRequest" -> host.callbackScope.launch { audioRelay.handleAudioRequest(uuid) }
+            "audioResponse" ->
+                audioRelay.handleAudioResponse(json.optString("result", "rejected") == "accepted")
+            "audioStop" ->
+                host.callbackScope.launch {
+                    audioRelay.handleAudioStop()
+                }
         }
     }
 

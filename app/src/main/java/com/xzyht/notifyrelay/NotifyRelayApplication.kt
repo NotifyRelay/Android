@@ -13,6 +13,7 @@ import com.xzyht.notifyrelay.data.filter.RemoteFilterRepository
 import com.xzyht.notifyrelay.domain.feature.appslist.AppLabelPortRegistry
 import com.xzyht.notifyrelay.domain.feature.appslist.InstalledPackagesPortRegistry
 import com.xzyht.notifyrelay.domain.feature.appslist.RemoteAppsPortRegistry
+import com.xzyht.notifyrelay.domain.feature.media.AudioRelayPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.filter.LocalFilterPortRegistry
@@ -34,6 +35,7 @@ import com.xzyht.notifyrelay.port.appslist.AndroidLocalAppsPort
 import com.xzyht.notifyrelay.port.appslist.AndroidPinnedAppsPort
 import com.xzyht.notifyrelay.port.appslist.AndroidRemoteAppsPort
 import com.xzyht.notifyrelay.port.file.AndroidFileSharePort
+import com.xzyht.notifyrelay.port.media.AndroidAudioRelayPort
 import com.xzyht.notifyrelay.port.media.AndroidMediaControlPort
 import com.xzyht.notifyrelay.port.media.AndroidMiPlayAudioPort
 import com.xzyht.notifyrelay.port.notification.AndroidNotificationHistoryPort
@@ -74,6 +76,7 @@ class NotifyRelayApplication : Application() {
             { RemoteFilterPortRegistry.install(RemoteFilterRepository()) },
             { MediaControlPortRegistry.install(AndroidMediaControlPort(this)) },
             { MiPlayAudioPortRegistry.install(AndroidMiPlayAudioPort(this)) },
+            { AudioRelayPortRegistry.install(AndroidAudioRelayPort(this)) },
             { SuperIslandConfigPortRegistry.install(AndroidSuperIslandConfigPort(this)) },
             { NotificationHistoryPortRegistry.install(AndroidNotificationHistoryPort(this)) },
             { SuperIslandHistoryPortRegistry.install(AndroidSuperIslandHistoryPort(this)) },

@@ -12,14 +12,16 @@ import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.DeviceUtils
 import com.xzyht.notifyrelay.base.util.findLanIpv4
 import com.xzyht.notifyrelay.core.MiPlayEvents
+import com.xzyht.notifyrelay.core.MiPlayStateHolder
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.ffi.MiPlayFailure
 import com.xzyht.notifyrelay.core.ffi.MiPlayReceiverConfig
-import com.xzyht.notifyrelay.core.toDomainState
+import com.xzyht.notifyrelay.core.restoreMiPlayReceiver
+import com.xzyht.notifyrelay.core.setMiPlayReceiverEnabled
 import com.xzyht.notifyrelay.core.toFfi
-import com.xzyht.notifyrelay.domain.feature.media.EMPTY_MIPLAY_STATE
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
 import com.xzyht.notifyrelay.feature.media.audio.MiPlayAudioForegroundService
 import com.xzyht.notifyrelay.feature.media.audio.MiPlayCapture
@@ -27,9 +29,7 @@ import com.xzyht.notifyrelay.feature.media.service.MediaProjectionForegroundServ
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Android 的 MiPlay 音频端口。 */
@@ -40,8 +40,8 @@ class AndroidMiPlayAudioPort(
 
     private val context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val _updates = MutableStateFlow(EMPTY_MIPLAY_STATE)
-    override val updates: StateFlow<MiPlayState> = _updates.asStateFlow()
+    private val stateHolder = MiPlayStateHolder()
+    override val updates: StateFlow<MiPlayState> = stateHolder.updates
     override val canSend: Boolean = true
     override val canReceive: Boolean = true
     override var onRequestMediaProjection: (() -> Unit)? = null
@@ -61,19 +61,21 @@ class AndroidMiPlayAudioPort(
                 handleTerminalState(state)
             }
         }
+        scope.launch {
+            restoreMiPlayReceiver(
+                canStart = { activeRole == null },
+                start = { startReceive() == null },
+            )
+        }
     }
 
-    override fun snapshot(): MiPlayState = _updates.value
+    override fun snapshot(): MiPlayState = stateHolder.snapshot()
 
     override fun refresh() {
         refreshState()
     }
 
-    private fun refreshState(): MiPlayState {
-        val state = NativeCore.miplaySnapshot()?.toDomainState() ?: EMPTY_MIPLAY_STATE
-        _updates.value = state
-        return state
-    }
+    private fun refreshState(): MiPlayState = stateHolder.refresh()
 
     override fun startDiscovery() {
         if (!canSend) return
@@ -185,6 +187,7 @@ class AndroidMiPlayAudioPort(
             return failure.message
         }
         activeRole = Role.RECEIVE
+        setMiPlayReceiverEnabled(true)
         acquireReceiverResources()
         registerStopReceiver()
         try {
@@ -197,6 +200,7 @@ class AndroidMiPlayAudioPort(
     }
 
     override fun stopReceive() {
+        setMiPlayReceiverEnabled(false)
         if (activeRole != Role.RECEIVE) {
             refreshState()
             return
@@ -251,11 +255,7 @@ class AndroidMiPlayAudioPort(
     }
 
     private fun reportFailure(failure: MiPlayFailure): String {
-        _updates.value =
-            _updates.value.copy(
-                lastErrorCode = failure.code,
-                lastErrorMessage = failure.message,
-            )
+        stateHolder.updateError(failure.code, failure.message)
         return failure.message
     }
 
@@ -263,15 +263,16 @@ class AndroidMiPlayAudioPort(
         val role = activeRole ?: return
         when (role) {
             Role.SEND ->
-                if (state.phase == "Idle" || state.phase == "Error" || state.phase == "Stopping") {
+                if (state.phase == MiPlayPhase.IDLE || state.phase == MiPlayPhase.ERROR || state.phase == MiPlayPhase.STOPPING) {
                     activeRole = null
                     capture?.stop()
                     capture = null
                     clearSendResources()
                 }
             Role.RECEIVE ->
-                if (state.phase == "Idle" || state.phase == "Error" || state.phase == "Stopping") {
+                if (state.phase == MiPlayPhase.IDLE || state.phase == MiPlayPhase.ERROR || state.phase == MiPlayPhase.STOPPING) {
                     activeRole = null
+                    setMiPlayReceiverEnabled(false)
                     releaseReceiverResources()
                     unregisterStopReceiver()
                     MiPlayAudioForegroundService.stop(context)

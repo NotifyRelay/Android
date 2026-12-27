@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.ToastUtils
 import com.xzyht.notifyrelay.core.NativeCore
+import com.xzyht.notifyrelay.core.ffi.MiPlayPhase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -99,8 +100,8 @@ internal class MiPlayCapture(
                 var nextFrameAt = 0L
                 try {
                     while (isActive) {
-                        val phase = NativeCore.miplaySnapshot()?.phase?.name
-                        if (phase != "Connecting" && phase != "Streaming") break
+                        val phase = NativeCore.miplaySnapshot()?.phase
+                        if (phase != MiPlayPhase.CONNECTING && phase != MiPlayPhase.STREAMING) break
                         val now = System.currentTimeMillis()
                         if (nextFrameAt > now) {
                             delay((nextFrameAt - now).milliseconds)
@@ -113,7 +114,7 @@ internal class MiPlayCapture(
                             Logger.w(TAG, "屏幕音频采集读取错误: $read")
                             break
                         }
-                        if (read > 0 && NativeCore.miplaySnapshot()?.phase?.name == "Streaming") {
+                        if (read > 0 && NativeCore.miplaySnapshot()?.phase == MiPlayPhase.STREAMING) {
                             NativeCore.miplaySendPushPcm(sampleRate, channels, buf.copyOf(read))
                         }
                     }

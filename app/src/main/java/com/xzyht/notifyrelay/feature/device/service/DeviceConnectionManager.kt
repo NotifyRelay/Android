@@ -28,6 +28,7 @@ import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceAdminP
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceChatPort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceDiscoveryPort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
+import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceSendPort
 import com.xzyht.notifyrelay.domain.feature.device.service.pairing.HandshakeWaiterRegistry
 import com.xzyht.notifyrelay.feature.appslist.sync.AppListSyncManager
 import com.xzyht.notifyrelay.feature.device.service.system.LegacyDeviceMigrator
@@ -52,7 +53,8 @@ class DeviceConnectionManager(
     DeviceAdminPort,
     DeviceChatPort,
     DeviceDiscoveryPort,
-    DeviceMessagePort {
+    DeviceMessagePort,
+    DeviceSendPort {
     companion object {
         /** UDP 发现功能开关的存储 key */
         private const val UDP_DISCOVERY_ENABLED_KEY = "udp_discovery_enabled"
@@ -246,11 +248,22 @@ class DeviceConnectionManager(
     /** Rust 心跳「状态查询」响应器（超级岛/媒体会话）。 */
     override val stateQueryResponder = StateQueryResponder(context, coroutineScope)
 
+    /** 音频转发控制器：与设备连接解耦，仅注入「按 uuid 反查设备」与「发送 DATA_MEDIA_CONTROL」两个能力。 */
+    internal val audioRelay =
+        AudioRelayController(
+            context = context,
+            resolveDeviceInfo = { uuid -> resolveDeviceInfo(uuid, "", 23333) },
+            sendMediaControl = { target, plaintext ->
+                ProtocolSender.sendEncrypted(this, target, "DATA_MEDIA_CONTROL", plaintext)
+            },
+        )
+
     /** 入站数据报文的业务实现（Android 侧处理器集合）。 */
     private val dataMessagePort =
         AndroidDataMessagePort(
             host = this,
             context = context,
+            audioRelay = audioRelay,
             deviceManager = this,
         )
 
@@ -485,6 +498,20 @@ class DeviceConnectionManager(
         fallbackIp: String?,
         fallbackPort: Int,
     ): DeviceInfo? = deviceQuery.resolve(uuid, fallbackIp, fallbackPort)
+
+    /**
+     * 公开API：请求远端设备转发音频。
+     * @return 是否成功发送请求
+     */
+    override fun requestAudioForwarding(device: DeviceInfo): Boolean {
+        try {
+            val raw = "{\"type\":\"MEDIA_CONTROL\",\"action\":\"audioRequest\"}"
+            ProtocolSender.sendEncrypted(this, device, "DATA_MEDIA_CONTROL", raw)
+            return true
+        } catch (_: Exception) {
+            return false
+        }
+    }
 
     // 连接设备
     fun connectToDevice(

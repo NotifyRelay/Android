@@ -6,6 +6,7 @@ import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceChatPo
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceDiscoveryPort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceQueryPort
+import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceSendPort
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.HandshakeWaiterPort
 
 /**
@@ -42,6 +43,11 @@ object DeviceConnectionManagerSingleton {
      * 聊天端口（消息发送 + 入站通知订阅）。
      */
     fun getDeviceChat(context: Context): DeviceChatPort = shared(context)
+
+    /**
+     * 设备发送端口。
+     */
+    fun getDeviceSend(context: Context): DeviceSendPort = shared(context)
 
     /**
      * 握手结果等待器登记表。

@@ -6,11 +6,30 @@ import kotlinx.coroutines.flow.StateFlow
 data class MiPlayDeviceInfo(
     val id: String,
     val name: String,
-    val kind: String,
+    val kind: MiPlayDeviceKind,
     val ip: String,
     val controlPort: Int,
-    val protocol: String,
+    val protocol: MiPlayProtocol,
 )
+
+/** 发现到的音频设备类型。 */
+enum class MiPlayDeviceKind { SPEAKER, TELEVISION, DISPLAY_SPEAKER, TABLET, VEHICLE, RENDERER, UNKNOWN }
+
+/** 音频承载体协议。 */
+enum class MiPlayProtocol { MIPLAY, MI_CONNECT, AIRPLAY, DLNA, UNKNOWN }
+
+/** 接收端当前阶段。 */
+enum class MiPlayReceiverStage {
+    UNKNOWN,
+    STARTING,
+    RECEIVER_READY,
+    TRANSPORT_CONNECTED,
+    SECURE_CHANNEL_ESTABLISHED,
+    IDENTITY_EXCHANGED,
+    CAPABILITIES_EXCHANGED,
+    MEDIA_SESSION_ESTABLISHED,
+    TRANSPORT_DISCONNECTED,
+}
 
 /** 协商后的发送音频格式。 */
 data class MiPlayFormatInfo(
@@ -22,8 +41,8 @@ data class MiPlayFormatInfo(
 
 /** 接收端对外可观察状态。 */
 data class MiPlayReceiverInfo(
-    val stage: String,
-    val protocol: String,
+    val stage: MiPlayReceiverStage,
+    val protocol: MiPlayProtocol,
     val connected: Boolean,
     val playable: Boolean,
     val playing: Boolean,
@@ -43,7 +62,7 @@ data class MiPlayReceiverInfo(
 
 /** MiPlay 音频页面所需状态。 */
 data class MiPlayState(
-    val phase: String,
+    val phase: MiPlayPhase,
     val devices: List<MiPlayDeviceInfo>,
     val selectedDeviceId: String?,
     val format: MiPlayFormatInfo?,
@@ -58,6 +77,9 @@ data class MiPlayState(
 
 /** 接收端媒体控制动作。 */
 enum class MiPlayControlAction { TOGGLE, PAUSE, RESUME, PREVIOUS, NEXT, SEEK }
+
+/** MiPlay 会话阶段。 */
+enum class MiPlayPhase { IDLE, DISCOVERING, CONNECTING, STREAMING, RECEIVING, STOPPING, ERROR }
 
 /**
  * MiPlay 音频端口。
@@ -141,7 +163,7 @@ object MiPlayAudioPortRegistry {
 /** 空状态，平台端口初始化前用于界面占位。 */
 val EMPTY_MIPLAY_STATE =
     MiPlayState(
-        phase = "Idle",
+        phase = MiPlayPhase.IDLE,
         devices = emptyList(),
         selectedDeviceId = null,
         format = null,

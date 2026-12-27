@@ -10,7 +10,7 @@ NotifyRelay 原有音频转发依赖 core 自有的 Opus/UDP 中继与 NotifyRel
 
 `core/notify-relay-core` 以嵌套子模块固定 `MiPlayOut` 与 `MiPlayOn`（子模块路径 `third_party/MiPlayOut` 与 `third_party/MiPlayOn`），删除自有 `audio_codec`、`audio_stream`、`AudioRelayPort`、平台 PCM 播放与旧音频控制报文，改为单一的 `MiPlayManager`。发送侧由 core 用 MiPlayOut 编排发现、控制与 RTSP/TS，并支持 DLNA 发现与 AVTransport 发送，平台只送入采集到的 PCM，由 core 用 `rusty_aac` 编码 AAC-LC 或发送 PCM；接收侧同时启用 MiPlay、AirPlay 与 DLNA 接收，由 MiPlayOn 负责协议、解码与音频输出，core 持有生命周期、身份、事件和协议优先级。
 
-同一时刻只允许发现、发送或接收一个角色。管理器按 `Core` 实例持有，锁内只读写状态，网络与 SDK 调用在独立线程执行，发送与接收输入使用有界队列。接收端身份与上次音量保存在 core 私有 SQLite，接收端开关不持久化；平台负责局域网 IPv4/接口选择、Android 屏幕捕获授权、组播锁、音频焦点和前台服务。发送与接收不依赖 NotifyRelay 配对或 QUIC/TCP 通道。
+同一时刻只允许发现、发送或接收一个角色。管理器按 `Core` 实例持有，锁内只读写状态，网络与 SDK 调用在独立线程执行，发送与接收输入使用有界队列。接收端身份与上次音量保存在 core 私有 SQLite，接收端开关持久化在偏好存储，启动时按上次状态恢复；平台负责局域网 IPv4/接口选择、Android 屏幕捕获授权、组播锁、音频焦点和前台服务。发送与接收不依赖 NotifyRelay 配对或 QUIC/TCP 通道。
 
 同一 IP 同时提供 MiPlay 与 DLNA 时，发送目标只保留 MiPlay；接收端同时运行 MiPlay、AirPlay 与 DLNA，MiPlay 进入媒体会话后向 MiPlayOn 发送 takeover 命令，并在 MiPlay 活动期间忽略 AirPlay/DLNA 事件。接收端展示名称直接使用 Android `DeviceUtils.getLocalDeviceName` 与桌面 `MachineName.resolve`，core 和子模块不另存设备名；AirPlay 状态文件只保存配对密钥、身份种子与 MAC。
 

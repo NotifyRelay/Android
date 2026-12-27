@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.domain.feature.device.service.contract
 
 import com.xzyht.notifyrelay.domain.feature.device.model.AuthInfo
+import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -29,6 +30,12 @@ interface NotificationDataPort {
 
     /** 注销通知数据接收回调。 */
     fun unregisterOnNotificationDataReceived(callback: (String) -> Unit)
+}
+
+/** 设备发送契约：UI 向指定设备发起协议请求。 */
+interface DeviceSendPort {
+    /** 向指定设备请求音频转发，返回是否成功发送。 */
+    fun requestAudioForwarding(device: DeviceInfo): Boolean
 }
 
 /**
