@@ -14,6 +14,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
+import com.xzyht.notifyrelay.domain.feature.media.EMPTY_MIPLAY_STATE
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceInfo
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceKind
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIconConverter
 import com.xzyht.notifyrelay.shared.ui.dialog.PairingMode
@@ -34,6 +38,14 @@ data class DeviceListContentArgs(
     val onRequestDelete: (DeviceInfo) -> Unit,
     val onShowRejectedDialog: () -> Unit,
     val localBatteryLevel: Int,
+    /** 发现的音频设备（含已认证与未认证）；仅在主设备列表注入。 */
+    val audioDevices: List<MiPlayDeviceInfo> = emptyList(),
+    /** 已认证设备 IP → 音频设备类型，用于给已认证设备换用音频主体图标。 */
+    val audioKindByAuthedUuid: Map<String, MiPlayDeviceKind> = emptyMap(),
+    /** 当前选中的音频设备 id；null 表示未选中音频设备。 */
+    val selectedAudioDeviceId: String? = null,
+    /** 选中某个音频设备；只更新选中态，不发起投送。 */
+    val onSelectAudioDevice: (MiPlayDeviceInfo?) -> Unit = {},
 )
 
 /**
@@ -49,6 +61,16 @@ fun DeviceListScreen(
     val deviceListPort = LocalDeviceListPort.current
     val provider = LocalDevicePortsProvider.current ?: error("LocalDevicePortsProvider 未提供")
     val deviceManager = remember(provider) { provider.admin() }
+    val miplayPort = MiPlayAudioPortRegistry.current
+    val miplayUpdates = miplayPort?.updates
+    val miplayState: com.xzyht.notifyrelay.domain.feature.media.MiPlayState by
+        (
+            if (miplayUpdates != null) {
+                miplayUpdates.collectAsState()
+            } else {
+                remember { mutableStateOf(EMPTY_MIPLAY_STATE) }
+            }
+        )
     var authedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
     var rejectedDeviceUuids by rememberSaveable { mutableStateOf(setOf<String>()) }
     var discoveryEnabled by rememberSaveable { mutableStateOf(true) }
@@ -56,6 +78,7 @@ fun DeviceListScreen(
     val devices: List<DeviceInfo> = deviceMap.values.map { it.first }
     val deviceStates: Map<String, Boolean> = deviceMap.mapValues { it.value.second }
     var selectedDevice by remember { mutableStateOf(GlobalSelectedDeviceHolder.selectedDevice) }
+    var selectedAudioDeviceId by remember { mutableStateOf(SelectedAudioDeviceHolder.selected?.id) }
     // 组合期读取（不进 remember）：实现方读平台可观察状态时，电量变化可驱动本页重组
     val localBatteryLevel = deviceListPort?.localBatteryLevel() ?: 0
     val allDevices: List<DeviceInfo?> = listOf<DeviceInfo?>(null) + devices
@@ -72,6 +95,43 @@ fun DeviceListScreen(
         rejectedDeviceUuids.map { uuid ->
             devices.find { it.uuid == uuid } ?: DeviceInfo(uuid, "未知设备", "", 0)
         }
+    // 已认证设备按 IP 匹配音频设备类型；未被认证设备按 IP 去重，优先显示为音频设备
+    val authedIps = validAuthedDeviceUuids.mapNotNull { uuid -> devices.find { it.uuid == uuid }?.ip }.toSet()
+    val audioKindByAuthedUuid =
+        validAuthedDeviceUuids
+            .mapNotNull { uuid ->
+                val ip = devices.find { it.uuid == uuid }?.ip ?: return@mapNotNull null
+                val matched = miplayState.devices.firstOrNull { it.ip == ip } ?: return@mapNotNull null
+                uuid to matched.kind
+            }.toMap()
+    val audioDevices =
+        miplayState.devices.filter { device ->
+            device.ip !in authedIps &&
+                unauthedDevices.none { it.ip == device.ip }
+        }
+    val unauthedWithoutAudio =
+        unauthedDevices.filter { device ->
+            miplayState.devices.none { it.ip == device.ip }
+        }
+    // 选中的音频设备若已不在发现结果中则清空
+    LaunchedEffect(miplayState.devices) {
+        val current = selectedAudioDeviceId
+        if (current != null && miplayState.devices.none { it.id == current }) {
+            selectedAudioDeviceId = null
+            SelectedAudioDeviceHolder.selected = null
+        }
+    }
+    val onSelectAudioDevice: (MiPlayDeviceInfo?) -> Unit = { audio ->
+        if (audio == null) {
+            selectedAudioDeviceId = null
+            SelectedAudioDeviceHolder.selected = null
+        } else {
+            selectedAudioDeviceId = audio.id
+            SelectedAudioDeviceHolder.selected = audio
+            selectedDevice = null
+            GlobalSelectedDeviceHolder.selectedDevice = null
+        }
+    }
 
     fun findOtherUuidsWithSameIp(
         ip: String,
@@ -91,9 +151,13 @@ fun DeviceListScreen(
     val onSelectDevice: (DeviceInfo?) -> Unit = { deviceInfo ->
         if (deviceInfo == null) {
             selectedDevice = null
+            selectedAudioDeviceId = null
+            SelectedAudioDeviceHolder.selected = null
             GlobalSelectedDeviceHolder.selectedDevice = null
         } else if (authedDeviceUuids.contains(deviceInfo.uuid)) {
             selectedDevice = deviceInfo
+            selectedAudioDeviceId = null
+            SelectedAudioDeviceHolder.selected = null
             GlobalSelectedDeviceHolder.selectedDevice = deviceInfo
         } else {
             state.pendingConnectDevice = deviceInfo
@@ -112,12 +176,16 @@ fun DeviceListScreen(
             allDevices = allDevices,
             authedDeviceUuids = authedDeviceUuids,
             deviceStates = deviceStates,
-            unauthedDevices = unauthedDevices,
+            unauthedDevices = unauthedWithoutAudio,
             selectedDevice = selectedDevice,
             onSelectDevice = onSelectDevice,
             onRequestDelete = onRequestDelete,
             onShowRejectedDialog = { state.showRejectedDialog = true },
             localBatteryLevel = localBatteryLevel,
+            audioDevices = audioDevices,
+            audioKindByAuthedUuid = audioKindByAuthedUuid,
+            selectedAudioDeviceId = selectedAudioDeviceId,
+            onSelectAudioDevice = onSelectAudioDevice,
         ),
     )
     // 配对码弹窗由宿主在页面 Scaffold 层渲染：弹窗依赖 Scaffold 的 popup host，
@@ -134,6 +202,8 @@ fun DeviceListScreen(
     state.removeAuthedUuid = { uuid -> authedDeviceUuids = authedDeviceUuids - uuid }
     state.closeDeleteConfirm = {
         selectedDevice = null
+        selectedAudioDeviceId = null
+        SelectedAudioDeviceHolder.selected = null
         GlobalSelectedDeviceHolder.selectedDevice = null
         state.showDeleteConfirm = false
         state.pendingDeleteDevice = null
@@ -166,6 +236,10 @@ fun DeviceListTabContent(
         onRequestDelete = args.onRequestDelete,
         onShowRejectedDialog = args.onShowRejectedDialog,
         localBatteryLevel = args.localBatteryLevel,
+        audioDevices = args.audioDevices,
+        audioKindByAuthedUuid = args.audioKindByAuthedUuid,
+        selectedAudioDeviceId = args.selectedAudioDeviceId,
+        onSelectAudioDevice = args.onSelectAudioDevice,
         colorScheme = MiuixTheme.colorScheme,
         textStyles = MiuixTheme.textStyles,
     )

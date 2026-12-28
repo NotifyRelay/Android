@@ -1,6 +1,11 @@
 package com.xzyht.notifyrelay.shared.ui.pages.devicelist
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -37,10 +43,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.service.callback.HandshakeRequestHandler
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassHost
@@ -53,8 +64,10 @@ import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
 import com.xzyht.notifyrelay.shared.ui.navigation.Route
 import com.xzyht.notifyrelay.shared.ui.pages.settings.LocalTabRowLeading
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Snackbar
 import top.yukonga.miuix.kmp.basic.SnackbarDefaults
@@ -62,6 +75,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarResult
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.gesture.PredictiveBackHandler
@@ -84,7 +98,23 @@ fun MainScreen(
     val selectedDevice by GlobalSelectedDeviceHolder.current()
     // 本机电量在组合期内读取，平台侧电量变化可驱动入口按钮重组
     val deviceListPort = LocalDeviceListPort.current
+    val miplayPort = MiPlayAudioPortRegistry.current
+    val miplayUpdates = miplayPort?.updates
+    val miplayState: MiPlayState? by
+        (
+            if (miplayUpdates != null) {
+                miplayUpdates.collectAsState()
+            } else {
+                remember { mutableStateOf<MiPlayState?>(null) }
+            }
+        )
     val localBatteryLevel = deviceListPort?.localBatteryLevel() ?: 100
+    var searchActive by remember { mutableStateOf(false) }
+    var searchFinished by remember { mutableStateOf(false) }
+    var extraAudioCount by remember { mutableStateOf(0) }
+    var discoveredAudioCount by remember { mutableStateOf(0) }
+    var searchGeneration by remember { mutableStateOf(0) }
+    val pageCoroutineScope = rememberCoroutineScope()
     // 竖屏收起态入口的设备名宽度上限：按钮宽度有限，超出部分在可用宽度内滚动。
     val entryNameMaxWidth = DevicePanelEntryNameWidth
     val localChargingState = deviceListPort?.localChargingState() ?: '0'
@@ -97,7 +127,6 @@ fun MainScreen(
     val deviceListState = rememberDeviceListScreenState()
     // 配对码弹窗挂在页面层，需要的设备管理端口在此取一次；与设备列表内的同一端口同源
     val pairingDeviceManager = remember(devicePortsProvider) { devicePortsProvider.admin() }
-    val pageCoroutineScope = rememberCoroutineScope()
     // 对端发起配对时的接收入口挂在页面层：设备列表在竖屏下位于侧面面板的 content 内，
     // 面板收起时该页面不组合，挂在那里会让配对请求在面板未展开时无人接收、弹窗不出现。
     DisposableEffect(pairingDeviceManager) {
@@ -160,6 +189,31 @@ fun MainScreen(
                 val showBottomBar = widthClass == WindowWidthClass.Compact
                 val showRail = !showBottomBar
                 val persistentDeviceColumn = widthClass == WindowWidthClass.Expanded
+                // 宽屏常驻设备栏在无发现结果时主动开始一次发现，结果保留供媒体页投送
+                LaunchedEffect(persistentDeviceColumn, miplayState?.phase) {
+                    val port = miplayPort
+                    val state = miplayState
+                    if (
+                        persistentDeviceColumn &&
+                        port != null &&
+                        port.canSend &&
+                        state != null &&
+                        state.phase == MiPlayPhase.IDLE &&
+                        state.devices.isEmpty()
+                    ) {
+                        port.startDiscovery()
+                        port.refresh()
+                    }
+                }
+                // 进入投送或接收等会话阶段时收起搜索徽标
+                LaunchedEffect(miplayState?.phase) {
+                    val phase = miplayState?.phase
+                    if (phase != null && phase != MiPlayPhase.IDLE && phase != MiPlayPhase.DISCOVERING) {
+                        searchGeneration += 1
+                        searchActive = false
+                        searchFinished = false
+                    }
+                }
                 CompositionLocalProvider(LocalWindowWidthClass provides widthClass) {
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
@@ -275,11 +329,66 @@ fun MainScreen(
                                                 {
                                                     // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
                                                     val current = selectedDevice
+                                                    val searchBadgeActive = searchActive
+                                                    val searchBadgeFinished = searchFinished
+                                                    val flashColor =
+                                                        if (searchBadgeActive) {
+                                                            val infinite = rememberInfiniteTransition(label = "audio-search-flash")
+                                                            val color by
+                                                                infinite.animateColor(
+                                                                    initialValue = Color(0xFFFFC107),
+                                                                    targetValue = Color.White,
+                                                                    animationSpec =
+                                                                        infiniteRepeatable(
+                                                                            animation = tween(durationMillis = 450),
+                                                                            repeatMode = RepeatMode.Reverse,
+                                                                        ),
+                                                                    label = "audio-search-flash-color",
+                                                                )
+                                                            color
+                                                        } else {
+                                                            Color.Transparent
+                                                        }
                                                     Box(modifier = Modifier.widthIn(max = DevicePanelEntryMaxWidth)) {
                                                         DeviceButton(
                                                             device = current,
                                                             selected = true,
-                                                            onClick = { devicePanelExpanded.value = true },
+                                                            onClick = {
+                                                                devicePanelExpanded.value = true
+                                                                val port = miplayPort
+                                                                val state = miplayState
+                                                                if (port != null && port.canSend && state != null && state.phase == MiPlayPhase.IDLE) {
+                                                                    searchGeneration += 1
+                                                                    val generation = searchGeneration
+                                                                    searchFinished = false
+                                                                    searchActive = true
+                                                                    port.startDiscovery()
+                                                                    port.refresh()
+                                                                    pageCoroutineScope.launch {
+                                                                        delay(2_500)
+                                                                        if (generation != searchGeneration) return@launch
+                                                                        val latest = port.snapshot()
+                                                                        val devices = latest.devices
+                                                                        val authedIps =
+                                                                            pairingDeviceManager
+                                                                                .getAuthenticatedDevices()
+                                                                                .filter { (_, auth) -> auth.isAccepted }
+                                                                                .keys
+                                                                                .mapNotNull { uuid -> deviceMap[uuid]?.first?.ip }
+                                                                                .toSet()
+                                                                        val knownIps =
+                                                                            deviceMap.values
+                                                                                .map { it.first }
+                                                                                .map { it.ip }
+                                                                                .toSet()
+                                                                        val extra = devices.count { it.ip !in authedIps && it.ip !in knownIps }
+                                                                        extraAudioCount = extra
+                                                                        discoveredAudioCount = devices.size
+                                                                        searchActive = false
+                                                                        searchFinished = true
+                                                                    }
+                                                                }
+                                                            },
                                                             batteryLevel = current?.batteryLevel ?: localBatteryLevel,
                                                             chargingState = current?.chargingStatus ?: localChargingState,
                                                             // 本机入口恒在线；选中设备沿用设备列表的在线状态
@@ -289,6 +398,30 @@ fun MainScreen(
                                                             colorScheme = colorScheme,
                                                             textStyles = MiuixTheme.textStyles,
                                                         )
+                                                        if (searchBadgeActive) {
+                                                            Badge(
+                                                                modifier = Modifier.align(Alignment.TopEnd),
+                                                                containerColor = flashColor,
+                                                            )
+                                                        } else if (searchBadgeFinished) {
+                                                            if (discoveredAudioCount == 0) {
+                                                                Badge(
+                                                                    modifier = Modifier.align(Alignment.TopEnd),
+                                                                    containerColor = Color(0xFFFFC107),
+                                                                )
+                                                            } else if (extraAudioCount > 0) {
+                                                                Text(
+                                                                    text = "+" + extraAudioCount,
+                                                                    color = Color(0xFF2E7D32),
+                                                                    modifier = Modifier.align(Alignment.TopEnd),
+                                                                )
+                                                            } else {
+                                                                Badge(
+                                                                    modifier = Modifier.align(Alignment.TopEnd),
+                                                                    containerColor = Color(0xFF2E7D32),
+                                                                )
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             } else {

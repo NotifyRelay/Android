@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -30,6 +31,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceInfo
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceKind
 import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIcon
 import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIconConverter
 import com.xzyht.notifyrelay.shared.ui.common.preference.DoubleClickConfirmButton
@@ -38,7 +41,10 @@ import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.StereoSpeaker
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.TextStyles
 import kotlin.math.abs
@@ -86,6 +92,10 @@ fun DeviceListScreenContent(
     localBatteryLevel: Int,
     colorScheme: Colors,
     textStyles: TextStyles,
+    audioDevices: List<MiPlayDeviceInfo> = emptyList(),
+    audioKindByAuthedUuid: Map<String, MiPlayDeviceKind> = emptyMap(),
+    selectedAudioDeviceId: String? = null,
+    onSelectAudioDevice: (MiPlayDeviceInfo?) -> Unit = {},
 ) {
     // 选中设备的 uuid；null 表示选中本机。按钮按 uuid 匹配，避免设备实例随电量更新换代导致匹配中断
     val selectedUuid = selectedDevice?.uuid
@@ -121,6 +131,7 @@ fun DeviceListScreenContent(
                     isOnline = deviceStates[device.uuid] == true,
                     onSelect = { onSelectDevice(device) },
                     onDelete = { onRequestDelete(device) },
+                    audioKind = audioKindByAuthedUuid[device.uuid],
                     colorScheme = colorScheme,
                     textStyles = textStyles,
                 )
@@ -132,6 +143,17 @@ fun DeviceListScreenContent(
                 device = it,
                 deviceStates = deviceStates,
                 onSelectDevice = onSelectDevice,
+                fillRow = true,
+                colorScheme = colorScheme,
+                textStyles = textStyles,
+            )
+        }
+
+        audioDevices.forEach { audio ->
+            AudioDeviceEntry(
+                device = audio,
+                selected = audio.id == selectedAudioDeviceId,
+                onClick = { onSelectAudioDevice(audio) },
                 fillRow = true,
                 colorScheme = colorScheme,
                 textStyles = textStyles,
@@ -206,6 +228,7 @@ private fun AuthenticatedDeviceEntry(
     isOnline: Boolean,
     onSelect: () -> Unit,
     onDelete: () -> Unit,
+    audioKind: MiPlayDeviceKind?,
     colorScheme: Colors,
     textStyles: TextStyles,
 ) {
@@ -218,6 +241,7 @@ private fun AuthenticatedDeviceEntry(
         isOnline = isOnline,
         fillRow = true,
         onDelete = onDelete,
+        audioKind = audioKind,
         colorScheme = colorScheme,
         textStyles = textStyles,
     )
@@ -249,6 +273,7 @@ fun DeviceButton(
     fillRow: Boolean,
     nameMaxWidth: Dp? = null,
     onDelete: (() -> Unit)? = null,
+    audioKind: MiPlayDeviceKind? = null,
     colorScheme: Colors,
     textStyles: TextStyles,
 ) {
@@ -299,7 +324,7 @@ fun DeviceButton(
                             ButtonDefaults.buttonColors()
                         },
                 ) {
-                    // 电量图标是独立矢量符号，与设备名并排：在线时图标在前，设备名超出上限时滚动。
+                    // 已认证音频设备以扬声器为主体、电池缩为右上角角标；其他设备电池在前，设备名超出上限时滚动。
                     val nameText = device?.displayName ?: LocalDeviceDisplayName
                     val nameColor = if (selected) colorScheme.onPrimary else colorScheme.primary
                     val iconColor = port?.localBatteryColor(level.intValue, isCharging) ?: batteryColor
@@ -308,7 +333,25 @@ fun DeviceButton(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            if (isOnline) {
+                            if (audioKind != null) {
+                                Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                                    Symbol(
+                                        symbol = MiuixIcons.Symbol.StereoSpeaker,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                        tint = nameColor,
+                                    )
+                                    if (isOnline) {
+                                        Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                                            BatteryIcon(
+                                                symbol = batteryIcon,
+                                                color = iconColor,
+                                                size = 12.dp,
+                                            )
+                                        }
+                                    }
+                                }
+                            } else if (isOnline) {
                                 BatteryIcon(
                                     symbol = batteryIcon,
                                     color = iconColor,
@@ -393,6 +436,55 @@ fun UnauthenticatedDeviceButton(
         }
         if (!isOnline) {
             OfflineBadge(modifier = Modifier.align(Alignment.TopEnd), colorScheme = colorScheme)
+        }
+    }
+}
+
+/** 发现的兼容音频设备条目：显示宣告类型图标与设备名，不显示电量；点击只选中。 */
+@Composable
+private fun AudioDeviceEntry(
+    device: MiPlayDeviceInfo,
+    selected: Boolean,
+    onClick: () -> Unit,
+    fillRow: Boolean,
+    colorScheme: Colors,
+    textStyles: TextStyles,
+) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = if (fillRow) Modifier.padding(bottom = 4.dp) else Modifier.padding(end = 6.dp),
+    ) {
+        Button(
+            onClick = onClick,
+            modifier =
+                Modifier
+                    .then(if (fillRow) Modifier.fillMaxWidth() else Modifier.wrapContentWidth())
+                    .defaultMinSize(minHeight = ButtonMinHeight),
+            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+            colors =
+                if (selected) {
+                    ButtonDefaults.buttonColorsPrimary()
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+        ) {
+            val nameColor = if (selected) colorScheme.onPrimary else colorScheme.primary
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Symbol(
+                    symbol = audioDeviceSymbol(device.kind),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = nameColor,
+                )
+                Text(
+                    device.name,
+                    style = textStyles.body2.copy(color = nameColor),
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

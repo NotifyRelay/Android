@@ -8,10 +8,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.shared.feature.appslist.SharedAppIcon
 import com.xzyht.notifyrelay.shared.feature.scrcpy.SharedScrcpyIcon
+import com.xzyht.notifyrelay.shared.ui.pages.devicelist.audioDeviceSymbol
 import dev.nucleusframework.composenativetray.tray.api.Tray
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import javax.swing.SwingUtilities
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -21,13 +25,7 @@ private const val MIRROR_DEVICES_POLL_MS = 2_000L
 /** 未连接 adb 的设备图标颜色：与可用项的常规着色区分。 */
 private val MIRROR_DEVICE_DISCONNECTED_TINT = Color(0xFF9E9E9E)
 
-/**
- * 托盘镜像设备条目。
- *
- * @param uuid 设备标识
- * @param displayName 菜单项显示名
- * @param adbConnected 是否已有 adb 连接
- */
+/** 托盘镜像设备条目。 */
 internal data class TrayMirrorDevice(
     val uuid: String,
     val displayName: String,
@@ -37,11 +35,8 @@ internal data class TrayMirrorDevice(
 /**
  * 托盘图标与右键菜单。
  *
- * 图标取含品牌底色的矢量资源，菜单由原生托盘后端绘制：
- * 左键单击显示主窗口，右键菜单自上而下为「显示主窗口」、「镜像设备」分组与「退出」。
- * 镜像设备分组用分割线围出，列出在线且非 PC 的设备：
- * 已连 adb 的项点击直接启动投屏；未连的项图标置灰，点击先尝试建立 adb 连接。
- *
+ * 左键单击显示主窗口；右键菜单包含显示主窗口、镜像设备、音频转发子菜单与退出。
+ * 音频转发子菜单在接收端运行时禁用并提示，其余情况打开菜单即开始搜索并列出可投送设备。
  * 原生托盘回调来自系统消息循环线程，动作统一切回 Swing 事件线程执行。
  */
 @Composable
@@ -53,12 +48,13 @@ internal fun DesktopTray(
     onMirrorDevice: (TrayMirrorDevice) -> Unit,
     onConnectDevice: (TrayMirrorDevice) -> Unit,
 ) {
-    // 托盘菜单只在重组时重建：按固定周期读取设备快照，上下线与 adb 状态变化即反映到菜单
     var devices by remember { mutableStateOf(mirrorDevices()) }
+    var audioState by remember { mutableStateOf(MiPlayAudioPortRegistry.current?.snapshot()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(MIRROR_DEVICES_POLL_MS.milliseconds)
             devices = mirrorDevices()
+            audioState = MiPlayAudioPortRegistry.current?.snapshot()
         }
     }
 
@@ -75,7 +71,6 @@ internal fun DesktopTray(
                 Item(
                     label = device.displayName,
                     icon = icon,
-                    // 未连 adb 时置灰；已连时显式用图标原色，tint 传空会改用菜单主题色
                     iconTint = if (device.adbConnected) SharedScrcpyIcon.fillColor else MIRROR_DEVICE_DISCONNECTED_TINT,
                     onClick = {
                         dispatch {
@@ -83,6 +78,53 @@ internal fun DesktopTray(
                         }
                     },
                 )
+            }
+        }
+        Divider()
+        val state = audioState
+        val receiverRunning = state != null && (state.phase == MiPlayPhase.RECEIVING || state.receiver?.sessionActive == true)
+        if (receiverRunning) {
+            SubMenu(label = "音频转发（接收端运行中，无法投送）", isEnabled = false) {
+                Item(label = "接收端运行中，无法投送", isEnabled = false)
+            }
+        } else {
+            SubMenu(label = "音频转发") {
+                val port = MiPlayAudioPortRegistry.current
+                val currentState = state
+                val canSend =
+                    port != null &&
+                        port.canSend &&
+                        currentState != null &&
+                        (currentState.phase == MiPlayPhase.IDLE || currentState.phase == MiPlayPhase.DISCOVERING)
+                if (!canSend) {
+                    Item(label = "当前不可投送", isEnabled = false)
+                } else {
+                    if (currentState.phase == MiPlayPhase.IDLE) {
+                        LaunchedEffect(Unit) {
+                            port.startDiscovery()
+                            port.refresh()
+                            audioState = port.snapshot()
+                        }
+                    }
+                    val discovered = currentState.devices
+                    if (discovered.isEmpty()) {
+                        Item(label = if (currentState.phase == MiPlayPhase.DISCOVERING) "正在搜索..." else "未发现音频设备", isEnabled = false)
+                    } else {
+                        discovered.forEach { device ->
+                            Item(
+                                label = device.name,
+                                icon = audioDeviceSymbol(device.kind).toImageVector(),
+                                onClick = {
+                                    dispatch {
+                                        val target = MiPlayAudioPortRegistry.current
+                                        target?.startSend(device)
+                                        target?.refresh()
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
         Divider()

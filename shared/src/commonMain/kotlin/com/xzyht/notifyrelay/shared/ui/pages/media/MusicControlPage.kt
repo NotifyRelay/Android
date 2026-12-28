@@ -41,6 +41,7 @@ import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
 import com.xzyht.notifyrelay.shared.ui.common.preference.MiuixSpinnerPreference
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.GlobalSelectedDeviceHolder
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.LocalNavTransitionRunning
+import com.xzyht.notifyrelay.shared.ui.pages.devicelist.SelectedAudioDeviceHolder
 import com.xzyht.notifyrelay.superislandui.island.model.component.MediaProgress
 import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import com.xzyht.notifyrelay.superislandui.ui.island.big.SuperIslandTemplateCompose
@@ -48,7 +49,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -74,13 +74,6 @@ fun MusicControlPage() {
     // 响应全局设备选中状态
     val selectedDeviceObj by GlobalSelectedDeviceHolder.current()
     val selectedDevice = selectedDeviceObj
-    val knownDevicesByIp =
-        remember(deviceMap) {
-            deviceMap.values
-                .map { it.first }
-                .filter { it.ip.isNotBlank() }
-                .associateBy { it.ip }
-        }
 
     // 滚动状态
     val scrollState = rememberScrollState()
@@ -104,22 +97,11 @@ fun MusicControlPage() {
         }
     }
 
-    LaunchedEffect(audioRelayMode, miplayState.phase) {
-        if (audioRelayMode == 1) {
-            if (miplayPort.canSend && miplayState.phase == MiPlayPhase.IDLE) {
-                miplayPort.startDiscovery()
-                miplayPort.refresh()
-            }
-        } else if (miplayState.phase == MiPlayPhase.DISCOVERING) {
-            miplayPort.stopDiscovery()
-            miplayPort.refresh()
-        }
-    }
-
     val receiverSnapshot =
         remember(miplayState) {
             MiPlayReceiverMediaSession.toSnapshot(miplayState, System.currentTimeMillis())
         }
+    val selectedAudioDevice by SelectedAudioDeviceHolder.current()
 
     Column(
         modifier =
@@ -249,7 +231,7 @@ fun MusicControlPage() {
         if (audioRelayMode == 0) {
             AudioRelaySection(selectedDevice, audioPort)
         } else {
-            MiPlayAudioSection(miplayState, miplayPort, selectedDevice, knownDevicesByIp, receiverSnapshot)
+            MiPlayAudioSection(miplayState, miplayPort, selectedDevice)
         }
 
         MiuixSpinnerPreference(
@@ -393,23 +375,14 @@ private fun MiPlayAudioSection(
     state: MiPlayState,
     port: com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort,
     selectedDevice: DeviceInfo?,
-    knownDevicesByIp: Map<String, DeviceInfo>,
-    receiverSnapshot: com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot?,
 ) {
     val toastPort = LocalToastPort.current
     val colorScheme = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
-    var chosenTargetId by remember { mutableStateOf<String?>(null) }
-    val orderedDevices =
-        state.devices.sortedBy { device ->
-            when {
-                selectedDevice?.ip == device.ip -> 0
-                knownDevicesByIp.containsKey(device.ip) -> 1
-                else -> 2
-            }
-        }
-    val defaultTargetId = selectedDevice?.ip?.let { ip -> state.devices.firstOrNull { it.ip == ip }?.id }
-    val selectedTargetId = chosenTargetId?.takeIf { id -> state.devices.any { it.id == id } } ?: defaultTargetId
+    val selectedAudioDevice by SelectedAudioDeviceHolder.current()
+    val selectedTarget =
+        selectedAudioDevice?.takeIf { audio -> state.devices.any { it.id == audio.id } }
+            ?: selectedDevice?.let { device -> state.devices.firstOrNull { it.ip == device.ip } }
     val receiverActive =
         state.phase == MiPlayPhase.RECEIVING ||
             (state.receiver != null && (state.phase == MiPlayPhase.CONNECTING || state.phase == MiPlayPhase.STOPPING))
@@ -419,57 +392,11 @@ private fun MiPlayAudioSection(
         color = colorScheme.onSurface,
     )
     Text(
-        text = "发现并投送本机音频到 MiPlay 或 DLNA 设备，或把本机注册为音频接收端。",
+        text = "投送本机音频到 MiPlay 或 DLNA 设备，或把本机注册为音频接收端。",
         style = textStyles.body2,
         color = colorScheme.onSurfaceSecondary,
     )
-    if (state.phase == MiPlayPhase.DISCOVERING) {
-        Text(
-            text = if (state.devices.isEmpty()) "正在发现音频设备..." else "选择音频投送目标",
-            style = textStyles.body1,
-            color = colorScheme.onSurface,
-        )
-        orderedDevices.forEach { device ->
-            val known = knownDevicesByIp[device.ip]
-            val sourceLabel = if (known != null) "设备列表" else "其他兼容设备"
-            RadioButtonPreference(
-                title = known?.displayName ?: device.name,
-                summary = sourceLabel + " · " + miPlayProtocolLabel(device.protocol) + " · " + miPlayDeviceKindLabel(device.kind) + " · " + device.ip,
-                selected = device.id == selectedTargetId,
-                onClick = { chosenTargetId = device.id },
-            )
-        }
-        if (orderedDevices.isNotEmpty()) {
-            val selectedTarget = orderedDevices.firstOrNull { it.id == selectedTargetId }
-            if (selectedTarget == null) {
-                val hint =
-                    selectedDevice?.let { "设备列表选中的 " + it.displayName + " 不在可投送设备中，请选择投送目标" }
-                        ?: "未在设备列表选择设备，请选择投送目标"
-                Text(hint, style = textStyles.body2, color = colorScheme.onSurfaceSecondary)
-            }
-            Button(
-                onClick = {
-                    selectedTarget?.let { target ->
-                        port.startSend(target)
-                        port.refresh()
-                    }
-                },
-                enabled = selectedTarget != null,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("投送")
-            }
-        }
-        Button(
-            onClick = {
-                port.stopDiscovery()
-                port.refresh()
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("停止发现")
-        }
-    } else if (state.phase == MiPlayPhase.STREAMING) {
+    if (state.phase == MiPlayPhase.STREAMING) {
         val format = state.format
         Text(
             text = "正在投送本机音频" + (format?.let { "（" + it.codec + " / " + it.sampleRate + "Hz）" } ?: ""),
@@ -485,23 +412,34 @@ private fun MiPlayAudioSection(
         ) {
             Text("停止投送")
         }
-    } else {
-        if (state.phase == MiPlayPhase.CONNECTING && !receiverActive) {
-            Text("正在准备音频投送会话...", style = textStyles.body2, color = colorScheme.onSurfaceSecondary)
-        }
-        if (state.phase == MiPlayPhase.STOPPING) {
-            Text("正在停止音频会话...", style = textStyles.body2, color = colorScheme.onSurfaceSecondary)
-        }
-        if (state.phase == MiPlayPhase.IDLE || state.phase == MiPlayPhase.ERROR) {
+    } else if (state.phase == MiPlayPhase.CONNECTING && !receiverActive) {
+        Text("正在准备音频投送会话...", style = textStyles.body2, color = colorScheme.onSurfaceSecondary)
+    } else if (state.phase == MiPlayPhase.STOPPING) {
+        Text("正在停止音频会话...", style = textStyles.body2, color = colorScheme.onSurfaceSecondary)
+    } else if (state.phase == MiPlayPhase.IDLE || state.phase == MiPlayPhase.ERROR || state.phase == MiPlayPhase.DISCOVERING) {
+        val target = selectedTarget
+        if (target != null) {
+            Text(
+                text = "投送目标：" + target.name + " · " + miPlayProtocolLabel(target.protocol) + " · " + miPlayDeviceKindLabel(target.kind),
+                style = textStyles.body1,
+                color = colorScheme.onSurface,
+            )
             Button(
                 onClick = {
-                    port.startDiscovery()
+                    port.startSend(target)
                     port.refresh()
                 },
+                enabled = port.canSend,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (port.canSend) "发现音频设备" else "当前平台不支持音频投送")
+                Text(if (port.canSend) "投送" else "当前平台不支持音频投送")
             }
+        } else {
+            Text(
+                text = "请先在设备列表选择已发现的音频设备",
+                style = textStyles.body2,
+                color = colorScheme.onSurfaceSecondary,
+            )
         }
     }
     SwitchPreference(
