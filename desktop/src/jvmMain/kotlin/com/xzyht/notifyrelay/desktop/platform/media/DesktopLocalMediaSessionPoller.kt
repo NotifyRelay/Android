@@ -4,6 +4,7 @@ import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.time.PlaybackPositionTracker
 import com.xzyht.notifyrelay.desktop.platform.WinBridgeNative
 import com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.lyric.SongRecognizer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,11 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class DesktopLocalMediaSessionPoller(
     private val store: DesktopMediaSessionStore,
     private val reporter: DesktopMediaStateReporter,
+    /** 读到外部本机会话后的回调；由端口决定接收端活跃时是否覆盖。 */
+    private val onSession: (MediaSessionSnapshot?, Boolean) -> Unit = { snapshot, drifted ->
+        store.updateLocal(snapshot)
+        reporter.publishLocalState(snapshot, force = drifted)
+    },
 ) {
     private companion object {
         const val TAG = "DesktopMedia"
@@ -65,6 +71,7 @@ internal class DesktopLocalMediaSessionPoller(
 
     /** 读取一次本机会话并更新状态。 */
     private fun refresh() {
+        MiPlayAudioPortRegistry.current?.refresh()
         val snapshot =
             DesktopMediaSessionSource.read()?.takeUnless {
                 DesktopSystemMediaControl.isOwnPublishedText(it.title, it.artist)
@@ -109,7 +116,6 @@ internal class DesktopLocalMediaSessionPoller(
                     songKey = songKey,
                 )
             }
-        store.updateLocal(mapped)
-        reporter.publishLocalState(mapped, force = drifted)
+        onSession(mapped, drifted)
     }
 }

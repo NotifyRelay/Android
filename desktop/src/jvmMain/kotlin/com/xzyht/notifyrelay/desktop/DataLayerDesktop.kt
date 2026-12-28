@@ -210,6 +210,12 @@ object DataLayerDesktop {
             // 媒体会话 → 叠加层状态：由叠加层窗口直接渲染，不经位图与进程转换
             overlayMediaObserver =
                 overlayScope.launch {
+                    // 接收端状态变化时同步本机会话与上报
+                    launch {
+                        MiPlayAudioPortRegistry.current?.updates?.collect {
+                            mediaControl?.refreshReceiverSession()
+                        }
+                    }
                     mediaControl!!.sessionsFlow().collect { sessions ->
                         // 映射中已不存在的设备：从叠加层移除
                         val stale =

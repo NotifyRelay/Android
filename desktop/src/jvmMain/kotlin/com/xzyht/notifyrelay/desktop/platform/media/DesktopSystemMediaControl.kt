@@ -7,6 +7,7 @@ import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverInfo
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverMediaSession
 import dev.nucleusframework.core.runtime.NucleusApp
 import dev.nucleusframework.media.control.MediaControlEvent
 import dev.nucleusframework.media.control.MediaControlService
@@ -109,6 +110,7 @@ internal object DesktopSystemMediaControl {
         if (miplayActive &&
             previous?.title == info.title &&
             previous?.artist == info.artist &&
+            previous?.album == info.album &&
             previous?.artwork == info.artwork &&
             previous?.sourceName == info.sourceName &&
             previous?.playing == info.playing &&
@@ -270,13 +272,13 @@ internal object DesktopSystemMediaControl {
 
     /** 本应用最近一次发布到系统媒体中心的完整文案。 */
     private fun miplayText(info: MiPlayReceiverInfo): PublishedMediaText {
-        val title = info.title?.takeIf { it.isNotBlank() } ?: "MiPlay 音频"
-        val artist =
-            listOfNotNull(
-                info.artist?.takeIf { it.isNotBlank() },
-                info.sourceName?.takeIf { it.isNotBlank() }?.let { "来自：$it" },
-            ).joinToString(" · ").ifBlank { "局域网投送" }
-        return PublishedMediaText(title, artist)
+        val snapshot =
+            MiPlayReceiverMediaSession.toSnapshot(
+                phase = MiPlayPhase.RECEIVING,
+                info = info,
+                nowMs = System.currentTimeMillis(),
+            ) ?: return PublishedMediaText("MiPlay 音频", "局域网投送")
+        return PublishedMediaText(snapshot.title.orEmpty(), snapshot.artist.orEmpty())
     }
 
     /** 中继播放的完整文案：有源设备会话时用其曲目信息，否则用设备名兜底。 */

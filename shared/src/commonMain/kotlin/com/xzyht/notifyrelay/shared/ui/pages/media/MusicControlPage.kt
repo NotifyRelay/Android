@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,11 +28,11 @@ import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
-import com.xzyht.notifyrelay.domain.feature.media.MiPlayControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceKind
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayProtocol
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverInfo
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverMediaSession
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverStage
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
@@ -48,6 +49,7 @@ import kotlinx.coroutines.isActive
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -114,6 +116,11 @@ fun MusicControlPage() {
         }
     }
 
+    val receiverSnapshot =
+        remember(miplayState) {
+            MiPlayReceiverMediaSession.toSnapshot(miplayState, System.currentTimeMillis())
+        }
+
     Column(
         modifier =
             Modifier
@@ -122,6 +129,91 @@ fun MusicControlPage() {
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // 媒体卡：直接使用 :superislandui 的公共模板总装（媒体大岛），
+        // 卡片表面、圆角与四周留白由公共宿主统一给出，页面不再自绘包装。
+        // 会话按「选中设备」各自取用，避免多台设备的媒体状态互相覆盖。
+        val allSessions by mediaPort.sessionsFlow().collectAsState()
+        val sessionSnapshot =
+            if (selectedDevice == null) {
+                receiverSnapshot ?: allSessions[LOCAL_SESSION_KEY]
+            } else {
+                allSessions[selectedDevice.uuid]
+            }
+        val deviceName = selectedDevice?.displayName ?: "本机"
+        // 无会话时仍保留媒体块，以「暂无正在播放」占位，避免区域塌陷
+        val mediaTitle = sessionSnapshot?.title.orEmpty().ifBlank { "暂无正在播放" }
+        val mediaArtist = sessionSnapshot?.artist.orEmpty()
+        // 按快照记忆：重启会话对象或重建映射会让媒体卡内的进度时钟反复重置
+        val mediaCoverMap =
+            remember(sessionSnapshot) {
+                sessionSnapshot?.coverUrl?.let { mapOf("miuix.focus.pic_cover" to it) }
+            }
+        val mediaProgress =
+            remember(sessionSnapshot) {
+                sessionSnapshot?.let { snapshot ->
+                    MediaProgress(
+                        positionMs = snapshot.positionMs ?: 0L,
+                        durationMs = snapshot.durationMs ?: 0L,
+                        isPlaying = snapshot.isPlaying,
+                        sampledAtMs = snapshot.sampledAtMs,
+                    )
+                }
+            }
+        val mediaParamV2 = remember { ParamV2(business = "media") }
+
+        SuperIslandTemplateCompose(
+            paramV2 = mediaParamV2,
+            picMap = mediaCoverMap,
+            fallbackTitle = mediaTitle,
+            fallbackContent =
+                listOfNotNull(sessionSnapshot?.artist, sessionSnapshot?.album)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · ")
+                    .ifBlank { mediaArtist },
+            mediaAppName = deviceName,
+            mediaProgress = mediaProgress,
+            titleScrollEnabled = !transitionRunning,
+            onPlayPause = {
+                if (selectedDevice == null) {
+                    val receiverAction = MiPlayReceiverMediaSession.toControlAction(miplayState, MediaControlAction.PLAY_PAUSE)
+                    if (receiverAction != null) {
+                        miplayPort.control(receiverAction)
+                        miplayPort.refresh()
+                    } else {
+                        mediaPort.localControl(MediaControlAction.PLAY_PAUSE)
+                    }
+                } else {
+                    mediaPort.sendToRemote(selectedDevice, MediaControlAction.PLAY_PAUSE)
+                }
+            },
+            onPrevious = {
+                if (selectedDevice == null) {
+                    val receiverAction = MiPlayReceiverMediaSession.toControlAction(miplayState, MediaControlAction.PREVIOUS)
+                    if (receiverAction != null) {
+                        miplayPort.control(receiverAction)
+                        miplayPort.refresh()
+                    } else {
+                        mediaPort.localControl(MediaControlAction.PREVIOUS)
+                    }
+                } else {
+                    mediaPort.sendToRemote(selectedDevice, MediaControlAction.PREVIOUS)
+                }
+            },
+            onNext = {
+                if (selectedDevice == null) {
+                    val receiverAction = MiPlayReceiverMediaSession.toControlAction(miplayState, MediaControlAction.NEXT)
+                    if (receiverAction != null) {
+                        miplayPort.control(receiverAction)
+                        miplayPort.refresh()
+                    } else {
+                        mediaPort.localControl(MediaControlAction.NEXT)
+                    }
+                } else {
+                    mediaPort.sendToRemote(selectedDevice, MediaControlAction.NEXT)
+                }
+            },
+        )
+
         val toastPort = LocalToastPort.current
         // 标题
         Text(
@@ -157,7 +249,7 @@ fun MusicControlPage() {
         if (audioRelayMode == 0) {
             AudioRelaySection(selectedDevice, audioPort)
         } else {
-            MiPlayAudioSection(miplayState, miplayPort, selectedDevice, knownDevicesByIp)
+            MiPlayAudioSection(miplayState, miplayPort, selectedDevice, knownDevicesByIp, receiverSnapshot)
         }
 
         MiuixSpinnerPreference(
@@ -225,52 +317,6 @@ fun MusicControlPage() {
             onSelectedIndexChange = { index ->
                 lyricsSplitMode = index
                 prefPort.putInt("lyrics_split_mode", index)
-            },
-        )
-
-        // 媒体卡：直接使用 :superislandui 的公共模板总装（媒体大岛），
-        // 卡片表面、圆角与四周留白由公共宿主统一给出，页面不再自绘包装。
-        // 会话按「选中设备」各自取用，避免多台设备的媒体状态互相覆盖。
-        val allSessions by mediaPort.sessionsFlow().collectAsState()
-        val sessionSnapshot = allSessions[selectedDevice?.uuid ?: LOCAL_SESSION_KEY]
-        val deviceName = selectedDevice?.displayName ?: "本机"
-        // 无会话时仍保留媒体块，以「暂无正在播放」占位，避免区域塌陷
-        val mediaTitle = sessionSnapshot?.title.orEmpty().ifBlank { "暂无正在播放" }
-        val mediaArtist = sessionSnapshot?.artist.orEmpty()
-        // 按快照记忆：重启会话对象或重建映射会让媒体卡内的进度时钟反复重置
-        val mediaCoverMap =
-            remember(sessionSnapshot) {
-                sessionSnapshot?.coverUrl?.let { mapOf("miuix.focus.pic_cover" to it) }
-            }
-        val mediaProgress =
-            remember(sessionSnapshot) {
-                sessionSnapshot?.let { snapshot ->
-                    MediaProgress(
-                        positionMs = snapshot.positionMs ?: 0L,
-                        durationMs = snapshot.durationMs ?: 0L,
-                        isPlaying = snapshot.isPlaying,
-                        sampledAtMs = snapshot.sampledAtMs,
-                    )
-                }
-            }
-        val mediaParamV2 = remember { ParamV2(business = "media") }
-
-        SuperIslandTemplateCompose(
-            paramV2 = mediaParamV2,
-            picMap = mediaCoverMap,
-            fallbackTitle = mediaTitle,
-            fallbackContent = mediaArtist,
-            mediaAppName = deviceName,
-            mediaProgress = mediaProgress,
-            titleScrollEnabled = !transitionRunning,
-            onPlayPause = {
-                if (selectedDevice == null) mediaPort.localControl(MediaControlAction.PLAY_PAUSE) else mediaPort.sendToRemote(selectedDevice, MediaControlAction.PLAY_PAUSE)
-            },
-            onPrevious = {
-                if (selectedDevice == null) mediaPort.localControl(MediaControlAction.PREVIOUS) else mediaPort.sendToRemote(selectedDevice, MediaControlAction.PREVIOUS)
-            },
-            onNext = {
-                if (selectedDevice == null) mediaPort.localControl(MediaControlAction.NEXT) else mediaPort.sendToRemote(selectedDevice, MediaControlAction.NEXT)
             },
         )
 
@@ -348,6 +394,7 @@ private fun MiPlayAudioSection(
     port: com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPort,
     selectedDevice: DeviceInfo?,
     knownDevicesByIp: Map<String, DeviceInfo>,
+    receiverSnapshot: com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot?,
 ) {
     val toastPort = LocalToastPort.current
     val colorScheme = MiuixTheme.colorScheme
@@ -501,62 +548,20 @@ private fun MiPlayReceiverPanel(
     receiver.sourceName?.let {
         Text("来源：" + it, style = textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceSecondary)
     }
-    val title = receiver.title
-    if (!title.isNullOrBlank()) {
-        val subtitle = listOfNotNull(receiver.artist?.takeIf { it.isNotBlank() }, receiver.album?.takeIf { it.isNotBlank() }).joinToString(" · ")
-        Text("正在播放：" + title, style = textStyles.body1, color = MiuixTheme.colorScheme.onSurface)
-        if (subtitle.isNotEmpty()) {
-            Text(subtitle, style = textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceSecondary)
-        }
-    }
-    if (receiver.playable) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(onClick = {
-                port.control(if (receiver.playing) MiPlayControlAction.PAUSE else MiPlayControlAction.RESUME)
-                port.refresh()
-            }, modifier = Modifier.weight(1f)) {
-                Text(if (receiver.playing) "暂停" else "播放")
-            }
-            Button(onClick = {
-                port.control(MiPlayControlAction.PREVIOUS)
-                port.refresh()
-            }, modifier = Modifier.weight(1f)) {
-                Text("上一首")
-            }
-            Button(onClick = {
-                port.control(MiPlayControlAction.NEXT)
-                port.refresh()
-            }, modifier = Modifier.weight(1f)) {
-                Text("下一首")
-            }
-        }
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Button(onClick = {
-            port.setReceiveVolume((receiver.volume - 10).coerceAtLeast(0))
+    var volumeDraft by remember(receiver.volume) { mutableFloatStateOf(receiver.volume.coerceIn(0, 100).toFloat()) }
+    SliderPreference(
+        title = "接收音量",
+        summary = volumeDraft.toInt().toString() + "%",
+        value = volumeDraft,
+        valueRange = 0f..100f,
+        onValueChange = { value ->
+            volumeDraft = value
+        },
+        onValueChangeFinished = {
+            port.setReceiveVolume(volumeDraft.toInt().coerceIn(0, 100))
             port.refresh()
-        }, modifier = Modifier.weight(1f)) {
-            Text("音量 -")
-        }
-        Text(
-            text = "音量 " + receiver.volume,
-            style = textStyles.body1,
-            color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Button(onClick = {
-            port.setReceiveVolume((receiver.volume + 10).coerceAtMost(100))
-            port.refresh()
-        }, modifier = Modifier.weight(1f)) {
-            Text("音量 +")
-        }
-    }
+        },
+    )
 }
 
 private fun miPlayDeviceKindLabel(kind: MiPlayDeviceKind): String =

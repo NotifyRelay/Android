@@ -18,10 +18,12 @@ import com.xzyht.notifyrelay.core.ffi.MiPlayReceiverConfig
 import com.xzyht.notifyrelay.core.setMiPlayReceiverEnabled
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverMediaSession
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
 import com.xzyht.notifyrelay.feature.media.audio.MiPlayAudioForegroundService
 import com.xzyht.notifyrelay.feature.media.audio.MiPlayCapture
 import com.xzyht.notifyrelay.feature.media.service.MediaProjectionForegroundService
+import com.xzyht.notifyrelay.feature.media.session.AndroidReceiverMediaSessionBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,10 +48,26 @@ class AndroidMiPlayAudioPort(
     private var multicastLock: WifiManager.MulticastLock? = null
     private var audioFocusRequest: AudioFocusRequest? = null
 
+    @Volatile
+    private var lastReceiverSnapshot: com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot? = null
+
     init {
         refreshState()
         observeMiPlayEvents(scope)
         restoreMiPlayReceiverWhenIdle(scope) { activeRole == null }
+        scope.launch {
+            updates.collect { state ->
+                val snapshot =
+                    MiPlayReceiverMediaSession.toSnapshot(
+                        state = state,
+                        nowMs = System.currentTimeMillis(),
+                        previous = lastReceiverSnapshot,
+                    )
+                if (snapshot == lastReceiverSnapshot) return@collect
+                lastReceiverSnapshot = snapshot
+                AndroidReceiverMediaSessionBridge.publish(snapshot)
+            }
+        }
     }
 
     override fun startDiscovery() {

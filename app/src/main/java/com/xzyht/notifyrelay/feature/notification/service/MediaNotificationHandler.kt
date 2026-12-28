@@ -55,6 +55,9 @@ object MediaNotificationHandler {
         isPlaying: Boolean = false,
         songKey: String? = null,
     ) {
+        // 本应用自己的媒体会话（接收端发布到系统媒体中心）不再作为外部媒体转发。
+        val service = NotifyRelayNotificationListenerService.instance ?: return
+        if (packageName == service.applicationContext.packageName) return
         Logger.i(TAG, "Received MediaSession update: $packageName - $title")
 
         // 缓存媒体会话数据
@@ -74,7 +77,6 @@ object MediaNotificationHandler {
 
         // 立即处理媒体会话数据，确保歌词获取与通知获取同步
         // 查找对应的媒体通知并处理
-        val service = NotifyRelayNotificationListenerService.instance ?: return
         val activeNotifications = service.activeNotifications
         if (activeNotifications != null) {
             for (sbn in activeNotifications) {
@@ -118,6 +120,7 @@ object MediaNotificationHandler {
         deviceManagerProvider: () -> DeviceMessagePort,
         sbn: StatusBarNotification,
     ) {
+        if (sbn.packageName == context.packageName) return
         val sbnKey = NotificationListenerProcessor.notificationKey(sbn)
         // 更新全局持有的最新媒体通知，方便外部通过工具类触发操作
         try {

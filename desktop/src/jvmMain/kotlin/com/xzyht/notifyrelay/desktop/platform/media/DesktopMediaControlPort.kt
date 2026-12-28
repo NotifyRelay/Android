@@ -8,6 +8,7 @@ import com.xzyht.notifyrelay.domain.feature.media.MediaControlPort
 import com.xzyht.notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverMediaSession
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -16,13 +17,13 @@ import kotlinx.coroutines.flow.StateFlow
  * 实现 [MediaControlPort] 并装配本机会话轮询、会话表与状态上报：
  * - **本机会话轮询**：[DesktopLocalMediaSessionPoller] 经 `desktop/winbridge` 每秒取快照、
  *   推算进度并识别歌曲身份，结果写入 [DesktopMediaSessionStore]；
- * - **控制下发**：本机动作经 [DesktopMediaKeySender] 注入系统媒体键，
+ * - **接收端会话**：MiPlay/AirPlay/DLNA 接收端活跃时投影为本机会话，覆盖轮询到的 SMTC 会话；
+ * - **控制下发**：本机动作优先路由到接收端，否则经 [DesktopMediaKeySender] 注入系统媒体键，
  *   远端动作发 `DATA_MEDIA_CONTROL` 报文，由对端以本机媒体键执行；
  * - **状态上报**：[DesktopMediaStateReporter] 按「换曲」、固定周期与位置漂移经 Rust 合并引擎推送；
  * - **接收模式**：与 Android 同键（`media_message_receive_mode`），落公共 `Storage`。
  *
  * 会话表、轮询器与上报器对外直接暴露，调用方按设备查询、写入远端回推与启停轮询时使用真实协作者。
- * MiPlay 音频不在本端口内，见 [com.xzyht.notifyrelay.desktop.platform.DesktopMiPlayAudioPort]。
  */
 class DesktopMediaControlPort(
     private val onlineDevices: () -> List<DeviceInfo>,
@@ -43,7 +44,22 @@ class DesktopMediaControlPort(
     internal val reporter = DesktopMediaStateReporter(onlineDevices, sendMediaState)
 
     /** 本机会话轮询器。 */
-    internal val poller = DesktopLocalMediaSessionPoller(store, reporter)
+    internal val poller =
+        DesktopLocalMediaSessionPoller(store, reporter) { snapshot, drifted ->
+            onExternalLocalSession(snapshot, drifted)
+        }
+
+    @Volatile
+    private var receiverActive = false
+
+    @Volatile
+    private var receiverSnapshot: MediaSessionSnapshot? = null
+
+    @Volatile
+    private var externalLocalSnapshot: MediaSessionSnapshot? = null
+
+    @Volatile
+    private var externalLocalDrifted = false
 
     override val sessionUpdates: StateFlow<MediaSessionSnapshot?> get() = store.sessionUpdates
 
@@ -85,8 +101,48 @@ class DesktopMediaControlPort(
                     ?.playing == true
         }
 
-    /** 控制本机播放器：以系统媒体键下发。 */
+    /** 刷新接收端会话并作为本机展示会话；接收端播放不向对端播报，轮询器读到的外部 SMTC 会话在其下方缓存。 */
+    fun refreshReceiverSession(nowMs: Long = System.currentTimeMillis()) {
+        val port = MiPlayAudioPortRegistry.current
+        val state = port?.snapshot()
+        val snapshot = state?.let { MiPlayReceiverMediaSession.toSnapshot(it, nowMs, receiverSnapshot) }
+        val active = snapshot != null
+        val wasActive = receiverActive
+        receiverActive = active
+        receiverSnapshot = snapshot
+        if (active) {
+            store.updateLocal(snapshot)
+            return
+        }
+        if (wasActive) {
+            // 接收端离开活跃：恢复外部本机会话（或保持无会话），上报状态由外部 SMTC 轮询独立维护
+            store.updateLocal(externalLocalSnapshot)
+        }
+    }
+
+    /** 轮询器读到外部 SMTC 会话后的回调；接收端活跃期间只缓存，不覆盖本机会话。 */
+    private fun onExternalLocalSession(
+        snapshot: MediaSessionSnapshot?,
+        drifted: Boolean,
+    ) {
+        externalLocalSnapshot = snapshot
+        externalLocalDrifted = drifted
+        // 对端只接收外部 SMTC 会话；接收端播放不向对端播报。
+        reporter.publishLocalState(snapshot, force = drifted)
+        if (receiverActive) return
+        store.updateLocal(snapshot)
+    }
+
+    /** 控制本机播放器：接收端活跃且可控制时路由到接收端，否则以系统媒体键下发。 */
     override fun localControl(action: MediaControlAction) {
+        val port = MiPlayAudioPortRegistry.current
+        val state = port?.snapshot()
+        val receiverAction = state?.let { MiPlayReceiverMediaSession.toControlAction(it, action) }
+        if (port != null && receiverAction != null) {
+            port.control(receiverAction)
+            port.refresh()
+            return
+        }
         val sent = DesktopMediaKeySender.send(action)
         if (!sent) Logger.w(TAG, "媒体键下发失败: " + action)
     }

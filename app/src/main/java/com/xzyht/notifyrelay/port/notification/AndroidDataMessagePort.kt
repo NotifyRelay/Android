@@ -6,6 +6,9 @@ import com.xzyht.notifyrelay.core.device.appsync.IconSyncManagerCore
 import com.xzyht.notifyrelay.core.device.service.callback.DataMessagePort
 import com.xzyht.notifyrelay.core.device.service.callback.DeviceCallbackHost
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
+import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
+import com.xzyht.notifyrelay.domain.feature.media.MiPlayReceiverMediaSession
 import com.xzyht.notifyrelay.feature.appslist.AppLaunchManager
 import com.xzyht.notifyrelay.feature.appslist.sync.AppListSyncManager
 import com.xzyht.notifyrelay.feature.clipboard.ClipboardProcessor
@@ -125,9 +128,18 @@ class AndroidDataMessagePort(
     ) {
         val json = JSONObject(text)
         when (val action = json.getString("action")) {
-            "playPause" -> runLocalMediaAction(uuid, action) { MediaControlUtil.playPause() }
-            "next" -> runLocalMediaAction(uuid, action) { MediaControlUtil.next() }
-            "previous" -> runLocalMediaAction(uuid, action) { MediaControlUtil.previous() }
+            "playPause" ->
+                runLocalMediaAction(uuid, action) {
+                    if (!controlReceiver(MediaControlAction.PLAY_PAUSE)) MediaControlUtil.playPause()
+                }
+            "next" ->
+                runLocalMediaAction(uuid, action) {
+                    if (!controlReceiver(MediaControlAction.NEXT)) MediaControlUtil.next()
+                }
+            "previous" ->
+                runLocalMediaAction(uuid, action) {
+                    if (!controlReceiver(MediaControlAction.PREVIOUS)) MediaControlUtil.previous()
+                }
             "audioRequest" -> host.callbackScope.launch { audioRelay.handleAudioRequest(uuid) }
             "audioResponse" ->
                 audioRelay.handleAudioResponse(json.optString("result", "rejected") == "accepted")
@@ -136,6 +148,15 @@ class AndroidDataMessagePort(
                     audioRelay.handleAudioStop()
                 }
         }
+    }
+
+    /** 接收端活跃且可控制时把远端媒体指令路由到接收端；返回是否已消费。 */
+    private fun controlReceiver(action: MediaControlAction): Boolean {
+        val port = MiPlayAudioPortRegistry.current ?: return false
+        val receiverAction = MiPlayReceiverMediaSession.toControlAction(port.snapshot(), action) ?: return false
+        port.control(receiverAction)
+        port.refresh()
+        return true
     }
 
     /** 执行本机媒体控制并回执结果（失败原因随回执一并返回远端）。 */

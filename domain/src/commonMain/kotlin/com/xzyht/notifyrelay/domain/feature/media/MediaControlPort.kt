@@ -10,6 +10,8 @@ data class MediaSessionSnapshot(
     val packageName: String?,
     val title: String?,
     val artist: String?,
+    /** 专辑名；未知为 null。 */
+    val album: String? = null,
     /** 封面：data URL 或 http(s) 地址；无封面为 null。 */
     val coverUrl: String? = null,
     /** 当前播放位置（毫秒）；无进度信息时为 null。 */

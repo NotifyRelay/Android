@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.data.Storage
@@ -34,11 +32,12 @@ const val SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY = "superisland_send_to_other_dev
 fun SuperIslandTestPage() {
     val displayPort = LocalSuperIslandDisplayPort.current
     val toastPort = LocalToastPort.current
-    var isVariableProgress by remember { mutableStateOf(false) }
+    val variableProgress = remember { mutableStateOf(false) }
     // 直接读持久化值：重启后与界面显示保持一致
-    var isSendToDevices by remember {
-        mutableStateOf(Storage.getBoolean(SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY, false))
-    }
+    val sendToDevices =
+        remember {
+            mutableStateOf(Storage.getBoolean(SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY, false))
+        }
 
     Column(
         modifier =
@@ -50,17 +49,17 @@ fun SuperIslandTestPage() {
     ) {
         SwitchPreference(
             title = "进度可变",
-            summary = if (isVariableProgress) "进度可变 (测试动画效果)" else "进度固定 (测试静态效果)",
-            checked = isVariableProgress,
-            onCheckedChange = { isVariableProgress = it },
+            summary = if (variableProgress.value) "进度可变 (测试动画效果)" else "进度固定 (测试静态效果)",
+            checked = variableProgress.value,
+            onCheckedChange = { variableProgress.value = it },
         )
 
         SwitchPreference(
             title = "发送设置",
-            summary = if (isSendToDevices) "发送到其他设备" else "仅本地测试",
-            checked = isSendToDevices,
+            summary = if (sendToDevices.value) "发送到其他设备" else "仅本地测试",
+            checked = sendToDevices.value,
             onCheckedChange = {
-                isSendToDevices = it
+                sendToDevices.value = it
                 Storage.putBoolean(SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY, it)
             },
         )
@@ -68,13 +67,13 @@ fun SuperIslandTestPage() {
         SUPER_ISLAND_TEST_SAMPLE_LABELS.forEach { (sampleId, label) ->
             Button(
                 onClick = {
-                    val sample = superIslandTestSample(sampleId, isVariableProgress) ?: return@Button
+                    val sample = superIslandTestSample(sampleId, variableProgress.value) ?: return@Button
                     val port = displayPort
                     if (port == null) {
                         toastPort.short("未注册超级岛展示端口")
                         return@Button
                     }
-                    if (isSendToDevices) {
+                    if (sendToDevices.value) {
                         port.sendToDevices(
                             sourceId = sample.sourceId,
                             title = sample.title,
