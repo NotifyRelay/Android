@@ -2,8 +2,10 @@ package com.xzyht.notifyrelay.shared.ui.pages.devicelist
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,12 +19,12 @@ import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.EMPTY_MIPLAY_STATE
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceInfo
-import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceKind
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
 import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIconConverter
 import com.xzyht.notifyrelay.shared.ui.dialog.PairingMode
 import com.xzyht.notifyrelay.shared.ui.navigation.Navigator
 import com.xzyht.notifyrelay.shared.ui.pages.history.HistoryScreen
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 设备列表内容的渲染参数。 */
@@ -40,8 +42,10 @@ data class DeviceListContentArgs(
     val localBatteryLevel: Int,
     /** 发现的音频设备（含已认证与未认证）；仅在主设备列表注入。 */
     val audioDevices: List<MiPlayDeviceInfo> = emptyList(),
-    /** 已认证设备 IP → 音频设备类型，用于给已认证设备换用音频主体图标。 */
-    val audioKindByAuthedUuid: Map<String, MiPlayDeviceKind> = emptyMap(),
+    /** 已认证设备 uuid → 音频主体图标，用于给已认证音频设备换用主体图标。 */
+    val audioSymbolByAuthedUuid: Map<String, VariableSymbol> = emptyMap(),
+    /** NotifyRelay 设备 IP → 声明的设备类型，用于音频设备按 NR 类型取图标。 */
+    val nrDeviceTypesByIp: Map<String, String> = emptyMap(),
     /** 当前选中的音频设备 id；null 表示未选中音频设备。 */
     val selectedAudioDeviceId: String? = null,
     /** 选中某个音频设备；只更新选中态，不发起投送。 */
@@ -59,6 +63,7 @@ fun DeviceListScreen(
     content: @Composable (DeviceListContentArgs) -> Unit,
 ) {
     val deviceListPort = LocalDeviceListPort.current
+    val specialMode = LocalAudioDeviceListSpecialMode.current.value
     val provider = LocalDevicePortsProvider.current ?: error("LocalDevicePortsProvider 未提供")
     val deviceManager = remember(provider) { provider.admin() }
     val miplayPort = MiPlayAudioPortRegistry.current
@@ -97,26 +102,63 @@ fun DeviceListScreen(
         }
     // 已认证设备按 IP 匹配音频设备类型；未被认证设备按 IP 去重，优先显示为音频设备
     val authedIps = validAuthedDeviceUuids.mapNotNull { uuid -> devices.find { it.uuid == uuid }?.ip }.toSet()
+    // 特例仅限音乐控制页的设备列表；其余页面保持原始设备列表，不注入音频设备与图标替换
     val audioKindByAuthedUuid =
-        validAuthedDeviceUuids
-            .mapNotNull { uuid ->
-                val ip = devices.find { it.uuid == uuid }?.ip ?: return@mapNotNull null
-                val matched = miplayState.devices.firstOrNull { it.ip == ip } ?: return@mapNotNull null
-                uuid to matched.kind
-            }.toMap()
+        if (specialMode) {
+            validAuthedDeviceUuids
+                .mapNotNull { uuid ->
+                    val ip = devices.find { it.uuid == uuid }?.ip ?: return@mapNotNull null
+                    val matched = miplayState.devices.firstOrNull { it.ip == ip } ?: return@mapNotNull null
+                    uuid to matched.kind
+                }.toMap()
+        } else {
+            emptyMap()
+        }
+    val nrDeviceTypesByIp =
+        if (specialMode) {
+            val authMap = deviceManager.getAuthenticatedDevices()
+            devices
+                .filter { it.ip.isNotBlank() }
+                .mapNotNull { device ->
+                    val type =
+                        device.deviceType?.takeIf { it.isNotBlank() && it != "unknown" }
+                            ?: authMap[device.uuid]?.deviceType?.takeIf { it.isNotBlank() && it != "unknown" }
+                    if (type != null) device.ip to type else device.ip to ""
+                }.toMap()
+        } else {
+            emptyMap()
+        }
+    val audioSymbolByAuthedUuid =
+        if (specialMode) {
+            audioKindByAuthedUuid.mapValues { (uuid, kind) ->
+                val ip = devices.find { it.uuid == uuid }?.ip
+                val nrType = ip?.let { nrDeviceTypesByIp[it] }
+                if (nrType != null) nrAudioDeviceSymbol(nrType) else audioDeviceSymbol(kind)
+            }
+        } else {
+            emptyMap()
+        }
     val audioDevices =
-        miplayState.devices.filter { device ->
-            device.ip !in authedIps &&
-                unauthedDevices.none { it.ip == device.ip }
+        if (specialMode) {
+            miplayState.devices.filter { device ->
+                device.ip !in authedIps &&
+                    unauthedDevices.none { it.ip == device.ip }
+            }
+        } else {
+            emptyList()
         }
     val unauthedWithoutAudio =
-        unauthedDevices.filter { device ->
-            miplayState.devices.none { it.ip == device.ip }
+        if (specialMode) {
+            unauthedDevices.filter { device ->
+                miplayState.devices.none { it.ip == device.ip }
+            }
+        } else {
+            unauthedDevices
         }
-    // 选中的音频设备若已不在发现结果中则清空
-    LaunchedEffect(miplayState.devices) {
+    // 离开特例模式时清除音频选中态；选中的音频设备若已不在发现结果中则清空
+    LaunchedEffect(miplayState.devices, specialMode) {
         val current = selectedAudioDeviceId
-        if (current != null && miplayState.devices.none { it.id == current }) {
+        if (!specialMode || (current != null && miplayState.devices.none { it.id == current })) {
             selectedAudioDeviceId = null
             SelectedAudioDeviceHolder.selected = null
         }
@@ -183,7 +225,8 @@ fun DeviceListScreen(
             onShowRejectedDialog = { state.showRejectedDialog = true },
             localBatteryLevel = localBatteryLevel,
             audioDevices = audioDevices,
-            audioKindByAuthedUuid = audioKindByAuthedUuid,
+            audioSymbolByAuthedUuid = audioSymbolByAuthedUuid,
+            nrDeviceTypesByIp = nrDeviceTypesByIp,
             selectedAudioDeviceId = selectedAudioDeviceId,
             onSelectAudioDevice = onSelectAudioDevice,
         ),
@@ -237,7 +280,8 @@ fun DeviceListTabContent(
         onShowRejectedDialog = args.onShowRejectedDialog,
         localBatteryLevel = args.localBatteryLevel,
         audioDevices = args.audioDevices,
-        audioKindByAuthedUuid = args.audioKindByAuthedUuid,
+        audioSymbolByAuthedUuid = args.audioSymbolByAuthedUuid,
+        nrDeviceTypesByIp = args.nrDeviceTypesByIp,
         selectedAudioDeviceId = args.selectedAudioDeviceId,
         onSelectAudioDevice = args.onSelectAudioDevice,
         colorScheme = MiuixTheme.colorScheme,
@@ -370,3 +414,6 @@ interface DeviceListPort {
 
 /** 由宿主提供实现。 */
 val LocalDeviceListPort = staticCompositionLocalOf<DeviceListPort?> { null }
+
+/** 主设备列表是否处于音乐控制页的音频设备特例模式；其余页面保持原始设备列表。 */
+val LocalAudioDeviceListSpecialMode = compositionLocalOf<MutableState<Boolean>> { mutableStateOf(false) }

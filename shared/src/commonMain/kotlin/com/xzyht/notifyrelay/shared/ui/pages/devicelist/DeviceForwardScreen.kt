@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -57,10 +58,17 @@ fun DeviceForwardScreen(
                 deviceType = authInfo?.deviceType,
             )
         }
+    val audioSpecialMode = LocalAudioDeviceListSpecialMode.current
+    DisposableEffect(Unit) {
+        onDispose { audioSpecialMode.value = false }
+    }
 
     // 每页内容各自套一层内边距与左上对齐：页签容器不假设内容的布局。
     CompositionLocalProvider(LocalNavTransitionRunning provides transitionRunning) {
-        TabbedScreen(tabTitles) { page ->
+        TabbedScreen(
+            tabTitles,
+            onCurrentPageChange = { page -> audioSpecialMode.value = page == 1 },
+        ) { page ->
             Box(
                 modifier =
                     Modifier

@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceInfo
-import com.xzyht.notifyrelay.domain.feature.media.MiPlayDeviceKind
 import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIcon
 import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIconConverter
 import com.xzyht.notifyrelay.shared.ui.common.preference.DoubleClickConfirmButton
@@ -41,11 +40,11 @@ import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.StereoSpeaker
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.Colors
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.TextStyles
 import kotlin.math.abs
 
@@ -93,7 +92,8 @@ fun DeviceListScreenContent(
     colorScheme: Colors,
     textStyles: TextStyles,
     audioDevices: List<MiPlayDeviceInfo> = emptyList(),
-    audioKindByAuthedUuid: Map<String, MiPlayDeviceKind> = emptyMap(),
+    audioSymbolByAuthedUuid: Map<String, VariableSymbol> = emptyMap(),
+    nrDeviceTypesByIp: Map<String, String> = emptyMap(),
     selectedAudioDeviceId: String? = null,
     onSelectAudioDevice: (MiPlayDeviceInfo?) -> Unit = {},
 ) {
@@ -131,7 +131,7 @@ fun DeviceListScreenContent(
                     isOnline = deviceStates[device.uuid] == true,
                     onSelect = { onSelectDevice(device) },
                     onDelete = { onRequestDelete(device) },
-                    audioKind = audioKindByAuthedUuid[device.uuid],
+                    audioSymbol = audioSymbolByAuthedUuid[device.uuid],
                     colorScheme = colorScheme,
                     textStyles = textStyles,
                 )
@@ -152,6 +152,7 @@ fun DeviceListScreenContent(
         audioDevices.forEach { audio ->
             AudioDeviceEntry(
                 device = audio,
+                symbol = audioDeviceDisplaySymbol(audio, nrDeviceTypesByIp),
                 selected = audio.id == selectedAudioDeviceId,
                 onClick = { onSelectAudioDevice(audio) },
                 fillRow = true,
@@ -228,7 +229,7 @@ private fun AuthenticatedDeviceEntry(
     isOnline: Boolean,
     onSelect: () -> Unit,
     onDelete: () -> Unit,
-    audioKind: MiPlayDeviceKind?,
+    audioSymbol: VariableSymbol?,
     colorScheme: Colors,
     textStyles: TextStyles,
 ) {
@@ -241,7 +242,7 @@ private fun AuthenticatedDeviceEntry(
         isOnline = isOnline,
         fillRow = true,
         onDelete = onDelete,
-        audioKind = audioKind,
+        audioSymbol = audioSymbol,
         colorScheme = colorScheme,
         textStyles = textStyles,
     )
@@ -273,7 +274,7 @@ fun DeviceButton(
     fillRow: Boolean,
     nameMaxWidth: Dp? = null,
     onDelete: (() -> Unit)? = null,
-    audioKind: MiPlayDeviceKind? = null,
+    audioSymbol: VariableSymbol? = null,
     colorScheme: Colors,
     textStyles: TextStyles,
 ) {
@@ -324,19 +325,19 @@ fun DeviceButton(
                             ButtonDefaults.buttonColors()
                         },
                 ) {
-                    // 已认证音频设备以扬声器为主体、电池缩为右上角角标；其他设备电池在前，设备名超出上限时滚动。
+                    // 已认证音频设备以音频图标为主体、电池缩为右上角角标；其他设备电池在前，设备名超出上限时滚动。
                     val nameText = device?.displayName ?: LocalDeviceDisplayName
-                    val nameColor = if (selected) colorScheme.onPrimary else colorScheme.primary
+                    val nameColor = LocalContentColor.current
                     val iconColor = port?.localBatteryColor(level.intValue, isCharging) ?: batteryColor
                     Box(modifier = Modifier.widthIn(max = nameMaxWidth ?: Dp.Unspecified)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            if (audioKind != null) {
+                            if (audioSymbol != null) {
                                 Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                                     Symbol(
-                                        symbol = MiuixIcons.Symbol.StereoSpeaker,
+                                        symbol = audioSymbol,
                                         contentDescription = null,
                                         modifier = Modifier.size(24.dp),
                                         tint = nameColor,
@@ -444,6 +445,7 @@ fun UnauthenticatedDeviceButton(
 @Composable
 private fun AudioDeviceEntry(
     device: MiPlayDeviceInfo,
+    symbol: VariableSymbol,
     selected: Boolean,
     onClick: () -> Unit,
     fillRow: Boolean,
@@ -468,13 +470,13 @@ private fun AudioDeviceEntry(
                     ButtonDefaults.buttonColors()
                 },
         ) {
-            val nameColor = if (selected) colorScheme.onPrimary else colorScheme.primary
+            val nameColor = LocalContentColor.current
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Symbol(
-                    symbol = audioDeviceSymbol(device.kind),
+                    symbol = symbol,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                     tint = nameColor,

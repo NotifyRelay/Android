@@ -53,6 +53,7 @@ import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayState
 import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsProvider
+import com.xzyht.notifyrelay.shared.ui.common.battery.BatteryIconConverter
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlass
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassHost
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppGlassSource
@@ -114,6 +115,7 @@ fun MainScreen(
     var extraAudioCount by remember { mutableStateOf(0) }
     var discoveredAudioCount by remember { mutableStateOf(0) }
     var searchGeneration by remember { mutableStateOf(0) }
+    val audioSpecialMode = remember { mutableStateOf(false) }
     val pageCoroutineScope = rememberCoroutineScope()
     // 竖屏收起态入口的设备名宽度上限：按钮宽度有限，超出部分在可用宽度内滚动。
     val entryNameMaxWidth = DevicePanelEntryNameWidth
@@ -160,6 +162,17 @@ fun MainScreen(
             navState.select(0)
         }
     }
+    // 离开设备互联大页时退出音频设备特例并清理搜索徽标
+    LaunchedEffect(selectedTab) {
+        if (selectedTab != 1) {
+            audioSpecialMode.value = false
+            searchGeneration += 1
+            searchActive = false
+            searchFinished = false
+            extraAudioCount = 0
+            discoveredAudioCount = 0
+        }
+    }
     MainScreenBackHandler(navState, navigator, deviceListState)
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(showBanner, bannerMsg, snackbarHostState) {
@@ -189,11 +202,12 @@ fun MainScreen(
                 val showBottomBar = widthClass == WindowWidthClass.Compact
                 val showRail = !showBottomBar
                 val persistentDeviceColumn = widthClass == WindowWidthClass.Expanded
-                // 宽屏常驻设备栏在无发现结果时主动开始一次发现，结果保留供媒体页投送
-                LaunchedEffect(persistentDeviceColumn, miplayState?.phase) {
+                // 音乐控制页下宽屏常驻设备栏在无发现结果时主动开始一次发现，结果保留供媒体页投送
+                LaunchedEffect(persistentDeviceColumn, miplayState?.phase, audioSpecialMode.value) {
                     val port = miplayPort
                     val state = miplayState
                     if (
+                        audioSpecialMode.value &&
                         persistentDeviceColumn &&
                         port != null &&
                         port.canSend &&
@@ -214,7 +228,10 @@ fun MainScreen(
                         searchFinished = false
                     }
                 }
-                CompositionLocalProvider(LocalWindowWidthClass provides widthClass) {
+                CompositionLocalProvider(
+                    LocalWindowWidthClass provides widthClass,
+                    LocalAudioDeviceListSpecialMode provides audioSpecialMode,
+                ) {
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
                         snackbarHost = {
@@ -329,8 +346,8 @@ fun MainScreen(
                                                 {
                                                     // 收起态入口复用设备列表的同一套按钮，点击展开设备栏
                                                     val current = selectedDevice
-                                                    val searchBadgeActive = searchActive
-                                                    val searchBadgeFinished = searchFinished
+                                                    val searchBadgeActive = audioSpecialMode.value && searchActive
+                                                    val searchBadgeFinished = audioSpecialMode.value && searchFinished
                                                     val flashColor =
                                                         if (searchBadgeActive) {
                                                             val infinite = rememberInfiniteTransition(label = "audio-search-flash")
@@ -357,7 +374,7 @@ fun MainScreen(
                                                                 devicePanelExpanded.value = true
                                                                 val port = miplayPort
                                                                 val state = miplayState
-                                                                if (port != null && port.canSend && state != null && state.phase == MiPlayPhase.IDLE) {
+                                                                if (audioSpecialMode.value && port != null && port.canSend && state != null && state.phase == MiPlayPhase.IDLE) {
                                                                     searchGeneration += 1
                                                                     val generation = searchGeneration
                                                                     searchFinished = false
@@ -412,13 +429,13 @@ fun MainScreen(
                                                             } else if (extraAudioCount > 0) {
                                                                 Text(
                                                                     text = "+" + extraAudioCount,
-                                                                    color = Color(0xFF2E7D32),
+                                                                    color = BatteryIconConverter.NORMAL_COLOR,
                                                                     modifier = Modifier.align(Alignment.TopEnd),
                                                                 )
                                                             } else {
                                                                 Badge(
                                                                     modifier = Modifier.align(Alignment.TopEnd),
-                                                                    containerColor = Color(0xFF2E7D32),
+                                                                    containerColor = BatteryIconConverter.NORMAL_COLOR,
                                                                 )
                                                             }
                                                         }

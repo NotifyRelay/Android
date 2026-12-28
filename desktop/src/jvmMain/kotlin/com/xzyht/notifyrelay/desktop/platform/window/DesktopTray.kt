@@ -12,7 +12,7 @@ import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayPhase
 import com.xzyht.notifyrelay.shared.feature.appslist.SharedAppIcon
 import com.xzyht.notifyrelay.shared.feature.scrcpy.SharedScrcpyIcon
-import com.xzyht.notifyrelay.shared.ui.pages.devicelist.audioDeviceSymbol
+import com.xzyht.notifyrelay.shared.ui.pages.devicelist.audioDeviceDisplaySymbol
 import dev.nucleusframework.composenativetray.tray.api.Tray
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -47,14 +47,17 @@ internal fun DesktopTray(
     mirrorDevices: () -> List<TrayMirrorDevice>,
     onMirrorDevice: (TrayMirrorDevice) -> Unit,
     onConnectDevice: (TrayMirrorDevice) -> Unit,
+    nrDeviceTypesByIp: () -> Map<String, String>,
 ) {
     var devices by remember { mutableStateOf(mirrorDevices()) }
     var audioState by remember { mutableStateOf(MiPlayAudioPortRegistry.current?.snapshot()) }
+    var nrTypes by remember { mutableStateOf(nrDeviceTypesByIp()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(MIRROR_DEVICES_POLL_MS.milliseconds)
             devices = mirrorDevices()
             audioState = MiPlayAudioPortRegistry.current?.snapshot()
+            nrTypes = nrDeviceTypesByIp()
         }
     }
 
@@ -113,7 +116,7 @@ internal fun DesktopTray(
                         discovered.forEach { device ->
                             Item(
                                 label = device.name,
-                                icon = audioDeviceSymbol(device.kind).toImageVector(),
+                                icon = audioDeviceDisplaySymbol(device, nrTypes).toImageVector(),
                                 onClick = {
                                     dispatch {
                                         val target = MiPlayAudioPortRegistry.current

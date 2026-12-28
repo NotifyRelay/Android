@@ -50,12 +50,14 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
  *
  * @param tabTitles 页签标题，顺序即页序。
  * @param requestedTab 外部请求切到的页下标；消费一次后置空。
+ * @param onCurrentPageChange 当前页下标变化时的回调。
  * @param content 按页下标渲染内容。
  */
 @Composable
 fun TabbedScreen(
     tabTitles: List<String>,
     requestedTab: MutableState<Int?>? = null,
+    onCurrentPageChange: (Int) -> Unit = {},
     content: @Composable (Int) -> Unit,
 ) {
     val leading = LocalTabRowLeading.current
@@ -63,6 +65,9 @@ fun TabbedScreen(
     val pagerState = rememberPagerState(initialPage = 0) { tabTitles.size }
     val pagerFling = PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = PagerNavigationSpringSpec)
     val selectedTabIndex = pagerState.currentPage
+    LaunchedEffect(selectedTabIndex) {
+        onCurrentPageChange(selectedTabIndex)
+    }
     val colorScheme = MiuixTheme.colorScheme
     val density = LocalDensity.current
 

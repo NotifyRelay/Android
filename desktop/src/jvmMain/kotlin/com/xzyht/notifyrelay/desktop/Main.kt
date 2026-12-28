@@ -315,6 +315,12 @@ fun main(args: Array<String>) {
                     }
                 }
             },
+            nrDeviceTypesByIp = {
+                deviceManager.devices.value.values
+                    .map { it.first }
+                    .filter { it.ip.isNotBlank() }
+                    .associate { it.ip to it.deviceType.orEmpty() }
+            },
         )
 
         // 重复启动时的窗口唤起：报文来自监听线程，需投递到事件线程

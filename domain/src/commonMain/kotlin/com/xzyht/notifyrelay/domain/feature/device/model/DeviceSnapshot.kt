@@ -56,5 +56,6 @@ data class DeviceSnapshot(
             port = port,
             batteryLevel = batteryPercent,
             chargingStatus = chargingStatus,
+            deviceType = deviceType.takeIf { it.isNotBlank() && it != UNKNOWN_DEVICE_TYPE },
         )
 }
