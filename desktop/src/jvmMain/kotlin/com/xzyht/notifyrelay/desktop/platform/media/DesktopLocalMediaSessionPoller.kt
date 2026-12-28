@@ -65,7 +65,10 @@ internal class DesktopLocalMediaSessionPoller(
 
     /** 读取一次本机会话并更新状态。 */
     private fun refresh() {
-        val snapshot = DesktopMediaSessionSource.read()
+        val snapshot =
+            DesktopMediaSessionSource.read()?.takeUnless {
+                DesktopSystemMediaControl.isOwnPublishedText(it.title, it.artist)
+            }
         val readAt = System.currentTimeMillis()
         // 原生桥的位置是快照：按经过时间推进到本次读数时刻，
         // 否则每轮上报都会把接收端的基准重置回旧位置

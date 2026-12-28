@@ -36,6 +36,9 @@ internal object DesktopSystemMediaControl {
     private var miplayActive = false
     private var miplayInfo: MiPlayReceiverInfo? = null
 
+    @Volatile
+    private var publishedText: PublishedMediaText? = null
+
     /** 系统媒体中心后端是否可用。 */
     fun isAvailable(): Boolean = runCatching { MediaControlService.isAvailable() }.getOrDefault(false)
 
@@ -127,6 +130,7 @@ internal object DesktopSystemMediaControl {
             runCatching { MediaControlService.setMetadata(MediaMetadata()) }
             runCatching { MediaControlService.detach() }
         }
+        publishedText = null
         attached = false
         Logger.i(TAG, "系统媒体中心已解除接线")
     }
@@ -142,6 +146,7 @@ internal object DesktopSystemMediaControl {
             runCatching { MediaControlService.setMetadata(MediaMetadata()) }
             runCatching { MediaControlService.detach() }
         }
+        publishedText = null
         attached = false
         Logger.i(TAG, "系统媒体中心已解除接线")
     }
@@ -162,6 +167,7 @@ internal object DesktopSystemMediaControl {
         relaySnapshot = null
         miplayActive = false
         miplayInfo = null
+        publishedText = null
         if (!attached) return
         attached = false
         onEdt { runCatching { MediaControlService.detach() } }
@@ -200,21 +206,17 @@ internal object DesktopSystemMediaControl {
         if (!attached) return
         if (miplayActive) {
             val info = miplayInfo ?: return
-            val title = info.title?.takeIf { it.isNotBlank() } ?: "MiPlay 音频"
-            val artist =
-                listOfNotNull(
-                    info.artist?.takeIf { it.isNotBlank() },
-                    info.sourceName?.takeIf { it.isNotBlank() }?.let { "来自：$it" },
-                ).joinToString(" · ").ifBlank { "局域网投送" }
+            val text = miplayText(info)
             onEdt {
                 runCatching {
                     MediaControlService.setMetadata(
                         MediaMetadata(
-                            title = title,
-                            artist = artist,
+                            title = text.title,
+                            artist = text.artist,
                             coverUrl = DesktopMediaCover.resolve(info.artwork),
                         ),
                     )
+                    publishedText = text
                     MediaControlService.setPlaybackState(
                         MediaPlaybackState(
                             if (info.playing) MediaPlaybackStatus.PLAYING else MediaPlaybackStatus.STOPPED,
@@ -226,6 +228,7 @@ internal object DesktopSystemMediaControl {
         }
         val name = relayDeviceName
         if (name == null) {
+            publishedText = null
             onEdt {
                 runCatching {
                     MediaControlService.setPlaybackState(MediaPlaybackState(MediaPlaybackStatus.STOPPED))
@@ -236,28 +239,63 @@ internal object DesktopSystemMediaControl {
         // 每次发布都取最新会话：会话晚到时无需等待 push
         relayDevice?.uuid?.let { uuid -> sessionProvider?.invoke(uuid)?.let { relaySnapshot = it } }
         val snapshot = relaySnapshot
-        // 有源设备会话时用其曲目信息；否则标题为「音频中继」、艺人为「来自：{设备名}」
-        val fallbackTitle = "音频中继"
-        val fallbackArtist = "来自：" + name
+        val text = relayText(snapshot, name)
         Logger.i(
             TAG,
-            "发布: 标题=" + (snapshot?.title ?: fallbackTitle) +
-                " 艺人=" + (snapshot?.artist ?: fallbackArtist) +
+            "发布: 标题=" + text.title +
+                " 艺人=" + text.artist +
                 " 设备=" + name,
         )
         onEdt {
             runCatching {
                 MediaControlService.setMetadata(
                     MediaMetadata(
-                        title = snapshot?.title ?: fallbackTitle,
-                        artist = snapshot?.artist ?: fallbackArtist,
+                        title = text.title,
+                        artist = text.artist,
                         // 有会话封面用会话封面，无封面时用应用图标
                         coverUrl = DesktopMediaCover.resolve(snapshot?.coverUrl),
                     ),
                 )
+                publishedText = text
                 MediaControlService.setPlaybackState(MediaPlaybackState(MediaPlaybackStatus.PLAYING))
             }.onFailure { Logger.w(TAG, "系统媒体中心发布失败", it) }
         }
+    }
+
+    /** 一次发布到系统媒体中心的完整标题与艺人文案。 */
+    private data class PublishedMediaText(
+        val title: String,
+        val artist: String,
+    )
+
+    /** 本应用最近一次发布到系统媒体中心的完整文案。 */
+    private fun miplayText(info: MiPlayReceiverInfo): PublishedMediaText {
+        val title = info.title?.takeIf { it.isNotBlank() } ?: "MiPlay 音频"
+        val artist =
+            listOfNotNull(
+                info.artist?.takeIf { it.isNotBlank() },
+                info.sourceName?.takeIf { it.isNotBlank() }?.let { "来自：$it" },
+            ).joinToString(" · ").ifBlank { "局域网投送" }
+        return PublishedMediaText(title, artist)
+    }
+
+    /** 中继播放的完整文案：有源设备会话时用其曲目信息，否则用设备名兜底。 */
+    private fun relayText(
+        snapshot: MediaSessionSnapshot?,
+        deviceName: String,
+    ): PublishedMediaText =
+        PublishedMediaText(
+            title = snapshot?.title ?: "音频中继",
+            artist = snapshot?.artist ?: "来自：$deviceName",
+        )
+
+    /** 读取到的系统会话是否与本应用最近一次发布的完整文案完全一致。 */
+    internal fun isOwnPublishedText(
+        title: String?,
+        artist: String?,
+    ): Boolean {
+        val published = publishedText ?: return false
+        return published.title == title && published.artist == artist
     }
 
     /**
