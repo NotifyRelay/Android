@@ -187,8 +187,15 @@ class DesktopClipboardSyncPort(
 
         // skipped 的 reason 是区分"本机复制"与"远端回灌"的唯一依据：
         // 回灌会得到"内容来自远程，跳过发送"
+        val outcome =
+            when (result) {
+                ClipboardSendOutcome.Sent -> "sent"
+                is ClipboardSendOutcome.FileTransfer -> "file_transfer"
+                is ClipboardSendOutcome.Skipped -> "skipped(" + result.reason.orEmpty().ifEmpty { "no_change" } + ")"
+                null -> "unavailable"
+            }
         val reason = (result as? ClipboardSendOutcome.Skipped)?.reason
-        Logger.d(TAG, "Rust 判定：" + result + " reason=" + reason)
+        Logger.d(TAG, "event=clipboard_send_result outcome=" + outcome + " targets=" + targets.size)
         setLastResult(
             when (result) {
                 ClipboardSendOutcome.Sent -> "已发送到 " + targets.size + " 台设备"
@@ -197,7 +204,6 @@ class DesktopClipboardSyncPort(
                 null -> null
             },
         )
-        if (result == ClipboardSendOutcome.Sent) Logger.i(TAG, "剪贴板已发送，目标 " + targets.size + " 台")
         // 自动同步不打扰用户，仅手动触发时给出提示
         if (notify) {
             val message = lastResult.value

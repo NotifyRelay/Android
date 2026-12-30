@@ -26,7 +26,6 @@ class DataCallbackHandler(
             synchronized(host.authenticatedDeviceTable) {
                 host.authenticatedDeviceTable[uuidStr]?.isAccepted == true
             }
-        Logger.d(TAG, "on_data: type=" + messageTypeStr + ", authed=" + authed + ", text_len=" + text.length)
         if (!authed && messageTypeStr != "DATA_UNKNOWN") return
 
         try {

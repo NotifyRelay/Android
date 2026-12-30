@@ -53,9 +53,9 @@ class DeviceEventCallbackHandler(
             val signature = "$remoteIp:$port:$battery"
             val previous = synchronized(discoveredLock) { lastDiscovered.put(remoteUuid, signature) }
             if (previous != signature) {
-                Logger.d(
-                    "死神-NotifyRelay",
-                    "[on_device_discovered] uuid=$remoteUuid, ip=$remoteIp, port=$port, battery=$battery",
+                Logger.i(
+                    TAG,
+                    "event=device_discovered uuid=$remoteUuid ip=$remoteIp port=$port battery=$battery",
                 )
             }
             // 运行在 Rust 扫描线程：不得同步调用设备快照接口（会与 core 重入），

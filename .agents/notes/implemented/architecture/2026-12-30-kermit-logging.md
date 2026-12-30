@@ -24,7 +24,7 @@ Status: implemented
 
 ## Consequences
 
-文件写入改为 Kermit 的后台单线程协程与有界 Channel，日志调用不再同步等待磁盘；进程被强杀时 Channel 中最多 64 条日志可能丢失。平台输出与文件输出分离：`currentLevel` 与 `NONE` 只过滤 logcat 与 stdout/stderr，文件通道始终记录全部级别。分片文件名由 `app.log.N` 变为 `app.log`、`app-N.log`，文件内时间戳由 `MM-dd HH:mm:ss.SSS` 变为 ISO 8601 带时区偏移；关于页文案改为分片数量与容量上限。`RollingFileLogWriter` 没有关闭或 flush 接口，正常退出前未刷出的缓冲日志不保证落盘。
+文件写入改为 Kermit 的后台单线程协程与有界 Channel，日志调用不再同步等待磁盘；进程被强杀时 Channel 中最多 64 条日志可能丢失。平台输出与文件输出分离：`currentLevel` 与 `NONE` 只过滤 logcat 与 stdout/stderr，文件通道始终记录全部级别。分片文件名由 `app.log.N` 变为 `app.log`、`app-N.log`，文件行由 `FileLogFormatter` 固定为 `ISO-8601 UTC 时间 + LEVEL + tag + thread=<线程名> + 消息`（消息换行转义为 `\n`）；关于页文案改为分片数量与容量上限。Rust 日志桥转发 `module=<target> <消息>` 并在平台侧解析为标签，过滤 `mdns_sd` 与 vendor shairplay 的重复 RTSP 调试行。`RollingFileLogWriter` 没有关闭或 flush 接口，正常退出前未刷出的缓冲日志不保证落盘。
 
 Kermit 2.2.1 传递 `kotlinx-io-core:0.8.0`、`kotlinx-datetime:0.7.0` 与 `kotlinx-coroutines-core:1.11.0`；`gradle/libs.versions.toml` 的 `timber` 条目替换为 `kermit`，与 WebDAVPass 的同步规则只约束同名 key，新 key 无需同步。
 

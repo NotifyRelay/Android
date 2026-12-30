@@ -170,12 +170,23 @@ internal object WinBridgeNative {
         level: Int,
         message: String,
     ) {
+        val (tag, text) = splitModuleTag(message)
         when (level) {
-            1 -> Logger.e(TAG, message)
-            2, 3 -> Logger.w(TAG, message)
-            4 -> Logger.i(TAG, message)
-            else -> Logger.d(TAG, message)
+            1 -> Logger.e(tag, text)
+            2, 3 -> Logger.w(tag, text)
+            4 -> Logger.i(tag, text)
+            else -> Logger.d(tag, text)
         }
+    }
+
+    /** 解析 `module=<target> <消息>`；无模块前缀时沿用 [TAG]。 */
+    private fun splitModuleTag(message: String): Pair<String, String> {
+        if (!message.startsWith("module=")) return TAG to message
+        val end = message.indexOf(' ')
+        if (end <= 0) return TAG to message
+        val module = message.substring("module=".length, end).ifEmpty { TAG }
+        val rest = message.substring(end + 1).ifEmpty { message }
+        return module to rest
     }
 
     // ===== 电源状态 =====

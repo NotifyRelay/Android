@@ -200,7 +200,7 @@ fun main(args: Array<String>) {
     DataLayerDesktop.initialize()
 
     // Rust 核心自检：确认 JNA 能加载本机动态库
-    println("[核心自检] " + CoreSelfCheck.run())
+    Logger.i("CoreSelfCheck", "event=core_self_check result=" + CoreSelfCheck.run())
 
     // adb 常驻服务先于设备管理启动：设备上线事件与握手都要经它建立无线 adb。
     // 与 Windows 端开机即启动 adb server 并常驻监控同口径

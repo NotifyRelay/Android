@@ -55,7 +55,7 @@ class DeviceSnapshotStore(
     private val onSnapshotRefreshed: (Map<String, DeviceSnapshot>) -> Unit = {},
 ) {
     companion object {
-        private const val TAG = "死神-NotifyRelay"
+        private const val TAG = "DeviceSnapshotStore"
 
         /** name/deviceType 兜底缓存容量上限 */
         private const val FALLBACK_MAX_ENTRIES = 500
@@ -169,9 +169,9 @@ class DeviceSnapshotStore(
                     }
             if (signature != lastLoggedSignature) {
                 lastLoggedSignature = signature
-                Logger.d(
+                Logger.i(
                     TAG,
-                    "[DeviceSnapshotStore] 列表: ${newMap.size} 台, 在线: ${newMap.count { it.value.second }}, 已配对: ${newProjection.count { it.value.paired }}",
+                    "event=device_snapshot_changed total=${newMap.size} online=${newMap.count { it.value.second }} paired=${newProjection.count { it.value.paired }}",
                 )
             }
         } catch (e: Exception) {

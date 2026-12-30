@@ -172,7 +172,10 @@ internal class NamedPipeSceneServer(
                         // 等待连接；关闭句柄会让等待立刻返回
                         val wait = kernel32.WaitForSingleObject(connectIo.overlapped.hEvent, CONNECT_WAIT_MS.toInt())
                         if (wait != WAIT_OBJECT_0) {
-                            Logger.i(TAG, "等待客户端连接结束 结果=" + wait)
+                            // WAIT_TIMEOUT(258) 是空闲超时正常路径，仅非预期结果记录
+                            if (wait != WAIT_TIMEOUT) {
+                                Logger.w(TAG, "等待客户端连接失败 结果=" + wait)
+                            }
                             return
                         }
                     }
@@ -405,6 +408,9 @@ internal class NamedPipeSceneServer(
 
         /** WaitForSingleObject 的返回结果。 */
         private const val WAIT_OBJECT_0 = 0
+
+        /** WaitForSingleObject 等待超时。 */
+        private const val WAIT_TIMEOUT = 258
 
         /** 点击报文的默认阶段：缺省按抬起处理。 */
         private const val PHASE_UP = "up"

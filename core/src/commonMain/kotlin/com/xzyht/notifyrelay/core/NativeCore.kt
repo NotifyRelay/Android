@@ -768,14 +768,26 @@ object NativeCore {
         level: Int,
         msg: String,
     ) {
+        // 原生桥以 `module=<target> <消息>` 输出；模块归属并入标签，消息保留原文
+        val (tag, message) = splitModuleTag(msg)
         when (level) {
-            1 -> AppLogger.e("Rust", msg)
-            2 -> AppLogger.w("Rust", msg)
-            3 -> AppLogger.i("Rust", msg)
-            4 -> AppLogger.d("Rust", msg)
-            5 -> AppLogger.v("Rust", msg)
-            else -> AppLogger.d("Rust", msg)
+            1 -> AppLogger.e(tag, message)
+            2 -> AppLogger.w(tag, message)
+            3 -> AppLogger.i(tag, message)
+            4 -> AppLogger.d(tag, message)
+            5 -> AppLogger.v(tag, message)
+            else -> AppLogger.d(tag, message)
         }
+    }
+
+    /** 解析 `module=<target> <消息>`；无模块前缀时标签为 `Rust`、消息原样返回。 */
+    private fun splitModuleTag(msg: String): Pair<String, String> {
+        if (!msg.startsWith("module=")) return "Rust" to msg
+        val end = msg.indexOf(' ')
+        if (end <= 0) return "Rust" to msg
+        val module = msg.substring("module=".length, end).ifEmpty { "Rust" }
+        val rest = msg.substring(end + 1).ifEmpty { msg }
+        return module to rest
     }
 
     // ======== Version ========

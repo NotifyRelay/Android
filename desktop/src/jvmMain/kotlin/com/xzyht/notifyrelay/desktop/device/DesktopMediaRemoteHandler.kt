@@ -112,8 +112,29 @@ internal object DesktopMediaRemoteHandler {
                 isPlaying = timerType == 1,
                 sampledAtMs = base?.currentMs ?: 0L,
             )
+        val previous = mediaControl?.store?.sessionOf(device.uuid)
         mediaControl?.store?.updateRemote(device, snapshot)
-        Logger.d(TAG, "收到远端媒体状态: device=" + device.displayName)
+        if (!sameMediaIdentity(previous, snapshot)) {
+            Logger.i(
+                TAG,
+                "event=remote_media_updated device=" + device.displayName +
+                    " pkg=" + snapshot.packageName + " playing=" + snapshot.isPlaying,
+            )
+        }
+    }
+
+    /** 判定两次快照是否属于同一媒体身份；进度与采样时刻不参与比较。 */
+    private fun sameMediaIdentity(
+        previous: MediaSessionSnapshot?,
+        current: MediaSessionSnapshot,
+    ): Boolean {
+        if (previous == null) return false
+        return previous.packageName == current.packageName &&
+            previous.title == current.title &&
+            previous.artist == current.artist &&
+            previous.isPlaying == current.isPlaying &&
+            previous.durationMs == current.durationMs &&
+            previous.songKey == current.songKey
     }
 
     /**

@@ -27,24 +27,29 @@ class LoggerFileSinkTest {
 
             Logger.i("Test", "info-message")
             Logger.d("Test", "debug-message")
+            Logger.i("Test", "line1\nline2")
             assertTrue(
                 waitUntil {
-                    val text = readText(dir, "app.log")
-                    text.contains("info-message") && text.contains("debug-message")
+                    val text = readAllText(dir)
+                    text.contains("info-message") && text.contains("debug-message") && text.contains("line1\\nline2")
                 },
                 "文件通道应记录全部级别，不受默认 INFO 过滤",
             )
+            val text = readAllText(dir)
+            val isoPattern = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+(Z|[+-]\d{2}:\d{2}) (INFO|DEBUG|VERBOSE|WARN|ERROR|ASSERT) Test thread=\S+ """)
+            assertTrue(isoPattern.containsMatchIn(text), "文件行应包含 ISO-8601 带时区时间、级别、标签与线程: $text")
+            assertTrue(text.lines().any { it.contains("line1\\nline2") }, "消息内换行应转义为单行: $text")
 
             Logger.currentLevel = Logger.Level.NONE
             Logger.e("Test", "error-after-none")
             assertTrue(
-                waitUntil { readText(dir, "app.log").contains("error-after-none") },
+                waitUntil { readAllText(dir).contains("error-after-none") },
                 "NONE 只关闭平台输出，文件通道仍应落盘",
             )
 
             Logger.currentLevel = Logger.Level.VERBOSE
             Logger.d("Test", "debug-after-verbose")
-            assertTrue(waitUntil { readText(dir, "app.log").contains("debug-after-verbose") }, "VERBOSE 级别应放行 DEBUG")
+            assertTrue(waitUntil { readAllText(dir).contains("debug-after-verbose") }, "VERBOSE 级别应放行 DEBUG")
 
             val info = assertNotNull(LogFileStore.storageInfo())
             assertEquals(dir.absolutePath, info.directory)
@@ -101,6 +106,13 @@ class LoggerFileSinkTest {
             dir.deleteRecursively()
         }
     }
+
+    private fun readAllText(dir: File): String =
+        dir
+            .listFiles { file -> file.isFile && isLogShardName(file.name) }
+            ?.sortedBy { it.name }
+            ?.joinToString("\n") { it.readText() }
+            .orEmpty()
 
     private fun readText(
         dir: File,
