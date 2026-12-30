@@ -58,8 +58,7 @@ fun LogStorageSection(
             "日志通道未初始化"
         } else {
             buildString {
-                append("保留 ").append(storage.retentionDays).append(" 天 · ")
-                append(storage.fileCount).append(" 个分片 · ")
+                append(storage.fileCount).append(" 个分片 · 最多保留 ").append(storage.maxFileCount).append(" 个 · ")
                 append(bytesToReadable(storage.totalBytes))
                 append("\n单文件上限 ").append(bytesToReadable(storage.maxFileBytes))
                 append("\n").append(storage.directory)

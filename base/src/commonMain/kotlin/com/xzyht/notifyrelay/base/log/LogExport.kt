@@ -21,7 +21,7 @@ fun zipLogShards(
 ): Boolean =
     runCatching {
         val dir = File(sourceDirectory)
-        val shards = dir.listFiles { f -> f.isFile && f.name.startsWith("app.log") }?.toList().orEmpty()
+        val shards = dir.listFiles { f -> f.isFile && isLogShardName(f.name) }?.toList().orEmpty()
         if (shards.isEmpty()) return false
         val target = File(targetArchive)
         target.parentFile?.mkdirs()

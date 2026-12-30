@@ -1,11 +1,13 @@
 package com.xzyht.notifyrelay.base.log
 
+import co.touchlab.kermit.Severity
+import co.touchlab.kermit.io.RollingFileLogWriter
+import co.touchlab.kermit.io.RollingFileLogWriterConfig
+import co.touchlab.kermit.loggerConfigInit
+import co.touchlab.kermit.platformLogWriter
+import kotlinx.io.files.Path
 import java.io.File
-import java.util.logging.FileHandler
-import java.util.logging.Formatter
-import java.util.logging.Level
-import java.util.logging.LogRecord
-import java.util.logging.Logger
+import co.touchlab.kermit.Logger as KermitLogger
 
 /**
  * 日志文件存储的公开信息，供关于页展示。
@@ -13,35 +15,33 @@ import java.util.logging.Logger
  * @property directory 日志目录的绝对路径
  * @property fileCount 当前日志分片数量
  * @property totalBytes 全部分片占用的字节数
- * @property retentionDays 保留天数
+ * @property maxFileCount 保留的分片数量上限
  * @property maxFileBytes 单个分片的字节上限
  */
 data class LogStorageInfo(
     val directory: String,
     val fileCount: Int,
     val totalBytes: Long,
-    val retentionDays: Int,
+    val maxFileCount: Int,
     val maxFileBytes: Long,
 )
 
 /**
- * 日志文件写入与保留策略。
+ * 日志文件通道的安装与存储信息。
  *
- * 模块只有 Android 与 JVM 两个目标，两者都跑在 JVM 上，落盘与分片没有平台差异，
- * 因此放在 commonMain 而不拆 expect/actual。
- *
- * 滚动交给 JDK 的 [FileHandler]：`limit` 是单分片字节上限，`count` 是保留分片数，
- * 分片命名形如 `app.log.0`、`app.log.1`，写满后覆盖最旧分片而非改名备份。
- * 保留天数清理只在安装时执行一次，避免启动期额外 IO。
+ * 写入与滚动由 Kermit 的 [RollingFileLogWriter] 承担：`app.log` 为主分片，
+ * 写满 `rollOnSize` 后按 `app-1.log`、`app-2.log` 编号滚动，超出 `maxLogFiles` 删除最旧分片。
+ * 文件 Writer 挂在独立 Logger 上，固定 `minSeverity = Verbose`，与平台输出使用不同的 Logger 与级别过滤；
+ * 全局 Logger 只安装 `platformLogWriter()`，由 [Logger.currentLevel] 控制平台输出。
  */
 object LogFileStore {
-    private const val FILE_PATTERN = "app.log"
+    private const val FILE_PREFIX = "app"
 
-    private var logger: Logger? = null
-    private var handler: FileHandler? = null
     private var root: File? = null
-    private var retention: Int = DEFAULT_RETENTION_DAYS
+    private var maxFileCount: Int = DEFAULT_SHARD_COUNT
     private var shardLimit: Long = DEFAULT_MAX_FILE_BYTES
+    private var installed = false
+    private var fileLogger: KermitLogger? = null
 
     /**
      * 安装日志文件通道。重复调用只生效一次。
@@ -49,48 +49,45 @@ object LogFileStore {
      * @param directory 日志根目录
      * @param maxFileBytes 单个分片字节上限，超出即切下一个分片
      * @param shardCount 保留的分片数量上限
-     * @param retentionDays 分片保留天数，超期分片会被清理
      */
     @Synchronized
     fun install(
         directory: String,
         maxFileBytes: Long = DEFAULT_MAX_FILE_BYTES,
         shardCount: Int = DEFAULT_SHARD_COUNT,
-        retentionDays: Int = DEFAULT_RETENTION_DAYS,
     ) {
-        if (logger != null) return
-        retention = retentionDays
-        shardLimit = maxFileBytes
+        if (installed) return
         val dir = File(directory).apply { mkdirs() }
         root = dir
-
-        val h =
-            try {
-                // FileHandler 从 app.log.0 开始编号，写满 limit 后切到 app.log.1，
-                // 达到 count 后覆盖最旧分片。
-                FileHandler(dir.resolve(FILE_PATTERN).absolutePath, maxFileBytes.toInt(), shardCount, true)
-            } catch (_: Throwable) {
-                return
-            }
-        h.formatter =
-            object : Formatter() {
-                override fun format(record: LogRecord): String = record.message + "\n"
-            }
-        h.level = Level.ALL
-
-        val lg = Logger.getLogger("notifyrelay.file")
-        lg.useParentHandlers = false
-        lg.level = Level.ALL
-        lg.addHandler(h)
-
-        handler = h
-        logger = lg
-        purgeExpired()
+        shardLimit = maxFileBytes
+        maxFileCount = shardCount
+        val fileWriter =
+            RollingFileLogWriter(
+                RollingFileLogWriterConfig(
+                    logFileName = FILE_PREFIX,
+                    logFilePath = Path(dir.absolutePath),
+                    rollOnSize = maxFileBytes,
+                    maxLogFiles = shardCount,
+                ),
+            )
+        // 平台输出只走全局 Logger；文件通道使用独立 Logger 并固定最低级别为 Verbose，记录全部级别
+        KermitLogger.setLogWriters(platformLogWriter())
+        fileLogger =
+            KermitLogger(
+                loggerConfigInit(fileWriter, minSeverity = Severity.Verbose),
+                tag = "NotifyRelay",
+            )
+        installed = true
     }
 
-    /** 写入一行日志（由日志通道调用）。 */
-    fun write(line: String) {
-        logger?.log(Level.INFO, line)
+    /** 把一条日志写入文件通道；未安装时丢弃。文件通道不受 [Logger.currentLevel] 影响。 */
+    internal fun write(
+        severity: Severity,
+        message: String,
+        tag: String,
+        throwable: Throwable?,
+    ) {
+        fileLogger?.log(severity, tag, throwable, message)
     }
 
     /** 当前日志存储信息；未安装时返回 null。 */
@@ -101,35 +98,22 @@ object LogFileStore {
             directory = dir.absolutePath,
             fileCount = files.size,
             totalBytes = files.sumOf { it.length() },
-            retentionDays = retention,
+            maxFileCount = maxFileCount,
             maxFileBytes = shardLimit,
         )
     }
 
-    /** 清理超期分片，返回删除的文件数。 */
-    fun purgeExpired(): Int {
-        val dir = root ?: return 0
-        val deadline = System.currentTimeMillis() - retention.toLong() * 24 * 60 * 60 * 1000
-        var removed = 0
-        shardFiles(dir).forEach { file ->
-            if (file.lastModified() < deadline && file.delete()) removed++
-        }
-        return removed
-    }
-
-    /** 当前日志分片（排除 FileHandler 的锁文件）。 */
-    private fun shardFiles(dir: File): List<File> =
-        dir
-            .listFiles { f -> f.isFile && f.name.startsWith(FILE_PATTERN) && !f.name.endsWith(".lck") }
-            ?.toList()
-            .orEmpty()
+    /** 当前日志分片（排除 FileHandler 遗留的锁文件）。 */
+    internal fun shardFiles(dir: File): List<File> = dir.listFiles { f -> f.isFile && isLogShardName(f.name) }?.toList().orEmpty()
 }
+
+/** 日志分片文件名：`app.log`、Kermit 滚动分片 `app-N.log` 与旧版 `app.log.N`。 */
+internal fun isLogShardName(name: String): Boolean = name == "app.log" || LOG_SHARD_REGEX.matches(name)
+
+private val LOG_SHARD_REGEX = Regex("^app(?:-\\d+)?\\.log(?:\\.\\d+)?$")
 
 /** 单分片默认上限：2 MiB。 */
 const val DEFAULT_MAX_FILE_BYTES: Long = 2L * 1024 * 1024
 
 /** 默认分片数量上限。 */
 const val DEFAULT_SHARD_COUNT: Int = 8
-
-/** 默认保留天数。 */
-const val DEFAULT_RETENTION_DAYS: Int = 15

@@ -45,15 +45,15 @@ kotlin {
             api(libs.compose.multiplatform.ui)
             // appJson 是 public 的 Json 实例，消费方直接使用该类型，故须 api 传递
             api(libs.kotlinx.serialization.json)
+            // 日志分发与滚动文件通道由 Kermit 提供
+            implementation(libs.kermit)
+            implementation(libs.kermit.io)
         }
 
         androidMain.dependencies {
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.appcompat)
             implementation(libs.androidx.lifecycle.process)
-
-            // 日志通道：DebugTree 输出与级别过滤（原 :shared androidMain）
-            implementation(libs.timber)
 
             // ImageDecoding.android.kt 直接使用 androidMain 的 androidx.compose.ui 类型
             implementation(libs.androidx.compose.ui)
