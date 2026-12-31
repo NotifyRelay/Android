@@ -9,7 +9,7 @@
 | 包 | 职责 |
 |---|---|
 | `com.xzyht.notifyrelay.base.log` | `Logger` 统一日志门面，平台输出经全局 Kermit Logger 按级别过滤；`LogFileStore` 用独立 Kermit Logger 承载全量滚动文件通道并提供存储信息，`LogExport` 的 `zipLogShards` 导出归档 |
-| `com.xzyht.notifyrelay.base.util.time` | `Clock`、`TimerClock`、`TimestampFormatter`、`TimeZone` 时间基准，`MeasureTime` 耗时度量，`PlaybackProgress` / `PlaybackPosition` / `PlaybackDriftGuard` 播放进度推算 |
+| `com.xzyht.notifyrelay.base.util.time` | `Clock`、`TimerClock`、`TimestampFormatter`、`currentZoneOffsetMinutes` 时间基准，`MeasureTime` 耗时度量，`PlaybackProgress` / `PlaybackPosition` / `PlaybackDriftGuard` 播放进度推算 |
 | `com.xzyht.notifyrelay.base.util.image` | `ImageDecoding` 解码入口，`SuperIslandImageUtils` 超级岛图片处理 |
 | `com.xzyht.notifyrelay.base.util.text` | `TextUtils` 文本转义，`ColorUtils` 颜色解析（唯一来源），`DataUrlUtils` data URL 编解码，`DigestUtils` 摘要，`VersionUtils` 版本比较 |
 | `com.xzyht.notifyrelay.base.util` | `findLanIpv4` 选取首个启用接口的站点本地 IPv4 与接口名 |

@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.data.database.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Embedded
@@ -134,6 +135,47 @@ interface NotificationRecordDao {
     ): List<NotificationRecordPreview>
 
     /**
+     * 通知历史的分组行分页源：每行一个包名分组（包名、总条数、最新时刻），按最新时刻倒序。
+     *
+     * 分页（LIMIT/OFFSET）由 Room 生成的 LimitOffsetPagingSource 追加。分组键即原包名，
+     * 供不做包名等价映射的端使用；需要映射的端仍按映射后包名在内存中聚合并保留自建分页源。
+     */
+    @Query(
+        """
+        SELECT packageName, COUNT(*) AS packageTotal, MAX(time) AS latestTime
+        FROM notification_records
+        WHERE deviceUuid = :deviceUuid
+        GROUP BY packageName
+        ORDER BY latestTime DESC
+        """,
+    )
+    fun getPackageRowsPagingSource(deviceUuid: String): PagingSource<Int, NotificationPackageGroupRow>
+
+    /**
+     * 取指定分组（原包名）的分组头部条目，每组最新 [perPackageLimit] 条。
+     *
+     * 供分页源按页把分组行转换为展示分组，避免全量取回所有分组头部。
+     */
+    @Query(
+        """
+        SELECT * FROM (
+            SELECT r.*,
+                   ROW_NUMBER() OVER (PARTITION BY r.packageName ORDER BY r.time DESC) AS rowIndex,
+                   COUNT(*) OVER (PARTITION BY r.packageName) AS packageTotal
+            FROM notification_records AS r
+            WHERE r.deviceUuid = :deviceUuid AND r.packageName IN (:packageNames)
+        )
+        WHERE rowIndex <= :perPackageLimit
+        ORDER BY time DESC
+        """,
+    )
+    suspend fun getPreviewsForPackages(
+        deviceUuid: String,
+        packageNames: List<String>,
+        perPackageLimit: Int,
+    ): List<NotificationRecordPreview>
+
+    /**
      * 按原包名分页取记录，组内按时间倒序。
      *
      * 分组展开后的「查看全部」走本查询，未展开时只取预览条数。
@@ -193,4 +235,17 @@ data class NotificationRecordPreview(
     @Embedded val record: NotificationRecordEntity,
     val rowIndex: Int,
     val packageTotal: Int,
+)
+
+/**
+ * 通知历史分组行：包名分组、组内总条数与最新时刻。
+ *
+ * @param packageName 分组键（原包名）。
+ * @param packageTotal 该包名下的记录总数。
+ * @param latestTime 该包名下的最新记录时刻。
+ */
+data class NotificationPackageGroupRow(
+    val packageName: String,
+    val packageTotal: Int,
+    val latestTime: Long,
 )

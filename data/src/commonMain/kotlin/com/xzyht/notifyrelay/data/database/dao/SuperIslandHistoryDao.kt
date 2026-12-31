@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.data.database.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Embedded
@@ -113,6 +114,57 @@ interface SuperIslandHistoryDao {
     suspend fun getPreviewsByGroup(perGroupLimit: Int): List<SuperIslandHistoryEntryPreview>
 
     /**
+     * 分组列表的分组行分页源：每行一个分组（分组键、组内总数、最新时刻），按最新时刻倒序。
+     *
+     * 分页（LIMIT/OFFSET）由 Room 生成的 LimitOffsetPagingSource 追加，分组顺序与 `getPreviewsByGroup` 一致。
+     */
+    @Query(
+        """
+        SELECT COALESCE(NULLIF(mappedPackage, ''), NULLIF(originalPackage, ''), '(未知应用)') AS groupPackage,
+               COUNT(*) AS groupTotal,
+               MAX(id) AS latestTime
+        FROM super_island_history
+        GROUP BY groupPackage
+        ORDER BY latestTime DESC
+        """,
+    )
+    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
+    fun getGroupRowsPagingSource(): PagingSource<Int, SuperIslandHistoryGroupRow>
+
+    /**
+     * 取指定分组的分组头部条目（每组最新 [perGroupLimit] 条摘要）。
+     *
+     * 供分页源按页把分组行转换为展示分组，避免全量取回所有分组头部。
+     *
+     * @param groupPackages 本页的分组键集合。
+     * @param perGroupLimit 每组头部条数。
+     */
+    @Query(
+        """
+        SELECT * FROM (
+            SELECT h.id, h.sourceDeviceUuid, h.originalPackage, h.mappedPackage, h.appName, h.title, h.text, h.paramV2Raw, h.featureId,
+                   COALESCE(NULLIF(h.mappedPackage, ''), NULLIF(h.originalPackage, ''), '(未知应用)') AS groupPackage,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY COALESCE(NULLIF(h.mappedPackage, ''), NULLIF(h.originalPackage, ''), '(未知应用)')
+                       ORDER BY h.id DESC
+                   ) AS rowIndex,
+                   COUNT(*) OVER (
+                       PARTITION BY COALESCE(NULLIF(h.mappedPackage, ''), NULLIF(h.originalPackage, ''), '(未知应用)')
+                   ) AS groupTotal
+            FROM super_island_history AS h
+            WHERE COALESCE(NULLIF(h.mappedPackage, ''), NULLIF(h.originalPackage, ''), '(未知应用)') IN (:groupPackages)
+        )
+        WHERE rowIndex <= :perGroupLimit
+        ORDER BY id DESC
+        """,
+    )
+    @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
+    suspend fun getPreviewsForGroups(
+        groupPackages: List<String>,
+        perGroupLimit: Int,
+    ): List<SuperIslandHistoryEntryPreview>
+
+    /**
      * 按分组取一页摘要条目，组内按 id 倒序。
      *
      * @param groupPackage 分组键，传 null 表示「(未知应用)」组。
@@ -174,4 +226,17 @@ data class SuperIslandHistoryEntryPreview(
     val groupPackage: String,
     val rowIndex: Int,
     val groupTotal: Int,
+)
+
+/**
+ * 超级岛历史分组行：分组键、组内总数与最新时刻。
+ *
+ * @param groupPackage 分组键（mappedPackage 优先，退到 originalPackage，皆空归入「(未知应用)」）。
+ * @param groupTotal 组内条目总数。
+ * @param latestTime 组内最新条目的时刻（即最大 id）。
+ */
+data class SuperIslandHistoryGroupRow(
+    val groupPackage: String,
+    val groupTotal: Int,
+    val latestTime: Long,
 )

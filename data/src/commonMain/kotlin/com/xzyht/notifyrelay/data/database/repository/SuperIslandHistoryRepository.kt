@@ -35,6 +35,26 @@ class SuperIslandHistoryRepository(
     }
 
     /**
+     * 取指定分组的分组头部条目并装配图片引用。
+     *
+     * @param groupPackages 本页分组键集合。
+     * @param perGroupLimit 每组头部条数。
+     */
+    suspend fun getSuperIslandHistoryPreviewsForGroups(
+        groupPackages: List<String>,
+        perGroupLimit: Int,
+    ): List<SuperIslandHistoryEntryPreview> {
+        if (groupPackages.isEmpty()) return emptyList()
+        val previews = historyDao.getPreviewsForGroups(groupPackages, perGroupLimit)
+        if (previews.isEmpty()) return previews
+        attachImages(previews.map { it.entity })
+        return previews
+    }
+
+    /** 返回按分组聚合的分页源（分组行由 Room 生成的分页源提供）。 */
+    fun groupRowsPagingSource() = historyDao.getGroupRowsPagingSource()
+
+    /**
      * 按分组取一页摘要条目，组内按 id 倒序；图片引用整批装配。
      *
      * @param groupPackage 分组键，传 null 表示「(未知应用)」组。

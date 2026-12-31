@@ -1,5 +1,7 @@
 package com.xzyht.notifyrelay.base.util.text
 
+import com.fleeksoft.ksoup.nodes.Entities
+
 /**
  * 文本处理工具类。
  */
@@ -12,8 +14,16 @@ object TextUtils {
      * @param input 原始文本。
      * @return 还原后的文本。
      */
-    fun unescapeHtml(input: String): String = unescapeHtmlImpl(input)
-}
+    fun unescapeHtml(input: String): String = Entities.unescape(unescapeUnicodeEscapes(input))
 
-/** 平台实现：先反转义 Java 风格 `\\uXXXX` 序列，再还原 HTML 4 实体。 */
-expect fun unescapeHtmlImpl(input: String): String
+    /** 只还原 `\\uXXXX` 形式的转义序列，其余字符与转义保持原样。 */
+    internal fun unescapeUnicodeEscapes(input: String): String =
+        UNICODE_ESCAPE.replace(input) { match ->
+            match.groupValues[1]
+                .toInt(16)
+                .toChar()
+                .toString()
+        }
+
+    private val UNICODE_ESCAPE = Regex("\\\\u([0-9a-fA-F]{4})")
+}

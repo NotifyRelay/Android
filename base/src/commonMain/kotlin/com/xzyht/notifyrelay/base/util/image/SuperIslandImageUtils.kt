@@ -3,6 +3,10 @@ package com.xzyht.notifyrelay.base.util.image
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import com.fleeksoft.ksoup.Ksoup
+import com.fleeksoft.ksoup.nodes.Element
+import com.fleeksoft.ksoup.nodes.Node
+import com.fleeksoft.ksoup.nodes.TextNode
 import com.xzyht.notifyrelay.base.util.image.SuperIslandImageUtils.FOCUS_PIC_PREFIX
 import com.xzyht.notifyrelay.base.util.text.ColorUtils
 import com.xzyht.notifyrelay.base.util.text.TextUtils
@@ -16,9 +20,6 @@ import com.xzyht.notifyrelay.base.util.text.TextUtils
 object SuperIslandImageUtils {
     /** 备选图标键前缀，取自超级岛协议中 focus 图标的键名约定。 */
     private const val FOCUS_PIC_PREFIX = "miui.focus.pic_"
-
-    /** font 标签的 color 属性，支持 `#RRGGBB` 与 `#RGB` 两种写法。 */
-    private val FONT_COLOR_PATTERN = Regex("color=['\"](#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})['\"]")
 
     /** color 属性解析失败时使用的默认颜色。 */
     private const val DEFAULT_TEXT_COLOR = -1
@@ -50,59 +51,29 @@ object SuperIslandImageUtils {
      */
     fun parseSimpleHtmlToAnnotatedString(html: String): AnnotatedString {
         val builder = AnnotatedString.Builder()
-        val unescapedHtml = TextUtils.unescapeHtml(html)
-
-        var index = 0
-        var fontStyleDepth = 0
-        while (index < unescapedHtml.length) {
-            val tagStart = unescapedHtml.indexOf('<', index)
-            if (tagStart == -1) {
-                builder.append(unescapedHtml.substring(index))
-                break
-            }
-
-            if (tagStart > index) {
-                builder.append(unescapedHtml.substring(index, tagStart))
-            }
-
-            val tagEnd = unescapedHtml.indexOf('>', tagStart)
-            if (tagEnd == -1) {
-                builder.append(unescapedHtml.substring(tagStart))
-                break
-            }
-
-            val tag = unescapedHtml.substring(tagStart + 1, tagEnd)
-
-            if (tag.startsWith("/")) {
-                val endTagName = tag.substring(1).trim()
-                if (endTagName.equals("font", ignoreCase = true) && fontStyleDepth > 0) {
-                    builder.pop()
-                    fontStyleDepth--
-                }
-                index = tagEnd + 1
-            } else {
-                if (tag.startsWith("font", ignoreCase = true)) {
-                    val colorMatch = FONT_COLOR_PATTERN.find(tag)
-                    if (colorMatch != null) {
-                        val colorInt = ColorUtils.parseColor(colorMatch.groupValues[1]) ?: DEFAULT_TEXT_COLOR
-                        builder.pushStyle(SpanStyle(color = Color(colorInt)))
-                        fontStyleDepth++
-                    }
-                }
-
-                index = tagEnd + 1
-
-                val nextTagStart = unescapedHtml.indexOf('<', index)
-                if (nextTagStart != -1) {
-                    builder.append(unescapedHtml.substring(index, nextTagStart))
-                    index = nextTagStart
-                } else {
-                    builder.append(unescapedHtml.substring(index))
-                    break
-                }
-            }
-        }
-
+        val document = Ksoup.parseBodyFragment(TextUtils.unescapeUnicodeEscapes(html))
+        appendNode(builder, document.body())
         return builder.toAnnotatedString()
+    }
+
+    private fun appendNode(
+        builder: AnnotatedString.Builder,
+        node: Node,
+    ) {
+        when (node) {
+            is TextNode -> builder.append(node.text())
+            is Element -> {
+                if (node.normalName().equals("font", ignoreCase = true)) {
+                    val colorInt = ColorUtils.parseColor(node.attr("color")) ?: DEFAULT_TEXT_COLOR
+                    val pushed = colorInt != DEFAULT_TEXT_COLOR
+                    if (pushed) builder.pushStyle(SpanStyle(color = Color(colorInt)))
+                    node.childNodes().forEach { appendNode(builder, it) }
+                    if (pushed) builder.pop()
+                } else {
+                    node.childNodes().forEach { appendNode(builder, it) }
+                }
+            }
+            else -> builder.append(node.outerHtml())
+        }
     }
 }

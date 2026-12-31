@@ -29,7 +29,6 @@ datastore = "1.2.1"
 gson = "2.14.0"
 okhttp = "5.5.0"
 okio = "3.18.2"
-commonsLang3 = "3.18.0"
 jmdns = "3.6.3"
 coil = "2.7.0"
 coilCompose = "2.7.0"
@@ -45,6 +44,10 @@ composeUi = "1.13.0"
 targetSdk = "37"
 minSdk = "29"
 semver = "3.1.0"
+# KMP 日期时间与时区格式化（替代 base 的 java.time expect/actual）
+kotlinxDatetime = "0.9.0"
+# KMP HTML 解析与实体解码（替代 commons-lang3 反转义与手写 font 标签扫描）
+ksoup = "0.2.6"
 paging = "3.5.1"
 sqlite = "2.6.2"
 activityCompose = "1.13.0"
@@ -107,7 +110,6 @@ androidx-datastore-preferences-core = { group = "androidx.datastore", name = "da
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
-commons-lang3 = { group = "org.apache.commons", name = "commons-lang3", version.ref = "commonsLang3" }
 jmdns = { group = "org.jmdns", name = "jmdns", version.ref = "jmdns" }
 coil = { group = "io.coil-kt", name = "coil", version.ref = "coil" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coilCompose" }
@@ -135,6 +137,8 @@ androidx-lifecycle-viewmodel-compose-kmp = { group = "androidx.lifecycle", name 
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 accompanist-pager-indicators = { group = "com.google.accompanist", name = "accompanist-pager-indicators", version.ref = "accompanistPager" }
 semver = { group = "io.github.z4kn4fein", name = "semver", version.ref = "semver" }
+kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
+ksoup = { group = "com.fleeksoft.ksoup", name = "ksoup", version.ref = "ksoup" }
 androidx-paging-runtime = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging" }
 # paging-common 为 KMP 公共端坐标（PagingSource 等），供 :data commonMain 使用
 androidx-paging-common = { group = "androidx.paging", name = "paging-common", version.ref = "paging" }

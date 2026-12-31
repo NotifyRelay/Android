@@ -1,13 +1,12 @@
 package com.xzyht.notifyrelay.desktop.platform.notification
 
 import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import com.xzyht.notifyrelay.core.device.appsync.InboundNotificationProcessor
 import com.xzyht.notifyrelay.core.device.appsync.RemoteAppIconCache
 import com.xzyht.notifyrelay.data.database.dao.AppDao
 import com.xzyht.notifyrelay.data.database.dao.NotificationRecordDao
 import com.xzyht.notifyrelay.data.database.entity.NotificationRecordEntity
-import com.xzyht.notifyrelay.data.database.paging.GroupPreview
-import com.xzyht.notifyrelay.data.database.paging.GroupedPagingSource
 import com.xzyht.notifyrelay.desktop.platform.appslist.DesktopIconCodecPort
 import com.xzyht.notifyrelay.domain.feature.notification.history.AppIconInfo
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedNotifications
@@ -100,49 +99,56 @@ class DesktopHistoryPort(
 /**
  * 桌面端通知历史分页源：按应用分组，每组内按时间倒序。
  *
- * 与 Android 侧共用 [GroupedPagingSource]：首次加载一次取回每包头部条目与组内总数，
- * 后续翻页只用缓存。桌面端不做包名等价映射（无已安装应用概念）。
+ * 分组行的分页（LIMIT/OFFSET 与数据变化自动失效）由 Room 生成的 LimitOffsetPagingSource 提供；
+ * 本类只负责把每页的分组行与组内头部条目（每组前 [PREVIEW_SIZE] 条）装配成展示分组。
+ * 桌面端不做包名等价映射（无已安装应用概念）。
  */
 private class DesktopNotificationPagingSource(
     private val repository: NotificationRecordDao,
     private val deviceUuid: String,
-) : GroupedPagingSource<GroupedNotifications>() {
-    /** 分组键到头部条目的映射，首次加载时建立。 */
-    private var previews: Map<String, List<NotificationHistoryEntry>>? = null
+) : PagingSource<Int, GroupedNotifications>() {
+    private val groupRows = repository.getPackageRowsPagingSource(deviceUuid)
 
-    override suspend fun loadGroups(): List<GroupPreview> {
-        val rows = repository.getPreviewsByDevice(deviceUuid, PREVIEW_SIZE)
-        if (rows.isEmpty()) return emptyList()
-        previews =
-            rows
-                .groupBy { it.record.packageName }
-                .mapValues { (_, groupRows) ->
-                    groupRows.sortedByDescending { it.record.time }.map { it.record.toEntry() }
-                }
-        return rows
-            .groupBy { it.record.packageName }
-            .map { (packageName, groupRows) ->
-                GroupPreview(
-                    key = packageName,
-                    total = groupRows.first().packageTotal,
-                    latestTime = groupRows.maxOf { it.record.time },
-                )
-            }.sortedByDescending { it.latestTime }
-    }
-
-    override suspend fun loadPage(groups: List<GroupPreview>): List<GroupedNotifications> =
-        groups.map { group ->
-            val entries = previews?.get(group.key).orEmpty()
-            GroupedNotifications(
-                packageName = group.key,
-                appName = entries.firstOrNull()?.appName?.takeIf { it.isNotBlank() } ?: group.key,
-                latestTime = group.latestTime,
-                notifications = entries,
-                totalCount = group.total,
-            )
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, GroupedNotifications> =
+        when (val result = groupRows.load(params)) {
+            is LoadResult.Page -> {
+                val groups = result.data
+                val previews =
+                    repository
+                        .getPreviewsForPackages(deviceUuid, groups.map { it.packageName }, PREVIEW_SIZE)
+                        .groupBy { it.record.packageName }
+                val data =
+                    groups.map { group ->
+                        val entries =
+                            previews[group.packageName]
+                                .orEmpty()
+                                .sortedByDescending { it.record.time }
+                                .map { it.record.toEntry() }
+                        GroupedNotifications(
+                            packageName = group.packageName,
+                            appName = entries.firstOrNull()?.appName?.takeIf { it.isNotBlank() } ?: group.packageName,
+                            latestTime = group.latestTime,
+                            notifications = entries,
+                            totalCount = group.packageTotal,
+                        )
+                    }
+                LoadResult.Page(data = data, prevKey = result.prevKey, nextKey = result.nextKey)
+            }
+            is LoadResult.Error -> if (result.throwable is IllegalStateException) LoadResult.Error(result.throwable) else throw result.throwable
+            is LoadResult.Invalid -> LoadResult.Invalid()
         }
 
-    override fun onLoadError(cause: Exception): LoadResult.Error<Int, GroupedNotifications> = if (cause is IllegalStateException) LoadResult.Error(cause) else throw cause
+    override fun getRefreshKey(state: PagingState<Int, GroupedNotifications>): Int? {
+        val anchorPosition = state.anchorPosition ?: return null
+        return groupRows.getRefreshKey(
+            PagingState(
+                pages = emptyList(),
+                config = state.config,
+                leadingPlaceholderCount = 0,
+                anchorPosition = anchorPosition,
+            ),
+        )
+    }
 
     private fun NotificationRecordEntity.toEntry(): NotificationHistoryEntry =
         NotificationHistoryEntry(

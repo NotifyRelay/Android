@@ -47,8 +47,10 @@ kotlin {
             api(libs.kotlinx.serialization.json)
             // 摘要与十六进制编码使用 Okio（KMP 坐标）
             implementation(libs.okio)
-            // 文本反转义使用 commons-lang3
-            implementation(libs.commons.lang3)
+            // 时间戳格式化与时区偏移使用 kotlinx-datetime（KMP 公共端）
+            implementation(libs.kotlinx.datetime)
+            // HTML 实体解码与 font 标签解析使用 Ksoup（KMP 公共端）
+            implementation(libs.ksoup)
             // 版本号比较使用 SemVer 库
             implementation(libs.semver)
             // 日志分发与滚动文件通道由 Kermit 提供

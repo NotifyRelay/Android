@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-**分组列表只取分组头部。** 通知历史用 `NotificationRecordDao.getPreviewsByDevice`，超级岛历史用 `SuperIslandHistoryDao.getPreviewsByGroup`：窗口函数在同一次扫描里给出每组的头部条目、组内总数与组内序号，仓储按整批装配图片引用。首次加载只发一次查询，`GroupedPagingSource` 把结果按分组下标切片缓存，后续翻页不再访问数据库。
+**分组列表只取分组头部。** 通知历史用 `NotificationRecordDao.getPreviewsByDevice`，超级岛历史用 `SuperIslandHistoryDao.getPreviewsByGroup`：窗口函数在同一次扫描里给出每组的头部条目、组内总数与组内序号，仓储按整批装配图片引用。首次加载只发一次查询，`GroupedPagingSource` 把结果按分组下标切片缓存，后续翻页不再访问数据库。超级岛历史与桌面通知的分页已改为 Room 生成的分页源，见 [超级岛历史与桌面通知的分页改由 Room 生成分页源](2026-12-31-room-generated-history-paging.md)。
 
 **组内条目按展开懒加载。** 分组模型带 `totalCount`，收起态展示头部条目并按 `totalCount` 显示「共 N 条」；展开时端口经 `groupEntries(packageName)` 取整组一次，结果进 `groupEntriesCache`，收起再展开不再回源。数据变更信号同时清空该缓存。
 
@@ -34,7 +34,7 @@ Status: implemented
 
 首屏加载从「1 + 分组数」次查询降到 1 次，且不再把整组条目装进内存；已加载页在数据变化时由信号整体重建，而不是靠分页键自愈。
 
-`GroupedPagingSource` 的契约随之改变：子类实现 `loadGroups()` 与 `loadPage(groups)`，分组顺序在首次加载时定下，组内超出头部的条目不在分页流里。桌面端 `DesktopNotificationPagingSource` 同步改用它。
+`GroupedPagingSource` 的契约随之改变：子类实现 `loadGroups()` 与 `loadPage(groups)`，分组顺序在首次加载时定下，组内超出头部的条目不在分页流里。桌面端 `DesktopNotificationPagingSource` 与其后改为 Room 生成分页，见 [超级岛历史与桌面通知的分页改由 Room 生成分页源](2026-12-31-room-generated-history-paging.md)。
 
 `getPackageCount` / `getUnknownPackageCount` / `getByPackage` / `getAllByPackage` / `deleteByPackage` 与仓储对应门面在处理未知包名与映射包名时各有分支，与新的分组键表达式并存会让「按组删除」与「按组展示」口径分叉，因此一并删除；`super_island_history` 的旧索引声明也不含分组键，由 `MIGRATION_13_14` 补上。
 
