@@ -8,8 +8,9 @@ KMP 库。Room 声明（实体 / DAO / `@Database`）、仓储与存储逻辑、
 |---|---|---|
 | `Storage.kt`（commonMain） | `object Storage` | 平台无关存储入口：`initialize` / `isInitialized` 与各类型读写（按 `Storage.PrefsType` 加键前缀；阻塞式，经 `runBlockingCommon`） |
 | `StorageCore.kt`（commonMain） | `class StorageCore` | 存储核心的 `suspend` 实现 |
+| `PreferencesStore.kt` | `PreferencesStore` 等 | 偏好后端：DataStore（初始化时迁移旧 `app_config` 表）与 Room 兼容入口 |
 | `StringSetJsonCodec.kt`（commonMain） | `object StringSetJsonCodec` | `Set<String>` 的 JSON 数组编解码 |
-| `Blocking.kt` / `Blocking.android.kt` | 顶层 `expect/actual fun runBlockingCommon` | 公共端阻塞执行入口（Android actual = `runBlocking`） |
+| `Blocking.kt` / `Blocking.android.kt` | 顶层 `expect/actual fun runBlockingCommon` | 公共端阻塞执行入口 |
 | `DataLayerAndroid.kt`（androidMain） | `object DataLayerAndroid` | Android 侧初始化与仓库构造 |
 | `config/DeviceInfoManager.kt` | `object DeviceInfoManager` | `generateDeviceInfoFile(deviceUuid)` |
 | `config/ScrcpySettingsStore.kt` | `object ScrcpySettingsStore` | 配置的 JSON 文档读写与旧逐键配置迁移；配置结构与默认值在 `:domain` 的 `feature/scrcpy/model` |

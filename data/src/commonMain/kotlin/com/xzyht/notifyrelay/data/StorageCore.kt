@@ -1,28 +1,26 @@
 package com.xzyht.notifyrelay.data
 
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.database.dao.AppConfigDao
-import com.xzyht.notifyrelay.data.database.entity.AppConfigEntity
 
 /**
  * 存储业务核心（commonMain）。
  *
- * 偏好键值经 [AppConfigDao] 写入 app_config 表；只依赖 Logger 与 DAO。
+ * 偏好键值经 [PreferencesStore] 持久化；只依赖 Logger 与存储抽象。
  * Context 获取、阻塞调用与线程中断适配由平台侧的 Storage 入口负责。
  */
 class StorageCore(
-    private val appConfigDao: AppConfigDao,
+    private val store: PreferencesStore,
 ) {
     private suspend fun readConfig(
         key: String,
         default: String,
-    ): String = appConfigDao.getValue(key) ?: default
+    ): String = store.getString(key) ?: default
 
     private suspend fun writeConfig(
         key: String,
         value: String,
     ) {
-        appConfigDao.insert(AppConfigEntity(key, value))
+        store.putString(key, value)
     }
 
     /**
@@ -147,7 +145,7 @@ class StorageCore(
         key: String,
         prefsType: Storage.PrefsType = Storage.PrefsType.GENERAL,
     ) {
-        writeConfig(getPrefixedKey(key, prefsType), "")
+        store.remove(getPrefixedKey(key, prefsType))
     }
 
     /**

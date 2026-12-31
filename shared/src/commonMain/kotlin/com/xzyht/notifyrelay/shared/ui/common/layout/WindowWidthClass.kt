@@ -1,6 +1,10 @@
 package com.xzyht.notifyrelay.shared.ui.common.layout
 
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 /**
@@ -27,9 +31,11 @@ val MediumWidthBreakpoint = 600.dp
 val ExpandedWidthBreakpoint = 840.dp
 
 /** 按窗口宽度换算分级；调用方传入当前布局允许的最大宽度。 */
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 fun windowWidthClassOf(width: Dp): WindowWidthClass =
-    when {
-        width < MediumWidthBreakpoint -> WindowWidthClass.Compact
-        width < ExpandedWidthBreakpoint -> WindowWidthClass.Medium
-        else -> WindowWidthClass.Expanded
+    when (WindowSizeClass.calculateFromSize(DpSize(width, 0.dp)).widthSizeClass) {
+        WindowWidthSizeClass.Compact -> WindowWidthClass.Compact
+        WindowWidthSizeClass.Medium -> WindowWidthClass.Medium
+        WindowWidthSizeClass.Expanded -> WindowWidthClass.Expanded
+        else -> WindowWidthClass.Compact
     }

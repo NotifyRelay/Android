@@ -155,7 +155,8 @@ object DataLayerDesktop {
         synchronized(this) {
             if (initialized) return
             val repository = DatabaseRepository(AppDatabaseJvmFactory.create(databasePath()))
-            Storage.initialize(repository)
+            val dataStorePath = java.io.File(System.getProperty("user.home"), ".notifyrelay/notify_relay.preferences_pb").absolutePath
+            Storage.initialize(repository, dataStorePath)
 
             // 平台能力端口与有数据源的端口：按声明顺序安装，通知历史与超级岛历史直接读 Room
             listOf(

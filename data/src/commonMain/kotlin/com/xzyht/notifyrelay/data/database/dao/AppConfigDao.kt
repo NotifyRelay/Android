@@ -19,6 +19,10 @@ interface AppConfigDao {
     @Query("SELECT value FROM app_config WHERE `key` = :key")
     suspend fun getValue(key: String): String?
 
+    /** 读取全部旧配置，供首次迁移到 DataStore 使用。 */
+    @Query("SELECT * FROM app_config")
+    suspend fun getAll(): List<AppConfigEntity>
+
     /**
      * 插入或更新配置
      */

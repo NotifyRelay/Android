@@ -28,22 +28,38 @@ object Storage {
     private const val TAG = "Storage"
 
     @Volatile
-    private var repository: DatabaseRepository? = null
+    private var store: PreferencesStore? = null
 
     /**
-     * 注入存储后端；重复调用以最后一次为准。
+     * 注入存储后端（兼容旧入口）：未接入 Preferences DataStore 的调用方继续使用 Room 的 app_config 表。
      *
      * @param repository 已打开的数据库仓库。
      */
     fun initialize(repository: DatabaseRepository) {
         DatabaseRepository.initialize(repository)
-        this.repository = repository
+        this.store = RoomPreferencesStore(repository.appConfigDao)
+    }
+
+    /**
+     * 注入 Preferences DataStore 存储后端，并将旧 app_config 表一次性迁移到 DataStore。
+     *
+     * @param repository 已打开的数据库仓库（同时登记为进程内唯一仓库）。
+     * @param preferencesPath DataStore 文件的绝对路径。
+     */
+    fun initialize(
+        repository: DatabaseRepository,
+        preferencesPath: String,
+    ) {
+        DatabaseRepository.initialize(repository)
+        val dataStoreStore = DataStorePreferencesStore(createPreferencesDataStore(preferencesPath))
+        runBlockingCommon { dataStoreStore.migrateFrom(repository.appConfigDao.getAll()) }
+        this.store = dataStoreStore
     }
 
     /** 存储后端是否已初始化。 */
-    fun isInitialized(): Boolean = repository != null
+    fun isInitialized(): Boolean = store != null
 
-    private fun core(): StorageCore = StorageCore((repository ?: error("存储层未初始化：请先调用 Storage.initialize(repository)")).appConfigDao)
+    private fun core(): StorageCore = StorageCore(store ?: error("存储层未初始化：请先调用 Storage.initialize(repository)"))
 
     /** 读取字符串值，键不存在时返回 [default]。 */
     fun getString(

@@ -51,6 +51,8 @@ kotlin {
 
             // DAO 的 Flow 返回类型
             implementation(libs.kotlinx.coroutines.core)
+            // 偏好键值持久化（KMP Preferences DataStore）
+            implementation(libs.androidx.datastore.preferences.core)
 
             // 迁移脚本解析旧配置 JSON（替代 Android 专有的 org.json / Gson）
             implementation(libs.kotlinx.serialization.json)

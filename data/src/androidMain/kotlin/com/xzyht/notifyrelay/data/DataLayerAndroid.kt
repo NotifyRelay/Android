@@ -32,7 +32,9 @@ object DataLayerAndroid {
         synchronized(this) {
             if (initialized) return
             LegacyStoragePortRegistry.install(AndroidLegacyStoragePort(context.applicationContext))
-            Storage.initialize(createRepository(context))
+            val repository = createRepository(context)
+            val dataStorePath = java.io.File(context.applicationContext.filesDir, "preferences_store.preferences_pb").absolutePath
+            Storage.initialize(repository, dataStorePath)
             initialized = true
         }
     }

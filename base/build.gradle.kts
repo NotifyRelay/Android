@@ -45,6 +45,12 @@ kotlin {
             api(libs.compose.multiplatform.ui)
             // appJson 是 public 的 Json 实例，消费方直接使用该类型，故须 api 传递
             api(libs.kotlinx.serialization.json)
+            // 摘要与十六进制编码使用 Okio（KMP 坐标）
+            implementation(libs.okio)
+            // 文本反转义使用 commons-lang3
+            implementation(libs.commons.lang3)
+            // 版本号比较使用 SemVer 库
+            implementation(libs.semver)
             // 日志分发与滚动文件通道由 Kermit 提供
             implementation(libs.kermit)
             implementation(libs.kermit.io)

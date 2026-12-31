@@ -1,7 +1,8 @@
 package com.xzyht.notifyrelay.data.database.migration
 
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 
 /**
  * 解析旧 `picMap` 列：JSON 对象，键为图片键、值为图片 id 字符串。
@@ -14,10 +15,9 @@ import kotlinx.serialization.json.JsonObject
  */
 fun parseLegacyPicMap(raw: String?): Map<String, String> {
     if (raw.isNullOrBlank()) return emptyMap()
-    val parsed: Map<String, String> =
-        runCatching {
-            val obj = Json.parseToJsonElement(raw) as? JsonObject ?: return@runCatching emptyMap<String, String>()
-            obj.entries.associate { (key, value) -> key to value.toString().trim('"') }
-        }.getOrDefault(emptyMap())
-    return parsed
+    return runCatching {
+        legacyJson.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw)
+    }.getOrDefault(emptyMap())
 }
+
+private val legacyJson = Json { isLenient = true }

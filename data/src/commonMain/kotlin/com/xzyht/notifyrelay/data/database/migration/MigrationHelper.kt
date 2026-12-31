@@ -12,13 +12,8 @@ import com.xzyht.notifyrelay.data.database.entity.NotificationRecordEntity
 import com.xzyht.notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import com.xzyht.notifyrelay.data.platform.LegacyStoragePortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.longOrNull
 
 /**
  * 旧存储 → Room 的迁移逻辑。
@@ -38,18 +33,18 @@ object MigrationHelper {
             try {
                 val deviceId = fileName.removePrefix("notification_records_").removeSuffix(".json")
                 val raw = LegacyStoragePortRegistry.current?.readFile(fileName) ?: continue
-                val records = Json.parseToJsonElement(raw).asArrayOfObjects()
+                val records = legacyJson.decodeFromString<List<LegacyNotificationRecord>>(raw)
 
                 for (record in records) {
                     entities.add(
                         NotificationRecordEntity(
-                            key = record.stringOr("key") ?: "",
+                            key = record.key ?: "",
                             deviceUuid = if (deviceId == "local") "本机" else deviceId,
-                            packageName = record.stringOr("packageName") ?: "",
-                            appName = record.stringOr("appName"),
-                            title = record.stringOr("title"),
-                            text = record.stringOr("text"),
-                            time = record.longOr("time"),
+                            packageName = record.packageName ?: "",
+                            appName = record.appName,
+                            title = record.title,
+                            text = record.text,
+                            time = record.time ?: 0L,
                         ),
                     )
                 }
@@ -71,25 +66,25 @@ object MigrationHelper {
                 LegacyStoragePortRegistry.current
                     ?.readNotificationRecords("super_island_history")
                     ?: return
-            val oldHistory = Json.parseToJsonElement(raw).asArrayOfObjects()
+            val oldHistory = legacyJson.decodeFromString<List<LegacySuperIslandHistory>>(raw)
 
             val entities =
                 oldHistory.mapNotNull { entry ->
                     try {
                         SuperIslandHistoryEntity(
-                            id = entry.longOr("id", System.currentTimeMillis()),
+                            id = entry.id ?: System.currentTimeMillis(),
                             content =
                                 SuperIslandHistoryContent(
-                                    sourceDeviceUuid = entry.stringOr("sourceDeviceUuid") ?: "",
-                                    originalPackage = entry.stringOr("originalPackage") ?: "",
-                                    mappedPackage = entry.stringOr("mappedPackage") ?: "",
-                                    appName = entry.stringOr("appName"),
-                                    title = entry.stringOr("title"),
-                                    text = entry.stringOr("text"),
-                                    paramV2Raw = entry.stringOr("paramV2Raw"),
-                                    rawPayload = entry.stringOr("rawPayload"),
+                                    sourceDeviceUuid = entry.sourceDeviceUuid ?: "",
+                                    originalPackage = entry.originalPackage ?: "",
+                                    mappedPackage = entry.mappedPackage ?: "",
+                                    appName = entry.appName,
+                                    title = entry.title,
+                                    text = entry.text,
+                                    paramV2Raw = entry.paramV2Raw,
+                                    rawPayload = entry.rawPayload,
                                 ),
-                        ).apply { picMap = parseLegacyPicMap(entry.stringOr("picMap")) }
+                        ).apply { picMap = parseLegacyPicMap(entry.picMap) }
                     } catch (_: Exception) {
                         null
                     }
@@ -162,19 +157,37 @@ object MigrationHelper {
     fun shouldMigrate(): Boolean = !Storage.getBoolean("migration_completed", false)
 }
 
-// ---------- JSON 解析辅助 ----------
+// ---------- 旧存储 JSON 模型 ----------
 
-/** 把 JSON 元素当作对象数组；非数组时返回空列表。 */
-private fun JsonElement.asArrayOfObjects(): List<JsonObject> = (this as? JsonArray)?.filterIsInstance<JsonObject>() ?: emptyList()
+private val legacyJson =
+    Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        coerceInputValues = true
+    }
 
-/** 读取字符串字段；缺失或非字符串返回 null。 */
-private fun JsonObject.stringOr(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+/** 旧版通知记录文件（JSON 数组）的元素。 */
+@Serializable
+private data class LegacyNotificationRecord(
+    val key: String? = null,
+    val packageName: String? = null,
+    val appName: String? = null,
+    val title: String? = null,
+    val text: String? = null,
+    val time: Long? = null,
+)
 
-/** 读取长整数字段；缺失时用 [default]。 */
-private fun JsonObject.longOr(
-    key: String,
-    default: Long = 0L,
-): Long {
-    val p = this[key] as? JsonPrimitive ?: return default
-    return p.longOrNull ?: p.intOrNull?.toLong() ?: p.content.toLongOrNull() ?: default
-}
+/** 旧版超级岛历史记录（JSON 数组）的元素。 */
+@Serializable
+private data class LegacySuperIslandHistory(
+    val id: Long? = null,
+    val sourceDeviceUuid: String? = null,
+    val originalPackage: String? = null,
+    val mappedPackage: String? = null,
+    val appName: String? = null,
+    val title: String? = null,
+    val text: String? = null,
+    val paramV2Raw: String? = null,
+    val rawPayload: String? = null,
+    val picMap: String? = null,
+)

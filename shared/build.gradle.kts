@@ -32,6 +32,8 @@ kotlin {
             implementation(libs.bundles.compose.multiplatform.common)
             implementation(libs.compose.multiplatform.components.resources)
             implementation(libs.compose.multiplatform.material3)
+            // 窗口宽度分级由 Material3 的 WindowSizeClass 提供
+            implementation(libs.compose.m3.window.size)
             implementation(libs.miuix.nav)
             implementation(libs.miuix.ui.kmp)
             // preference 组件的 KMP 坐标（MiuixSpinnerPreference 使用）
