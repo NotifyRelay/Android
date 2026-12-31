@@ -1,6 +1,6 @@
 package com.xzyht.notifyrelay.data
 
-import androidx.room.Room
+import androidx.room.RoomDatabase
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.xzyht.notifyrelay.data.database.AppDatabase
@@ -20,9 +20,11 @@ import kotlinx.coroutines.Dispatchers
  */
 
 /** 当前 schema 的内存库，带全部迁移。 */
-fun newInMemoryDatabase(): AppDatabase =
-    Room
-        .inMemoryDatabaseBuilder<AppDatabase>()
+fun newInMemoryDatabase(): AppDatabase = createInMemoryAppDatabase()
+
+/** 对平台构造的 Room Builder 统一施加测试建库参数。 */
+internal fun RoomDatabase.Builder<AppDatabase>.configureForTest(): AppDatabase =
+    this
         .setDriver(BundledSQLiteDriver())
         .addMigrations(*AppDatabaseMigrations.ALL)
         .setQueryCoroutineContext(Dispatchers.Unconfined)

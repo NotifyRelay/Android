@@ -20,6 +20,9 @@ kotlin {
 
         // 启用测试编译，使 KGP 默认创建的 commonTest 源集被挂到 Android 目标的 compilation 上
         withHostTest {
+            // 许可解析依赖的 aboutlibraries-core 在 Android 变体记录解析失败日志；
+            // 纯 JVM 宿主测试没有 android.util.Log 实现，默认值返回避免吞掉解析结果。
+            isReturnDefaultValues = true
         }
 
         withDeviceTest {
@@ -74,6 +77,12 @@ kotlin {
 
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+
+        getByName("androidHostTest").dependencies {
+            // aboutlibraries-core 的 Android 变体通过 org.json 解析许可 JSON；
+            // host test 的 android.jar 中 org.json 是返回默认值的桩，使用真实实现运行解析。
+            implementation(libs.org.json)
         }
     }
 }

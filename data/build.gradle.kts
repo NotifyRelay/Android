@@ -29,6 +29,8 @@ kotlin {
 
         // 启用测试编译，使 KGP 默认创建的 commonTest 源集被挂到 Android 目标的 compilation 上
         withHostTest {
+            // Room 的 Android Builder 会调用 Context.getSystemService；宿主测试没有 Android framework 实现。
+            isReturnDefaultValues = true
         }
 
         withDeviceTest {
@@ -88,4 +90,14 @@ dependencies {
     // Room 注解处理器：Android 与 JVM 两个目标各自注册
     add("kspAndroid", libs.androidx.room.compiler)
     add("kspJvm", libs.androidx.room.compiler)
+}
+
+// Android host 测试运行在 JVM 上；Android 变体的 sqlite-bundled 只从 APK natives 加载
+// libsqliteJni，宿主测试没有 APK。测试运行时用 JVM 变体覆盖同一驱动类。
+configurations.matching { it.name == "androidHostTestRuntimeClasspath" }.configureEach {
+    exclude(group = "androidx.sqlite", module = "sqlite-bundled")
+    exclude(group = "androidx.sqlite", module = "sqlite-bundled-android")
+}
+dependencies {
+    add("androidHostTestRuntimeOnly", "androidx.sqlite:sqlite-bundled-jvm:2.6.2")
 }
