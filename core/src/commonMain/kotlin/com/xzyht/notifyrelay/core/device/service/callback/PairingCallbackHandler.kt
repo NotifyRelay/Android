@@ -125,7 +125,7 @@ class PairingCallbackHandler(
                     host.saveAuthedDevices()
                 }
             }
-            Logger.d(TAG, "HANDSHAKE 已自动闭环(Rust auto_accept): $uuid")
+            // Rust 侧已在配对自动闭环时记录 INFO，此处不重复输出
             return
         }
 

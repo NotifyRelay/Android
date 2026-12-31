@@ -83,7 +83,6 @@ class DeviceSnapshotStore(
     private val refreshBusy =
         AtomicBoolean(false)
 
-    private var lastLoggedSignature: String? = null
     // ==================== 刷新入口 ====================
 
     /** 异步触发一次刷新（回调线程内安全）。 */
@@ -153,6 +152,7 @@ class DeviceSnapshotStore(
                 newMap[uuid] =
                     parsed.toDeviceInfo(DeviceNameCache.getDisplayNameByUuid(uuid)) to parsed.online
             }
+            val previousProjection = synchronized(projectionLock) { projection }
             synchronized(projectionLock) { projection = newProjection }
             _devices.value = newMap
             // 须在本帧 projection 赋值之后读取
@@ -160,22 +160,58 @@ class DeviceSnapshotStore(
             // 回填装配方的派生表（如认证设备的 lastIp/deviceType）；回调失败不得影响本次刷新
             runCatching { onSnapshotRefreshed(newProjection) }
                 .onFailure { Logger.e(TAG, "[DeviceSnapshotStore] 快照刷新回调失败", it) }
-            val signature =
-                newMap.keys
-                    .sorted()
-                    .joinToString(";") { uuid ->
-                        val snap = newProjection[uuid]
-                        "$uuid:${snap?.online}:${snap?.paired}:${snap?.name}:${snap?.ip}:${snap?.port}:${snap?.battery}:${snap?.deviceType}"
-                    }
-            if (signature != lastLoggedSignature) {
-                lastLoggedSignature = signature
-                Logger.i(
-                    TAG,
-                    "event=device_snapshot_changed total=${newMap.size} online=${newMap.count { it.value.second }} paired=${newProjection.count { it.value.paired }}",
-                )
-            }
+            logSnapshotChanges(previousProjection, newProjection)
         } catch (e: Exception) {
             Logger.e(TAG, "[DeviceSnapshotStore] 解析设备快照失败", e)
+        }
+    }
+
+    /**
+     * 记录设备快照变化。
+     *
+     * 在线集合、配对状态或设备成员变化记 INFO，并列出变化的 uuid；
+     * 名称、地址、端口、设备类型等元数据变化记 DEBUG；电量变化由心跳状态日志覆盖，不在此重复记录。
+     */
+    private fun logSnapshotChanges(
+        previous: Map<String, DeviceSnapshot>,
+        current: Map<String, DeviceSnapshot>,
+    ) {
+        val onlineChanges = mutableListOf<String>()
+        for (uuid in (previous.keys + current.keys).sorted()) {
+            val before = previous[uuid]
+            val after = current[uuid]
+            if (before == null && after != null) {
+                onlineChanges += "$uuid:added(online=${after.online},paired=${after.paired})"
+            } else if (before != null && after == null) {
+                onlineChanges += "$uuid:removed"
+            } else if (before != null && after != null && (before.online != after.online || before.paired != after.paired)) {
+                onlineChanges += "$uuid:online=${before.online}->${after.online},paired=${before.paired}->${after.paired}"
+            }
+        }
+        if (onlineChanges.isNotEmpty()) {
+            Logger.i(
+                TAG,
+                "event=device_snapshot_changed total=${current.size} online=${current.values.count { it.online }} paired=${current.values.count { it.paired }} changes=" +
+                    onlineChanges.joinToString(";"),
+            )
+            return
+        }
+        val metadataChanges = mutableListOf<String>()
+        for (uuid in current.keys.sorted()) {
+            val before = previous[uuid] ?: continue
+            val after = current[uuid] ?: continue
+            val fields = mutableListOf<String>()
+            if (before.name != after.name) fields += "name"
+            if (before.ip != after.ip) fields += "ip"
+            if (before.port != after.port) fields += "port"
+            if (before.deviceType != after.deviceType) fields += "device_type"
+            if (fields.isNotEmpty()) metadataChanges += "$uuid:${fields.joinToString(",")}"
+        }
+        if (metadataChanges.isNotEmpty()) {
+            Logger.d(
+                TAG,
+                "event=device_snapshot_metadata_changed changes=" + metadataChanges.joinToString(";"),
+            )
         }
     }
 

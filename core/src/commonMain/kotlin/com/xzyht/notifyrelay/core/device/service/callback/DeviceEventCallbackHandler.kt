@@ -49,13 +49,13 @@ class DeviceEventCallbackHandler(
         remoteIp: String,
     ) {
         try {
-            // 仅在发现内容实际变化时打印（2s 广播周期会重复上抛同一内容）
-            val signature = "$remoteIp:$port:$battery"
+            // 发现广播会周期性上抛；仅地址或端口变化时记录，电量变化由心跳状态日志体现
+            val signature = "$remoteIp:$port"
             val previous = synchronized(discoveredLock) { lastDiscovered.put(remoteUuid, signature) }
             if (previous != signature) {
                 Logger.i(
                     TAG,
-                    "event=device_discovered uuid=$remoteUuid ip=$remoteIp port=$port battery=$battery",
+                    "event=device_discovered uuid=$remoteUuid ip=$remoteIp port=$port",
                 )
             }
             // 运行在 Rust 扫描线程：不得同步调用设备快照接口（会与 core 重入），
