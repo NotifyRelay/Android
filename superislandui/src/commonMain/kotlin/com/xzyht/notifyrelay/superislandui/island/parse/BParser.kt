@@ -1,13 +1,18 @@
 package com.xzyht.notifyrelay.superislandui.island.parse
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.superislandui.island.model.FixedWidthDigitInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.ImageTextInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.PicInfoLiteDto
+import com.xzyht.notifyrelay.superislandui.island.model.ProgressTextInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.ProgressTextLiteDto
+import com.xzyht.notifyrelay.superislandui.island.model.SameWidthDigitInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.TextInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.TimerInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.asJsonObjectOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.component.TimerInfo
-import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optLongOr
-import com.xzyht.notifyrelay.superislandui.island.model.optNonBlankString
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObject
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -22,19 +27,20 @@ fun parseBComponent(
     picFunction: String? = null,
     aodPic: String? = null,
 ): BComponent? {
-    val right = bigIsland?.optObjectOrNull("imageTextInfoRight")
+    val right = bigIsland?.get("imageTextInfoRight")?.asJsonObjectOrNull()
     if (right != null) {
-        val type = right.optIntOr("type", 0)
-        val textInfo = right.optObjectOrNull("textInfo")
-        val titleText = textInfo?.optStringOr("title", "")?.takeIf { it.isNotBlank() }
-        val contentText = textInfo?.optStringOr("content", "")?.takeIf { it.isNotBlank() }
-        val frontTitle = textInfo?.optStringOr("frontTitle", "")?.takeIf { it.isNotBlank() }
-        val narrowFont = textInfo?.optBooleanOr("narrowFont", false) ?: false
-        val showHighlightColor = textInfo?.optBooleanOr("showHighlightColor", false) ?: false
+        val dto = right.decodeObjectOrNull<ImageTextInfoDto>() ?: ImageTextInfoDto()
+        val type = dto.type ?: 0
+        val textInfo = dto.textInfo?.asJsonObjectOrNull()?.decodeObjectOrNull<TextInfoDto>() ?: TextInfoDto()
+        val titleText = textInfo.title.takeIf { it.isNotBlank() }
+        val contentText = textInfo.content.takeIf { it.isNotBlank() }
+        val frontTitle = textInfo.frontTitle.takeIf { it.isNotBlank() }
+        val narrowFont = textInfo.narrowFont ?: false
+        val showHighlightColor = textInfo.showHighlightColor ?: false
 
-        val picInfo = right.optObjectOrNull("picInfo")
-        val picTypeOk = (picInfo?.optIntOr("type", 0) == 1)
-        val picRaw = picInfo?.optStringOr("pic", "")?.takeIf { it.isNotBlank() }
+        val picInfo = dto.picInfo?.asJsonObjectOrNull()?.decodeObjectOrNull<PicInfoLiteDto>()
+        val picTypeOk = (picInfo?.type ?: 0) == 1
+        val picRaw = picInfo?.pic?.takeIf { it.isNotBlank() }
         val picKey: String? = resolvePicKey(picRaw, picFunction, aodPic)
 
         return when (type) {
@@ -67,9 +73,6 @@ fun parseBComponent(
             6 -> {
                 // 图文组件6：必传内容 = 数字（大字 textInfo.title）+ 图片（数字最多 3 个）
                 val title = titleText ?: return BEmpty // 必传
-                // 观察日志：计划对 title 落地「纯数字且长度<=3」硬校验，但需先统计真实数据中
-                // type=6 的 title 实际取值，确认不会出现「带符号/百分号」的合法值（如 "100%"）被误杀。
-                // 确认后再放开下方约束；当前仅记录，不改变解析行为。
                 Logger.d("BParser", "imageText6 title 观测值: \"$title\"（拟校验：纯数字 && 长度<=3）")
                 // 组件6要求静态图标：文档写 type=4，但同类组件的示例取值不一，
                 // 按 picKey 是否存在判定，避免整块被 type 卡掉
@@ -85,12 +88,13 @@ fun parseBComponent(
         }
     }
 
-    bigIsland?.optObjectOrNull("textInfo")?.let { ti ->
-        val title = ti.optNonBlankString("title") ?: return BEmpty
-        val frontTitle = ti.optNonBlankString("frontTitle")
-        val content = ti.optNonBlankString("content")
-        val narrowFont = ti.optBooleanOr("narrowFont", false)
-        val showHighlightColor = ti.optBooleanOr("showHighlightColor", false)
+    bigIsland?.get("textInfo")?.asJsonObjectOrNull()?.let { ti ->
+        val dto = ti.decodeObjectOrNull<TextInfoDto>() ?: TextInfoDto()
+        val title = dto.title.takeIf { it.isNotBlank() } ?: return BEmpty
+        val frontTitle = dto.frontTitle.takeIf { it.isNotBlank() }
+        val content = dto.content.takeIf { it.isNotBlank() }
+        val narrowFont = dto.narrowFont ?: false
+        val showHighlightColor = dto.showHighlightColor ?: false
         return BTextInfo(
             frontTitle = frontTitle,
             title = title,
@@ -100,10 +104,11 @@ fun parseBComponent(
         )
     }
 
-    bigIsland?.optObjectOrNull("fixedWidthDigitInfo")?.let { fi ->
-        val digit = fi.optNonBlankString("digit") ?: return@let
-        val content = fi.optNonBlankString("content")
-        val showHighlightColor = fi.optBooleanOr("showHighlightColor", false)
+    bigIsland?.get("fixedWidthDigitInfo")?.asJsonObjectOrNull()?.let { fi ->
+        val dto = fi.decodeObjectOrNull<FixedWidthDigitInfoDto>() ?: FixedWidthDigitInfoDto()
+        val digit = dto.digit.takeIf { it.isNotBlank() } ?: return@let
+        val content = dto.content.takeIf { it.isNotBlank() }
+        val showHighlightColor = dto.showHighlightColor ?: false
         return BFixedWidthDigitInfo(
             digit = digit,
             content = content,
@@ -111,36 +116,34 @@ fun parseBComponent(
         )
     }
 
-    bigIsland?.optObjectOrNull("sameWidthDigitInfo")?.let { si ->
+    bigIsland?.get("sameWidthDigitInfo")?.asJsonObjectOrNull()?.let { si ->
+        val dto = si.decodeObjectOrNull<SameWidthDigitInfoDto>() ?: SameWidthDigitInfoDto()
         // 先尝试解析 timerInfo（兼容旧 key "timer"）
-        val timerObj = si.optObjectOrNull("timerInfo") ?: si.optObjectOrNull("timer")
+        val timerObj = dto.timerInfo?.asJsonObjectOrNull() ?: dto.timer?.asJsonObjectOrNull()
         val timer =
             timerObj?.let { to ->
                 val typeExists = "timerType" in to
                 if (!typeExists) {
                     null
                 } else {
-                    val timerType = to.optIntOr("timerType")
-                    val timerWhen = to.optLongOr("timerWhen", 0)
-                    val timerTotal = to.optLongOr("timerTotal", 0)
-                    val timerSystemCurrent = to.optLongOr("timerSystemCurrent", 0)
+                    val timerDto = decodeObject<TimerInfoDto>(to)
                     TimerInfo(
-                        timerType = timerType,
-                        timerWhen = timerWhen,
-                        timerTotal = timerTotal,
-                        timerSystemCurrent = timerSystemCurrent,
+                        timerType = timerDto.timerType ?: 0,
+                        timerWhen = timerDto.timerWhen ?: 0L,
+                        timerTotal = timerDto.timerTotal ?: 0L,
+                        timerSystemCurrent = timerDto.timerSystemCurrent ?: 0L,
                     )
                 }
             }
 
         // 若无 timerInfo 或不合法，则回退到 digit
-        val digit = si.optNonBlankString("digit")
+        val digit = dto.digit.takeIf { it.isNotBlank() }
 
         // 二选一：timer 或 digit 至少一个存在
         if (timer == null && digit == null) return@let
 
-        val content = si.optNonBlankString("content")
-        val showHighlightColor = si.optBooleanOr("showHighlightColor", false)
+        val content = dto.content.takeIf { it.isNotBlank() }
+        val showHighlightColor = dto.showHighlightColor ?: false
         return BSameWidthDigitInfo(
             digit = digit,
             timer = timer,
@@ -149,29 +152,31 @@ fun parseBComponent(
         )
     }
 
-    bigIsland?.optObjectOrNull("progressTextInfo")?.let { root ->
-        // textInfo
-        val ti = root.optObjectOrNull("textInfo")
-        val frontTitle = ti?.optStringOr("frontTitle", "")?.takeIf { it.isNotBlank() }
-        val title = ti?.optStringOr("title", "")?.takeIf { it.isNotBlank() }
-        val content = ti?.optStringOr("content", "")?.takeIf { it.isNotBlank() }
-        val narrowFont = ti?.optBooleanOr("narrowFont", false) ?: false
-        val showHighlightColor = ti?.optBooleanOr("showHighlightColor", false) ?: false
+    bigIsland?.get("progressTextInfo")?.asJsonObjectOrNull()?.let { root ->
+        val dto = root.decodeObjectOrNull<ProgressTextInfoDto>() ?: ProgressTextInfoDto()
+        val ti = dto.textInfo?.asJsonObjectOrNull()?.decodeObjectOrNull<TextInfoDto>() ?: TextInfoDto()
+        val frontTitle = ti.frontTitle.takeIf { it.isNotBlank() }
+        val title = ti.title.takeIf { it.isNotBlank() }
+        val content = ti.content.takeIf { it.isNotBlank() }
+        val narrowFont = ti.narrowFont ?: false
+        val showHighlightColor = ti.showHighlightColor ?: false
 
         // progressInfo (required)
-        val pInfo = root.optObjectOrNull("progressInfo") ?: return@let
-        val progress = pInfo.optIntOr("progress", -1)
+        val pInfo = dto.progressInfo?.asJsonObjectOrNull() ?: return@let
+        val pDto = pInfo.decodeObjectOrNull<ProgressTextLiteDto>() ?: ProgressTextLiteDto()
+        val progress = pDto.progress ?: -1
         if (progress !in 0..100) return@let
-        val colorReach = pInfo.optNonBlankString("colorReach")
-        val colorUnReach = pInfo.optNonBlankString("colorUnReach")
-        val isCCW = pInfo.optBooleanOr("isCCW", false)
+        val colorReach = pDto.colorReach.takeIf { it.isNotBlank() }
+        val colorUnReach = pDto.colorUnReach.takeIf { it.isNotBlank() }
+        val isCCW = pDto.isCCW ?: false
 
         // picInfo (optional but if present must be type=1 & pic required)
-        val picObj = root.optObjectOrNull("picInfo")
+        val picObj = dto.picInfo?.asJsonObjectOrNull()
         val picRaw =
             picObj?.let { po ->
-                val typeOk = po.optIntOr("type", 0) == 1
-                val key = po.optNonBlankString("pic")
+                val poDto = po.decodeObjectOrNull<PicInfoLiteDto>() ?: PicInfoLiteDto()
+                val typeOk = (poDto.type ?: 0) == 1
+                val key = poDto.pic.takeIf { it.isNotBlank() }
                 if (typeOk) key else null
             }
         val picKey: String? = resolvePicKey(picRaw, picFunction, aodPic)
@@ -190,10 +195,11 @@ fun parseBComponent(
         )
     }
 
-    bigIsland?.optObjectOrNull("picInfo")?.let { pi ->
-        val type = pi.optIntOr("type", -1)
+    bigIsland?.get("picInfo")?.asJsonObjectOrNull()?.let { pi ->
+        val dto = pi.decodeObjectOrNull<PicInfoLiteDto>() ?: PicInfoLiteDto()
+        val type = dto.type ?: -1
         if (type != 1 && type != 4) return@let
-        val picRaw = pi.optNonBlankString("pic") ?: return@let
+        val picRaw = dto.pic.takeIf { it.isNotBlank() } ?: return@let
         // 图标选择优先级：
         // 1. pic 字段（如果是 miui.focus.pic_ 前缀）
         // 2. picFunction（来自 highlightInfo.picFunction）

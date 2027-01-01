@@ -56,6 +56,8 @@ sqlite = "2.6.2"
 activityCompose = "1.13.0"
 reorderable = "3.1.0"
 kermit = "2.2.1"
+# Android 加密存储：Google Tink 提供 AndroidKeyStore 主密钥与 AES-GCM 封装
+tink = "1.24.0"
 jna = "5.19.1"
 # Nucleus 运行时模块（与 Compose 1.13 线配套）
 nucleus = "2.5.18"
@@ -155,6 +157,7 @@ androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-te
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 kermit = { group = "co.touchlab", name = "kermit", version.ref = "kermit" }
 kermit-io = { group = "co.touchlab", name = "kermit-io", version.ref = "kermit" }
+tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 # Win32 COM / Shell 封装（文件对话框 IFileOpenDialog）
 jna-platform = { group = "net.java.dev.jna", name = "jna-platform", version.ref = "jna" }

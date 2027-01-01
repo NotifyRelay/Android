@@ -1,7 +1,8 @@
 package com.xzyht.notifyrelay.superislandui.island.model.template
 
 import com.xzyht.notifyrelay.base.util.text.ColorUtils
-import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
+import com.xzyht.notifyrelay.superislandui.island.model.TextColorsDto
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
@@ -48,7 +49,7 @@ fun TextColors.putTo(target: JsonObjectBuilder) {
 /**
  * 按主题取一段文本的颜色。
  *
- * 深色模式优先取 `*Dark`，未提供时退回浅色那一份；两份都没有时返回 [fallback]。
+ * 深色模式优先取 *Dark，未提供时退回浅色那一份；两份都没有时返回 [fallback]。
  *
  * @param light 浅色主题颜色文本
  * @param dark 深色主题颜色文本
@@ -72,12 +73,4 @@ fun pickTextColor(
  *
  * @param json 组件节点
  */
-fun parseTextColors(json: JsonObject): TextColors =
-    TextColors(
-        title = json.optNonEmptyString("colorTitle"),
-        titleDark = json.optNonEmptyString("colorTitleDark"),
-        content = json.optNonEmptyString("colorContent"),
-        contentDark = json.optNonEmptyString("colorContentDark"),
-        subContent = json.optNonEmptyString("colorSubContent"),
-        subContentDark = json.optNonEmptyString("colorSubContentDark"),
-    )
+fun parseTextColors(json: JsonObject): TextColors = json.decodeObjectOrNull<TextColorsDto>()?.toModel() ?: TextColors()

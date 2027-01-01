@@ -1,6 +1,11 @@
 package com.xzyht.notifyrelay.superislandui.island.model.core
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.superislandui.island.model.ActionInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.CoverInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.ExtraInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.ParamV2Dto
+import com.xzyht.notifyrelay.superislandui.island.model.asJsonObjectOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.AnimTextInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.MultiProgressInfo
@@ -11,14 +16,8 @@ import com.xzyht.notifyrelay.superislandui.island.model.component.parseAnimTextI
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseMultiProgressInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseProgressInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseTextButton
-import com.xzyht.notifyrelay.superislandui.island.model.optArrayOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optLongOr
-import com.xzyht.notifyrelay.superislandui.island.model.optNonBlankString
-import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectListOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.template.BaseInfo
 import com.xzyht.notifyrelay.superislandui.island.model.template.ChatInfo
 import com.xzyht.notifyrelay.superislandui.island.model.template.HighlightInfo
@@ -83,11 +82,11 @@ data class ParamV2(
 // 解析param_v2总容器，根据不同字段选择对应的子组件解析
 fun parseParamV2(jsonString: String): ParamV2? =
     try {
-        // Logger.d("超级岛", "开始解析param_v2: ${jsonString.take(200)}...")
         val element = Json.parseToJsonElement(jsonString)
         if (element is JsonNull) return null
         val json = element.jsonObject
-        val business = json.optNonBlankString("business")
+        val dto = json.decodeObjectOrNull<ParamV2Dto>() ?: ParamV2Dto()
+        val business = dto.business.takeIf { it.isNotBlank() }
 
         // 逐个字段解析，确保每个字段解析失败不会影响整体解析
         var anim: AnimTextInfo? = null
@@ -104,65 +103,60 @@ fun parseParamV2(jsonString: String): ParamV2? =
         var highlightInfoV3: HighlightInfoV3? = null
         var paramIsland: ParamIsland? = null
         var bgInfo: BgInfo? = null
-        val extraInfo = json.optObjectOrNull("extraInfo")
+        val extraInfo = dto.extraInfo?.asJsonObjectOrNull()
 
         // 解析各个字段，每个字段单独try-catch，避免一个字段解析失败导致整体失败
         try {
-            anim = json.optObjectOrNull("animTextInfo")?.let { parseAnimTextInfo(it) }
+            anim = dto.animTextInfo?.asJsonObjectOrNull()?.let { parseAnimTextInfo(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析animTextInfo失败: ${e.message}")
         }
 
         try {
-            highlight = json.optObjectOrNull("highlightInfo")?.let { parseHighlightInfo(it) }
+            highlight = dto.highlightInfo?.asJsonObjectOrNull()?.let { parseHighlightInfo(it) }
                 ?: parseHighlightFromIconText(json)
         } catch (e: Exception) {
             Logger.w("超级岛", "解析highlightInfo失败: ${e.message}")
         }
 
         try {
-            baseInfo = json.optObjectOrNull("baseInfo")?.let { parseBaseInfo(it) }
+            baseInfo = dto.baseInfo?.asJsonObjectOrNull()?.let { parseBaseInfo(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析baseInfo失败: ${e.message}")
         }
 
         try {
-            chatInfo = json.optObjectOrNull("chatInfo")?.let { parseChatInfo(it) }
+            chatInfo = dto.chatInfo?.asJsonObjectOrNull()?.let { parseChatInfo(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析chatInfo失败: ${e.message}")
         }
 
         try {
-            picInfo = json.optObjectOrNull("picInfo")?.let { parsePicInfo(it) }
+            picInfo = dto.picInfo?.asJsonObjectOrNull()?.let { parsePicInfo(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析picInfo失败: ${e.message}")
         }
 
         try {
-            progressInfo = json.optObjectOrNull("progressInfo")?.let { parseProgressInfo(it) }
+            progressInfo = dto.progressInfo?.asJsonObjectOrNull()?.let { parseProgressInfo(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析progressInfo失败: ${e.message}")
         }
 
         try {
-            multiProgressInfo =
-                json.optObjectOrNull("multiProgressInfo")?.let {
-                    parseMultiProgressInfo(
-                        it,
-                    )
-                }
+            multiProgressInfo = dto.multiProgressInfo?.asJsonObjectOrNull()?.let { parseMultiProgressInfo(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析multiProgressInfo失败: ${e.message}")
         }
 
         try {
-            actions = json.optArrayOrNull("actions")?.let { parseActions(it) }
+            actions = dto.actions?.let { parseActions(it as? kotlinx.serialization.json.JsonArray ?: return@let null) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析actions失败: ${e.message}")
         }
 
         try {
-            hintInfo = json.optObjectOrNull("hintInfo")?.let { parseHintInfo(it) }
+            hintInfo = dto.hintInfo?.asJsonObjectOrNull()?.let { parseHintInfo(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析hintInfo失败: ${e.message}")
         }
@@ -170,21 +164,22 @@ fun parseParamV2(jsonString: String): ParamV2? =
         try {
             // 模板里 textButton 直接是 actionInfo 数组，也兼容包一层 {"actions": [...]} 的写法
             textButton =
-                json.optArrayOrNull("textButton")?.let { TextButton(parseActions(it)) }
-                    ?: json.optObjectOrNull("textButton")?.let { parseTextButton(it) }
+                dto.textButton?.decodeObjectListOrNull<ActionInfoDto>()?.let { list ->
+                    TextButton(list.map { it.toModel() })
+                } ?: dto.textButton?.asJsonObjectOrNull()?.let { parseTextButton(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析textButton失败: ${e.message}")
         }
 
         try {
-            iconTextInfo = json.optObjectOrNull("iconTextInfo")?.let { parseIconTextInfo(it) }
-                ?: json.optObjectOrNull("coverInfo")?.let { cover ->
+            iconTextInfo = dto.iconTextInfo?.asJsonObjectOrNull()?.let { parseIconTextInfo(it) }
+                ?: dto.coverInfo?.asJsonObjectOrNull()?.let { cover ->
+                    val coverDto = cover.decodeObjectOrNull<CoverInfoDto>() ?: CoverInfoDto()
                     IconTextInfo(
-                        animIconInfo =
-                            IconTextAnimIcon(src = cover.optNonEmptyString("picCover")),
-                        title = cover.optNonEmptyString("title"),
-                        content = cover.optNonEmptyString("content"),
-                        subContent = cover.optNonEmptyString("subContent"),
+                        animIconInfo = IconTextAnimIcon(src = coverDto.picCover.takeIf { it.isNotEmpty() }),
+                        title = coverDto.title.takeIf { it.isNotEmpty() },
+                        content = coverDto.content.takeIf { it.isNotEmpty() },
+                        subContent = coverDto.subContent.takeIf { it.isNotEmpty() },
                         colors = parseTextColors(cover),
                     )
                 }
@@ -193,32 +188,33 @@ fun parseParamV2(jsonString: String): ParamV2? =
         }
 
         try {
-            highlightInfoV3 = json.optObjectOrNull("highlightInfoV3")?.let { parseHighlightInfoV3(it) }
+            highlightInfoV3 = dto.highlightInfoV3?.asJsonObjectOrNull()?.let { parseHighlightInfoV3(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析highlightInfoV3失败: ${e.message}")
         }
 
         // 提取 aodPic 和 picFunction 用于解析 A/B 区组件
-        val aodPic = json.optNonBlankString("aodPic")
+        val aodPic = dto.aodPic.takeIf { it.isNotBlank() }
         val picFunction =
-            highlight?.picFunction ?: json
-                .optObjectOrNull("highlightInfo")
-                ?.optStringOr("picFunction", "")
+            highlight?.picFunction ?: dto.highlightInfo
+                ?.asJsonObjectOrNull()
+                ?.decodeObjectOrNull<com.xzyht.notifyrelay.superislandui.island.model.HighlightInfoDto>()
+                ?.picFunction
                 ?.takeIf { it.isNotBlank() }
 
         try {
             paramIsland =
                 (
-                    json.optObjectOrNull("param_island")
-                        ?: json.optObjectOrNull("paramIsland")
-                        ?: json.optObjectOrNull("islandParam")
+                    dto.param_island?.asJsonObjectOrNull()
+                        ?: dto.paramIsland?.asJsonObjectOrNull()
+                        ?: dto.islandParam?.asJsonObjectOrNull()
                 )?.let { parseParamIsland(it, picFunction, aodPic) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析paramIsland失败: ${e.message}")
         }
 
         try {
-            bgInfo = json.optObjectOrNull("bgInfo")?.let { parseBgInfo(it) }
+            bgInfo = dto.bgInfo?.asJsonObjectOrNull()?.let { parseBgInfo(it) }
         } catch (e: Exception) {
             Logger.w("超级岛", "解析bgInfo失败: ${e.message}")
         }
@@ -226,25 +222,28 @@ fun parseParamV2(jsonString: String): ParamV2? =
         // 进度组件1（progressInfo 带前进图形/中间节点/目标点）与进度组件3（multiProgressInfo）是两个模板：
         // 前者是单条进度条上的图形，后者是分段进度条上的圆点，不能互相推导。
         val finalMultiProgressInfo = multiProgressInfo
+        val extraDto = extraInfo?.decodeObjectOrNull<ExtraInfoDto>() ?: ExtraInfoDto()
+        val carType = extraDto.carType.takeIf { it.isNotBlank() }
+        val carColor = extraDto.carColor.takeIf { it.isNotBlank() }
 
         val paramV2 =
             ParamV2(
                 business = business,
-                protocol = json.optIntOrNull("protocol"),
-                islandFirstFloat = json.optBooleanOr("islandFirstFloat", true),
-                enableFloat = json.optBooleanOr("enableFloat", false),
-                updatable = json.optBooleanOr("updatable", false),
-                timeout = json.optIntOrNull("timeout"),
-                aodTitle = json.optNonBlankString("aodTitle"),
-                ticker = json.optNonBlankString("ticker"),
-                tickerPic = json.optNonBlankString("tickerPic"),
-                orderId = json.optNonBlankString("orderId"),
-                sequence = json.optLongOr("sequence", -1L).takeIf { it >= 0L },
-                reopen = json.optNonBlankString("reopen"),
-                cancel = json.optBooleanOr("cancel", false),
+                protocol = dto.protocol?.takeIf { it != -1 },
+                islandFirstFloat = dto.islandFirstFloat ?: true,
+                enableFloat = dto.enableFloat ?: false,
+                updatable = dto.updatable ?: false,
+                timeout = dto.timeout?.takeIf { it != -1 },
+                aodTitle = dto.aodTitle.takeIf { it.isNotBlank() },
+                ticker = dto.ticker.takeIf { it.isNotBlank() },
+                tickerPic = dto.tickerPic.takeIf { it.isNotBlank() },
+                orderId = dto.orderId.takeIf { it.isNotBlank() },
+                sequence = dto.sequence?.takeIf { it >= 0L },
+                reopen = dto.reopen.takeIf { it.isNotBlank() },
+                cancel = dto.cancel ?: false,
                 // 车辆信息既可放在 param_v2 顶层，也可放在 extraInfo 里
-                carType = extraInfo?.optStringOr("carType", "")?.takeIf { it.isNotBlank() },
-                carColor = extraInfo?.optStringOr("carColor", "")?.takeIf { it.isNotBlank() },
+                carType = carType,
+                carColor = carColor,
                 baseInfo = baseInfo,
                 chatInfo = chatInfo,
                 highlightInfo = highlight,
@@ -268,7 +267,6 @@ fun parseParamV2(jsonString: String): ParamV2? =
             Logger.d("超级岛", "paramIsland详情: verCode=${paramIsland.bigIslandArea?.verificationCode}, isVerCode=${paramIsland.bigIslandArea?.isVerificationCode}")
         }
 
-        // Logger.d("超级岛", "解析param_v2成功: business=$business, baseInfo=${paramV2.baseInfo != null}")
         paramV2
     } catch (e: Exception) {
         run {
@@ -280,29 +278,27 @@ fun parseParamV2(jsonString: String): ParamV2? =
     }
 
 private fun parseHighlightFromIconText(root: JsonObject): HighlightInfo? {
-    val iconText = root.optObjectOrNull("iconTextInfo") ?: return null
-    val title = iconText.optNonBlankString("title")
-    val content = iconText.optNonBlankString("content")
+    val iconText = root["iconTextInfo"]?.asJsonObjectOrNull() ?: return null
+    val dto = iconText.decodeObjectOrNull<com.xzyht.notifyrelay.superislandui.island.model.IconTextInfoDto>() ?: return null
+    val title = dto.title.takeIf { it.isNotBlank() }
+    val content = dto.content.takeIf { it.isNotBlank() }
     val sub =
-        sequenceOf("subTitle", "tip", "desc", "description")
-            .map { key -> iconText.optStringOr(key, "") }
+        sequenceOf(dto.subTitle, dto.tip, dto.desc, dto.description)
+            .map { it }
             .firstOrNull { it.isNotBlank() }
     if (title == null && content == null && sub == null) return null
 
-    val animIcon = iconText.optObjectOrNull("animIconInfo")
-    val iconKey = animIcon?.optStringOr("src", "")?.takeIf { it.isNotBlank() }
-    val iconKeyDark = animIcon?.optStringOr("srcDark", "")?.takeIf { it.isNotBlank() }
+    val animIcon = iconText["animIconInfo"]?.asJsonObjectOrNull()
+    val iconKey = animIcon?.get("src")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }?.takeIf { it.isNotBlank() }
+    val iconKeyDark = animIcon?.get("srcDark")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }?.takeIf { it.isNotBlank() }
 
-    val paramIsland = (
-        root.optObjectOrNull("param_island")
-            ?: root.optObjectOrNull("paramIsland")
-            ?: root.optObjectOrNull("islandParam")
-    )
+    val paramIsland =
+        root["param_island"]?.asJsonObjectOrNull()
+            ?: root["paramIsland"]?.asJsonObjectOrNull()
+            ?: root["islandParam"]?.asJsonObjectOrNull()
     val big =
         parseBigIslandArea(
-            paramIsland?.optObjectOrNull("bigIslandArea") ?: paramIsland?.optObjectOrNull(
-                "bigIsland",
-            ),
+            paramIsland?.get("bigIslandArea")?.asJsonObjectOrNull() ?: paramIsland?.get("bigIsland")?.asJsonObjectOrNull(),
             picFunction = iconKey,
         )
     val leftPic = big?.leftImage
@@ -316,9 +312,9 @@ private fun parseHighlightFromIconText(root: JsonObject): HighlightInfo? {
         picFunctionDark = iconKeyDark,
         colors =
             TextColors(
-                title = iconText.optNonBlankString("titleColor"),
-                content = iconText.optNonBlankString("contentColor"),
-                subContent = iconText.optNonBlankString("subtitleColor"),
+                title = dto.titleColor.takeIf { it.isNotBlank() },
+                content = dto.contentColor.takeIf { it.isNotBlank() },
+                subContent = dto.subtitleColor.takeIf { it.isNotBlank() },
             ),
         bigImageLeft = leftPic,
         bigImageRight = rightPic,

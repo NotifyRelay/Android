@@ -1,6 +1,8 @@
 package com.xzyht.notifyrelay.superislandui.island.model
 
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.superislandui.island.model.asJsonObjectOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -46,15 +48,16 @@ fun extractIslandSummary(
     // 提取 baseInfo (焦点通知数据) 中的 title/content
     if (pv.containsKey("baseInfo")) {
         val base = pv.getValue("baseInfo").jsonObject
-        val baseTitle = base.optStringOr("title", "")
+        val baseDto = base.decodeObjectOrNull<com.xzyht.notifyrelay.superislandui.island.model.BaseInfoDto>()
+        val baseTitle = baseDto?.title ?: ""
         if (baseTitle.isNotEmpty()) title = baseTitle
-        val baseContent = base.optStringOr("content", "")
+        val baseContent = baseDto?.content ?: ""
         if (baseContent.isNotEmpty()) text = baseContent
     }
 
     // aodTitle 优先用于息屏场景的摘要
     if (pv.containsKey("aodTitle") && (title == null || title.isEmpty())) {
-        val aodTitle = pv.optStringOr("aodTitle", "")
+        val aodTitle = pv.decodeObjectOrNull<com.xzyht.notifyrelay.superislandui.island.model.ParamV2Dto>()?.aodTitle ?: ""
         if (aodTitle.isNotEmpty()) title = aodTitle
     }
 
@@ -67,12 +70,18 @@ fun extractIslandSummary(
         // 从 island 的 smallIslandArea 提取简单文本
         if (island.containsKey("smallIslandArea")) {
             val small = island.getValue("smallIslandArea").jsonObject
+            val smallDto =
+                small
+                    .decodeObjectOrNull<com.xzyht.notifyrelay.superislandui.island.model.ParamIslandDto>()
+                    ?.smallIslandArea
+                    ?.asJsonObjectOrNull()
+                    ?.decodeObjectOrNull<com.xzyht.notifyrelay.superislandui.island.model.TextInfoDto>()
             if (small.containsKey("title") && title.isNullOrEmpty()) {
-                val smallTitle = small.optStringOr("title", "")
+                val smallTitle = smallDto?.title ?: ""
                 if (smallTitle.isNotEmpty()) title = smallTitle
             }
             if (small.containsKey("content") && text.isNullOrEmpty()) {
-                val smallContent = small.optStringOr("content", "")
+                val smallContent = smallDto?.content ?: ""
                 if (smallContent.isNotEmpty()) text = smallContent
             }
         }
@@ -101,9 +110,9 @@ private fun replaceVerifyCodePlaceholder(
     var replaced = paramV2
     try {
         // iconTextInfo.title
-        val iconTextInfo = replaced.optObjectOrNull("iconTextInfo")
+        val iconTextInfo = replaced["iconTextInfo"] as? JsonObject
         if (iconTextInfo != null) {
-            val title = iconTextInfo.optStringOr("title", "")
+            val title = (iconTextInfo["title"] as? JsonPrimitive)?.content ?: ""
             if (title.contains("******") || title.contains("****")) {
                 val value = title.replace("******", verifyCode).replace("****", verifyCode)
                 replaced = replaced.withField("iconTextInfo", iconTextInfo.withString("title", value))
@@ -112,11 +121,11 @@ private fun replaceVerifyCodePlaceholder(
         }
 
         // param_island.bigIslandArea.textInfo.title
-        val island = replaced.optObjectOrNull("param_island")
-        val bigIslandArea = island?.optObjectOrNull("bigIslandArea")
-        val textInfo = bigIslandArea?.optObjectOrNull("textInfo")
+        val island = replaced["param_island"] as? JsonObject
+        val bigIslandArea = island?.get("bigIslandArea") as? JsonObject
+        val textInfo = bigIslandArea?.get("textInfo") as? JsonObject
         if (island != null && bigIslandArea != null && textInfo != null) {
-            val title = textInfo.optStringOr("title", "")
+            val title = (textInfo["title"] as? JsonPrimitive)?.content ?: ""
             if (title.contains("******") || title.contains("****")) {
                 val value = title.replace("******", verifyCode).replace("****", verifyCode)
                 val newTextInfo = textInfo.withString("title", value)

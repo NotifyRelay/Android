@@ -1,8 +1,7 @@
 package com.xzyht.notifyrelay.superislandui.island.model.template
 
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.IconTextInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 // 新图文组件：iconTextInfo（OS3 新增模板 14 / 14-2 / 16 / 17 / 18 / 22）
@@ -23,18 +22,4 @@ data class IconTextAnimIcon(
 )
 
 // 解析新图文组件（iconTextInfo）
-fun parseIconTextInfo(json: JsonObject): IconTextInfo =
-    IconTextInfo(
-        animIconInfo =
-            json.optObjectOrNull("animIconInfo")?.let { obj ->
-                IconTextAnimIcon(
-                    type = obj.optIntOr("type", 0),
-                    src = obj.optNonEmptyString("src"),
-                    srcDark = obj.optNonEmptyString("srcDark"),
-                )
-            },
-        title = json.optNonEmptyString("title"),
-        content = json.optNonEmptyString("content"),
-        subContent = json.optNonEmptyString("subContent"),
-        colors = parseTextColors(json),
-    )
+fun parseIconTextInfo(json: JsonObject): IconTextInfo = json.decodeObjectOrNull<IconTextInfoDto>()?.toModel(json) ?: IconTextInfo()

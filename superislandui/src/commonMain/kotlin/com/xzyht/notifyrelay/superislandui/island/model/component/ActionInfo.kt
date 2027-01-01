@@ -1,9 +1,7 @@
 package com.xzyht.notifyrelay.superislandui.island.model.component
 
-import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.ActionInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 // 操作信息：定义按钮或操作的行为和样式
@@ -26,23 +24,6 @@ data class ActionInfo(
 )
 
 // 解析操作信息组件（按钮等）
-fun parseActionInfo(json: JsonObject): ActionInfo =
-    ActionInfo(
-        action = json.optNonEmptyString("action"),
-        actionIcon = json.optNonEmptyString("actionIcon"),
-        actionIconDark = json.optNonEmptyString("actionIconDark"),
-        actionTitle = json.optNonEmptyString("actionTitle"),
-        actionTitleColor = json.optNonEmptyString("actionTitleColor"),
-        actionTitleColorDark = json.optNonEmptyString("actionTitleColorDark"),
-        actionBgColor = json.optNonEmptyString("actionBgColor"),
-        actionBgColorDark = json.optNonEmptyString("actionBgColorDark"),
-        actionBgPressColor = json.optNonEmptyString("actionBgPressColor"),
-        actionBgPressColorDark = json.optNonEmptyString("actionBgPressColorDark"),
-        actionIntentType = json.optIntOrNull("actionIntentType"),
-        actionIntent = json.optNonEmptyString("actionIntent"),
-        clickWithCollapse = json.optBooleanOr("clickWithCollapse", false),
-        type = json.optIntOrNull("type"),
-        progressInfo = json.optObjectOrNull("progressInfo")?.let { parseProgressInfo(it) },
-    )
+fun parseActionInfo(json: JsonObject): ActionInfo = json.decodeObjectOrNull<ActionInfoDto>()?.toModel() ?: ActionInfo()
 
 // 按钮UI构建已移除，仅保留数据解析逻辑

@@ -8,7 +8,7 @@
 
 | 包 | 职责 |
 |---|---|
-| `island/model/core` | `param_v2` 根结构与岛属性：`ParamV2`、`ParamIsland`、`BgInfo` |
+| `island/model/core` | `param_v2` 根结构与岛属性：`ParamV2`、`ParamIsland`、`BgInfo`，解析委托 `SuperIslandDtos` 与 `SuperIslandJson` 宽松序列化器 |
 | `island/model/template` | 焦点模板：`BaseInfo`、`ChatInfo`、`HighlightInfo`、`HintInfo`、`PicInfo` 等，配色统一为 `TextColors` |
 | `island/model/component` | 通用组件：`ActionInfo`、`ProgressInfo`、`MultiProgressInfo`、`TimerInfo`、媒体会话 |
 | `island/parse` | 摘要态 A/B 区解析：`AParser`、`BParser` 与 `AComponent`、`BComponent`、`BigIslandArea` |
@@ -30,4 +30,4 @@
 
 ## 验证
 
-本模块没有测试源集，`IslandMetrics` 的比例与 `TextColors` 的序列化由消费方的界面回归覆盖。渲染效果用 `:desktop` 的 `SuperIslandPreviewTool` 导入真实载荷出对照图，命令见[超级岛](../机制/超级岛.md#verification)。
+`commonTest` 的 `SuperIslandParseGoldenTest` 覆盖历史 `optXxx` 容错语义、A/B 区各分支、空/非法输入与摘要输出；`IslandMetrics` 的比例由消费方的界面回归覆盖。渲染效果用 `:desktop` 的 `SuperIslandPreviewTool` 导入真实载荷出对照图，命令见[超级岛](../机制/超级岛.md#verification)。

@@ -1,21 +1,19 @@
 package com.xzyht.notifyrelay.superislandui.island.model.core
 
+import com.xzyht.notifyrelay.superislandui.island.model.ParamIslandDto
+import com.xzyht.notifyrelay.superislandui.island.model.ShareDataDto
+import com.xzyht.notifyrelay.superislandui.island.model.SmallIslandCombineDto
+import com.xzyht.notifyrelay.superislandui.island.model.asJsonObjectOrNull
 import com.xzyht.notifyrelay.superislandui.island.model.component.ProgressInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.parseProgressInfo
-import com.xzyht.notifyrelay.superislandui.island.model.firstNonBlankString
-import com.xzyht.notifyrelay.superislandui.island.model.optArrayOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optNonBlankString
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import com.xzyht.notifyrelay.superislandui.island.parse.BigIslandArea
 import com.xzyht.notifyrelay.superislandui.island.parse.parseBigIslandArea
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 /**
- * 解析 param_island 节点，提取小�?大岛摘要所需的基础文本与图标信息�?
+ * 解析 param_island 节点，提取小岛/大岛摘要所需的基础文本与图标信息。
  */
 data class ParamIsland(
     val smallIslandArea: SmallIslandArea? = null,
@@ -59,27 +57,29 @@ fun parseParamIsland(
     picFunction: String? = null,
     aodPic: String? = null,
 ): ParamIsland {
+    val dto = json.decodeObjectOrNull<ParamIslandDto>() ?: ParamIslandDto()
     val small =
-        json.optObjectOrNull("smallIslandArea")?.let { parseSmallIslandArea(it) }
-            ?: json.optObjectOrNull("smallIsland")?.let { parseSmallIslandArea(it) }
-    val bigJson = json.optObjectOrNull("bigIslandArea") ?: json.optObjectOrNull("bigIsland")
+        dto.smallIslandArea?.asJsonObjectOrNull()?.let { parseSmallIslandArea(it) }
+            ?: dto.smallIsland?.asJsonObjectOrNull()?.let { parseSmallIslandArea(it) }
+    val bigJson = dto.bigIslandArea?.asJsonObjectOrNull() ?: dto.bigIsland?.asJsonObjectOrNull()
     val big = parseBigIslandArea(bigJson, picFunction, aodPic)
-    val highlightColor = json.optNonBlankString("highlightColor")
+    val highlightColor = dto.highlightColor.takeIf { it.isNotBlank() }
+    val shareDto = dto.shareData?.asJsonObjectOrNull()?.decodeObjectOrNull<ShareDataDto>()
     return ParamIsland(
         smallIslandArea = small,
         bigIslandArea = big,
         highlightColor = highlightColor,
-        islandProperty = json.optIntOrNull("islandProperty"),
-        islandTimeout = json.optIntOrNull("islandTimeout"),
-        dismissIsland = json.optBooleanOr("dismissIsland", false),
-        islandOrder = json.optBooleanOr("islandOrder", false),
+        islandProperty = dto.islandProperty?.takeIf { it != -1 },
+        islandTimeout = dto.islandTimeout?.takeIf { it != -1 },
+        dismissIsland = dto.dismissIsland ?: false,
+        islandOrder = dto.islandOrder ?: false,
         shareData =
-            json.optObjectOrNull("shareData")?.let { share ->
+            shareDto?.let { share ->
                 ShareData(
-                    pic = share.optNonBlankString("pic"),
-                    title = share.optNonBlankString("title"),
-                    content = share.optNonBlankString("content"),
-                    shareContent = share.optNonBlankString("shareContent"),
+                    pic = share.pic.takeIf { it.isNotBlank() },
+                    title = share.title.takeIf { it.isNotBlank() },
+                    content = share.content.takeIf { it.isNotBlank() },
+                    shareContent = share.shareContent.takeIf { it.isNotBlank() },
                 )
             },
     )
@@ -89,21 +89,24 @@ private fun parseSmallIslandArea(obj: JsonObject): SmallIslandArea {
     val primary = extractPrimaryText(obj)
     val secondary = extractSecondaryText(obj)
     val icon = extractIconKey(obj)
-    val combine = obj.optObjectOrNull("combinePicInfo")
+    val combine = obj["combinePicInfo"]?.asJsonObjectOrNull()
+    val combineDto = combine?.decodeObjectOrNull<SmallIslandCombineDto>() ?: SmallIslandCombineDto()
     val combineIcon =
-        combine
-            ?.optObjectOrNull("picInfo")
-            ?.optStringOr("pic", "")
+        combineDto.picInfo
+            ?.asJsonObjectOrNull()
+            ?.decodeObjectOrNull<com.xzyht.notifyrelay.superislandui.island.model.PicInfoLiteDto>()
+            ?.pic
             ?.takeIf { it.isNotBlank() }
     val progressInfo =
-        combine
-            ?.optObjectOrNull("progressInfo")
+        combineDto.progressInfo
+            ?.asJsonObjectOrNull()
             ?.let { parseProgressInfo(it) }
     // combinePicInfo 的 smallPicInfo（type=5）：角标小图标
     val smallIcon =
-        combine
-            ?.optObjectOrNull("smallPicInfo")
-            ?.optStringOr("pic", "")
+        combineDto.smallPicInfo
+            ?.asJsonObjectOrNull()
+            ?.decodeObjectOrNull<com.xzyht.notifyrelay.superislandui.island.model.PicInfoLiteDto>()
+            ?.pic
             ?.takeIf { it.isNotBlank() }
     val finalIcon = combineIcon ?: icon
     return SmallIslandArea(
@@ -116,10 +119,10 @@ private fun parseSmallIslandArea(obj: JsonObject): SmallIslandArea {
 }
 
 private fun extractPrimaryText(obj: JsonObject): String? {
-    val direct = obj.firstNonBlankString(PRIMARY_TEXT_KEYS)
+    val direct = obj.firstNonBlank(PRIMARY_TEXT_KEYS)
     if (direct != null) return direct
     for (nestedKey in NESTED_TEXT_KEYS) {
-        obj.optObjectOrNull(nestedKey)?.let { nested ->
+        obj[nestedKey]?.asJsonObjectOrNull()?.let { nested ->
             val value = extractPrimaryText(nested)
             if (!value.isNullOrBlank()) return value
         }
@@ -129,10 +132,10 @@ private fun extractPrimaryText(obj: JsonObject): String? {
 }
 
 private fun extractSecondaryText(obj: JsonObject): String? {
-    val direct = obj.firstNonBlankString(SECONDARY_TEXT_KEYS)
+    val direct = obj.firstNonBlank(SECONDARY_TEXT_KEYS)
     if (direct != null) return direct
     for (nestedKey in NESTED_TEXT_KEYS) {
-        obj.optObjectOrNull(nestedKey)?.let { nested ->
+        obj[nestedKey]?.asJsonObjectOrNull()?.let { nested ->
             val value = extractSecondaryText(nested)
             if (!value.isNullOrBlank()) return value
         }
@@ -142,10 +145,10 @@ private fun extractSecondaryText(obj: JsonObject): String? {
 }
 
 private fun extractIconKey(obj: JsonObject): String? {
-    val direct = obj.firstNonBlankString(ICON_TEXT_KEYS)
+    val direct = obj.firstNonBlank(ICON_TEXT_KEYS)
     if (!direct.isNullOrBlank()) return direct
     for (nestedKey in ICON_OBJECT_KEYS) {
-        obj.optObjectOrNull(nestedKey)?.let { nested ->
+        obj[nestedKey]?.asJsonObjectOrNull()?.let { nested ->
             val nestedValue = extractIconKey(nested)
             if (!nestedValue.isNullOrBlank()) return nestedValue
         }
@@ -154,12 +157,20 @@ private fun extractIconKey(obj: JsonObject): String? {
     return fromArray?.takeIf { it.isNotBlank() }
 }
 
+private fun JsonObject.firstNonBlank(keys: Array<String>): String? {
+    for (key in keys) {
+        val value = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.let { element -> if (element is kotlinx.serialization.json.JsonNull) "null" else element.content }
+        if (!value.isNullOrBlank()) return value
+    }
+    return null
+}
+
 private fun <T> firstFromArrays(
     obj: JsonObject,
     extractor: (JsonObject) -> T?,
 ): T? {
     for (arrayKey in ARRAY_KEYS) {
-        val arr = obj.optArrayOrNull(arrayKey) ?: continue
+        val arr = obj[arrayKey] as? JsonArray ?: continue
         val result = firstFromArray(arr, extractor)
         if (result != null) return result
     }
@@ -171,7 +182,7 @@ private fun <T> firstFromArray(
     extractor: (JsonObject) -> T?,
 ): T? {
     for (index in 0 until array.size) {
-        val child = array.optObjectOrNull(index) ?: continue
+        val child = array.getOrNull(index)?.asJsonObjectOrNull() ?: continue
         val value = extractor(child)
         if (value != null) return value
     }

@@ -1,10 +1,8 @@
 package com.xzyht.notifyrelay.superislandui.island.model.template
 
+import com.xzyht.notifyrelay.superislandui.island.model.PicInfoDto
 import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
-import com.xzyht.notifyrelay.superislandui.island.model.component.parseActionInfo
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 // 图片信息模板：识别图形组件，显示应用图标或自定义图片
@@ -18,12 +16,4 @@ data class PicInfo(
 )
 
 // 解析图片信息组件（识别图形组件）
-fun parsePicInfo(json: JsonObject): PicInfo =
-    PicInfo(
-        type = json.optIntOr("type", 1),
-        pic = json.optNonEmptyString("pic"),
-        picDark = json.optNonEmptyString("picDark"),
-        actionInfo = json.optObjectOrNull("actionInfo")?.let { parseActionInfo(it) },
-        title = json.optNonEmptyString("title"),
-        colorTitle = json.optNonEmptyString("colorTitle"),
-    )
+fun parsePicInfo(json: JsonObject): PicInfo = json.decodeObjectOrNull<PicInfoDto>()?.toModel() ?: PicInfo(type = 1)

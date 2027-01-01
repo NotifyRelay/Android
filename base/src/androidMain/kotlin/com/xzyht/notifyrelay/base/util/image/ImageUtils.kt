@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.util.Base64
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.scale
@@ -20,6 +19,8 @@ import com.xzyht.notifyrelay.base.util.text.DataUrlUtils
 import com.xzyht.notifyrelay.base.util.text.TextUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okio.ByteString.Companion.decodeBase64
+import okio.ByteString.Companion.toByteString
 import java.io.ByteArrayOutputStream
 import java.net.URLDecoder
 
@@ -54,8 +55,8 @@ object ImageUtils {
                 val meta = cleaned.substring(5, comma)
                 val rawData = cleaned.substring(comma + 1)
                 if (meta.contains("base64", ignoreCase = true)) {
-                    val bytes = Base64.decode(rawData, Base64.DEFAULT)
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    val bytes = rawData.decodeBase64()?.toByteArray()
+                    if (bytes != null) BitmapFactory.decodeByteArray(bytes, 0, bytes.size) else null
                 } else {
                     val decoded = URLDecoder.decode(rawData, "UTF-8")
                     val bytes = decoded.toByteArray(Charsets.UTF_8)
@@ -69,7 +70,7 @@ object ImageUtils {
     }
 
     /**
-     * 把位图编码为**不带** data URI 前缀的 base64 字符串（PNG / quality 100 / [Base64.NO_WRAP]）。
+     * 把位图编码为**不带** data URI 前缀的 base64 字符串（PNG / quality 100 / 无换行的标准 base64）。
      *
      * 抛异常语义：本方法**不吞异常**，
      * 编码失败时异常向上抛出；需要「失败返回空串」的宽容语义请使用 [bitmapToDataUri]。
@@ -77,7 +78,7 @@ object ImageUtils {
      * @param bitmap 待编码的位图。
      * @return 不含 `data:image/png;base64,` 前缀的 base64 文本。
      */
-    fun bitmapToBase64(bitmap: Bitmap): String = Base64.encodeToString(bitmap.toPngByteArray(), Base64.NO_WRAP)
+    fun bitmapToBase64(bitmap: Bitmap): String = bitmap.toPngByteArray().toByteString().base64()
 
     /**
      * 把位图编码为 `data:image/png;base64,<b64>` 形式的 data URI。
@@ -104,7 +105,7 @@ object ImageUtils {
     fun bytesToDataUrl(
         bytes: ByteArray,
         mime: String,
-    ): String = "data:$mime;base64,${Base64.encodeToString(bytes, Base64.NO_WRAP)}"
+    ): String = "data:$mime;base64,${bytes.toByteString().base64()}"
 
     // ==================== 统一图片加载 ====================
 

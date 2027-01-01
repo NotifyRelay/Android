@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-**时间格式化与时区偏移移入 commonMain。** `TimestampFormatter.format` 用 kotlinx-datetime 的 `FixedOffsetTimeZone` 与 `Instant.toLocalDateTime` 格式化，偏移合法规格与 `java.time` 相同（-18:00 至 +18:00，越界回退时间戳字面量）；`currentZoneOffsetMinutes` 用 `TimeZoneContext.System.currentTimeZone()` 的本地字段差计算偏移，删除 `TimeZone.kt` 与 `TimestampFormatterImpl.kt`。
+**时间格式化与时区偏移移入 commonMain。** `TimestampFormatter.format` 用 kotlinx-datetime 的 `FixedOffsetTimeZone` 与 `Instant.toLocalDateTime` 得到本地时间，再经 `LocalDateTime.Format` 格式化 DSL 输出 `yyyy-MM-dd HH:mm:ss`；偏移合法规格与 `java.time` 相同（-18:00 至 +18:00，越界回退时间戳字面量）；`currentZoneOffsetMinutes` 用 `TimeZoneContext.System.currentTimeZone().offsetAt(Clock.System.now()).totalSeconds / 60` 取当前偏移，删除 `TimeZone.kt` 与 `TimestampFormatterImpl.kt`。
 
 **HTML 实体与 font 解析改由 Ksoup 承担。** `TextUtils.unescapeHtml` 先还原 `\\uXXXX` 转义，再调用 Ksoup `Entities.unescape` 解码 HTML 实体；`SuperIslandImageUtils.parseSimpleHtmlToAnnotatedString` 用 `Ksoup.parseBodyFragment` 解析后遍历 DOM，只为 `font` 标签的合法 `color` 压入 `SpanStyle`，其余标签只保留其文本子节点，与原扫描器口径一致。`commons-lang3` 依赖移除。
 

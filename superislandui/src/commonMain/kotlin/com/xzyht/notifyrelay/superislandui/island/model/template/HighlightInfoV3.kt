@@ -1,10 +1,8 @@
 package com.xzyht.notifyrelay.superislandui.island.model.template
 
+import com.xzyht.notifyrelay.superislandui.island.model.HighlightInfoV3Dto
 import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
-import com.xzyht.notifyrelay.superislandui.island.model.component.parseActionInfo
-import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 // 按钮组件5：highlightInfoV3（OS3 新增模板 17 / 18 / 19）
@@ -26,19 +24,4 @@ data class HighlightInfoV3(
 )
 
 // 解析按钮组件5（highlightInfoV3）
-fun parseHighlightInfoV3(json: JsonObject): HighlightInfoV3 =
-    HighlightInfoV3(
-        primaryText = json.optNonEmptyString("primaryText"),
-        secondaryText = json.optNonEmptyString("secondaryText"),
-        showSecondaryLine = json.optBooleanOr("showSecondaryLine", false),
-        highLightText = json.optNonEmptyString("highLightText"),
-        primaryColor = json.optNonEmptyString("primaryColor"),
-        secondaryColor = json.optNonEmptyString("secondaryColor"),
-        highLightTextColor = json.optNonEmptyString("highLightTextColor"),
-        highLightbgColor = json.optNonEmptyString("highLightbgColor"),
-        primaryColorDark = json.optNonEmptyString("primaryColorDark"),
-        secondaryColorDark = json.optNonEmptyString("secondaryColorDark"),
-        highLightTextColorDark = json.optNonEmptyString("highLightTextColorDark"),
-        highLightbgColorDark = json.optNonEmptyString("highLightbgColorDark"),
-        actionInfo = json.optObjectOrNull("actionInfo")?.let { parseActionInfo(it) },
-    )
+fun parseHighlightInfoV3(json: JsonObject): HighlightInfoV3 = json.decodeObjectOrNull<HighlightInfoV3Dto>()?.toModel() ?: HighlightInfoV3()

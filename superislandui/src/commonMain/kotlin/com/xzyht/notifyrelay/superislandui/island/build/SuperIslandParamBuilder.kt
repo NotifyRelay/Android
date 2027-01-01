@@ -3,8 +3,6 @@ package com.xzyht.notifyrelay.superislandui.island.build
 import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.MultiProgressInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.ProgressInfo
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
 import com.xzyht.notifyrelay.superislandui.island.model.template.BaseInfo
 import com.xzyht.notifyrelay.superislandui.island.model.template.HighlightInfo
 import com.xzyht.notifyrelay.superislandui.island.model.template.IconTextInfo
@@ -66,11 +64,12 @@ class SuperIslandParamBuilder private constructor() {
             if (raw.isNullOrBlank()) return listOf("param_v2 为空")
             return try {
                 val json = parseJsonObject(raw)
-                val inner = json.optObjectOrNull("param_v2") ?: json
+                val inner = (json["param_v2"] as? JsonObject) ?: json
                 buildList {
-                    if (inner.optStringOr("business").isBlank()) add("缺少必传字段 business（运营场景）")
+                    val business = (inner["business"] as? JsonPrimitive)?.let { if (it is kotlinx.serialization.json.JsonNull) "null" else it.content } ?: ""
+                    if (business.isBlank()) add("缺少必传字段 business（运营场景）")
                     if (!inner.containsKey("protocol")) add("缺少 protocol（建议默认 1）")
-                    val island = inner.optObjectOrNull("param_island")
+                    val island = inner["param_island"] as? JsonObject
                     if (island == null) {
                         add("缺少必传 param_island（岛数据）")
                     } else {

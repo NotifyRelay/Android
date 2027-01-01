@@ -3,12 +3,10 @@ package com.xzyht.notifyrelay.data.platform
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
-import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toBitmap
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.AppListHelper
-import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
@@ -50,18 +48,13 @@ class AndroidLegacyStoragePort(
                             if (drawable is BitmapDrawable) {
                                 drawable.bitmap
                             } else {
-                                val width = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
-                                val height = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 96
-                                createBitmap(width, height).also { created ->
-                                    val canvas = Canvas(created)
-                                    drawable.setBounds(0, 0, width, height)
-                                    drawable.draw(canvas)
-                                }
+                                val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 96
+                                val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 96
+                                drawable.toBitmap(width, height)
                             }
-                        ByteArrayOutputStream().use { baos ->
-                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
-                            baos.toByteArray()
-                        }
+                        val baos = java.io.ByteArrayOutputStream()
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
+                        baos.toByteArray()
                     }.getOrNull()
 
                 LegacyInstalledApp(

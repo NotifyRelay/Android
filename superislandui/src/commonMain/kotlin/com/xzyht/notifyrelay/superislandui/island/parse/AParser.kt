@@ -1,9 +1,10 @@
 package com.xzyht.notifyrelay.superislandui.island.parse
 
-import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optStringOr
+import com.xzyht.notifyrelay.superislandui.island.model.ImageTextInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.PicInfoLiteDto
+import com.xzyht.notifyrelay.superislandui.island.model.TextInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.asJsonObjectOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -17,23 +18,24 @@ fun parseAComponent(
     picFunction: String? = null,
     aodPic: String? = null,
 ): AComponent? {
-    val left = bigIsland?.optObjectOrNull("imageTextInfoLeft") ?: return null
-    val type = left.optIntOr("type", 0)
+    val left = bigIsland?.get("imageTextInfoLeft")?.asJsonObjectOrNull() ?: return null
+    val dto = left.decodeObjectOrNull<ImageTextInfoDto>() ?: ImageTextInfoDto()
+    val type = dto.type ?: 0
+    val textInfo = dto.textInfo?.asJsonObjectOrNull()?.decodeObjectOrNull<TextInfoDto>() ?: TextInfoDto()
+    val title = textInfo.title.takeIf { it.isNotBlank() }
+    val content = textInfo.content.takeIf { it.isNotBlank() }
+    val narrowFont = textInfo.narrowFont ?: false
+    val showHighlightColor = textInfo.showHighlightColor ?: false
+    val picRaw =
+        dto.picInfo
+            ?.asJsonObjectOrNull()
+            ?.decodeObjectOrNull<PicInfoLiteDto>()
+            ?.pic
+            ?.takeIf { it.isNotBlank() }
+    val picKey = resolvePicKey(picRaw, picFunction, aodPic)
 
     return when (type) {
         1 -> {
-            val textInfo = left.optObjectOrNull("textInfo")
-            val title = textInfo?.optStringOr("title", "")?.takeIf { it.isNotBlank() }
-            val content = textInfo?.optStringOr("content", "")?.takeIf { it.isNotBlank() }
-            val narrowFont = textInfo?.optBooleanOr("narrowFont", false) ?: false
-            val showHighlightColor = textInfo?.optBooleanOr("showHighlightColor", false) ?: false
-
-            // picInfo.type 的取值（1 应用图标 / 2 中等图 / 3 大图 / 4 静态图标）只影响素材语义，
-            // 不参与能否解析的判定：模板表格与示例 JSON 的同字段取值并不一致
-            val picInfo = left.optObjectOrNull("picInfo")
-            val picRaw = picInfo?.optStringOr("pic", "")?.takeIf { it.isNotBlank() }
-            val picKey = resolvePicKey(picRaw, picFunction, aodPic)
-
             AImageText1(
                 title = title,
                 content = content,
@@ -43,19 +45,9 @@ fun parseAComponent(
             )
         }
         5 -> {
-            val textInfo = left.optObjectOrNull("textInfo")
-            val title = textInfo?.optStringOr("title", "")?.takeIf { it.isNotBlank() }
-            val content = textInfo?.optStringOr("content", "")?.takeIf { it.isNotBlank() }
-            val showHighlightColor = textInfo?.optBooleanOr("showHighlightColor", false) ?: false
-
-            val picInfo = left.optObjectOrNull("picInfo")
-            val picRaw = picInfo?.optStringOr("pic", "")?.takeIf { it.isNotBlank() }
-            val picKey = resolvePicKey(picRaw, picFunction, aodPic)
-
             // 必填：title 与 picKey。模板表格写 picInfo.type=4，示例 JSON 有其它取值，
             // 不按 type 卡死，能否绘制由 picKey 是否存在决定
             if (title == null || picKey == null) return null
-
             AImageText5(
                 title = title,
                 content = content,

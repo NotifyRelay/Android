@@ -67,6 +67,8 @@ kotlin {
             implementation(libs.androidx.compose.ui)
             // ImageUtils.loadBitmap 基于 Coil（同时传递 kotlinx-coroutines）
             implementation(libs.bundles.coil)
+            // SecureKeyStorage 经 Tink 的 AndroidKeysetManager 与 Aead 访问 AndroidKeyStore
+            implementation(libs.tink.android)
         }
 
         commonTest.dependencies {

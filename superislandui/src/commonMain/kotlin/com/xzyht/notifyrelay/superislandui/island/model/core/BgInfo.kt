@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.superislandui.island.model.core
 
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optNonBlankString
+import com.xzyht.notifyrelay.superislandui.island.model.BgInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -22,10 +22,4 @@ data class BgInfo(
 /**
  * 解析 bgInfo 节点；图片键或背景色都缺失时返回 null（无背景可画）。
  */
-fun parseBgInfo(json: JsonObject): BgInfo? {
-    val type = json.optIntOr("type", 1)
-    val picBg = json.optNonBlankString("picBg")
-    val colorBg = json.optNonBlankString("colorBg")
-    if (picBg == null && colorBg == null) return null
-    return BgInfo(type = type, picBg = picBg, colorBg = colorBg)
-}
+fun parseBgInfo(json: JsonObject): BgInfo? = json.decodeObjectOrNull<BgInfoDto>()?.toModel()

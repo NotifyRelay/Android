@@ -1,8 +1,7 @@
 package com.xzyht.notifyrelay.superislandui.island.model.template
 
-import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
+import com.xzyht.notifyrelay.superislandui.island.model.BaseInfoDto
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 // 数据类定义模板组件，使用分支结构避免重复定义
@@ -36,31 +35,4 @@ data class BaseInfo(
 )
 
 // 解析基础信息组件（文本组件1和2）
-fun parseBaseInfo(json: JsonObject): BaseInfo =
-    BaseInfo(
-        type = json.optIntOr("type", 1),
-        title = json.optNonEmptyString("title"),
-        subTitle = json.optNonEmptyString("subTitle"),
-        extraTitle = json.optNonEmptyString("extraTitle"),
-        specialTitle = json.optNonEmptyString("specialTitle"),
-        content = json.optNonEmptyString("content"),
-        subContent = json.optNonEmptyString("subContent"),
-        picFunction = json.optNonEmptyString("picFunction"),
-        picFunctionDark = json.optNonEmptyString("picFunctionDark"),
-        colorTitle = json.optNonEmptyString("colorTitle"),
-        colorTitleDark = json.optNonEmptyString("colorTitleDark"),
-        colorSubTitle = json.optNonEmptyString("colorSubTitle"),
-        colorSubTitleDark = json.optNonEmptyString("colorSubTitleDark"),
-        colorExtraTitle = json.optNonEmptyString("colorExtraTitle"),
-        colorExtraTitleDark = json.optNonEmptyString("colorExtraTitleDark"),
-        colorSpecialTitle = json.optNonEmptyString("colorSpecialTitle"),
-        colorSpecialTitleDark = json.optNonEmptyString("colorSpecialTitleDark"),
-        colorSpecialBg = json.optNonEmptyString("colorSpecialBg"),
-        colorSpecialBgDark = json.optNonEmptyString("colorSpecialBgDark"),
-        colorContent = json.optNonEmptyString("colorContent"),
-        colorContentDark = json.optNonEmptyString("colorContentDark"),
-        colorSubContent = json.optNonEmptyString("colorSubContent"),
-        colorSubContentDark = json.optNonEmptyString("colorSubContentDark"),
-        showDivider = json.optBooleanOr("showDivider", false),
-        showContentDivider = json.optBooleanOr("showContentDivider", false),
-    )
+fun parseBaseInfo(json: JsonObject): BaseInfo = json.decodeObjectOrNull<BaseInfoDto>()?.toModel() ?: BaseInfo(type = 1)

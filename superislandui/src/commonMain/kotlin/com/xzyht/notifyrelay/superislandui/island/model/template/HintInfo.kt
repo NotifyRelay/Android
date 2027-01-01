@@ -1,12 +1,9 @@
 package com.xzyht.notifyrelay.superislandui.island.model.template
 
+import com.xzyht.notifyrelay.superislandui.island.model.HintInfoDto
 import com.xzyht.notifyrelay.superislandui.island.model.component.ActionInfo
 import com.xzyht.notifyrelay.superislandui.island.model.component.TimerInfo
-import com.xzyht.notifyrelay.superislandui.island.model.component.parseActionInfo
-import com.xzyht.notifyrelay.superislandui.island.model.component.parseTimerInfo
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOr
-import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 // 提示信息模板：按钮组件2和3，包含文本和按钮
@@ -31,23 +28,4 @@ data class HintInfo(
 )
 
 // 解析提示信息组件（按钮组件2和3）
-fun parseHintInfo(json: JsonObject): HintInfo =
-    HintInfo(
-        type = json.optIntOr("type", 1),
-        title = json.optNonEmptyString("title"),
-        timerInfo = json.optObjectOrNull("timerInfo")?.let { parseTimerInfo(it) },
-        subTitle = json.optNonEmptyString("subTitle"),
-        content = json.optNonEmptyString("content"),
-        subContent = json.optNonEmptyString("subContent"),
-        picContent = json.optNonEmptyString("picContent"),
-        colorTitle = json.optNonEmptyString("colorTitle"),
-        colorTitleDark = json.optNonEmptyString("colorTitleDark"),
-        colorSubTitle = json.optNonEmptyString("colorSubTitle"),
-        colorSubTitleDark = json.optNonEmptyString("colorSubTitleDark"),
-        colorContent = json.optNonEmptyString("colorContent"),
-        colorContentDark = json.optNonEmptyString("colorContentDark"),
-        colorSubContent = json.optNonEmptyString("colorSubContent"),
-        colorSubContentDark = json.optNonEmptyString("colorSubContentDark"),
-        colorContentBg = json.optNonEmptyString("colorContentBg"),
-        actionInfo = json.optObjectOrNull("actionInfo")?.let { parseActionInfo(it) },
-    )
+fun parseHintInfo(json: JsonObject): HintInfo = json.decodeObjectOrNull<HintInfoDto>()?.toModel(json) ?: HintInfo(type = 1)

@@ -1,11 +1,8 @@
 package com.xzyht.notifyrelay.superislandui.island.model.template
 
+import com.xzyht.notifyrelay.superislandui.island.model.HighlightInfoDto
 import com.xzyht.notifyrelay.superislandui.island.model.component.TimerInfo
-import com.xzyht.notifyrelay.superislandui.island.model.component.parseTimerInfo
-import com.xzyht.notifyrelay.superislandui.island.model.optBooleanOr
-import com.xzyht.notifyrelay.superislandui.island.model.optIntOrNull
-import com.xzyht.notifyrelay.superislandui.island.model.optNonEmptyString
-import com.xzyht.notifyrelay.superislandui.island.model.optObjectOrNull
+import com.xzyht.notifyrelay.superislandui.island.model.decodeObjectOrNull
 import kotlinx.serialization.json.JsonObject
 
 // 高亮信息模板：强调图文组件，强调显示数据或内容
@@ -24,17 +21,4 @@ data class HighlightInfo(
 )
 
 // 解析高亮信息组件（强调图文组件）
-fun parseHighlightInfo(json: JsonObject): HighlightInfo =
-    HighlightInfo(
-        title = json.optNonEmptyString("title"),
-        timerInfo = json.optObjectOrNull("timerInfo")?.let { parseTimerInfo(it) },
-        content = json.optNonEmptyString("content"),
-        picFunction = json.optNonEmptyString("picFunction"),
-        picFunctionDark = json.optNonEmptyString("picFunctionDark"),
-        subContent = json.optNonEmptyString("subContent"),
-        type = json.optIntOrNull("type"),
-        colors = parseTextColors(json),
-        bigImageLeft = json.optNonEmptyString("bigImageLeft"),
-        bigImageRight = json.optNonEmptyString("bigImageRight"),
-        iconOnly = json.optBooleanOr("iconOnly", false),
-    )
+fun parseHighlightInfo(json: JsonObject): HighlightInfo = json.decodeObjectOrNull<HighlightInfoDto>()?.toModel(json) ?: HighlightInfo()
