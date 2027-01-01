@@ -3,7 +3,8 @@ package com.xzyht.notifyrelay.ui.activity
 import android.app.Activity
 import com.xzyht.notifyrelay.BuildConfig
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.port.superisland.AndroidSuperIslandDisplayPort
 import com.xzyht.notifyrelay.shared.ui.pages.superisland.SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY
 import com.xzyht.notifyrelay.shared.ui.pages.superisland.superIslandTestSample
@@ -43,7 +44,7 @@ internal object SuperIslandTestLauncher {
             return false
         }
         val port = AndroidSuperIslandDisplayPort(activity)
-        if (Storage.getBoolean(SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY, false)) {
+        if (AppPreferences.get(prefBoolean(SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY), false)) {
             port.sendToDevices(sample.sourceId, sample.title, sample.text, sample.paramV2Raw, sample.picMap, sample.appName)
         } else {
             port.display(sample.sourceId, sample.title, sample.text, sample.paramV2Raw, sample.picMap, sample.appName)

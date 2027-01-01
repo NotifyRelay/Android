@@ -15,6 +15,7 @@ import androidx.room.PrimaryKey
         Index(value = ["time"]),
         Index(value = ["packageName"]),
         Index(value = ["deviceUuid", "packageName", "time"]),
+        Index(name = "index_notification_records_deviceUuid_groupPackage_time", value = ["deviceUuid", "groupPackage", "time"]),
     ],
 )
 data class NotificationRecordEntity(
@@ -26,4 +27,6 @@ data class NotificationRecordEntity(
     val text: String?,
     val time: Long,
     val createdAt: Long = System.currentTimeMillis(),
+    /** 通知历史分组键：映射后的本机等价包名；未映射时等于 packageName。 */
+    val groupPackage: String = packageName,
 )

@@ -17,7 +17,9 @@ import androidx.core.view.WindowCompat
 import com.xzyht.notifyrelay.base.util.GuidePermissionRequester
 import com.xzyht.notifyrelay.base.util.PermissionHelper
 import com.xzyht.notifyrelay.base.util.ThemeSettingsManager
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefStringSet
 import com.xzyht.notifyrelay.port.ProvideAndroidUiPorts
 import com.xzyht.notifyrelay.shared.ui.common.theme.NotifyRelayAppRoot
 import com.xzyht.notifyrelay.shared.ui.common.theme.isDarkTheme
@@ -35,7 +37,7 @@ class GuideActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val isFirstLaunch = Storage.getBoolean("isFirstLaunch", true, Storage.PrefsType.GENERAL)
+        val isFirstLaunch = AppPreferences.get(prefBoolean("isFirstLaunch"), true)
         val fromInternal = intent.getBooleanExtra("fromInternal", false)
         val reauthExtra = intent.getBooleanExtra("reauth", false)
         // 调试用：强制指定引导分支（full=完整流程 / reauth=重授权 / consent=需重新同意），优先级高于自动判定。
@@ -44,12 +46,7 @@ class GuideActivity : ComponentActivity() {
         // 声明式权限（AndroidManifest 中 <uses-permission> 声明的普通/危险权限）比对：
         // 读取上次已同意的权限集合，与当前声明的权限集合做差集，得到「本次更新新增、需重新同意」的权限。
         val declaredPermissions = PermissionHelper.getApplicableDeclaredPermissions(this)
-        val agreedPermissions =
-            Storage.getStringSet(
-                "agreedManifestPermissions",
-                emptySet(),
-                Storage.PrefsType.GENERAL,
-            )
+        val agreedPermissions = AppPreferences.get(prefStringSet("agreedManifestPermissions"), emptySet())
         val newPermissions = declaredPermissions - agreedPermissions
 
         // 流程模式判定（优先级从高到低）：
@@ -120,13 +117,9 @@ class GuideActivity : ComponentActivity() {
                             },
                             onContinue = {
                                 // 首次启动后标记为已启动
-                                Storage.putBoolean("isFirstLaunch", false, Storage.PrefsType.GENERAL)
+                                AppPreferences.set(prefBoolean("isFirstLaunch"), false)
                                 // 记录当前已声明的权限集合，作为「已同意」基线，供后续版本更新比对新增权限。
-                                Storage.putStringSet(
-                                    "agreedManifestPermissions",
-                                    declaredPermissions,
-                                    Storage.PrefsType.GENERAL,
-                                )
+                                AppPreferences.set(prefStringSet("agreedManifestPermissions"), declaredPermissions)
 
                                 startActivity(Intent(this@GuideActivity, MainActivity::class.java))
                                 finish()

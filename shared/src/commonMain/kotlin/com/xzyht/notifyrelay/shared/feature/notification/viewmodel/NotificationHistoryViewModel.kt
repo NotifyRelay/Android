@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 class NotificationHistoryViewModel(
     private val port: NotificationHistoryPort,
 ) : GroupedHistoryViewModel<GroupedNotifications, NotificationHistoryEntry>() {
-    /** 已安装包名集合，参与分组时的包名映射。 */
+    /** 已安装包名集合，供历史卡片展示与包名判断。 */
     private val installedPackagesFlow = MutableStateFlow<Set<String>>(emptySet())
     val installedPackagesState: StateFlow<Set<String>> = installedPackagesFlow.asStateFlow()
 
@@ -30,7 +30,6 @@ class NotificationHistoryViewModel(
     init {
         viewModelScope.launch {
             installedPackagesFlow.value = port.installedPackages()
-            // 分页源按已安装包集合做包名映射，集合到位后必须重建，否则映射按空集合退化
             refresh()
         }
         observeIcons(port.iconUpdates)
@@ -44,7 +43,7 @@ class NotificationHistoryViewModel(
         viewModelScope.launch { port.selectDevice(device) }
     }
 
-    override fun pagingSourceOf(): PagingSource<Int, GroupedNotifications> = port.pagingSource(deviceFlow.value, installedPackagesFlow.value)
+    override fun pagingSourceOf(): PagingSource<Int, GroupedNotifications> = port.pagingSource(deviceFlow.value)
 
     override suspend fun appIconsOf(packageNames: List<String>): Map<String, AppIconInfo> = port.appIcons(packageNames)
 

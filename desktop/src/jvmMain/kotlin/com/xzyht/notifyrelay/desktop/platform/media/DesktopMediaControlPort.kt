@@ -1,7 +1,8 @@
 package com.xzyht.notifyrelay.desktop.platform.media
 
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefString
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlAction
 import com.xzyht.notifyrelay.domain.feature.media.MediaControlPort
@@ -73,12 +74,12 @@ class DesktopMediaControlPort(
     override fun isEnabled(): Boolean = receiveMode() != MediaMessageReceiveMode.Off
 
     override fun receiveMode(): MediaMessageReceiveMode {
-        val stored = Storage.getString(KEY_RECEIVE_MODE, MediaMessageReceiveMode.On.name)
+        val stored = AppPreferences.get(prefString(KEY_RECEIVE_MODE), MediaMessageReceiveMode.On.name)
         return runCatching { MediaMessageReceiveMode.valueOf(stored) }.getOrDefault(MediaMessageReceiveMode.On)
     }
 
     override fun setReceiveMode(mode: MediaMessageReceiveMode) {
-        Storage.putString(KEY_RECEIVE_MODE, mode.name)
+        AppPreferences.set(prefString(KEY_RECEIVE_MODE), mode.name)
         if (!acceptsRemoteUnder(mode)) {
             // 不再接受远端媒体时立即撤下远端会话，避免界面残留已弃用的状态；本机会话不受影响
             store.dropRemoteSessions()

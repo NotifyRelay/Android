@@ -15,10 +15,7 @@ data class AppIconInfo(
  */
 interface NotificationHistoryPort {
     /** 构造指定设备的分页源。 */
-    fun pagingSource(
-        deviceUuid: String,
-        installedPackages: Set<String>,
-    ): PagingSource<Int, GroupedNotifications>
+    fun pagingSource(deviceUuid: String): PagingSource<Int, GroupedNotifications>
 
     /** 切换到指定设备（刷新该设备的历史）。 */
     fun selectDevice(device: String)

@@ -12,7 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalSuperIslandDisplayPort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalToastPort
 import top.yukonga.miuix.kmp.basic.Button
@@ -36,7 +37,7 @@ fun SuperIslandTestPage() {
     // 直接读持久化值：重启后与界面显示保持一致
     val sendToDevices =
         remember {
-            mutableStateOf(Storage.getBoolean(SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY, false))
+            mutableStateOf(AppPreferences.get(prefBoolean(SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY), false))
         }
 
     Column(
@@ -60,7 +61,7 @@ fun SuperIslandTestPage() {
             checked = sendToDevices.value,
             onCheckedChange = {
                 sendToDevices.value = it
-                Storage.putBoolean(SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY, it)
+                AppPreferences.set(prefBoolean(SUPER_ISLAND_TEST_SEND_TO_DEVICES_KEY), it)
             },
         )
 

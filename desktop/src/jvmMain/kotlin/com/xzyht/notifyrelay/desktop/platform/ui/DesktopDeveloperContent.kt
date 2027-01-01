@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 /**
@@ -17,6 +19,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 @Composable
 fun DesktopDeveloperContent() {
     val preferencePort = LocalPreferencePort.current
+    val scope = rememberCoroutineScope()
     var regionDebug by remember { mutableStateOf(DebugFlags.OVERLAY_REGION_DEBUG.value) }
 
     SwitchPreference(
@@ -25,7 +28,7 @@ fun DesktopDeveloperContent() {
         checked = regionDebug,
         onCheckedChange = { enabled ->
             regionDebug = enabled
-            DebugFlags.setOverlayRegionDebug(enabled) { key, value -> preferencePort?.putBoolean(key, value) }
+            DebugFlags.setOverlayRegionDebug(enabled) { key, value -> scope.launch { preferencePort?.putBoolean(key, value) } }
         },
     )
 }

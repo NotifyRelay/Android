@@ -3,7 +3,8 @@ package com.xzyht.notifyrelay.desktop.platform.clipboard
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.ffi.ClipboardSendOutcome
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.desktop.platform.window.DesktopToastHost
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.shared.platform.port.clipboard.ClipboardSyncPortBase
@@ -37,7 +38,7 @@ import javax.imageio.ImageIO
 class DesktopClipboardSyncPort(
     private val onlineDevices: () -> List<DeviceInfo>,
 ) : ClipboardSyncPortBase(
-        initialEnabled = Storage.getBoolean(KEY_ENABLED, true),
+        initialEnabled = AppPreferences.get(prefBoolean(KEY_ENABLED), true),
         initialWatching = false,
     ) {
     private companion object {
@@ -99,7 +100,7 @@ class DesktopClipboardSyncPort(
     }
 
     override fun persistEnabled(enabled: Boolean) {
-        Storage.putBoolean(KEY_ENABLED, enabled)
+        AppPreferences.set(prefBoolean(KEY_ENABLED), enabled)
     }
 
     override fun syncNow() {

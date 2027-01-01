@@ -1,6 +1,10 @@
 package com.xzyht.notifyrelay.data.config
 
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.PrefNamespace
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefInt
+import com.xzyht.notifyrelay.data.prefString
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyPreferenceKeys
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 
@@ -14,8 +18,8 @@ import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 internal object ScrcpyLegacySettings {
     /** 旧键是否仍存在于存储中。 */
     fun isPresent(): Boolean =
-        Storage.getString(ScrcpyPreferenceKeys.VIDEO_CODEC, "", Storage.PrefsType.SCRCPY).isNotBlank() ||
-            Storage.getString(ScrcpyPreferenceKeys.VIDEO_BIT_RATE_INPUT, "", Storage.PrefsType.SCRCPY).isNotBlank()
+        AppPreferences.get(prefString(ScrcpyPreferenceKeys.VIDEO_CODEC, PrefNamespace.SCRCPY), "").isNotBlank() ||
+            AppPreferences.get(prefString(ScrcpyPreferenceKeys.VIDEO_BIT_RATE_INPUT, PrefNamespace.SCRCPY), "").isNotBlank()
 
     /** 按旧键读取一份配置。 */
     fun load(): ScrcpySettings {
@@ -136,12 +140,12 @@ internal object ScrcpyLegacySettings {
     private fun string(
         key: String,
         default: String,
-    ): String = Storage.getString(key, default, Storage.PrefsType.SCRCPY)
+    ): String = AppPreferences.get(prefString(key, PrefNamespace.SCRCPY), default)
 
     private fun bool(
         key: String,
         default: Boolean,
-    ): Boolean = Storage.getBoolean(key, default, Storage.PrefsType.SCRCPY)
+    ): Boolean = AppPreferences.get(prefBoolean(key, PrefNamespace.SCRCPY), default)
 
-    private fun displayOrientation(default: Int): Int = Storage.getInt(ScrcpyPreferenceKeys.DISPLAY_ORIENTATION, default, Storage.PrefsType.SCRCPY)
+    private fun displayOrientation(default: Int): Int = AppPreferences.get(prefInt(ScrcpyPreferenceKeys.DISPLAY_ORIENTATION, PrefNamespace.SCRCPY), default)
 }

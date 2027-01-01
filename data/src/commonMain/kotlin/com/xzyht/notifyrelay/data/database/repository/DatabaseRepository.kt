@@ -1,7 +1,6 @@
 package com.xzyht.notifyrelay.data.database.repository
 
 import com.xzyht.notifyrelay.data.database.AppDatabase
-import com.xzyht.notifyrelay.data.database.dao.AppConfigDao
 import com.xzyht.notifyrelay.data.database.dao.AppDao
 import com.xzyht.notifyrelay.data.database.dao.AppDeviceDao
 import com.xzyht.notifyrelay.data.database.dao.FileTransferHistoryDao
@@ -33,11 +32,8 @@ class DatabaseRepository(
         fun isInitialized(): Boolean = instance != null
 
         /** 获取进程内唯一实例；未初始化时抛出异常。 */
-        fun getInstance(): DatabaseRepository = instance ?: error("数据层未初始化：请先调用 Storage.initialize(repository)")
+        fun getInstance(): DatabaseRepository = instance ?: error("数据层未初始化：请先调用 DataLayerAndroid.initialize(context) 或 DataLayerDesktop.initialize()")
     }
-
-    /** 应用配置键值表。 */
-    val appConfigDao: AppConfigDao = database.appConfigDao()
 
     /** 应用表。 */
     val appDao: AppDao = database.appDao()
@@ -67,7 +63,7 @@ class DatabaseRepository(
     val appRepository = AppRepository(appDao, appDeviceDao)
 
     /** 通知记录留存裁剪编排。 */
-    val notificationRepository = NotificationRecordRepository(notificationRecordDao)
+    val notificationRepository = NotificationRecordRepository(notificationRecordDao, database)
 
     /** 超级岛历史与图片的跨表编排。 */
     val superIslandHistoryRepository = SuperIslandHistoryRepository(superIslandHistoryDao, superIslandImageDao)

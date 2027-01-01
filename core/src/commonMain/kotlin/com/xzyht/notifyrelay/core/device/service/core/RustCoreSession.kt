@@ -8,7 +8,8 @@ import com.xzyht.notifyrelay.core.device.service.callback.HeartbeatMessagePort
 import com.xzyht.notifyrelay.core.device.service.callback.NoopDataMessagePort
 import com.xzyht.notifyrelay.core.device.service.callback.NoopHeartbeatMessagePort
 import com.xzyht.notifyrelay.core.device.service.callback.RustCallbackInstaller
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefString
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -82,7 +83,7 @@ class RustCoreSession {
         dataPort: DataMessagePort = NoopDataMessagePort,
         heartbeatPort: HeartbeatMessagePort = NoopHeartbeatMessagePort,
     ): InitResult {
-        val legacyStateEnc = Storage.getString(PREF_LEGACY_STATE)
+        val legacyStateEnc = AppPreferences.get(prefString(PREF_LEGACY_STATE), "")
         var localUuid = legacyUuid
         var pubKey = ""
         try {
@@ -183,5 +184,5 @@ class RustCoreSession {
         }
 
     /** 旧平台 uuid 的 SP 键（供调用方读取迁移种子）。 */
-    fun readLegacyUuid(): String = Storage.getString(PREF_LEGACY_UUID)
+    fun readLegacyUuid(): String = AppPreferences.get(prefString(PREF_LEGACY_UUID), "")
 }

@@ -238,8 +238,6 @@ dependencies {
 
     // DataStore 持久化（设备名、规则设置）
     implementation(libs.bundles.datastore)
-    // Gson 用于通知历史 JSON 文件读写
-    implementation(libs.gson)
     // OkHttp & Okio 用于 WebSocket 和 IO
     implementation(libs.okhttp)
     implementation(libs.okio)

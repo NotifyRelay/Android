@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import com.xzyht.notifyrelay.base.SuperIslandStorageKeys
@@ -19,6 +20,7 @@ import com.xzyht.notifyrelay.shared.ui.common.preference.ToolbarSwitchItem
 import com.xzyht.notifyrelay.shared.ui.pages.superisland.SuperIslandHistoryListBlock
 import com.xzyht.notifyrelay.shared.ui.pages.superisland.buildEntryCopyText
 import com.xzyht.notifyrelay.shared.ui.pages.superisland.superIslandHistoryIcon
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -37,6 +39,7 @@ fun SuperIslandHistoryScreen(
     viewModel: SuperIslandHistoryViewModel = superIslandHistoryViewModel(),
 ) {
     val preferencePort = LocalPreferencePort.current
+    val scope = rememberCoroutineScope()
     val clipboardPort = LocalClipboardPort.current
     val toastPort = LocalToastPort.current
 
@@ -81,7 +84,7 @@ fun SuperIslandHistoryScreen(
                 checked = includeImageDataOnCopy,
                 onCheckedChange = { next ->
                     includeImageDataOnCopy = next
-                    preferencePort?.putBoolean(SuperIslandStorageKeys.COPY_IMAGE_DATA, next)
+                    scope.launch { preferencePort?.putBoolean(SuperIslandStorageKeys.COPY_IMAGE_DATA, next) }
                 },
             )
         },

@@ -1,7 +1,9 @@
 package com.xzyht.notifyrelay.desktop.platform.scrcpy
 
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.PrefNamespace
+import com.xzyht.notifyrelay.data.prefString
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyPreferenceKeys
 import java.io.File
 
@@ -15,21 +17,6 @@ import java.io.File
 internal object DesktopScrcpyToolPaths {
     private const val TAG = "DesktopScrcpy"
 
-    /** 工具路径使用的偏好集合：`ScrcpyPreferenceKeys` 的工具路径键属于该集合。 */
-    private val PATH_PREFS_TYPE = Storage.PrefsType.SCRCPY
-
-    /** 通用偏好里历史写入的 scrcpy 路径键，仅作读取回退。 */
-    private const val LEGACY_KEY_SCRCPY_PATH = "scrcpy_path"
-
-    /** 通用偏好里历史写入的 adb 路径键，仅作读取回退。 */
-    private const val LEGACY_KEY_ADB_PATH = "adb_path"
-
-    /** 等待数据层就绪的上限（毫秒）。 */
-    private const val STORAGE_READY_TIMEOUT_MS = 3_000L
-
-    /** 等待数据层就绪的轮询间隔（毫秒）。 */
-    private const val STORAGE_READY_POLL_MS = 20L
-
     /** 已读取的 scrcpy 路径；null 表示尚未读取。 */
     @Volatile
     private var cachedScrcpyPath: String? = null
@@ -41,7 +28,7 @@ internal object DesktopScrcpyToolPaths {
     /** 读取已保存的 scrcpy 路径；未配置时为空串。 */
     fun scrcpyPath(): String {
         cachedScrcpyPath?.let { return it }
-        val path = readPath(ScrcpyPreferenceKeys.SCRCPY_EXECUTABLE_PATH, LEGACY_KEY_SCRCPY_PATH)
+        val path = readPath(ScrcpyPreferenceKeys.SCRCPY_EXECUTABLE_PATH)
         cachedScrcpyPath = path
         return path
     }
@@ -49,8 +36,8 @@ internal object DesktopScrcpyToolPaths {
     /** 保存 scrcpy 路径；同目录下存在 adb 时一并记录（对应 Windows `TrySetCompanionTool`）。 */
     fun setScrcpyPath(path: String) {
         val normalized = path.trim()
-        Storage.putString(ScrcpyPreferenceKeys.SCRCPY_EXECUTABLE_PATH, normalized, PATH_PREFS_TYPE)
-        Storage.remove(LEGACY_KEY_SCRCPY_PATH, Storage.PrefsType.GENERAL)
+        AppPreferences.set(prefString(ScrcpyPreferenceKeys.SCRCPY_EXECUTABLE_PATH, PrefNamespace.SCRCPY), normalized)
+        AppPreferences.removeAsync(prefString(ScrcpyPreferenceKeys.SCRCPY_EXECUTABLE_PATH))
         cachedScrcpyPath = normalized
         val directory = File(normalized).parentFile ?: return
         val companion = File(directory, "adb.exe")
@@ -62,7 +49,7 @@ internal object DesktopScrcpyToolPaths {
     /** 读取已保存的 adb 路径；未配置时为空串。 */
     fun adbPath(): String {
         cachedAdbPath?.let { return it }
-        val path = readPath(ScrcpyPreferenceKeys.ADB_EXECUTABLE_PATH, LEGACY_KEY_ADB_PATH)
+        val path = readPath(ScrcpyPreferenceKeys.ADB_EXECUTABLE_PATH)
         cachedAdbPath = path
         return path
     }
@@ -75,8 +62,8 @@ internal object DesktopScrcpyToolPaths {
      */
     fun setAdbPath(path: String) {
         val normalized = path.trim()
-        Storage.putString(ScrcpyPreferenceKeys.ADB_EXECUTABLE_PATH, normalized, PATH_PREFS_TYPE)
-        Storage.remove(LEGACY_KEY_ADB_PATH, Storage.PrefsType.GENERAL)
+        AppPreferences.set(prefString(ScrcpyPreferenceKeys.ADB_EXECUTABLE_PATH, PrefNamespace.SCRCPY), normalized)
+        AppPreferences.removeAsync(prefString(ScrcpyPreferenceKeys.ADB_EXECUTABLE_PATH))
         cachedAdbPath = normalized
         DesktopAdbService.restart(normalized)
     }
@@ -87,32 +74,7 @@ internal object DesktopScrcpyToolPaths {
      * 先取 scrcpy 偏好集合中 [ScrcpyPreferenceKeys] 声明的键，未命中时回退到通用偏好里
      * 历史写入的同名键。数据层未就绪时先等待，超时抛出异常，不返回空串。
      */
-    private fun readPath(
-        key: String,
-        legacyKey: String,
-    ): String {
-        awaitStorageReady()
-        val current = Storage.getString(key, "", PATH_PREFS_TYPE).trim()
-        if (current.isNotEmpty()) return current
-        return Storage.getString(legacyKey, "", Storage.PrefsType.GENERAL).trim()
-    }
-
-    /** 等待数据层把存储后端注入 `Storage`；超时抛 [IllegalStateException]。 */
-    private fun awaitStorageReady() {
-        if (Storage.isInitialized()) return
-        val deadline = System.currentTimeMillis() + STORAGE_READY_TIMEOUT_MS
-        while (!Storage.isInitialized() && System.currentTimeMillis() < deadline) {
-            try {
-                Thread.sleep(STORAGE_READY_POLL_MS)
-            } catch (e: InterruptedException) {
-                Thread.currentThread().interrupt()
-                throw IllegalStateException("等待数据层就绪被中断，读取不到工具路径", e)
-            }
-        }
-        if (!Storage.isInitialized()) {
-            throw IllegalStateException("数据层未就绪，读取不到工具路径")
-        }
-    }
+    private fun readPath(key: String): String = AppPreferences.get(prefString(key, PrefNamespace.SCRCPY), "").trim()
 
     /**
      * 解析 scrcpy 可执行文件。

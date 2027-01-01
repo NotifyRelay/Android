@@ -243,6 +243,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.androidx.collection)
             // 公开签名使用 kotlinx.serialization.json 类型
             api(libs.kotlinx.serialization.json)
 

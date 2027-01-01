@@ -25,6 +25,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.androidx.collection)
             // 领域模型与契约仅依赖基础设施层
             api(project(":base"))
 

@@ -25,7 +25,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xzyht.notifyrelay.base.util.ToastUtils
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefInt
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryEntry
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppDropdownPreference
 import com.xzyht.notifyrelay.shared.ui.pages.history.LocalNotificationActionPort
@@ -91,11 +93,11 @@ fun NotificationFieldDumpPage() {
         viewModel.loadActiveNotifications()
     }
 
-    var includeBinary by remember { mutableStateOf(Storage.getBoolean(KEY_INCLUDE_BINARY, false)) }
+    var includeBinary by remember { mutableStateOf(AppPreferences.get(prefBoolean(KEY_INCLUDE_BINARY), false)) }
     var longPressActionIndex by remember {
         mutableIntStateOf(
-            Storage
-                .getInt(KEY_LONG_PRESS_ACTION, LONG_PRESS_ACTIONS.indexOf(LongPressAction.COPY))
+            AppPreferences
+                .get(prefInt(KEY_LONG_PRESS_ACTION), LONG_PRESS_ACTIONS.indexOf(LongPressAction.COPY))
                 .coerceIn(0, LONG_PRESS_ACTIONS.lastIndex),
         )
     }
@@ -126,7 +128,7 @@ fun NotificationFieldDumpPage() {
                 selectedIndex = longPressActionIndex,
                 onSelectedIndexChange = {
                     longPressActionIndex = it
-                    Storage.putInt(KEY_LONG_PRESS_ACTION, it)
+                    AppPreferences.set(prefInt(KEY_LONG_PRESS_ACTION), it)
                 },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             )
@@ -142,7 +144,7 @@ fun NotificationFieldDumpPage() {
                 checked = includeBinary,
                 onCheckedChange = {
                     includeBinary = it
-                    Storage.putBoolean(KEY_INCLUDE_BINARY, it)
+                    AppPreferences.set(prefBoolean(KEY_INCLUDE_BINARY), it)
                 },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             )

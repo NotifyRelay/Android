@@ -1,7 +1,9 @@
 package com.xzyht.notifyrelay.desktop.platform.window
 
 import androidx.compose.ui.unit.dp
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefString
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 
@@ -18,7 +20,7 @@ object DesktopWindowPlacement {
 
     /** 读取上次的非最大化窗口矩形；未记录或数据无效时返回 null。 */
     fun loadBounds(): Rectangle? {
-        val raw = Storage.getString(KEY_BOUNDS, "")
+        val raw = AppPreferences.get(prefString(KEY_BOUNDS), "")
         if (raw.isEmpty()) return null
         val values = raw.split(',').map { it.trim().toIntOrNull() ?: return null }
         if (values.size != 4 || values[2] <= 0 || values[3] <= 0) return null
@@ -27,15 +29,15 @@ object DesktopWindowPlacement {
 
     /** 保存非最大化窗口矩形。 */
     fun saveBounds(bounds: Rectangle) {
-        Storage.putString(KEY_BOUNDS, bounds.x.toString() + "," + bounds.y + "," + bounds.width + "," + bounds.height)
+        AppPreferences.set(prefString(KEY_BOUNDS), bounds.x.toString() + "," + bounds.y + "," + bounds.width + "," + bounds.height)
     }
 
     /** 读取上次是否以最大化退出。 */
-    fun loadMaximized(): Boolean = Storage.getBoolean(KEY_MAXIMIZED, false)
+    fun loadMaximized(): Boolean = AppPreferences.get(prefBoolean(KEY_MAXIMIZED), false)
 
     /** 保存最大化标记。 */
     fun saveMaximized(maximized: Boolean) {
-        Storage.putBoolean(KEY_MAXIMIZED, maximized)
+        AppPreferences.set(prefBoolean(KEY_MAXIMIZED), maximized)
     }
 
     /** 把窗口矩形限制在屏幕内，避免保存的坐标落在已断开的显示器上。 */

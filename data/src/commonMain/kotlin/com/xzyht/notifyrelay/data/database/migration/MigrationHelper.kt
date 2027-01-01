@@ -1,7 +1,7 @@
 package com.xzyht.notifyrelay.data.database.migration
 
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
 import com.xzyht.notifyrelay.data.database.dao.AppDao
 import com.xzyht.notifyrelay.data.database.dao.AppDeviceDao
 import com.xzyht.notifyrelay.data.database.dao.NotificationRecordDao
@@ -11,6 +11,7 @@ import com.xzyht.notifyrelay.data.database.entity.AppEntity
 import com.xzyht.notifyrelay.data.database.entity.NotificationRecordEntity
 import com.xzyht.notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import com.xzyht.notifyrelay.data.platform.LegacyStoragePortRegistry
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -41,6 +42,7 @@ object MigrationHelper {
                             key = record.key ?: "",
                             deviceUuid = if (deviceId == "local") "本机" else deviceId,
                             packageName = record.packageName ?: "",
+                            groupPackage = record.packageName ?: "",
                             appName = record.appName,
                             title = record.title,
                             text = record.text,
@@ -147,14 +149,14 @@ object MigrationHelper {
     }
 
     /** 清理旧的存储文件并标记迁移完成。 */
-    fun cleanupLegacyStorage() {
+    suspend fun cleanupLegacyStorage() {
         val port = LegacyStoragePortRegistry.current ?: return
         port.listNotificationRecordFiles().forEach { port.deleteFile(it) }
-        Storage.putBoolean("migration_completed", true)
+        AppPreferences.put(prefBoolean("migration_completed"), true)
     }
 
     /** 检查是否需要迁移。 */
-    fun shouldMigrate(): Boolean = !Storage.getBoolean("migration_completed", false)
+    fun shouldMigrate(): Boolean = !AppPreferences.get(prefBoolean("migration_completed"), false)
 }
 
 // ---------- 旧存储 JSON 模型 ----------

@@ -2,7 +2,8 @@ package com.xzyht.notifyrelay.desktop.overlay.feature
 
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.json.appJson
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefString
 import com.xzyht.notifyrelay.overlay.api.BalanceHistoryItem
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -17,7 +18,7 @@ import kotlinx.serialization.json.put
 /**
  * 余额历史的持久化编解码。
  *
- * 以 JSON 数组字符串存入 [Storage]；解码失败时返回空列表并记录告警。
+ * 以 JSON 数组字符串存入 [AppPreferences]；解码失败时返回空列表并记录告警。
  */
 internal object DesktopBalanceHistoryStore {
     private const val TAG = "BalanceHistory"
@@ -26,7 +27,7 @@ internal object DesktopBalanceHistoryStore {
 
     /** 读取历史；无记录或内容非法时返回空列表。 */
     fun load(): List<BalanceHistoryItem> {
-        val text = runCatching { Storage.getString(KEY, "") }.getOrDefault("")
+        val text = runCatching { AppPreferences.get(prefString(KEY), "") }.getOrDefault("")
         if (text.isBlank()) return emptyList()
         return runCatching {
             val root = appJson.parseToJsonElement(text) as? JsonArray ?: return emptyList()
@@ -63,7 +64,7 @@ internal object DesktopBalanceHistoryStore {
                         )
                     }
                 }.toString()
-            Storage.putString(KEY, text)
+            AppPreferences.set(prefString(KEY), text)
         }.onFailure { Logger.w(TAG, "余额历史落盘失败", it) }
     }
 }

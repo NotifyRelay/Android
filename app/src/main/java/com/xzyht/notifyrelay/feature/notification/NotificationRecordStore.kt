@@ -14,16 +14,19 @@ class NotificationRecordStore private constructor() {
     private fun convertToRoomEntity(
         old: NotificationRecordDto,
         deviceUuid: String,
-    ): NotificationRecordEntity =
-        NotificationRecordEntity(
+    ): NotificationRecordEntity {
+        val groupPackage = DatabaseRepository.getInstance().notificationRepository.resolveGroupPackage(old.packageName)
+        return NotificationRecordEntity(
             key = old.key,
             deviceUuid = deviceUuid,
             packageName = old.packageName,
+            groupPackage = groupPackage,
             appName = old.appName,
             title = old.title,
             text = old.text,
             time = old.time,
         )
+    }
 
     // 转换方法：将新的Room实体转换为旧的NotificationRecordEntity
     private fun convertFromRoomEntity(new: NotificationRecordEntity): NotificationRecordDto =

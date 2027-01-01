@@ -69,6 +69,7 @@ object InboundNotificationProcessor {
                 key = buildKey(time, mappedPackage, remoteUuid),
                 deviceUuid = remoteUuid,
                 packageName = mappedPackage,
+                groupPackage = mappedPackage,
                 appName = appName.takeIf { it.isNotEmpty() },
                 title = title,
                 text = text,

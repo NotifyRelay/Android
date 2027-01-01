@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.paging.PagingSource
 import com.xzyht.notifyrelay.base.util.AppListHelper
+import com.xzyht.notifyrelay.data.database.paging.NotificationHistoryPagingSource
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
-import com.xzyht.notifyrelay.domain.feature.notification.filter.RemoteFilterPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.history.AppIconInfo
 import com.xzyht.notifyrelay.domain.feature.notification.history.GroupedNotifications
 import com.xzyht.notifyrelay.domain.feature.notification.history.HistoryChangeSignal
@@ -13,7 +13,6 @@ import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHis
 import com.xzyht.notifyrelay.domain.feature.notification.history.NotificationHistoryPort
 import com.xzyht.notifyrelay.feature.appslist.AppIconRepository
 import com.xzyht.notifyrelay.feature.appslist.InstalledAppsRepository
-import com.xzyht.notifyrelay.feature.notification.NotificationHistoryPagingSource
 import com.xzyht.notifyrelay.feature.notification.NotificationRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -29,14 +28,10 @@ class AndroidNotificationHistoryPort(
 
     private var currentDevice: String = "本机"
 
-    override fun pagingSource(
-        deviceUuid: String,
-        installedPackages: Set<String>,
-    ): PagingSource<Int, GroupedNotifications> =
+    override fun pagingSource(deviceUuid: String): PagingSource<Int, GroupedNotifications> =
         NotificationHistoryPagingSource(
             dao = DatabaseRepository.getInstance().notificationRecordDao,
             deviceUuid = deviceUuid,
-            installedPackages = installedPackages,
         )
 
     override fun selectDevice(device: String) {
@@ -66,23 +61,13 @@ class AndroidNotificationHistoryPort(
         }
 
     /**
-     * 组内全部条目：按映射后的分组键反查原包名，再取整组条目。
-     *
-     * 分组键可能对应多个原包名（本机存在多份等价应用），查询按设备与包名集合一次性完成。
+     * 组内全部条目：按 groupPackage 分组键取整组条目（覆盖同一组内的全部原始包名）。
      */
     override suspend fun groupEntries(packageName: String): List<NotificationHistoryEntry> =
         withContext(Dispatchers.IO) {
             val dao = DatabaseRepository.getInstance().notificationRecordDao
-            val installed = installedPackages()
-            val sourcePackages =
-                dao
-                    .getPackageCountByDevice(currentDevice)
-                    .map { it.packageName }
-                    .filter { it == packageName || RemoteFilterPortRegistry.current?.mapToLocalPackage(it, installed) == packageName }
-                    .distinct()
-            if (sourcePackages.isEmpty()) return@withContext emptyList()
             dao
-                .getByDeviceAndPackagesPage(currentDevice, sourcePackages, sourcePackages.size * PER_PACKAGE_LIMIT, 0)
+                .getByDeviceAndGroupsPage(currentDevice, listOf(packageName), GROUP_ENTRY_LIMIT, 0)
                 .map { record ->
                     NotificationHistoryEntry(
                         key = record.key,
@@ -105,7 +90,7 @@ class AndroidNotificationHistoryPort(
         DatabaseRepository
             .getInstance()
             .notificationRecordDao
-            .deleteByPackageAndDevice(packageName, currentDevice)
+            .deleteByGroupAndDevice(packageName, currentDevice)
         bumpHistoryChanged()
     }
 
@@ -115,7 +100,7 @@ class AndroidNotificationHistoryPort(
     }
 
     private companion object {
-        /** 每个原包名的留存上限；组内全量取回按「原包名个数 × 该上限」设查询上限。 */
-        const val PER_PACKAGE_LIMIT = 80
+        /** 组内全量取回上限：一个分组内可能合并多个原包名，每个原包名留存上限 80。 */
+        const val GROUP_ENTRY_LIMIT = 240
     }
 }

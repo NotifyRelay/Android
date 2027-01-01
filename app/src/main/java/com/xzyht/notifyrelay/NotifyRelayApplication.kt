@@ -6,10 +6,12 @@ import com.xzyht.notifyrelay.core.device.appsync.IconCodecPortRegistry
 import com.xzyht.notifyrelay.core.device.filter.LocalForwardBridge
 import com.xzyht.notifyrelay.core.device.filter.NativeFilterBridge
 import com.xzyht.notifyrelay.core.device.transfer.FileTransferEventListenerRegistry
+import com.xzyht.notifyrelay.data.AppPreferences
 import com.xzyht.notifyrelay.data.DataLayerAndroid
-import com.xzyht.notifyrelay.data.Storage
 import com.xzyht.notifyrelay.data.filter.LocalFilterRepository
 import com.xzyht.notifyrelay.data.filter.RemoteFilterRepository
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefInt
 import com.xzyht.notifyrelay.domain.feature.appslist.AppLabelPortRegistry
 import com.xzyht.notifyrelay.domain.feature.appslist.InstalledPackagesPortRegistry
 import com.xzyht.notifyrelay.domain.feature.appslist.RemoteAppsPortRegistry
@@ -94,7 +96,7 @@ class NotifyRelayApplication : Application() {
 
     /** 装载日志级别与调试开关初值。 */
     private fun loadPersistedFlags() {
-        loadLogLevel { key, default -> Storage.getInt(key, default) }
-        DebugFlags.load { key, default -> Storage.getBoolean(key, default) }
+        loadLogLevel { key, default -> AppPreferences.get(prefInt(key), default) }
+        DebugFlags.load { key, default -> AppPreferences.get(prefBoolean(key), default) }
     }
 }

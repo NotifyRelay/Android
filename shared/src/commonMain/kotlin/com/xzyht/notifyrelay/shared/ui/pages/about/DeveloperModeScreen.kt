@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -16,6 +17,7 @@ import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.ui.common.glass.AppDropdownPreference
 import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
 import com.xzyht.notifyrelay.shared.ui.common.runtime.DebugFlags
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -49,6 +51,7 @@ fun DeveloperModeScreen(
     desktopExtraContent: (@Composable () -> Unit)? = null,
 ) {
     val preferencePort = LocalPreferencePort.current
+    val scope = rememberCoroutineScope()
 
     val logLevel = remember { mutableStateOf(Logger.currentLevel) }
     val selectedLevelIndex =
@@ -71,7 +74,7 @@ fun DeveloperModeScreen(
             summary = "超级岛浮窗说明显示调试信息、智能去重输出调试日志",
             checked = debugUiEnabled,
             onCheckedChange = { enabled ->
-                DebugFlags.setDebugUiEnabled(enabled) { key, value -> preferencePort?.putBoolean(key, value) }
+                DebugFlags.setDebugUiEnabled(enabled) { key, value -> scope.launch { preferencePort?.putBoolean(key, value) } }
             },
         )
 
@@ -97,7 +100,7 @@ fun DeveloperModeScreen(
             summary = "显示被过滤通知的详细日志",
             checked = filteredNotificationLogEnabled,
             onCheckedChange = { enabled ->
-                DebugFlags.setFilteredNotificationLogEnabled(enabled) { key, value -> preferencePort?.putBoolean(key, value) }
+                DebugFlags.setFilteredNotificationLogEnabled(enabled) { key, value -> scope.launch { preferencePort?.putBoolean(key, value) } }
             },
         )
 
@@ -106,7 +109,7 @@ fun DeveloperModeScreen(
             summary = "在历史页末尾显示聊天测试页签",
             checked = chatTestEnabled,
             onCheckedChange = { enabled ->
-                DebugFlags.setChatTestEnabled(enabled) { key, value -> preferencePort?.putBoolean(key, value) }
+                DebugFlags.setChatTestEnabled(enabled) { key, value -> scope.launch { preferencePort?.putBoolean(key, value) } }
             },
         )
 
@@ -120,7 +123,7 @@ fun DeveloperModeScreen(
                 selectedLevelIndex.intValue = index
                 logLevel.value = LOG_LEVEL_OPTIONS[index].second
                 Logger.currentLevel = logLevel.value
-                preferencePort?.putInt(KEY_LOG_LEVEL, logLevel.value.ordinal)
+                scope.launch { preferencePort?.putInt(KEY_LOG_LEVEL, logLevel.value.ordinal) }
             },
         )
 

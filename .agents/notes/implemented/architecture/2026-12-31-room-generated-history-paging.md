@@ -8,26 +8,26 @@ Status: implemented
 
 ## Decision
 
-**超级岛历史与桌面通知的分页改由 Room 生成 `LimitOffsetPagingSource`。** `SuperIslandHistoryDao.getGroupRowsPagingSource()` 与 `NotificationRecordDao.getPackageRowsPagingSource(deviceUuid)` 返回 `PagingSource<Int, GroupRow>`，SQL 按分组键 `GROUP BY` 并带总数与最新时刻，分页（LIMIT/OFFSET）与失效由 Room 生成。
+**超级岛历史、桌面通知与 Android 通知历史的分页全部改由 Room 生成 `LimitOffsetPagingSource`。** `SuperIslandHistoryDao.getGroupRowsPagingSource()` 返回按 `groupPackage` 分组的分页源；`NotificationRecordDao.getGroupRowsPagingSource(deviceUuid)` 返回按 `groupPackage` 分组的 `NotificationGroupRow`（分组键、总条数、最新时刻），分页（LIMIT/OFFSET）与失效由 Room 生成。
 
-**分页源只负责按页装配头部。** `SuperIslandHistoryPagingSource` 与 `DesktopNotificationPagingSource` 不再继承 `GroupedPagingSource`，改为委托 Room 生成的分页源并在 `load` 中按本页分组键批量查询头部（`getPreviewsForGroups` / `getPreviewsForPackages`，每组前 3 条）；`getRefreshKey` 以当前锚点转发给 Room 分页源。每页 2 次查询：分组行一页 + 本页各分组头部。
+**Android 通知历史把映射后的分组键落库为 `groupPackage` 列。** 通知记录写入时按 `RemoteFilterPort.mapToLocalPackage` 计算并写入 `groupPackage`；过滤配置同步到 Rust 成功后，`NotificationRecordRepository.refreshGroupPackages()` 按去重后的原始包名批量回填历史行。v18 迁移把存量行的 `groupPackage` 初始化为 `packageName`（恒等映射），应用启动后再按当前映射回填。
 
-**Android 通知历史保留 `GroupedPagingSource`。** 其分组键是 `mapToLocalPackage` 映射后的包名，多个原包名可合并为同一分组；映射由内存中的 Rust 端口提供，无法下推 SQL 的分组聚合，因此仍按原包名在内存中合并后缓存切片。
+**分页源只负责按页装配头部。** `SuperIslandHistoryPagingSource`、`NotificationHistoryPagingSource` 与 `DesktopNotificationPagingSource` 都委托 Room 生成的分页源并在 `load` 中按本页分组键批量查询头部（`getPreviewsForGroups` / `getPreviewsForPackages`，每组前 3 条）；`getRefreshKey` 以当前锚点转发给 Room 分页源。Android 通知历史不再在内存中按原包名聚合，`GroupedPagingSource` 与 `GroupPreview` 已删除。
 
 ## Alternatives considered
 
-**把映射后的包名落库新增一列。** 需要迁移与每次配置变更回填，且映射变更要重写历史行，代价高于保留一个内存聚合实现。
-
 **按原包名分页后再合并映射组。** 同一映射组的多个原包名可能跨页，组会被拆开或重复，破坏「每组只出现一次」。
+
+**保留 `GroupedPagingSource` 给 Android 通知历史。** 需要维护第二套内存聚合与缓存，且不接 Room 失效跟踪；改为落库 `groupPackage` 后与桌面、超级岛走同一条 Room 分页路径。
 
 ## Consequences
 
-超级岛历史与桌面通知的分页源失去首屏一次查询取回全部分组头部的特性，改为每页按本页分组批量取头部；换来 Room 失效跟踪与不再缓存全部分组头部。
+`groupPackage` 成为通知历史的分组键：映射配置变化时需要一次批量 UPDATE 回填（按去重包名逐个更新，量级为包名数）；Rust 未就绪时写入与回填使用恒等映射，配置同步成功后再修正。
 
-`GroupedPagingSource` 只剩 Android 通知历史一个使用方，其 `loadGroups` / `loadPage` 契约不变。
+`GroupedPagingSource` 全部移除；`HistoryPagingPort.pagingSource` 不再接收 `installedPackages` 参数。
 
 本记录部分取代 [历史列表按分组头部一次取回](2026-11-29-history-grouped-head-loading.md)：该记录中「`GroupedPagingSource` 把结果缓存切片」与「桌面端 `DesktopNotificationPagingSource` 同步改用它」两处事实已不成立，其余分组键、图片引用、组内懒加载与刷新去重决策继续有效。
 
 ## Testing
 
-`HistoryGroupedQueryTest`（`:data:commonTest`）继续覆盖分组查询口径；`:data:jvmTest`、`:desktop:compileKotlinJvm`、`:shared:compileKotlinJvm` 与 `:app:compileDebugKotlin` 全部通过。
+`HistoryGroupedQueryTest`（`:data:commonTest`）覆盖分组查询口径；`:data:jvmTest`、`:desktop:compileKotlinJvm`、`:shared:compileKotlinJvm` 与 `:app:compileDebugKotlin` 全部通过。

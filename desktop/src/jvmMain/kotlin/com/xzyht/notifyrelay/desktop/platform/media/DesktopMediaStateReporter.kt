@@ -1,7 +1,8 @@
 package com.xzyht.notifyrelay.desktop.platform.media
 
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.media.MediaSessionSnapshot
 import kotlinx.serialization.json.JsonPrimitive
@@ -46,7 +47,7 @@ internal class DesktopMediaStateReporter(
     private var localStatePublished: Boolean = false
 
     /** 是否上报本机媒体状态；默认开启。 */
-    fun isSendEnabled(): Boolean = Storage.getBoolean(KEY_SEND_ENABLED, true)
+    fun isSendEnabled(): Boolean = AppPreferences.get(prefBoolean(KEY_SEND_ENABLED), true)
 
     /**
      * 上报本机会话。

@@ -1,7 +1,9 @@
 package com.xzyht.notifyrelay.core.device.service.state
 
 import com.xzyht.notifyrelay.base.util.json.appJson
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.PrefNamespace
+import com.xzyht.notifyrelay.data.prefString
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceSnapshot
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceTypePolicy
@@ -52,10 +54,9 @@ open class OnlineDevicesCache : OnlineDevicesCachePort {
 
             // 只有当内容实际变化时才执行存储与平台副作用
             if (json == lastCacheJson) return
-            Storage.putString(
-                ScrcpyPreferenceKeys.ONLINE_DEVICES_CACHE,
+            AppPreferences.set(
+                prefString(ScrcpyPreferenceKeys.ONLINE_DEVICES_CACHE, PrefNamespace.SCRCPY),
                 json,
-                Storage.PrefsType.SCRCPY,
             )
             lastOnlineDevices = onlineDevices
             onCacheUpdated(onlineDevices)

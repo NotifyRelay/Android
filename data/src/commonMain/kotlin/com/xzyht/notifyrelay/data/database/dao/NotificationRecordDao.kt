@@ -135,84 +135,100 @@ interface NotificationRecordDao {
     ): List<NotificationRecordPreview>
 
     /**
-     * 通知历史的分组行分页源：每行一个包名分组（包名、总条数、最新时刻），按最新时刻倒序。
+     * 通知历史的分组行分页源：每行一个分组键（groupPackage、总条数、最新时刻），按最新时刻倒序。
      *
-     * 分页（LIMIT/OFFSET）由 Room 生成的 LimitOffsetPagingSource 追加。分组键即原包名，
-     * 供不做包名等价映射的端使用；需要映射的端仍按映射后包名在内存中聚合并保留自建分页源。
+     * 分页（LIMIT/OFFSET）由 Room 生成的 LimitOffsetPagingSource 追加；
+     * groupPackage 在写入时按包名等价映射计算，映射变更后由批量刷新回填。
      */
     @Query(
         """
-        SELECT packageName, COUNT(*) AS packageTotal, MAX(time) AS latestTime
+        SELECT groupPackage, COUNT(*) AS packageTotal, MAX(time) AS latestTime
         FROM notification_records
         WHERE deviceUuid = :deviceUuid
-        GROUP BY packageName
+        GROUP BY groupPackage
         ORDER BY latestTime DESC
         """,
     )
-    fun getPackageRowsPagingSource(deviceUuid: String): PagingSource<Int, NotificationPackageGroupRow>
+    fun getGroupRowsPagingSource(deviceUuid: String): PagingSource<Int, NotificationGroupRow>
 
     /**
-     * 取指定分组（原包名）的分组头部条目，每组最新 [perPackageLimit] 条。
+     * 取指定分组键的分组头部条目，每组最新 [perPackageLimit] 条。
      *
-     * 供分页源按页把分组行转换为展示分组，避免全量取回所有分组头部。
+     * 分组键为 groupPackage；供分页源按页把分组行转换为展示分组。
      */
     @Query(
         """
         SELECT * FROM (
             SELECT r.*,
-                   ROW_NUMBER() OVER (PARTITION BY r.packageName ORDER BY r.time DESC) AS rowIndex,
-                   COUNT(*) OVER (PARTITION BY r.packageName) AS packageTotal
+                   ROW_NUMBER() OVER (PARTITION BY r.groupPackage ORDER BY r.time DESC) AS rowIndex,
+                   COUNT(*) OVER (PARTITION BY r.groupPackage) AS packageTotal
             FROM notification_records AS r
-            WHERE r.deviceUuid = :deviceUuid AND r.packageName IN (:packageNames)
+            WHERE r.deviceUuid = :deviceUuid AND r.groupPackage IN (:groupPackages)
         )
         WHERE rowIndex <= :perPackageLimit
         ORDER BY time DESC
         """,
     )
-    suspend fun getPreviewsForPackages(
+    suspend fun getPreviewsForGroups(
         deviceUuid: String,
-        packageNames: List<String>,
+        groupPackages: List<String>,
         perPackageLimit: Int,
     ): List<NotificationRecordPreview>
 
     /**
-     * 按原包名分页取记录，组内按时间倒序。
+     * 按分组键分页取记录，组内按时间倒序。
      *
      * 分组展开后的「查看全部」走本查询，未展开时只取预览条数。
      *
      * @param deviceUuid 设备 UUID。
-     * @param packageNames 该组包含的原包名。
+     * @param groupPackages 该组包含的 groupPackage 集合（通常一个分组键）。
      * @param limit 最多返回条数。
      * @param offset 跳过条数。
      */
     @Query(
         """
         SELECT * FROM notification_records
-        WHERE deviceUuid = :deviceUuid AND packageName IN (:packageNames)
+        WHERE deviceUuid = :deviceUuid AND groupPackage IN (:groupPackages)
         ORDER BY time DESC
         LIMIT :limit OFFSET :offset
         """,
     )
-    suspend fun getByDeviceAndPackagesPage(
+    suspend fun getByDeviceAndGroupsPage(
         deviceUuid: String,
-        packageNames: List<String>,
+        groupPackages: List<String>,
         limit: Int,
         offset: Int,
     ): List<NotificationRecordEntity>
 
-    /**
-     * 获取分组后的通知数量统计（按最新时间排序）
-     */
-    @Query(
-        """
-        SELECT packageName, COUNT(*) as count, MAX(time) as latestTime
-        FROM notification_records
-        WHERE deviceUuid = :deviceUuid
-        GROUP BY packageName
-        ORDER BY latestTime DESC
-    """,
+    /** 删除指定设备下某个分组键的全部记录。 */
+    @Query("DELETE FROM notification_records WHERE deviceUuid = :deviceUuid AND groupPackage = :groupPackage")
+    suspend fun deleteByGroupAndDevice(
+        groupPackage: String,
+        deviceUuid: String,
     )
-    suspend fun getPackageCountByDevice(deviceUuid: String): List<PackageCount>
+
+    /** 取指定设备下去重后的原始包名集合。 */
+    @Query("SELECT DISTINCT packageName FROM notification_records WHERE deviceUuid = :deviceUuid")
+    suspend fun distinctPackagesByDevice(deviceUuid: String): List<String>
+
+    /** 取指定设备下去重后的原始包名集合（全部设备）。 */
+    @Query("SELECT DISTINCT packageName FROM notification_records")
+    suspend fun distinctAllPackages(): List<String>
+
+    /** 回填单个原始包名对应的分组键。 */
+    @Query("UPDATE notification_records SET groupPackage = :groupPackage WHERE packageName = :packageName")
+    suspend fun updateGroupPackage(
+        packageName: String,
+        groupPackage: String,
+    )
+
+    /** 批量回填整个表的分组键：先按原始包名映射，再写入 groupPackage。 */
+    @Query("UPDATE notification_records SET groupPackage = :groupPackage WHERE deviceUuid = :deviceUuid AND packageName = :packageName")
+    suspend fun updateGroupPackageForDevice(
+        deviceUuid: String,
+        packageName: String,
+        groupPackage: String,
+    )
 }
 
 /**
@@ -238,14 +254,14 @@ data class NotificationRecordPreview(
 )
 
 /**
- * 通知历史分组行：包名分组、组内总条数与最新时刻。
+ * 通知历史分组行：groupPackage 分组、组内总条数与最新时刻。
  *
- * @param packageName 分组键（原包名）。
- * @param packageTotal 该包名下的记录总数。
- * @param latestTime 该包名下的最新记录时刻。
+ * @param groupPackage 分组键（映射后的本机等价包名）。
+ * @param packageTotal 该分组下的记录总数。
+ * @param latestTime 该分组下的最新记录时刻。
  */
-data class NotificationPackageGroupRow(
-    val packageName: String,
+data class NotificationGroupRow(
+    val groupPackage: String,
     val packageTotal: Int,
     val latestTime: Long,
 )

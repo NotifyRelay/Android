@@ -86,7 +86,6 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel.compose)
 
             // 其他依赖
-            implementation(libs.gson)
             implementation(libs.bundles.coil)
 
             // 依赖其他模块（:base 已上移 commonMain）

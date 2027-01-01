@@ -4,14 +4,11 @@ package com.xzyht.notifyrelay.data.database
 
 import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import com.xzyht.notifyrelay.base.config.FilterConfigDefaults
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.data.database.history.SuperIslandContentFingerprint
-import com.xzyht.notifyrelay.data.database.migration.execSQL
-import com.xzyht.notifyrelay.data.database.migration.forEachRow
 import com.xzyht.notifyrelay.data.database.migration.parseLegacyPicMap
-import com.xzyht.notifyrelay.data.database.migration.querySingleLong
-import com.xzyht.notifyrelay.data.database.migration.querySingleString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 
@@ -42,6 +39,7 @@ object AppDatabaseMigrations {
                 MIGRATION_14_15,
                 MIGRATION_15_16,
                 MIGRATION_16_17,
+                MIGRATION_17_18,
             )
 
     private val MIGRATION_1_2 =
@@ -296,7 +294,10 @@ object AppDatabaseMigrations {
                         "general_super_island_mirror_filter_disabled_defaults",
                     )
                 migratedKeys.forEach { key ->
-                    connection.execSQL("DELETE FROM app_config WHERE key = ?", listOf(key))
+                    connection.prepare("DELETE FROM app_config WHERE key = ?").use { statement ->
+                        statement.bindText(1, key)
+                        statement.step()
+                    }
                 }
             }
         }
@@ -338,7 +339,12 @@ object AppDatabaseMigrations {
     private fun readConfigValue(
         connection: SQLiteConnection,
         key: String,
-    ): String? = connection.querySingleString("SELECT value FROM app_config WHERE key = ?", listOf(key))
+    ): String? =
+        connection.prepare("SELECT value FROM app_config WHERE key = ?").use { statement ->
+            statement.bindText(1, key)
+            if (!statement.step()) return@use null
+            if (statement.isNull(0)) null else statement.getText(0)
+        }
 
     private fun parseJsonSet(json: String?): Set<String> {
         if (json.isNullOrBlank()) return emptySet()
@@ -374,7 +380,10 @@ object AppDatabaseMigrations {
         return arr[0] to (arr.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "")
     }
 
-    private fun lastInsertRowId(connection: SQLiteConnection): Long = connection.querySingleLong("SELECT last_insert_rowid()")
+    private fun lastInsertRowId(connection: SQLiteConnection): Long =
+        connection.prepare("SELECT last_insert_rowid()").use { statement ->
+            if (statement.step()) statement.getLong(0) else 0L
+        }
 
     private fun migrateRemoteBlackWhiteList(
         connection: SQLiteConnection,
@@ -388,9 +397,12 @@ object AppDatabaseMigrations {
         val enabled = parseJsonSet(enabledValue)
         list.forEach { ser ->
             val (pkg, kw) = parseFilterEntry(ser)
-            connection.execSQL(
+            execSQL(
+                connection,
                 "INSERT INTO $table (packageName, keyword, enabled) VALUES (?, ?, ?)",
-                listOf(pkg, kw, if (enabledValue.isNullOrBlank() || enabled.contains(ser)) 1 else 0),
+                pkg,
+                kw,
+                if (enabledValue.isNullOrBlank() || enabled.contains(ser)) 1 else 0,
             )
         }
     }
@@ -408,9 +420,11 @@ object AppDatabaseMigrations {
             }
         legacy.forEach { ser ->
             val (pkg, kw) = parseFilterEntry(ser)
-            connection.execSQL(
+            execSQL(
+                connection,
                 "INSERT OR IGNORE INTO $table (packageName, keyword, enabled) VALUES (?, ?, 1)",
-                listOf(pkg, kw),
+                pkg,
+                kw,
             )
         }
     }
@@ -424,9 +438,12 @@ object AppDatabaseMigrations {
             val parts = ser.split("\u001F", limit = 2)
             val kw = parts.getOrNull(0)?.replace("\\u001F", "\u001F") ?: ""
             val pkg = parts.getOrNull(1)?.replace("\\u001F", "\u001F") ?: ""
-            connection.execSQL(
+            execSQL(
+                connection,
                 "INSERT INTO filter_entries (keyword, packageName, enabled) VALUES (?, ?, ?)",
-                listOf(kw, pkg, if (enabledValue.isNullOrBlank() || enabled.contains(ser)) 1 else 0),
+                kw,
+                pkg,
+                if (enabledValue.isNullOrBlank() || enabled.contains(ser)) 1 else 0,
             )
         }
     }
@@ -440,15 +457,19 @@ object AppDatabaseMigrations {
                 .map { it == "1" }
         FilterConfigDefaults.defaultPackageGroups.forEachIndexed { idx, pkgs ->
             val enabled = defaultEnabled.getOrNull(idx) ?: true
-            connection.execSQL(
+            execSQL(
+                connection,
                 "INSERT INTO package_groups (groupName, enabled, isDefault) VALUES (?, ?, 1)",
-                listOf("默认组${idx + 1}", if (enabled) 1 else 0),
+                "默认组${idx + 1}",
+                if (enabled) 1 else 0,
             )
             val groupId = lastInsertRowId(connection)
             pkgs.forEach { pkg ->
-                connection.execSQL(
+                execSQL(
+                    connection,
                     "INSERT INTO package_group_items (groupId, packageName) VALUES (?, ?)",
-                    listOf(groupId, pkg),
+                    groupId,
+                    pkg,
                 )
             }
         }
@@ -463,15 +484,19 @@ object AppDatabaseMigrations {
             val pkgs = groupStr.split("|").map { it.trim() }.filter { it.isNotBlank() }
             if (pkgs.isEmpty()) return@forEachIndexed
             val enabled = customEnabled.getOrNull(idx) ?: true
-            connection.execSQL(
+            execSQL(
+                connection,
                 "INSERT INTO package_groups (groupName, enabled, isDefault) VALUES (?, ?, 0)",
-                listOf("自定义组${idx + 1}", if (enabled) 1 else 0),
+                "自定义组${idx + 1}",
+                if (enabled) 1 else 0,
             )
             val groupId = lastInsertRowId(connection)
             pkgs.forEach { pkg ->
-                connection.execSQL(
+                execSQL(
+                    connection,
                     "INSERT INTO package_group_items (groupId, packageName) VALUES (?, ?)",
-                    listOf(groupId, pkg),
+                    groupId,
+                    pkg,
                 )
             }
         }
@@ -549,9 +574,12 @@ object AppDatabaseMigrations {
                     for ((key, value) in picMap) {
                         val imageId = value.toLongOrNull() ?: continue
                         if (imageId <= 0) continue
-                        connection.execSQL(
+                        execSQL(
+                            connection,
                             "INSERT OR IGNORE INTO super_island_history_images (historyId, imageKey, imageId) VALUES (?, ?, ?)",
-                            listOf(historyId, key, imageId),
+                            historyId,
+                            key,
+                            imageId,
                         )
                     }
                 }
@@ -705,9 +733,9 @@ object AppDatabaseMigrations {
                 val keptSet = keepIds.values.toSet()
                 for (id in fingerprintById.keys) {
                     if (id in keptSet) {
-                        connection.execSQL("UPDATE super_island_history SET contentFingerprint = ? WHERE id = ?", listOf(fingerprintById[id], id))
+                        execSQL(connection, "UPDATE super_island_history SET contentFingerprint = ? WHERE id = ?", fingerprintById[id], id)
                     } else {
-                        connection.execSQL("DELETE FROM super_island_history WHERE id = ?", listOf(id))
+                        execSQL(connection, "DELETE FROM super_island_history WHERE id = ?", id)
                     }
                 }
                 connection.execSQL(
@@ -758,6 +786,23 @@ object AppDatabaseMigrations {
             }
         }
 
+    /**
+     * MIGRATION_17_18：删除已迁入类型化 Preferences DataStore 的 app_config 表，
+     * 并为通知记录增加分组键列 groupPackage 与索引。
+     *
+     * groupPackage 的初值取 packageName（恒等映射）；应用启动后由通知分组映射刷新按当前包名等价组回填。
+     * app_config 的键值已由启动流程中的 PreferenceMigration 读取；表存在与否不再影响启动。
+     */
+    private val MIGRATION_17_18 =
+        object : Migration(17, 18) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("DROP TABLE IF EXISTS app_config")
+                connection.execSQL("ALTER TABLE notification_records ADD COLUMN groupPackage TEXT NOT NULL DEFAULT ''")
+                connection.execSQL("UPDATE notification_records SET groupPackage = packageName WHERE groupPackage = ''")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_notification_records_deviceUuid_groupPackage_time ON notification_records(deviceUuid, groupPackage, time)")
+            }
+        }
+
     /** 镜像过滤默认包名禁用集 → super_island_mirror_filters 行 */
     private fun migrateMirrorFilterDefaults(connection: SQLiteConnection) {
         val disabled =
@@ -767,10 +812,47 @@ object AppDatabaseMigrations {
                 .toSet()
         val now = System.currentTimeMillis()
         FilterConfigDefaults.defaultMirrorPackages.forEach { pkg ->
-            connection.execSQL(
+            execSQL(
+                connection,
                 "INSERT OR IGNORE INTO super_island_mirror_filters (packageName, enabled, lastUpdated) VALUES (?, ?, ?)",
-                listOf(pkg, if (disabled.contains(pkg)) 0 else 1, now),
+                pkg,
+                if (disabled.contains(pkg)) 0 else 1,
+                now,
             )
         }
+    }
+}
+
+/** 绑定位置参数并执行一条不返回结果的 SQL。 */
+private fun execSQL(
+    connection: SQLiteConnection,
+    sql: String,
+    vararg args: Any?,
+) {
+    connection.prepare(sql).use { statement ->
+        args.forEachIndexed { index, value ->
+            val position = index + 1
+            when (value) {
+                null -> statement.bindNull(position)
+                is String -> statement.bindText(position, value)
+                is Int -> statement.bindLong(position, value.toLong())
+                is Long -> statement.bindLong(position, value)
+                is Boolean -> statement.bindLong(position, if (value) 1L else 0L)
+                is Double -> statement.bindDouble(position, value)
+                is ByteArray -> statement.bindBlob(position, value)
+                else -> statement.bindText(position, value.toString())
+            }
+        }
+        statement.step()
+    }
+}
+
+/** 逐行遍历查询结果。 */
+private inline fun SQLiteConnection.forEachRow(
+    sql: String,
+    noinline action: (androidx.sqlite.SQLiteStatement) -> Unit,
+) {
+    prepare(sql).use { statement ->
+        while (statement.step()) action(statement)
     }
 }

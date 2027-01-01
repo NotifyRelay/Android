@@ -2,7 +2,6 @@ package com.xzyht.notifyrelay.data.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
-import com.xzyht.notifyrelay.data.database.dao.AppConfigDao
 import com.xzyht.notifyrelay.data.database.dao.AppDao
 import com.xzyht.notifyrelay.data.database.dao.AppDeviceDao
 import com.xzyht.notifyrelay.data.database.dao.FileTransferHistoryDao
@@ -11,7 +10,6 @@ import com.xzyht.notifyrelay.data.database.dao.NotificationRecordDao
 import com.xzyht.notifyrelay.data.database.dao.SuperIslandHistoryDao
 import com.xzyht.notifyrelay.data.database.dao.SuperIslandImageDao
 import com.xzyht.notifyrelay.data.database.dao.SuperIslandMirrorFilterDao
-import com.xzyht.notifyrelay.data.database.entity.AppConfigEntity
 import com.xzyht.notifyrelay.data.database.entity.AppDeviceEntity
 import com.xzyht.notifyrelay.data.database.entity.AppEntity
 import com.xzyht.notifyrelay.data.database.entity.BlackListEntryEntity
@@ -49,11 +47,11 @@ import com.xzyht.notifyrelay.data.database.entity.WhiteListEntryEntity
  * v15: 清理超级岛历史同内容重复行
  * v16: super_island_history 增加事件指纹列，按指纹重新归并存量
  * v17: 回收超级岛历史中已无引用的图片
+ * v18: 删除已迁入类型化 Preferences DataStore 的 app_config 表；通知记录新增分组键列 groupPackage 与索引
  */
 
 @Database(
     entities = [
-        AppConfigEntity::class,
         AppEntity::class,
         AppDeviceEntity::class,
         NotificationRecordEntity::class,
@@ -69,13 +67,11 @@ import com.xzyht.notifyrelay.data.database.entity.WhiteListEntryEntity
         PackageGroupItemEntity::class,
         FileTransferHistoryEntity::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     // DAO接口
-    abstract fun appConfigDao(): AppConfigDao
-
     abstract fun appDao(): AppDao
 
     abstract fun appDeviceDao(): AppDeviceDao

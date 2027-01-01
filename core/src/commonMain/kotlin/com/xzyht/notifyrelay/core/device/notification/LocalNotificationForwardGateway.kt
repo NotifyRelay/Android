@@ -191,17 +191,20 @@ object LocalNotificationForwardGateway {
             val time = root.stringOrEmpty("time").toLongOrNull() ?: System.currentTimeMillis()
             val packageName = root.stringOrEmpty("packageName")
             val localDevice = InboundNotificationProcessor.localDevice()
+            val repository = DatabaseRepository.getInstance().notificationRepository
+            val groupPackage = repository.resolveGroupPackage(packageName)
             val record =
                 NotificationRecordEntity(
                     key = InboundNotificationProcessor.buildKey(time, packageName, localDevice),
                     deviceUuid = localDevice,
                     packageName = packageName,
+                    groupPackage = groupPackage,
                     appName = root.stringOrEmpty("appName").takeIf { it.isNotEmpty() },
                     title = root.stringOrEmpty("title"),
                     text = root.stringOrEmpty("text"),
                     time = time,
                 )
-            DatabaseRepository.getInstance().notificationRepository.saveNotificationWithLimit(record, InboundNotificationProcessor.MAX_COUNT_PER_PACKAGE)
+            repository.saveNotificationWithLimit(record, InboundNotificationProcessor.MAX_COUNT_PER_PACKAGE)
         }.onFailure { Logger.w(TAG, "本机通知落库失败", it) }
     }
 

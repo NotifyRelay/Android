@@ -12,14 +12,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.text.DataUrlUtils
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.desktop.platform.superisland.DesktopSuperIslandDisplayPort
 import com.xzyht.notifyrelay.desktop.platform.window.DesktopToastHost
+import com.xzyht.notifyrelay.shared.platform.port.system.AppPreferencesPort
 import com.xzyht.notifyrelay.shared.platform.port.system.ImageDecodePort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalImageDecodePort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalPreferencePort
 import com.xzyht.notifyrelay.shared.platform.port.system.LocalSuperIslandDisplayPort
-import com.xzyht.notifyrelay.shared.platform.port.system.PreferencePort
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.LocalMainScreenPort
 import com.xzyht.notifyrelay.shared.ui.pages.devicelist.MainScreenPort
 import com.xzyht.notifyrelay.shared.ui.pages.remoteapps.AppLaunchPort
@@ -46,39 +47,6 @@ import kotlin.math.roundToInt
 // 偏好与开发者模式开关落到公共端 Storage（已由 data 层初始化）；
 // 图片解码经 Skia 解码 data URL 与 http(s) 图片；
 // 显示器与应用启动在桌面端无对应概念，给出中性实现。
-
-/** 偏好端口：落到公共端 Storage 的默认分组。 */
-internal object DesktopPreferencePort : PreferencePort {
-    override fun getBoolean(
-        key: String,
-        default: Boolean,
-    ): Boolean = Storage.getBoolean(key, default)
-
-    override fun putBoolean(
-        key: String,
-        value: Boolean,
-    ) = Storage.putBoolean(key, value)
-
-    override fun getInt(
-        key: String,
-        default: Int,
-    ): Int = Storage.getInt(key, default)
-
-    override fun putInt(
-        key: String,
-        value: Int,
-    ) = Storage.putInt(key, value)
-
-    override fun getString(
-        key: String,
-        default: String,
-    ): String = Storage.getString(key, default)
-
-    override fun putString(
-        key: String,
-        value: String,
-    ) = Storage.putString(key, value)
-}
 
 /**
  * 图片解码端口：data URL 与 http(s) 图片经 Skia 解码为位图，按原文缓存最近 32 条。
@@ -244,10 +212,10 @@ internal class DesktopMainScreenPort(
 
 /** 设置端口：开发者模式开关落到公共端 Storage，由关于页的连点激活写入。 */
 internal object DesktopSettingsPort : SettingsPort {
-    override fun isDeveloperModeEnabled(): Boolean = Storage.getBoolean(KEY_DEVELOPER_MODE_ENABLED, false)
+    override fun isDeveloperModeEnabled(): Boolean = AppPreferences.get(prefBoolean(KEY_DEVELOPER_MODE_ENABLED), false)
 
     override fun enableDeveloperMode() {
-        Storage.putBoolean(KEY_DEVELOPER_MODE_ENABLED, true)
+        AppPreferences.set(prefBoolean(KEY_DEVELOPER_MODE_ENABLED), true)
         Logger.i("DesktopSettings", "开发者模式已激活")
     }
 }
@@ -260,7 +228,7 @@ fun ProvideDesktopExtraPorts(
 ) {
     val mainScreenPort = DesktopMainScreenPort(onFinish)
     CompositionLocalProvider(
-        LocalPreferencePort provides DesktopPreferencePort,
+        LocalPreferencePort provides AppPreferencesPort,
         LocalImageDecodePort provides DesktopImageDecodePort,
         LocalSuperIslandDisplayPort provides DesktopSuperIslandDisplayPort(),
         LocalDisplayPort provides DesktopDisplayPort(),

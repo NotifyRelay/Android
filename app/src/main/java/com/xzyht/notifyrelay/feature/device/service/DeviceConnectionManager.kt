@@ -16,8 +16,9 @@ import com.xzyht.notifyrelay.core.device.service.state.DeviceDirectory
 import com.xzyht.notifyrelay.core.device.service.state.DeviceQuery
 import com.xzyht.notifyrelay.core.device.service.state.DeviceSnapshotStore
 import com.xzyht.notifyrelay.core.device.service.state.PairedDeviceRemover
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.domain.feature.device.model.AuthInfo
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceInfo
 import com.xzyht.notifyrelay.domain.feature.device.model.DeviceNameCache
@@ -355,9 +356,9 @@ class DeviceConnectionManager(
 
     // UI全局开关：是否启用设备发现，使用内存缓存避免频繁数据库访问
     override var discoveryEnabled: Boolean
-        get() = Storage.getBoolean(UDP_DISCOVERY_ENABLED_KEY, true)
+        get() = AppPreferences.get(prefBoolean(UDP_DISCOVERY_ENABLED_KEY), true)
         set(value) {
-            Storage.putBoolean(UDP_DISCOVERY_ENABLED_KEY, value)
+            AppPreferences.set(prefBoolean(UDP_DISCOVERY_ENABLED_KEY), value)
         }
 
     init {
@@ -367,8 +368,8 @@ class DeviceConnectionManager(
         val legacyUuid = rustSession.readLegacyUuid()
         uuid = legacyUuid
         // 兼容旧用户：首次运行时如无保存则默认true
-        if (!Storage.getBoolean(UDP_DISCOVERY_ENABLED_KEY, true)) {
-            Storage.putBoolean(UDP_DISCOVERY_ENABLED_KEY, true)
+        if (!AppPreferences.get(prefBoolean(UDP_DISCOVERY_ENABLED_KEY), true)) {
+            AppPreferences.set(prefBoolean(UDP_DISCOVERY_ENABLED_KEY), true)
         }
 
         // 初始化 Rust 上下文、密钥与回调（持久化由 Rust 私有库管理）

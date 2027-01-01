@@ -2,11 +2,11 @@ package com.xzyht.notifyrelay.data
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import com.xzyht.notifyrelay.data.database.AppDatabaseMigrations
 import com.xzyht.notifyrelay.data.database.entity.NotificationRecordEntity
 import com.xzyht.notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import com.xzyht.notifyrelay.data.database.history.SuperIslandContentFingerprint
-import com.xzyht.notifyrelay.data.database.migration.execSQL
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -58,7 +58,7 @@ class HistoryGroupedQueryTest {
                 ),
             )
 
-            val entries = dao.getByDeviceAndPackagesPage(DEVICE, listOf("com.a"), limit = 10, offset = 0)
+            val entries = dao.getByDeviceAndGroupsPage(DEVICE, listOf("com.a"), limit = 10, offset = 0)
             assertEquals(listOf("a2", "a3", "a1"), entries.map { it.key })
         }
 

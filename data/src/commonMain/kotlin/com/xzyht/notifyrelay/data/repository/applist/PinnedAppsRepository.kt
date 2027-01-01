@@ -1,6 +1,7 @@
 package com.xzyht.notifyrelay.data.repository.applist
 
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefStringSet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +25,7 @@ object PinnedAppsRepository {
 
     /** 从偏好载入指定设备的置顶集合并写入内存状态。 */
     fun loadPinnedApps(deviceUuid: String) {
-        val pinnedSet = Storage.getStringSet(KEY_PINNED_APPS_PREFIX + deviceUuid, emptySet())
+        val pinnedSet = AppPreferences.get(prefStringSet(KEY_PINNED_APPS_PREFIX + deviceUuid), emptySet())
         val currentMap = _pinnedApps.value.toMutableMap()
         currentMap[deviceUuid] = pinnedSet
         _pinnedApps.value = currentMap
@@ -63,8 +64,8 @@ object PinnedAppsRepository {
     ): Boolean = _pinnedApps.value[deviceUuid]?.contains(packageName) ?: false
 
     private fun savePinnedApps(deviceUuid: String) {
-        Storage.putStringSet(
-            KEY_PINNED_APPS_PREFIX + deviceUuid,
+        AppPreferences.set(
+            prefStringSet(KEY_PINNED_APPS_PREFIX + deviceUuid),
             _pinnedApps.value[deviceUuid] ?: emptySet(),
         )
     }

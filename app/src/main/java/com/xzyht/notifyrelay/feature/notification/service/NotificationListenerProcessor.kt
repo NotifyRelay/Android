@@ -7,7 +7,8 @@ import android.service.notification.StatusBarNotification
 import com.xzyht.notifyrelay.base.SuperIslandStorageKeys
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.AppListHelper
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.domain.feature.device.service.contract.DeviceMessagePort
 import com.xzyht.notifyrelay.feature.notification.NotificationRepository
 import com.xzyht.notifyrelay.feature.notification.NotificationTextReader
@@ -57,7 +58,7 @@ internal class NotificationListenerProcessor(
             defaultValue: Boolean,
         ): Boolean =
             try {
-                Storage.getBoolean(key, defaultValue)
+                AppPreferences.get(prefBoolean(key), defaultValue)
             } catch (_: Exception) {
                 defaultValue
             }

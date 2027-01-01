@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,7 @@ import com.xzyht.notifyrelay.superislandui.island.model.core.ParamV2
 import com.xzyht.notifyrelay.superislandui.ui.island.big.SuperIslandTemplateCompose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SliderPreference
@@ -59,6 +61,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun MusicControlPage() {
     val prefPort = LocalPreferencePort.current ?: error("LocalPreferencePort 未提供")
+    val scope = rememberCoroutineScope()
     val miplayPort = MiPlayAudioPortRegistry.current ?: error("MiPlayAudioPort 未注册")
     val audioPort = AudioRelayPortRegistry.current ?: error("AudioRelayPort 未注册")
     val mediaPort = MediaControlPortRegistry.current ?: error("MediaControlPort 未注册")
@@ -225,7 +228,7 @@ fun MusicControlPage() {
             selectedIndex = audioRelayMode,
             onSelectedIndexChange = { index ->
                 audioRelayMode = index
-                prefPort.putInt("audio_relay_mode", index)
+                scope.launch { prefPort.putInt("audio_relay_mode", index) }
             },
         )
         if (audioRelayMode == 0) {
@@ -268,7 +271,7 @@ fun MusicControlPage() {
             checked = capsuleLyricsEnabled,
             onCheckedChange = { enabled ->
                 capsuleLyricsEnabled = enabled
-                prefPort.putBoolean("capsule_lyrics_enabled", enabled)
+                scope.launch { prefPort.putBoolean("capsule_lyrics_enabled", enabled) }
             },
         )
 
@@ -279,7 +282,7 @@ fun MusicControlPage() {
             checked = sendMediaNotificationsEnabled,
             onCheckedChange = { enabled ->
                 sendMediaNotificationsEnabled = enabled
-                prefPort.putBoolean("send_media_notifications_enabled", enabled)
+                scope.launch { prefPort.putBoolean("send_media_notifications_enabled", enabled) }
             },
         )
 
@@ -298,7 +301,7 @@ fun MusicControlPage() {
             selectedIndex = lyricsSplitMode,
             onSelectedIndexChange = { index ->
                 lyricsSplitMode = index
-                prefPort.putInt("lyrics_split_mode", index)
+                scope.launch { prefPort.putInt("lyrics_split_mode", index) }
             },
         )
 

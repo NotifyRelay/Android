@@ -2,10 +2,10 @@ package com.xzyht.notifyrelay.data
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import com.xzyht.notifyrelay.data.database.AppDatabaseMigrations
 import com.xzyht.notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import com.xzyht.notifyrelay.data.database.history.SuperIslandHistoryStore
-import com.xzyht.notifyrelay.data.database.migration.execSQL
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryContent
 import com.xzyht.notifyrelay.domain.feature.notification.history.SuperIslandHistoryEntry

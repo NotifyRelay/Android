@@ -10,7 +10,8 @@ import com.xzyht.notifyrelay.base.SuperIslandStorageKeys
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.base.util.AppListHelper
 import com.xzyht.notifyrelay.base.util.image.ImageUtils
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.superislandui.island.model.core.SuperIslandData
 import com.xzyht.notifyrelay.superislandui.island.model.extractIslandSummary
 
@@ -26,7 +27,7 @@ object SuperIslandManager {
      */
     private fun isEnabled(): Boolean =
         try {
-            Storage.getBoolean(STORAGE_KEY, true)
+            AppPreferences.get(prefBoolean(STORAGE_KEY), true)
         } catch (_: Exception) {
             true
         }

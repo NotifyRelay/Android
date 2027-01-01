@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -77,6 +78,7 @@ fun UISuperIslandSettings(
     onOpenTestBranch: (() -> Unit)? = null,
 ) {
     val preferencePort = LocalPreferencePort.current
+    val scope = rememberCoroutineScope()
     val toastPort = LocalToastPort.current
     val formFactor = FormFactorPortRegistry.current
 
@@ -137,7 +139,7 @@ fun UISuperIslandSettings(
                 checked = enabled,
                 onCheckedChange = {
                     enabled = it
-                    preferencePort?.putBoolean(SuperIslandStorageKeys.ENABLED, it)
+                    scope.launch { preferencePort?.putBoolean(SuperIslandStorageKeys.ENABLED, it) }
                 },
             )
 
@@ -193,7 +195,7 @@ fun UISuperIslandSettings(
                 checked = mirrorFilterEnabled,
                 onCheckedChange = {
                     mirrorFilterEnabled = it
-                    SuperIslandConfigPolicy.setMirrorFilterEnabled(it)
+                    scope.launch { SuperIslandConfigPolicy.setMirrorFilterEnabled(it) }
                 },
             )
 

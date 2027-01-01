@@ -6,11 +6,14 @@ import com.xzyht.notifyrelay.core.device.filter.LocalForwardBridge
 import com.xzyht.notifyrelay.core.device.filter.NativeFilterBridge
 import com.xzyht.notifyrelay.core.device.service.callback.DeviceCallbackHost
 import com.xzyht.notifyrelay.core.device.transfer.FileTransferEventListenerRegistry
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.LegacyAppConfigReader
 import com.xzyht.notifyrelay.data.database.AppDatabaseJvmFactory
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.data.filter.LocalFilterRepository
 import com.xzyht.notifyrelay.data.filter.RemoteFilterRepository
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefInt
 import com.xzyht.notifyrelay.desktop.device.DesktopDeviceManager
 import com.xzyht.notifyrelay.desktop.device.DesktopLocalNotificationRelay
 import com.xzyht.notifyrelay.desktop.overlay.DesktopOverlayStore
@@ -154,9 +157,14 @@ object DataLayerDesktop {
         if (initialized) return
         synchronized(this) {
             if (initialized) return
-            val repository = DatabaseRepository(AppDatabaseJvmFactory.create(databasePath()))
+            val dbPath = databasePath()
             val dataStorePath = java.io.File(System.getProperty("user.home"), ".notifyrelay/notify_relay.preferences_pb").absolutePath
-            Storage.initialize(repository, dataStorePath)
+            val legacyConfig = LegacyAppConfigReader.read(dbPath)
+            kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+                AppPreferences.initialize(dataStorePath, legacyConfig)
+            }
+            val repository = DatabaseRepository(AppDatabaseJvmFactory.create(dbPath))
+            DatabaseRepository.initialize(repository)
 
             // 平台能力端口与有数据源的端口：按声明顺序安装，通知历史与超级岛历史直接读 Room
             listOf(
@@ -251,8 +259,8 @@ object DataLayerDesktop {
             // 本机通知采集与转发：采集经 winbridge 的 WinRT 桥，转发委托公共网关
             localNotificationRelay = DesktopLocalNotificationRelay { deviceMessagePort() }
 
-            loadLogLevel { key, default -> Storage.getInt(key, default) }
-            DebugFlags.load { key, default -> Storage.getBoolean(key, default) }
+            loadLogLevel { key, default -> AppPreferences.get(prefInt(key), default) }
+            DebugFlags.load { key, default -> AppPreferences.get(prefBoolean(key), default) }
 
             initialized = true
         }

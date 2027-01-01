@@ -2,7 +2,9 @@ package com.xzyht.notifyrelay.data.config
 
 import com.xzyht.notifyrelay.base.SuperIslandStorageKeys
 import com.xzyht.notifyrelay.base.util.text.VersionUtils
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefInt
 import com.xzyht.notifyrelay.domain.feature.notification.superisland.SpecInjectionMode
 import com.xzyht.notifyrelay.domain.platform.FormFactorPort
 
@@ -42,13 +44,13 @@ object SuperIslandConfigPolicy {
     }
 
     /** 浮窗兼容是否开启。 */
-    fun isFloatingWindowEnabled(formFactor: FormFactorPort?): Boolean = Storage.getBoolean(SuperIslandStorageKeys.FLOATING_WINDOW, defaultFloatingWindowEnabled(formFactor))
+    fun isFloatingWindowEnabled(formFactor: FormFactorPort?): Boolean = AppPreferences.get(prefBoolean(SuperIslandStorageKeys.FLOATING_WINDOW), defaultFloatingWindowEnabled(formFactor))
 
     /** 是否列表模式；默认值由「非浮窗 + 平板」推导。 */
     fun isNotificationListMode(formFactor: FormFactorPort?): Boolean {
         val isTablet = formFactor?.isTablet() ?: false
         val defaultListMode = isTablet && !isFloatingWindowEnabled(formFactor)
-        return Storage.getBoolean(SuperIslandStorageKeys.NOTIFICATION_LIST, defaultListMode)
+        return AppPreferences.get(prefBoolean(SuperIslandStorageKeys.NOTIFICATION_LIST), defaultListMode)
     }
 
     /** 推导当前生效的展示通道。 */
@@ -70,9 +72,9 @@ object SuperIslandConfigPolicy {
     ): Boolean {
         val previousChannel = resolveDisplayChannel(formFactor)
         val listModeWillClose = enabled && isNotificationListMode(formFactor)
-        Storage.putBoolean(SuperIslandStorageKeys.FLOATING_WINDOW, enabled)
+        AppPreferences.set(prefBoolean(SuperIslandStorageKeys.FLOATING_WINDOW), enabled)
         if (listModeWillClose) {
-            Storage.putBoolean(SuperIslandStorageKeys.NOTIFICATION_LIST, false)
+            AppPreferences.set(prefBoolean(SuperIslandStorageKeys.NOTIFICATION_LIST), false)
         }
         return resolveDisplayChannel(formFactor) != previousChannel
     }
@@ -84,9 +86,9 @@ object SuperIslandConfigPolicy {
     ): Boolean {
         val previousChannel = resolveDisplayChannel(formFactor)
         if (enabled && isFloatingWindowEnabled(formFactor)) {
-            Storage.putBoolean(SuperIslandStorageKeys.FLOATING_WINDOW, false)
+            AppPreferences.set(prefBoolean(SuperIslandStorageKeys.FLOATING_WINDOW), false)
         }
-        Storage.putBoolean(SuperIslandStorageKeys.NOTIFICATION_LIST, enabled)
+        AppPreferences.set(prefBoolean(SuperIslandStorageKeys.NOTIFICATION_LIST), enabled)
         return resolveDisplayChannel(formFactor) != previousChannel
     }
 
@@ -94,16 +96,16 @@ object SuperIslandConfigPolicy {
     fun needClickIntent(formFactor: FormFactorPort?): Boolean = isFloatingWindowEnabled(formFactor) || isNotificationListMode(formFactor)
 
     /** 是否显示来自远端的超级岛（默认开启）。 */
-    fun isRemoteDisplayEnabled(): Boolean = Storage.getBoolean(SuperIslandStorageKeys.REMOTE_SHOW, true)
+    fun isRemoteDisplayEnabled(): Boolean = AppPreferences.get(prefBoolean(SuperIslandStorageKeys.REMOTE_SHOW), true)
 
     /** 设置是否显示来自远端的超级岛。 */
     fun setRemoteDisplayEnabled(enabled: Boolean) {
-        Storage.putBoolean(SuperIslandStorageKeys.REMOTE_SHOW, enabled)
+        AppPreferences.set(prefBoolean(SuperIslandStorageKeys.REMOTE_SHOW), enabled)
     }
 
     /** 当前注入方式。 */
     fun specInjectionMode(): SpecInjectionMode {
-        val code = Storage.getInt(SuperIslandStorageKeys.SPEC_INJECTION_MODE, -1)
+        val code = AppPreferences.get(prefInt(SuperIslandStorageKeys.SPEC_INJECTION_MODE), -1)
         // 先解码 NONE：它是独立编码，不得落入历史值判定
         if (code == CODE_NONE) return SpecInjectionMode.NONE
         if (code == -1 || code == LEGACY_BOTH_ORDINAL) return SpecInjectionMode.LIVE_UPDATES
@@ -122,14 +124,14 @@ object SuperIslandConfigPolicy {
                 SpecInjectionMode.LIVE_UPDATES -> CODE_LIVE_UPDATES
                 SpecInjectionMode.NONE -> CODE_NONE
             }
-        Storage.putInt(SuperIslandStorageKeys.SPEC_INJECTION_MODE, code)
+        AppPreferences.set(prefInt(SuperIslandStorageKeys.SPEC_INJECTION_MODE), code)
     }
 
     /** 镜像应用过滤是否开启（默认开启）。 */
-    fun isMirrorFilterEnabled(): Boolean = Storage.getBoolean(SuperIslandStorageKeys.MIRROR_FILTER_ENABLED, true)
+    fun isMirrorFilterEnabled(): Boolean = AppPreferences.get(prefBoolean(SuperIslandStorageKeys.MIRROR_FILTER_ENABLED), true)
 
     /** 设置镜像应用过滤。 */
     fun setMirrorFilterEnabled(enabled: Boolean) {
-        Storage.putBoolean(SuperIslandStorageKeys.MIRROR_FILTER_ENABLED, enabled)
+        AppPreferences.set(prefBoolean(SuperIslandStorageKeys.MIRROR_FILTER_ENABLED), enabled)
     }
 }

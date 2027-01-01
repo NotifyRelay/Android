@@ -3,14 +3,13 @@ package com.xzyht.notifyrelay.feature.notification.superisland.cache
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import android.graphics.Bitmap
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.xzyht.notifyrelay.base.util.image.ImageUtils
 import com.xzyht.notifyrelay.base.util.text.sha256
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
 import com.xzyht.notifyrelay.data.database.entity.SuperIslandHistoryEntity
 import com.xzyht.notifyrelay.data.database.history.SuperIslandHistoryStore
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.data.prefBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +17,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import kotlin.collections.iterator
 
@@ -34,8 +37,7 @@ object SuperIslandImageStore {
     private const val MIGRATION_FLAG_KEY = "super_island_image_db_migrated"
     private const val DEFAULT_PACKAGE_NAME = "unknown"
 
-    private val gson = Gson()
-    private val stringStringMapType = object : TypeToken<Map<String, String>>() {}.type
+    private val legacyJson = Json { ignoreUnknownKeys = true }
     private val migrationMutex = Mutex()
     private val migrationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var migrationDeferred: Deferred<Unit>? = null
@@ -123,11 +125,11 @@ object SuperIslandImageStore {
     }
 
     private suspend fun ensureMigrated(context: Context) {
-        if (Storage.getBoolean(MIGRATION_FLAG_KEY, false)) return
+        if (AppPreferences.get(prefBoolean(MIGRATION_FLAG_KEY), false)) return
 
         val deferredToAwait: Deferred<Unit>? =
             migrationMutex.withLock {
-                if (Storage.getBoolean(MIGRATION_FLAG_KEY, false)) return@withLock null
+                if (AppPreferences.get(prefBoolean(MIGRATION_FLAG_KEY), false)) return@withLock null
 
                 migrationDeferred?.let { return@withLock it }
 
@@ -135,7 +137,7 @@ object SuperIslandImageStore {
                     .async {
                         try {
                             migrateLegacyData(context)
-                            Storage.putBoolean(MIGRATION_FLAG_KEY, true)
+                            AppPreferences.set(prefBoolean(MIGRATION_FLAG_KEY), true)
                         } catch (_: Exception) {
                             migrationMutex.withLock {
                                 migrationDeferred = null
@@ -209,19 +211,25 @@ object SuperIslandImageStore {
         }
     }
 
+    /**
+     * 读取旧图片存储文件。
+     *
+     * 根对象含 `images` 键时取该键对应的字符串映射，否则把根对象本身按字符串映射读取；
+     * 非对象、非原始值或解析失败时返回空映射。
+     */
     private fun readLegacyImageStore(context: Context): Map<String, String> {
         val file = File(context.filesDir, LEGACY_IMAGE_STORE_FILE)
         if (!file.exists()) return emptyMap()
         return try {
             val raw = file.readText(Charsets.UTF_8)
-            val wrapperType = object : TypeToken<Map<String, Any>>() {}.type
-            val wrapper: Map<String, Any>? = gson.fromJson(raw, wrapperType)
-            if (wrapper != null && wrapper.containsKey("images")) {
-                val imagesJson = gson.toJson(wrapper["images"])
-                gson.fromJson(imagesJson, stringStringMapType) ?: emptyMap()
-            } else {
-                gson.fromJson(raw, stringStringMapType) ?: emptyMap()
-            }
+            val root = legacyJson.parseToJsonElement(raw) as? JsonObject ?: return emptyMap()
+            val target = root["images"] ?: root
+            val images = target as? JsonObject ?: return emptyMap()
+            images
+                .mapNotNull { (key, value) ->
+                    val primitive = value as? JsonPrimitive ?: return@mapNotNull null
+                    if (primitive is JsonNull) null else key to primitive.content
+                }.toMap()
         } catch (_: Exception) {
             emptyMap()
         }

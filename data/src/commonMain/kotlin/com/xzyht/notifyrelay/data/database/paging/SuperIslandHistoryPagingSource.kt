@@ -24,8 +24,8 @@ class SuperIslandHistoryPagingSource(
     private val groupRows = repository.groupRowsPagingSource()
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, GroupedSuperIslandHistory> =
-        when (val result = groupRows.load(params)) {
-            is LoadResult.Page -> {
+        delegatePageLoad(groupRows, params) { result ->
+            run {
                 val groups = result.data
                 val previews =
                     repository
@@ -50,23 +50,11 @@ class SuperIslandHistoryPagingSource(
                             totalCount = group.groupTotal,
                         )
                     }
-                LoadResult.Page(data = data, prevKey = result.prevKey, nextKey = result.nextKey)
+                data
             }
-            is LoadResult.Error -> LoadResult.Error(result.throwable)
-            is LoadResult.Invalid -> LoadResult.Invalid()
         }
 
-    override fun getRefreshKey(state: PagingState<Int, GroupedSuperIslandHistory>): Int? {
-        val anchorPosition = state.anchorPosition ?: return null
-        return groupRows.getRefreshKey(
-            PagingState(
-                pages = emptyList(),
-                config = state.config,
-                leadingPlaceholderCount = 0,
-                anchorPosition = anchorPosition,
-            ),
-        )
-    }
+    override fun getRefreshKey(state: PagingState<Int, GroupedSuperIslandHistory>): Int? = forwardRefreshKey(groupRows, state)
 
     private companion object {
         /** 每组头部条数。 */

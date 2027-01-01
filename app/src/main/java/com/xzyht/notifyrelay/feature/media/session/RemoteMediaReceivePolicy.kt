@@ -1,7 +1,9 @@
 package com.xzyht.notifyrelay.feature.media.session
 
 import com.xzyht.notifyrelay.base.log.Logger
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefInt
 import com.xzyht.notifyrelay.domain.feature.media.MediaMessageReceiveMode
 import com.xzyht.notifyrelay.domain.feature.media.MiPlayAudioPortRegistry
 import io.github.miuzarte.scrcpyforandroid.services.AudioForwardingService
@@ -9,7 +11,7 @@ import io.github.miuzarte.scrcpyforandroid.services.AudioForwardingService
 /**
  * 远端媒体超级岛的接收模式与入站准入判定。
  *
- * 模式以整数持久化在 [Storage]：`0`=开启，`1`=关闭，`2`=仅音频中继运行时接收；
+ * 模式以整数持久化在 [AppPreferences]：`0`=开启，`1`=关闭，`2`=仅音频中继运行时接收；
  * 旧版本只有布尔键 `remote_media_island_enabled`，整数键缺失时按该布尔值回退。
  */
 internal object RemoteMediaReceivePolicy {
@@ -31,7 +33,7 @@ internal object RemoteMediaReceivePolicy {
     fun getReceiveMode(): MediaMessageReceiveMode {
         val stored =
             try {
-                Storage.getInt(KEY_RECEIVE_MODE, -1)
+                AppPreferences.get(prefInt(KEY_RECEIVE_MODE), -1)
             } catch (_: Exception) {
                 -1
             }
@@ -39,7 +41,7 @@ internal object RemoteMediaReceivePolicy {
         if (stored == -1) {
             val enabled =
                 try {
-                    Storage.getBoolean(KEY_ENABLED, DEFAULT_ENABLED)
+                    AppPreferences.get(prefBoolean(KEY_ENABLED), DEFAULT_ENABLED)
                 } catch (_: Exception) {
                     DEFAULT_ENABLED
                 }
@@ -64,8 +66,8 @@ internal object RemoteMediaReceivePolicy {
                     MediaMessageReceiveMode.Off -> MODE_OFF
                     MediaMessageReceiveMode.AudioOnly -> MODE_AUDIO_ONLY
                 }
-            Storage.putInt(KEY_RECEIVE_MODE, value)
-            Storage.putBoolean(KEY_ENABLED, mode != MediaMessageReceiveMode.Off)
+            AppPreferences.set(prefInt(KEY_RECEIVE_MODE), value)
+            AppPreferences.set(prefBoolean(KEY_ENABLED), mode != MediaMessageReceiveMode.Off)
             if (mode == MediaMessageReceiveMode.Off) {
                 RemoteMediaSessionStore.clearSession()
             }

@@ -2,7 +2,8 @@ package com.xzyht.notifyrelay.feature.notification.superisland.media
 
 import android.content.Context
 import com.xzyht.notifyrelay.base.util.DeviceUtils
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefInt
 import com.xzyht.notifyrelay.superislandui.island.text.TextSplitter
 
 /**
@@ -41,7 +42,7 @@ object LyricsSplitter {
         val lyricText = title.orEmpty()
 
         // 检查歌词分割模式设置：1=分割 2=不分割，其余按设备类型（平板不分割，手机分割）
-        val lyricsSplitMode = Storage.getInt(LYRICS_SPLIT_MODE_KEY, 0)
+        val lyricsSplitMode = AppPreferences.get(prefInt(LYRICS_SPLIT_MODE_KEY), 0)
         val shouldSplit =
             when (lyricsSplitMode) {
                 1 -> true

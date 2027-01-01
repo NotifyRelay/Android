@@ -1,15 +1,22 @@
 package com.xzyht.notifyrelay.data
 
 import android.content.Context
+import com.xzyht.notifyrelay.data.database.AppDatabaseBuilder
 import com.xzyht.notifyrelay.data.database.AppDatabaseFactory
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.data.platform.AndroidLegacyStoragePort
 import com.xzyht.notifyrelay.data.platform.LegacyStoragePortRegistry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import java.io.File
 
 /**
- * Android 侧数据层初始化入口：用应用 Context 创建 Room 数据库并注入公共端的存储与仓储单例。
+ * Android 侧数据层初始化入口：先完成类型化 Preferences 迁移，再用应用 Context 打开 Room 数据库并注入单例。
  *
- * 应用启动时调用 [initialize]；旧调用点（仅持有 Context）可调用 [ensureInitialized] 按需初始化。
+ * 初始化顺序：
+ * 1. 从已存在的 Room 数据库只读捕获旧 app_config 键值；
+ * 2. 装载类型化 Preferences DataStore（旧字符串值按注册表转换）；
+ * 3. 打开 Room：执行 v17→v18 迁移删除 app_config 表并为通知记录补 groupPackage 列。
  */
 object DataLayerAndroid {
     @Volatile
@@ -31,16 +38,22 @@ object DataLayerAndroid {
         if (initialized) return
         synchronized(this) {
             if (initialized) return
-            LegacyStoragePortRegistry.install(AndroidLegacyStoragePort(context.applicationContext))
-            val repository = createRepository(context)
-            val dataStorePath = java.io.File(context.applicationContext.filesDir, "preferences_store.preferences_pb").absolutePath
-            Storage.initialize(repository, dataStorePath)
+            val appContext = context.applicationContext
+            LegacyStoragePortRegistry.install(AndroidLegacyStoragePort(appContext))
+            val dataStorePath = File(appContext.filesDir, "preferences_store.preferences_pb").absolutePath
+            val dbPath = File(appContext.getDatabasePath(AppDatabaseBuilder.DATABASE_NAME).absolutePath).absolutePath
+            val legacyConfig = LegacyAppConfigReader.read(dbPath)
+            runBlocking(Dispatchers.IO) {
+                AppPreferences.initialize(dataStorePath, legacyConfig)
+            }
+            val repository = createRepository(appContext)
+            DatabaseRepository.initialize(repository)
             initialized = true
         }
     }
 
     /** 供仅持有 Context 的旧调用点按需初始化。 */
     fun ensureInitialized(context: Context) {
-        if (!Storage.isInitialized()) initialize(context)
+        if (!AppPreferences.isInitialized()) initialize(context)
     }
 }

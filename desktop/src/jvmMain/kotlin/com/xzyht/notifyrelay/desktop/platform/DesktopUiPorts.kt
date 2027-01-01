@@ -5,7 +5,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import com.xzyht.notifyrelay.base.util.image.decodeImageBitmap
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefInt
 import com.xzyht.notifyrelay.desktop.DataLayerDesktop
 import com.xzyht.notifyrelay.desktop.platform.clipboard.Win32Clipboard
 import com.xzyht.notifyrelay.desktop.platform.file.DesktopFilePickerPort
@@ -88,7 +90,7 @@ private object DesktopIntentLaunchPort : IntentLaunchPort {
 internal object DesktopThemePort : ThemePort {
     private const val KEY_THEME_BASE_INDEX = "theme_base_index"
 
-    private var index = Storage.getInt(KEY_THEME_BASE_INDEX, ThemeBaseIndex.FOLLOW_SYSTEM)
+    private var index = AppPreferences.get(prefInt(KEY_THEME_BASE_INDEX), ThemeBaseIndex.FOLLOW_SYSTEM)
     private val listeners = mutableListOf<(Int) -> Unit>()
 
     override fun currentIndex(): Int = index
@@ -97,7 +99,7 @@ internal object DesktopThemePort : ThemePort {
         val next = index.coerceIn(ThemeBaseIndex.FOLLOW_SYSTEM, ThemeBaseIndex.DARK)
         if (next == this.index) return
         this.index = next
-        Storage.putInt(KEY_THEME_BASE_INDEX, next)
+        AppPreferences.set(prefInt(KEY_THEME_BASE_INDEX), next)
         listeners.forEach { it(next) }
     }
 
@@ -115,8 +117,8 @@ private const val KEY_GLASS_RENDER_ENABLED = "glass_render_enabled"
 
 /** 桌面端玻璃渲染开关：持久化到公共端 Storage，默认关闭。 */
 internal object DesktopGlassRenderPort : GlassRenderPortBase(
-    readEnabled = { Storage.getBoolean(KEY_GLASS_RENDER_ENABLED, false) },
-    writeEnabled = { Storage.putBoolean(KEY_GLASS_RENDER_ENABLED, it) },
+    readEnabled = { AppPreferences.get(prefBoolean(KEY_GLASS_RENDER_ENABLED), false) },
+    writeEnabled = { AppPreferences.set(prefBoolean(KEY_GLASS_RENDER_ENABLED), it) },
 )
 
 /** 桌面端系统栏：无对应概念，空实现。 */

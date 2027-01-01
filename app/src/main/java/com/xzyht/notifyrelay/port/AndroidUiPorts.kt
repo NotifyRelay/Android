@@ -26,7 +26,6 @@ import com.xzyht.notifyrelay.port.clipboard.AndroidClipboardSyncPort
 import com.xzyht.notifyrelay.port.clipboard.AndroidFcitxPairingPort
 import com.xzyht.notifyrelay.port.device.AndroidDeviceListPort
 import com.xzyht.notifyrelay.port.device.AndroidMainScreenPort
-import com.xzyht.notifyrelay.port.device.AndroidPreferencePort
 import com.xzyht.notifyrelay.port.device.AndroidSettingsPort
 import com.xzyht.notifyrelay.port.file.AndroidImageDecodePort
 import com.xzyht.notifyrelay.port.media.AndroidDisplayPort
@@ -36,6 +35,7 @@ import com.xzyht.notifyrelay.shared.feature.device.viewmodel.LocalDevicePortsPro
 import com.xzyht.notifyrelay.shared.platform.port.clipboard.LocalFcitxPairingPort
 import com.xzyht.notifyrelay.shared.platform.port.file.FilePickerPort
 import com.xzyht.notifyrelay.shared.platform.port.file.StoredFileTransferHistoryPort
+import com.xzyht.notifyrelay.shared.platform.port.system.AppPreferencesPort
 import com.xzyht.notifyrelay.shared.platform.port.system.BitmapPort
 import com.xzyht.notifyrelay.shared.platform.port.system.ClipboardPort
 import com.xzyht.notifyrelay.shared.platform.port.system.GlassRenderPortBase
@@ -187,7 +187,7 @@ fun ProvideAndroidUiPorts(
                 LocalDevicePortsProvider provides AndroidDevicePortsProvider(context),
                 LocalSettingsPort provides AndroidSettingsPort(),
                 LocalMainScreenPort provides AndroidMainScreenPort(context, LocalActivity.current as? MainActivity),
-                LocalPreferencePort provides AndroidPreferencePort,
+                LocalPreferencePort provides AppPreferencesPort,
                 LocalNotificationActionPort provides AndroidNotificationActionPort(context),
                 LocalImageDecodePort provides AndroidImageDecodePort(context),
                 LocalSuperIslandDisplayPort provides AndroidSuperIslandDisplayPort(context),

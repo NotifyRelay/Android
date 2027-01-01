@@ -2,6 +2,7 @@ package com.xzyht.notifyrelay.data.filter
 
 import com.xzyht.notifyrelay.base.config.FilterConfigDefaults
 import com.xzyht.notifyrelay.base.log.Logger
+import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.domain.feature.appslist.InstalledPackagesPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.filter.NativeFilterPort
 import com.xzyht.notifyrelay.domain.feature.notification.filter.NativeFilterPortRegistry
@@ -119,7 +120,9 @@ class RemoteFilterRepository(
 
             // 保存后立即同步到 Rust 侧
             if (nativeFilter?.isReady() == true) {
-                if (!syncToRust(installedPackagesProvider())) {
+                if (syncToRust(installedPackagesProvider())) {
+                    refreshNotificationGroupPackages()
+                } else {
                     Logger.w(TAG, "过滤配置同步到 Rust 失败")
                 }
             }
@@ -213,6 +216,12 @@ class RemoteFilterRepository(
     ): Boolean {
         val port = nativeFilter ?: return true
         return !port.isReady() || port.checkFilterMode(packageName, packageName, title, text)
+    }
+
+    /** 同步成功后按新映射回填通知历史的 groupPackage。 */
+    private suspend fun refreshNotificationGroupPackages() {
+        runCatching { DatabaseRepository.getInstance().notificationRepository.refreshGroupPackages() }
+            .onFailure { Logger.w(TAG, "刷新通知分组键失败", it) }
     }
 
     /** 把当前配置同步到 Rust Core；成功返回 true。 */

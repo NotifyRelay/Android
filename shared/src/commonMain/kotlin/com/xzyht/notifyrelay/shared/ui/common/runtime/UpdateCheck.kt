@@ -6,7 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.prefBoolean
 import com.xzyht.notifyrelay.shared.ui.dialog.UpdateDialog
 import github.xzynine.checkupdata.CheckUpdateManager
 import github.xzynine.checkupdata.asset.AssetSpec
@@ -43,10 +44,12 @@ fun updateSourceConfig(): DownloadSourceConfig =
     )
 
 /** 读取「包含预发布版本」开关。 */
-fun includePrereleaseEnabled(): Boolean = Storage.getBoolean(INCLUDE_PRERELEASE_KEY, false)
+fun includePrereleaseEnabled(): Boolean = AppPreferences.get(prefBoolean(INCLUDE_PRERELEASE_KEY), false)
 
 /** 写入「包含预发布版本」开关。 */
-fun setIncludePrereleaseEnabled(enabled: Boolean) = Storage.putBoolean(INCLUDE_PRERELEASE_KEY, enabled)
+fun setIncludePrereleaseEnabled(enabled: Boolean) {
+    AppPreferences.set(prefBoolean(INCLUDE_PRERELEASE_KEY), enabled)
+}
 
 /** 渠道映射：包含预发布时检查全部发布，否则只看正式发布。 */
 fun versionRuleFor(includePrerelease: Boolean): VersionRule = if (includePrerelease) VersionRule.LATEST else VersionRule.STABLE

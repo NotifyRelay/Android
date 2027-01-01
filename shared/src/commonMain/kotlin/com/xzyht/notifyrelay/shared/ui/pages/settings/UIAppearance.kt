@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,7 @@ import com.xzyht.notifyrelay.shared.ui.common.glass.AppDropdownPreference
 import com.xzyht.notifyrelay.shared.ui.common.glass.GlassAppearance
 import com.xzyht.notifyrelay.shared.ui.common.glass.GlassTier
 import com.xzyht.notifyrelay.shared.ui.common.layout.topAppBarScrollInset
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
@@ -70,6 +72,7 @@ fun UIAppearance(
     val themePort = LocalThemePort.current
     val glassPort = LocalGlassRenderPort.current
     val preferencePort = LocalPreferencePort.current
+    val scope = rememberCoroutineScope()
     var localThemeBaseIndex by remember {
         mutableIntStateOf(themeBaseIndex ?: themePort.currentIndex())
     }
@@ -132,7 +135,7 @@ fun UIAppearance(
             selectedIndex = GLASS_TIER_OPTIONS.indexOfFirst { it.second == glassTier }.coerceAtLeast(0),
             onSelectedIndexChange = { index ->
                 glassTier = GLASS_TIER_OPTIONS[index].second
-                preferencePort?.putString(GlassAppearance.KEY_TIER, glassTier.storageValue)
+                scope.launch { preferencePort?.putString(GlassAppearance.KEY_TIER, glassTier.storageValue) }
             },
         )
         SliderPreference(
@@ -142,7 +145,7 @@ fun UIAppearance(
             valueRange = 8f..60f,
             onValueChange = { value ->
                 glassRadius = value
-                preferencePort?.putInt(GlassAppearance.KEY_BLUR_RADIUS, value.toInt())
+                scope.launch { preferencePort?.putInt(GlassAppearance.KEY_BLUR_RADIUS, value.toInt()) }
             },
         )
         SliderPreference(
@@ -152,7 +155,7 @@ fun UIAppearance(
             valueRange = 0f..100f,
             onValueChange = { value ->
                 glassAlpha = value
-                preferencePort?.putInt(GlassAppearance.KEY_SURFACE_ALPHA, value.toInt())
+                scope.launch { preferencePort?.putInt(GlassAppearance.KEY_SURFACE_ALPHA, value.toInt()) }
             },
         )
         SwitchPreference(
@@ -161,7 +164,7 @@ fun UIAppearance(
             checked = glassProgressive,
             onCheckedChange = { enabled ->
                 glassProgressive = enabled
-                preferencePort?.putBoolean(GlassAppearance.KEY_PROGRESSIVE_BLUR, enabled)
+                scope.launch { preferencePort?.putBoolean(GlassAppearance.KEY_PROGRESSIVE_BLUR, enabled) }
             },
         )
     }

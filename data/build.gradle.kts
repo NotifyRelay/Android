@@ -53,8 +53,8 @@ kotlin {
 
             // DAO 的 Flow 返回类型
             implementation(libs.kotlinx.coroutines.core)
-            // 偏好键值持久化（KMP Preferences DataStore）
-            implementation(libs.androidx.datastore.preferences.core)
+            // 偏好键值与 Preferences.Key 类型经 :data 公开 API 暴露给消费模块（KMP Preferences DataStore）
+            api(libs.androidx.datastore.preferences.core)
 
             // 迁移脚本解析旧配置 JSON（替代 Android 专有的 org.json / Gson）
             implementation(libs.kotlinx.serialization.json)
@@ -72,9 +72,6 @@ kotlin {
 
             // Android 目标的 Paging 运行时（DAO PagingSource 的 Android 实现）
             implementation(libs.androidx.paging.runtime)
-
-            // Gson
-            implementation(libs.gson)
 
             // Kotlin Coroutines
             implementation(libs.bundles.kotlinx.coroutines)

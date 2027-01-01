@@ -3,8 +3,9 @@ package com.xzyht.notifyrelay.feature.device.service.system
 import android.util.Base64
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.core.NativeCore
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.data.prefString
 
 /**
  * 旧平台存储 → Rust 私有库的一次性迁移。
@@ -96,7 +97,7 @@ object LegacyDeviceMigrator {
             }
             // 迁移完成：清理旧平台存储（密钥已由 Rust 私有库持有）
             if (legacyStateEnc.isNotEmpty()) {
-                Storage.remove(PREF_LEGACY_STATE)
+                AppPreferences.remove(prefString(PREF_LEGACY_STATE))
             }
             if (rows.isNotEmpty()) {
                 DatabaseRepository.getInstance().deviceMigrationRepository.dropDeviceMigrationTable()

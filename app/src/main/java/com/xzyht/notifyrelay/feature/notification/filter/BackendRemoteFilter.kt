@@ -5,6 +5,7 @@ import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.device.appsync.InboundNotificationProcessor
 import com.xzyht.notifyrelay.core.ffi.PlaceholderEntry
+import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
 import com.xzyht.notifyrelay.data.filter.RemoteFilterRepository
 import com.xzyht.notifyrelay.domain.feature.notification.filter.LocalForwardPortRegistry
 import com.xzyht.notifyrelay.domain.feature.notification.filter.RemoteFilterPort
@@ -119,7 +120,12 @@ object BackendRemoteFilter {
                     filterPort.isLoaded = true
                     if (NativeCore.isReady()) {
                         val installedPkgs = InstalledAppsRepository.getInstalledPackageNamesSync(context)
-                        filterPort.let { (it as? RemoteFilterRepository)?.syncToRust(installedPkgs) }
+                        val repo = filterPort as? RemoteFilterRepository
+                        if (repo?.syncToRust(installedPkgs) == true) {
+                            runCatching {
+                                runBlocking { DatabaseRepository.getInstance().notificationRepository.refreshGroupPackages() }
+                            }.onFailure { Logger.w("NotifyRelay(狂鼠)", "刷新通知分组键失败", it) }
+                        }
                     }
                 } catch (e: Exception) {
                     Logger.e("NotifyRelay(狂鼠)", "远程过滤配置加载失败", e)

@@ -1,10 +1,13 @@
 package com.xzyht.notifyrelay.data.filter
 
-import com.xzyht.notifyrelay.data.Storage
+import com.xzyht.notifyrelay.data.AppPreferences
+import com.xzyht.notifyrelay.data.PrefNamespace
 import com.xzyht.notifyrelay.data.database.entity.BlackListEntryEntity
 import com.xzyht.notifyrelay.data.database.entity.PackageGroupEntity
 import com.xzyht.notifyrelay.data.database.entity.WhiteListEntryEntity
 import com.xzyht.notifyrelay.data.database.repository.DatabaseRepository
+import com.xzyht.notifyrelay.data.prefBoolean
+import com.xzyht.notifyrelay.data.prefString
 
 /** 远端过滤的标量配置，存放于 `app_config` 的 FILTER 命名空间。 */
 internal data class RemoteFilterScalars(
@@ -31,7 +34,7 @@ internal data class RemoteFilterPackageGroups(
 )
 
 /**
- * 远端过滤配置持久化映射：标量配置经 [Storage] 写入 FILTER 命名空间，
+ * 远端过滤配置持久化映射：标量配置经 [AppPreferences] 写入 FILTER 命名空间，
  * 黑白名单与包名等价组经 [DatabaseRepository] 暴露的名单 DAO 写入独立表。
  */
 internal object RemoteFilterPersistence {
@@ -43,19 +46,19 @@ internal object RemoteFilterPersistence {
 
     fun loadScalars(): RemoteFilterScalars =
         RemoteFilterScalars(
-            enablePackageGroupMapping = Storage.getBoolean(KEY_ENABLE_PACKAGE_GROUP_MAPPING, true, Storage.PrefsType.FILTER),
-            filterMode = Storage.getString(KEY_FILTER_MODE, RemoteFilterConfigCodec.MODE_NONE, Storage.PrefsType.FILTER),
-            enableDedup = Storage.getBoolean(KEY_ENABLE_DEDUP, true, Storage.PrefsType.FILTER),
-            enablePeerMode = Storage.getBoolean(KEY_ENABLE_PEER, false, Storage.PrefsType.FILTER),
-            enableLockScreenOnly = Storage.getBoolean(KEY_ENABLE_LOCK_SCREEN_ONLY, true, Storage.PrefsType.FILTER),
+            enablePackageGroupMapping = AppPreferences.get(prefBoolean(KEY_ENABLE_PACKAGE_GROUP_MAPPING, PrefNamespace.FILTER), true),
+            filterMode = AppPreferences.get(prefString(KEY_FILTER_MODE, PrefNamespace.FILTER), RemoteFilterConfigCodec.MODE_NONE),
+            enableDedup = AppPreferences.get(prefBoolean(KEY_ENABLE_DEDUP, PrefNamespace.FILTER), true),
+            enablePeerMode = AppPreferences.get(prefBoolean(KEY_ENABLE_PEER, PrefNamespace.FILTER), false),
+            enableLockScreenOnly = AppPreferences.get(prefBoolean(KEY_ENABLE_LOCK_SCREEN_ONLY, PrefNamespace.FILTER), true),
         )
 
     fun saveScalars(scalars: RemoteFilterScalars) {
-        Storage.putBoolean(KEY_ENABLE_PACKAGE_GROUP_MAPPING, scalars.enablePackageGroupMapping, Storage.PrefsType.FILTER)
-        Storage.putString(KEY_FILTER_MODE, scalars.filterMode, Storage.PrefsType.FILTER)
-        Storage.putBoolean(KEY_ENABLE_DEDUP, scalars.enableDedup, Storage.PrefsType.FILTER)
-        Storage.putBoolean(KEY_ENABLE_PEER, scalars.enablePeerMode, Storage.PrefsType.FILTER)
-        Storage.putBoolean(KEY_ENABLE_LOCK_SCREEN_ONLY, scalars.enableLockScreenOnly, Storage.PrefsType.FILTER)
+        AppPreferences.set(prefBoolean(KEY_ENABLE_PACKAGE_GROUP_MAPPING, PrefNamespace.FILTER), scalars.enablePackageGroupMapping)
+        AppPreferences.set(prefString(KEY_FILTER_MODE, PrefNamespace.FILTER), scalars.filterMode)
+        AppPreferences.set(prefBoolean(KEY_ENABLE_DEDUP, PrefNamespace.FILTER), scalars.enableDedup)
+        AppPreferences.set(prefBoolean(KEY_ENABLE_PEER, PrefNamespace.FILTER), scalars.enablePeerMode)
+        AppPreferences.set(prefBoolean(KEY_ENABLE_LOCK_SCREEN_ONLY, PrefNamespace.FILTER), scalars.enableLockScreenOnly)
     }
 
     suspend fun loadFilterLists(): RemoteFilterLists {

@@ -1,5 +1,6 @@
 package com.xzyht.notifyrelay.core.device.service.state
 
+import androidx.collection.LruCache
 import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.core.NativeCore
 import com.xzyht.notifyrelay.core.ffi.DeviceEntry
@@ -76,8 +77,8 @@ class DeviceSnapshotStore(
     /** 保护 [projection] 的读-改-写，避免 [forget] 与 [doRefresh] 的整体替换互相覆盖。 */
     private val projectionLock = Any()
 
-    /** name/deviceType 的上帧兜底（core 重启首帧可能为空）；按插入顺序淘汰最旧条目。 */
-    private val displayFallback = LinkedHashMap<String, Pair<String, String>>()
+    /** name/deviceType 的上帧兜底（core 重启首帧可能为空）；容量 500 条，按最近最少使用淘汰。 */
+    private val displayFallback = LruCache<String, Pair<String, String>>(FALLBACK_MAX_ENTRIES)
 
     /** 刷新节流：心跳/连接回调并发触发时跳过重复刷新，避免同一时刻多个协程并发进入 JNA。 */
     private val refreshBusy =
@@ -223,19 +224,13 @@ class DeviceSnapshotStore(
 
         val rawType = entry.deviceType
         val rawName = entry.name
-        val fallback = synchronized(displayFallback) { displayFallback[uuid] }
+        val fallback = synchronized(displayFallback) { displayFallback.get(uuid) }
         val deviceType = if (rawType.isBlank() || rawType == DeviceSnapshot.UNKNOWN_DEVICE_TYPE) (fallback?.second ?: rawType) else rawType
         val name = rawName.ifBlank { fallback?.first ?: "" }
 
         if (name.isNotBlank() || deviceType.isNotBlank()) {
             synchronized(displayFallback) {
-                // 先移除再插入：LinkedHashMap 的重复 put 不更新既有键的插入顺序，
-                // 否则「淘汰最旧」可能删掉刚写入的这一条
-                displayFallback.remove(uuid)
-                displayFallback[uuid] = name to deviceType
-                if (displayFallback.size > FALLBACK_MAX_ENTRIES) {
-                    displayFallback.keys.firstOrNull()?.let { displayFallback.remove(it) }
-                }
+                displayFallback.put(uuid, name to deviceType)
             }
         }
 
